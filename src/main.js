@@ -567,6 +567,8 @@ async function bootstrap() {
   });
 
   const confettiForward = new THREE.Vector3();
+  const waypointForward = new THREE.Vector3();
+  const bedWaypointTarget = new THREE.Vector3(-1.95, 0, 10.6);
   gameState.on('confetti', () => {
     engine.camera.getWorldDirection(confettiForward);
     const burstPos = engine.camera.position
@@ -744,6 +746,24 @@ async function bootstrap() {
         } else if (gameState.dadAlert.timeLeft <= 0) {
           gameState.failDadVisit();
         }
+      }
+
+      // Segnalino direzionale stile GTA San Andreas verso il letto durante fuga dal Babbo o INPS
+      const escapeActive = gameState.dadAlert.active || gameState.inpsAlert.active;
+      if (escapeActive) {
+        const dx = bedWaypointTarget.x - player.position.x;
+        const dz = bedWaypointTarget.z - player.position.z;
+        const dist = Math.hypot(dx, dz);
+        engine.camera.getWorldDirection(waypointForward);
+        const fLen = Math.hypot(waypointForward.x, waypointForward.z) || 1;
+        const fx = waypointForward.x / fLen;
+        const fz = waypointForward.z / fLen;
+        const forwardDot = dx * fx + dz * fz;
+        const rightDot = dx * -fz + dz * fx;
+        const relDeg = (Math.atan2(rightDot, forwardDot) * 180) / Math.PI;
+        hud.setGtaWaypoint(true, relDeg, dist);
+      } else {
+        hud.setGtaWaypoint(false);
       }
 
       const target = player.focusedInteractable;

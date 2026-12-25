@@ -2300,6 +2300,36 @@ body {
   background: rgba(124, 58, 237, 0.16);
 }
 
+/* Segnalino Direzionale stile GTA San Andreas verso il Letto */
+.gta-waypoint {
+  position: absolute;
+  top: calc(198px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(24, 8, 12, 0.9);
+  border: 2px solid #ff3b4e;
+  color: #ffe885;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 22px rgba(255, 59, 78, 0.65);
+  zoom: var(--ui-scale);
+}
+
+.gta-arrow {
+  display: inline-block;
+  font-size: 18px;
+  line-height: 1;
+  color: #ff4757;
+  text-shadow: 0 0 10px rgba(255, 71, 87, 0.9);
+  transition: transform 0.06s linear;
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

@@ -161,6 +161,9 @@ export class BeroBedroom {
     this._cardStandMesh = null;
     this._sslCrestGroup = null;
     this._sslCrestMat = null;
+    this._gtaMarker = null;
+    this._gtaArrow = null;
+    this._gtaBeamMat = null;
     this._ledRugMat = null;
     this._windowSkyMat = null;
     this._alarmMat = null;
@@ -839,6 +842,60 @@ export class BeroBedroom {
       minZ: 9.75,
       maxZ: 12.45,
     });
+
+    // === SEGNALINO MISSIONE STILE GTA SAN ANDREAS (VISIBILE DURANTE FUGA DAL BABBO / INPS) ===
+    // Posizionato proprio accanto al letto (-1.95, 0, 10.6), dentro la zona di salvezza (x < -1.2, z > 9.4)!
+    const gtaMarker = new THREE.Group();
+    gtaMarker.position.set(-1.95, 0, 10.6);
+
+    this._gtaBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xff2a3c,
+      transparent: true,
+      opacity: 0.44,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.88, 0.88, 3.8, 24, 1, true),
+      this._gtaBeamMat
+    );
+    beam.position.y = 1.9;
+    gtaMarker.add(beam);
+
+    const floorRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 1.0, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xff4757,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+      })
+    );
+    floorRing.rotation.x = -Math.PI / 2;
+    floorRing.position.y = 0.04;
+    gtaMarker.add(floorRing);
+
+    const arrowMat = new THREE.MeshStandardMaterial({
+      color: 0xffd43b,
+      emissive: 0xff3b30,
+      emissiveIntensity: 1.4,
+      roughness: 0.2,
+      flatShading: true,
+    });
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.72, 4), arrowMat);
+    arrow.rotation.x = Math.PI; // Punta verso il basso sul checkpoint!
+    arrow.position.y = 2.45;
+    gtaMarker.add(arrow);
+    this._gtaArrow = arrow;
+
+    const beaconLight = new THREE.PointLight(0xff2a3c, 16, 7.5, 1.5);
+    beaconLight.position.y = 1.5;
+    gtaMarker.add(beaconLight);
+
+    gtaMarker.visible = false;
+    this.group.add(gtaMarker);
+    this._gtaMarker = gtaMarker;
   }
 
   _buildDoorwaySigns() {
@@ -1113,7 +1170,7 @@ export class BeroBedroom {
     }
   }
 
-  update(dt) {
+  update(dt, gameState) {
     this._time += dt;
 
     // Ventole RGB del PC da gaming che girano
@@ -1137,6 +1194,21 @@ export class BeroBedroom {
     }
     if (this._sslCrestMat && this._sslCrestGroup?.visible) {
       this._sslCrestMat.emissiveIntensity = 0.75 + 0.35 * Math.sin(this._time * 3.0);
+    }
+
+    // Segnalino 3D stile GTA San Andreas sul letto durante la fuga dal Babbo o INPS
+    if (this._gtaMarker) {
+      const alertActive = Boolean(gameState?.dadAlert?.active || gameState?.inpsAlert?.active);
+      this._gtaMarker.visible = alertActive;
+      if (alertActive) {
+        if (this._gtaBeamMat) {
+          this._gtaBeamMat.opacity = 0.34 + 0.18 * Math.sin(this._time * 8.0);
+        }
+        if (this._gtaArrow) {
+          this._gtaArrow.position.y = 2.35 + 0.26 * Math.sin(this._time * 6.5);
+          this._gtaArrow.rotation.y += dt * 3.2;
+        }
+      }
     }
   }
 

@@ -76,6 +76,10 @@ export class HUD {
       <button type="button" class="inps-banner juve-banner hidden" data-ref="juveBanner">
         ⚫⚪ LIVE: <span data-ref="juveBannerText">JUVENTUS</span> — 📺 CLICCA QUI PER GUARDARLA!
       </button>
+      <div class="gta-waypoint hidden" data-ref="gtaWaypoint">
+        <span class="gta-arrow" data-ref="gtaArrow">▲</span>
+        <span class="gta-label" data-ref="gtaDist">🛏️ LETTO · 10m</span>
+      </div>
       <div class="toast-container" data-ref="toasts"></div>
       <div class="crosshair hidden" data-ref="crosshair"></div>
       <div class="interact-prompt hidden" data-ref="prompt"></div>
@@ -150,6 +154,19 @@ export class HUD {
     this._elements.dadBanner.classList.toggle('hidden', !active);
     if (active && this._elements.dadTimer) {
       this._elements.dadTimer.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
+    }
+  }
+
+  setGtaWaypoint(visible, angleDeg = 0, distanceMeters = 0) {
+    if (!this._elements.gtaWaypoint) return;
+    this._elements.gtaWaypoint.classList.toggle('hidden', !visible);
+    if (visible) {
+      if (this._elements.gtaArrow) {
+        this._elements.gtaArrow.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
+      }
+      if (this._elements.gtaDist) {
+        this._elements.gtaDist.textContent = `🔴 LETTO · ${Math.max(1, Math.round(distanceMeters))}m`;
+      }
     }
   }
 
@@ -254,6 +271,7 @@ export class HUD {
 
     if (!isPlaying) {
       this.setPrompt('');
+      this.setGtaWaypoint(false);
     }
 
     if (mode === GameMode.PAUSED) {
