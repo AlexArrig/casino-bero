@@ -1,0 +1,167 @@
+import * as THREE from 'three';
+
+const MAX_DELTA_SECONDS = 0.05;
+
+/**
+ * Libera ricorsivamente geometrie, materiali e texture di un Object3D.
+ * @param {THREE.Object3D} root
+ */
+export function disposeObject3D(root) {
+  if (!root) return;
+
+  root.traverse((obj) => {
+    if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+      obj.geometry.dispose();
+    }
+
+    if (obj.material) {
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const material of materials) {
+        if (!material) continue;
+        for (const key of Object.keys(material)) {
+          const value = material[key];
+          if (value && value.isTexture && typeof value.dispose === 'function') {
+            value.dispose();
+          }
+        }
+        if (typeof material.dispose === 'function') {
+          material.dispose();
+        }
+      }
+    }
+  });
+}
+
+export class Engine {
+  /**
+   * @param {HTMLElement} container
+   */
+  constructor(container) {
+    this.container = container;
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+
+    this._rafId = null;
+    this._running = false;
+    this._lastTimestamp = 0;
+    this._updateCallbacks = new Set();
+
+    // FPS tracking
+    this._fpsFrames = 0;
+    this._fpsElapsed = 0;
+    this.fps = 60;
+
+    this._onResize = this._handleResize.bind(this);
+    this._onTick = this._tick.bind(this);
+  }
+
+  init() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x160c18);
+    this.scene.fog = new THREE.FogExp2(0x160c18, 0.022);
+
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+
+    this.camera = new THREE.PerspectiveCamera(70, width / height, 0.1, 100);
+    this.camera.rotation.order = 'YXZ';
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(width, height);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.container.appendChild(this.renderer.domElement);
+    window.addEventListener('resize', this._onResize);
+  }
+
+  /**
+   * Registra una funzione chiamata ad ogni frame con (dt, engine).
+   * @param {(dt: number, engine: Engine) => void} callback
+   * @returns {() => void} funzione di cleanup
+   */
+  onUpdate(callback) {
+    this._updateCallbacks.add(callback);
+    return () => this._updateCallbacks.delete(callback);
+  }
+
+  start() {
+    if (this._running) return;
+    this._running = true;
+    this._lastTimestamp = performance.now();
+    this._rafId = requestAnimationFrame(this._onTick);
+  }
+
+  stop() {
+    this._running = false;
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+  }
+
+  _tick(now) {
+    if (!this._running) return;
+    this._rafId = requestAnimationFrame(this._onTick);
+
+    const rawDelta = (now - this._lastTimestamp) / 1000;
+    this._lastTimestamp = now;
+    const dt = Math.min(Math.max(rawDelta, 0), MAX_DELTA_SECONDS);
+
+    // Aggiorna FPS ogni 0.25s
+    this._fpsFrames += 1;
+    this._fpsElapsed += rawDelta;
+    if (this._fpsElapsed >= 0.25) {
+      this.fps = Math.round(this._fpsFrames / this._fpsElapsed);
+      this._fpsFrames = 0;
+      this._fpsElapsed = 0;
+    }
+
+    for (const callback of this._updateCallbacks) {
+      callback(dt, this);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  _handleResize() {
+    if (!this.camera || !this.renderer) return;
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(width, height);
+  }
+
+  dispose() {
+    this.stop();
+    window.removeEventListener('resize', this._onResize);
+    this._updateCallbacks.clear();
+
+    if (this.scene) {
+      disposeObject3D(this.scene);
+      this.scene.clear();
+    }
+
+    if (this.renderer) {
+      this.renderer.dispose();
+      if (this.renderer.domElement.parentElement) {
+        this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);
+      }
+    }
+
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+  }
+}
