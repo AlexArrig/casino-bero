@@ -2295,13 +2295,19 @@ export class GameState {
   getActiveDiscordRumor() {
     const text = this.todayFlags?.discordRumor;
     if (!text) return null;
-    const slotId = this.todayFlags.discordRumorSlot;
-    if (slotId && this.mealProgress?.[slotId]?.resolved) {
+    let slotId = this.todayFlags.discordRumorSlot;
+    if (!slotId) {
+      if (text.includes('a Pranzo')) slotId = 'pranzo';
+      else if (text.includes('a Merenda')) slotId = 'merenda';
+      else if (text.includes('a Cena')) slotId = 'cena';
+    }
+    if (!slotId || this.mealProgress?.[slotId]?.resolved) {
       return null;
     }
+    const labelMap = { pranzo: 'Pranzo', merenda: 'Merenda', cena: 'Cena' };
     return {
-      slotId: slotId || null,
-      label: this.todayFlags.discordRumorLabel || 'Menù',
+      slotId,
+      label: this.todayFlags.discordRumorLabel || labelMap[slotId] || 'Menù',
       text,
     };
   }
