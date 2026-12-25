@@ -25,6 +25,7 @@ import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
 import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
+import { PokerModal } from './ui/PokerModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -70,6 +71,7 @@ async function bootstrap() {
   let garageModal = null;
   let scratchModal = null;
   let phoneModal = null;
+  let pokerModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -105,6 +107,9 @@ async function bootstrap() {
       consoleGameModal._stopLoops();
       consoleGameModal.isOpen = false;
       consoleGameModal.root?.classList.add('hidden');
+    }
+    if (pokerModal?.isOpen) {
+      pokerModal.close();
     }
     if (workModal?.isOpen) {
       workModal.close();
@@ -174,6 +179,14 @@ async function bootstrap() {
     phoneModal?.open(view);
   };
 
+  const openPoker = () => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    pokerModal?.open();
+  };
+
   const openConsoleMiniGame = (consoleId, fromMorning = false) => {
     returnToMorningAfterMiniGame = fromMorning;
     input.exitPointerLock();
@@ -213,6 +226,7 @@ async function bootstrap() {
     onOpenPc: () => openStation('pc'),
     onSleep: handleBedInteraction,
     onOpenCasinoGame: openCasinoGame,
+    onOpenPoker: openPoker,
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
     onTalkMom: () => {
@@ -314,6 +328,11 @@ async function bootstrap() {
   });
   scratchModal.init();
 
+  pokerModal = new PokerModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+  });
+  pokerModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onDishesUpdated: (dishes) => {
@@ -329,6 +348,7 @@ async function bootstrap() {
       else if (app === 'scratch') openScratch();
       else if (app === 'social') openSocial('leaderboard');
       else if (app === 'pc') openStation('pc');
+      else if (app === 'poker') openPoker();
       else if (app === 'casino') openCasinoGame('roulette');
       else if (app === 'garage') openGarage();
       else if (app === 'auth') openAuth();
@@ -516,6 +536,7 @@ async function bootstrap() {
       else if (casinoGamesModal.isOpen) casinoGamesModal.close();
       else if (garageModal.isOpen) garageModal.close();
       else if (scratchModal.isOpen) scratchModal.close();
+      else if (pokerModal.isOpen) pokerModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -580,6 +601,7 @@ async function bootstrap() {
           else if (target.stationType === 'social') btnLabel = 'AMICI';
           else if (target.stationType === 'roulette') btnLabel = 'ROULETTE';
           else if (target.stationType === 'blackjack') btnLabel = '21';
+          else if (target.stationType === 'poker') btnLabel = 'POKER';
           else if (target.stationType === 'garage') btnLabel = 'GARAGE';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = `GIOCA · ${target.betAmount}€`;
@@ -597,6 +619,7 @@ async function bootstrap() {
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     phoneModal.dispose();
+    pokerModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

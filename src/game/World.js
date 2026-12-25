@@ -517,6 +517,7 @@ export class World {
     this._extras = new KitchenExtras({
       onOpenRoulette: () => this.callbacks.onOpenCasinoGame?.('roulette'),
       onOpenBlackjack: () => this.callbacks.onOpenCasinoGame?.('blackjack'),
+      onOpenPoker: () => this.callbacks.onOpenPoker?.(),
       onOpenSocial: () => this.callbacks.onOpenSocial?.(),
       onTalkMom: () => this.callbacks.onTalkMom?.(),
     });

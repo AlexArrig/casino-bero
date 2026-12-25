@@ -145,6 +145,12 @@ export class PhoneModal {
                 <small>PC & Mini-Giochi</small>
               </button>
 
+              <button type="button" class="phone-app" data-app="poker">
+                <span class="phone-app-icon">♠️</span>
+                <strong>Poker 6x</strong>
+                <small>Il Polpo & Mamma</small>
+              </button>
+
               <button type="button" class="phone-app" data-app="casino">
                 <span class="phone-app-icon">🎡</span>
                 <strong>Casinò</strong>
@@ -162,11 +168,18 @@ export class PhoneModal {
                 <strong>Cloud</strong>
                 <small>${username ? `@${escapeHtml(username)}` : 'Accedi'}</small>
               </button>
-            </div>
 
-            <div class="jeep-actions">
-              <button type="button" class="btn-secondary" data-app="settings">⚙️ Impostazioni</button>
-              <button type="button" class="btn-secondary" data-app="sleep">🌙 Dormi (G${gs.dayNumber + 1})</button>
+              <button type="button" class="phone-app" data-app="settings">
+                <span class="phone-app-icon">⚙️</span>
+                <strong>Opzioni</strong>
+                <small>Audio & FPS</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="sleep">
+                <span class="phone-app-icon">🌙</span>
+                <strong>Dormi</strong>
+                <small>Vai a G${gs.dayNumber + 1}</small>
+              </button>
             </div>
           </div>
         </div>

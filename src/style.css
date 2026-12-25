@@ -1792,6 +1792,263 @@ body {
   accent-color: var(--gold);
 }
 
+/* Texas Hold'em Poker 6-Max */
+.poker-sheet {
+  width: min(560px, 100%);
+}
+
+.poker-body {
+  gap: 10px;
+}
+
+.pk-opponents {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pk-seat {
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pk-seat.active-turn,
+.pk-hero.active-turn {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(244, 196, 78, 0.45);
+}
+
+.pk-seat.winner,
+.pk-hero.winner {
+  border-color: var(--emerald);
+  background: rgba(46, 213, 115, 0.16);
+}
+
+.pk-seat.folded {
+  opacity: 0.42;
+}
+
+.pk-seat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pk-seat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pk-dealer {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #241200;
+  font-size: 10px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pk-seat-stack {
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 800;
+}
+
+.pk-seat-cards {
+  display: flex;
+  gap: 4px;
+  min-height: 24px;
+  align-items: center;
+}
+
+.pk-mini-card {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #16161d;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.pk-mini-card.red {
+  color: #d92638;
+}
+
+.pk-mini-card.back {
+  background: linear-gradient(135deg, #4a1c63, #230c33);
+  color: var(--gold);
+}
+
+.pk-folded-txt {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.pk-action-tag {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 232, 255, 0.18);
+  color: #bceeff;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.pk-felt {
+  padding: 12px;
+  border-radius: 16px;
+  background: radial-gradient(circle at center, #146949 0%, #0b3a28 100%);
+  border: 3px solid #6b3b20;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.pk-felt-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pk-street {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #c5f7de;
+  letter-spacing: 0.08em;
+}
+
+.pk-pot {
+  color: #ffe38f;
+  font-size: 14px;
+}
+
+.pk-board {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.pk-card {
+  width: 44px;
+  height: 62px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #16161d;
+  font-size: 16px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.pk-card.red {
+  color: #d92638;
+}
+
+.pk-card.empty {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+
+.pk-log {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #f4f1fa;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.pk-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pk-hero-cards {
+  display: flex;
+  gap: 6px;
+}
+
+.pk-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.pk-hero-stack {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.pk-hero-stack strong {
+  color: var(--gold);
+}
+
+.pk-hero-hand {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #9ff7c1;
+}
+
+.pk-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pk-main-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+}
+
+.pk-raise-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.pk-waiting {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
 /* Responsive Mobile (Portrait & Touch) */
 @media (pointer: coarse), (max-width: 768px) {
   .desktop-hint {

@@ -41,6 +41,7 @@ export class KitchenExtras {
 
     this._momArm = null;
     this._rouletteRotor = null;
+    this._polpoGroup = null;
     this._time = 0;
     this.steamPosition = new THREE.Vector3(-5.6, 1.32, -7.2);
   }
@@ -50,6 +51,7 @@ export class KitchenExtras {
     this._buildSocialBoard();
     this._buildRouletteTable();
     this._buildBlackjackTable();
+    this._buildPokerTable();
   }
 
   _buildLaFriggitora() {
@@ -354,6 +356,130 @@ export class KitchenExtras {
     });
   }
 
+  _buildPokerTable() {
+    // Tavolo Ovale Texas Hold'em 6-Max (8.2, 0, -5.8) con "Il Polpo" seduto!
+    const g = new THREE.Group();
+    g.position.set(8.2, 0, -5.8);
+    g.rotation.y = -0.35;
+
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x3f1e12, roughness: 0.5, flatShading: true });
+    const feltMat = new THREE.MeshStandardMaterial({ color: 0x0f5c43, roughness: 0.85, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c44e, roughness: 0.3, metalness: 0.78, flatShading: true });
+    const seatMat = new THREE.MeshStandardMaterial({ color: 0x8f1833, roughness: 0.6, flatShading: true });
+
+    // Basamento & piano ovale (cilindro scalato su X)
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.76, 10), woodMat);
+    base.scale.set(1.45, 1, 0.9);
+    base.position.y = 0.38;
+    base.castShadow = true;
+    g.add(base);
+
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.28, 0.16, 12), woodMat);
+    rim.scale.set(1.42, 1, 0.92);
+    rim.position.y = 0.84;
+    rim.castShadow = true;
+    g.add(rim);
+
+    const felt = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.04, 12), feltMat);
+    felt.scale.set(1.42, 1, 0.92);
+    felt.position.y = 0.93;
+    g.add(felt);
+
+    // 5 carte comuni al centro + pile fiches
+    const cardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    for (let i = 0; i < 5; i += 1) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.014, 0.2), cardMat);
+      c.position.set(-0.4 + i * 0.2, 0.96, 0);
+      g.add(c);
+    }
+
+    for (const [cx, cz, col] of [[-0.65, 0.35, 0xe84365], [0.65, 0.32, 0x38bdf8], [0, -0.42, 0xf4c44e]]) {
+      const stack = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 0.14, 8),
+        new THREE.MeshStandardMaterial({ color: col, flatShading: true })
+      );
+      stack.position.set(cx, 1.02, cz);
+      g.add(stack);
+    }
+
+    // 6 sgabelli attorno al tavolo ovale
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2;
+      const sx = Math.cos(a) * 2.05;
+      const sz = Math.sin(a) * 1.38;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.16, 0.56, 6), goldMat);
+      leg.position.set(sx, 0.28, sz);
+      g.add(leg);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.1, 8), seatMat);
+      seat.position.set(sx, 0.6, sz);
+      g.add(seat);
+    }
+
+    // === 🐙 IL POLPO (giocatore iconico seduto sul lato Nord del tavolo!) ===
+    const polpo = new THREE.Group();
+    polpo.position.set(0, 0.72, -1.35);
+    const octoMat = new THREE.MeshStandardMaterial({ color: 0x9b51e0, roughness: 0.45, flatShading: true });
+    const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    const eyePupil = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+    const octoHead = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), octoMat);
+    octoHead.position.y = 0.52;
+    octoHead.castShadow = true;
+    polpo.add(octoHead);
+
+    for (const ex of [-0.12, 0.12]) {
+      const ew = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeWhite);
+      ew.position.set(ex, 0.54, 0.26);
+      const ep = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyePupil);
+      ep.position.set(ex, 0.54, 0.32);
+      polpo.add(ew, ep);
+    }
+
+    // Tentacoli stesi verso il tavolo
+    for (let t = 0; t < 6; t += 1) {
+      const ang = -0.8 + t * 0.32;
+      const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.48, 6), octoMat);
+      tent.position.set(Math.sin(ang) * 0.26, 0.2, Math.cos(ang) * 0.26);
+      tent.rotation.x = 0.7;
+      tent.rotation.z = -ang * 0.6;
+      polpo.add(tent);
+    }
+    this._polpoGroup = polpo;
+    g.add(polpo);
+
+    // Insegna luminosa Poker
+    const tex = createBoardTexture('♠️ TEXAS HOLD’EM', 'TAVOLO DA 6 · IL POLPO & FRIGGITORA', '#c084fc');
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 0.54, 0.08),
+      new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5 })
+    );
+    sign.position.set(0, 1.95, -0.95);
+    g.add(sign);
+
+    this.group.add(g);
+
+    const interactable = {
+      stationType: 'poker',
+      name: "Texas Hold'em (6 Posti)",
+      getPrompt: (_gs, isTouch = false) =>
+        isTouch
+          ? "Gioca a Poker (6 Posti · Il Polpo & Friggitora)"
+          : "[E] o [Click] Siediti al Texas Hold'em (Il Polpo, La Friggitora & altri)",
+      interact: () => this.callbacks.onOpenPoker?.(),
+    };
+    for (const m of [base, rim, felt, octoHead, sign]) {
+      m.userData.interactable = interactable;
+      this.interactableMeshes.push(m);
+    }
+
+    this.colliders.push({
+      minX: 6.2,
+      maxX: 10.2,
+      minZ: -7.4,
+      maxZ: -4.2,
+    });
+  }
+
   update(dt) {
     this._time += dt;
     if (this._momArm) {
@@ -362,6 +488,10 @@ export class KitchenExtras {
     }
     if (this._rouletteRotor) {
       this._rouletteRotor.rotation.y += dt * 1.6;
+    }
+    if (this._polpoGroup) {
+      this._polpoGroup.position.y = 0.72 + Math.sin(this._time * 2.8) * 0.05;
+      this._polpoGroup.rotation.y = Math.sin(this._time * 1.4) * 0.18;
     }
   }
 
