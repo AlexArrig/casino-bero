@@ -14,39 +14,42 @@ const FACES = SYMBOLS.length;
 const FACE_ANGLE = (Math.PI * 2) / FACES;
 
 function createReelTexture() {
+  // In CylinderGeometry, U (asse X del canvas) avvolge la circonferenza (i 6 lati del rullo),
+  // mentre V (asse Y del canvas) corre lungo la larghezza del cilindro.
+  const slotSize = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 1024;
+  canvas.width = slotSize * FACES;
+  canvas.height = slotSize;
   const ctx = canvas.getContext('2d');
 
-  const slotHeight = canvas.height / FACES;
-
   SYMBOLS.forEach((sym, index) => {
-    const y = index * slotHeight;
+    const x = index * slotSize;
 
     ctx.fillStyle = sym.bg;
-    ctx.fillRect(0, y, canvas.width, slotHeight);
+    ctx.fillRect(x, 0, slotSize, slotSize);
 
-    // Cornice sottile tra i simboli
+    // Cornice nitida tra i simboli del rullo
     ctx.strokeStyle = '#d2b48c';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(6, y + 6, canvas.width - 12, slotHeight - 12);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(x + 5, 5, slotSize - 10, slotSize - 10);
 
-    // Simbolo centrato (ruotato di 90° rispetto alla circonferenza del cilindro disteso)
+    // Con CylinderGeometry ruotato di +90° su Z, ruotare di +90° sul canvas
+    // orienta ogni simbolo perfettamente dritto (+Y in alto, +X a destra) verso il giocatore.
     ctx.save();
-    ctx.translate(canvas.width / 2, y + slotHeight / 2);
+    ctx.translate(x + slotSize / 2, slotSize / 2);
+    ctx.rotate(Math.PI / 2);
     ctx.fillStyle = sym.color;
-    ctx.font = 'bold 104px "Segoe UI", system-ui, sans-serif';
+    ctx.font = 'bold 148px "Segoe UI Emoji", "Apple Color Emoji", "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(sym.label, 0, 4);
+    ctx.fillText(sym.label, 0, 8);
     ctx.restore();
   });
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.anisotropy = 4;
   return texture;
 }
@@ -191,13 +194,15 @@ export class SlotMachine {
       roughness: 0.35,
       metalness: 0.08,
     });
-    // Orientiamo il cilindro sull'asse X così ruotandolo su X scorre i simboli verticalmente
+    // Orientiamo il cilindro sull'asse X così ruotandolo su X scorre i simboli verticalmente.
+    // Materiale multiplo: [parete laterale con simboli, tappo destro, tappo sinistro]
     const reelGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.22, FACES, 1, false);
     reelGeo.rotateZ(Math.PI / 2);
+    const reelMaterials = [reelMat, darkMat, darkMat];
 
     const reelXs = [-0.26, 0, 0.26];
     for (let i = 0; i < 3; i += 1) {
-      const mesh = new THREE.Mesh(reelGeo, reelMat);
+      const mesh = new THREE.Mesh(reelGeo, reelMaterials);
       mesh.position.set(reelXs[i], 1.44, 0.28);
       const initialIndex = i % FACES;
       const initialAngle = this._symbolIndexToAngle(initialIndex);
