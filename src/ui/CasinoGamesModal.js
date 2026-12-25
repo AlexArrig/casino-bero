@@ -1,11 +1,15 @@
+import { MAX_BLACKJACK_BET, MAX_ROULETTE_BET } from '../game/GameState.js';
+
 const STAKES = [10, 25, 50, 100];
 
+// Nerf bilanciato: nessuna stampa infinita di soldi!
+// 4 settori da 24% (3.2x -> EV 0.77) + Sogno del Berò 4% (10x -> EV 0.40, colpo secco raro!)
 const ROULETTE_SECTORS = [
-  { id: 'primo', label: '🍝 Primo', mult: 3.5, weight: 23 },
-  { id: 'secondo', label: '🍗 Secondo', mult: 3.5, weight: 23 },
-  { id: 'fritto', label: '🍳 Fritto', mult: 3.5, weight: 23 },
-  { id: 'forno', label: '🧀 Al Forno', mult: 3.5, weight: 23 },
-  { id: 'bero', label: '⭐ Sogno del Berò (Jackpot!)', mult: 15, weight: 8 },
+  { id: 'primo', label: '🍝 Primo', mult: 3.2, weight: 24 },
+  { id: 'secondo', label: '🍗 Secondo', mult: 3.2, weight: 24 },
+  { id: 'fritto', label: '🍳 Fritto', mult: 3.2, weight: 24 },
+  { id: 'forno', label: '🧀 Al Forno', mult: 3.2, weight: 24 },
+  { id: 'bero', label: '⭐ Sogno del Berò (Jackpot)', mult: 10, weight: 4 },
 ];
 
 function drawCard() {
@@ -48,7 +52,7 @@ export class CasinoGamesModal {
   /**
    * @param {HTMLElement} container
    * @param {import('../game/GameState.js').GameState} gameState
-   * @param {{ onClose: () => void }} callbacks
+   * @param {{ onClose: () => void, onSleep?: () => void }} callbacks
    */
   constructor(container, gameState, callbacks) {
     this.container = container;
@@ -57,14 +61,11 @@ export class CasinoGamesModal {
 
     this.root = null;
     this.isOpen = false;
-    this.gameType = 'roulette'; // 'roulette' | 'blackjack'
+    this.gameType = 'roulette';
     this.stake = 25;
 
-    // Roulette state
-    this._pickedSector = 'bero';
+    this._pickedSector = 'primo';
     this._rouletteResult = null;
-
-    // Blackjack state
     this._bj = null;
   }
 
@@ -94,9 +95,13 @@ export class CasinoGamesModal {
     this.callbacks.onClose?.();
   }
 
+  _maxCap() {
+    return this.gameType === 'roulette' ? MAX_ROULETTE_BET : MAX_BLACKJACK_BET;
+  }
+
   _validStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money));
+    return Math.max(1, Math.min(this.stake, this.gameState.money, this._maxCap()));
   }
 
   render() {
@@ -105,14 +110,28 @@ export class CasinoGamesModal {
     else this._renderBlackjack();
   }
 
+  _sleepyCardHtml() {
+    const gs = this.gameState;
+    return `
+      <div class="result-banner loss">
+        <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
+        <div class="result-quote">
+          ${gs.isWeekend() ? 'Anche nel weekend alle 02:00 si chiude bottega!' : 'In settimana alle 23:00 si va a letto (Sabato e Domenica fino alle 02:00!).'}
+        </div>
+      </div>
+      <button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
+    `;
+  }
+
   _renderRoulette() {
     const gs = this.gameState;
     const validStake = this._validStake();
     this.stake = validStake;
+    const sleepy = gs.isSleepyTime();
 
     const sectorsHtml = ROULETTE_SECTORS.map(
       (s) => `
-        <button type="button" class="dish-card ${this._pickedSector === s.id ? 'selected' : ''}" data-action="pick-sec" data-id="${s.id}">
+        <button type="button" class="dish-card ${this._pickedSector === s.id ? 'selected' : ''}" data-action="pick-sec" data-id="${s.id}" ${sleepy ? 'disabled' : ''}>
           <div class="dish-main"><div class="dish-name">${s.label}</div></div>
           <div class="dish-odds">${s.mult}x</div>
         </button>
@@ -137,9 +156,9 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Tavolo Casinò · Bonus +${gs.getPassiveBonusPct()}%</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
@@ -151,17 +170,26 @@ export class CasinoGamesModal {
 
         <div class="modal-body">
           ${resHtml}
-          <div class="dish-list">${sectorsHtml}</div>
-          <div class="stake-section">
-            <div class="stake-header"><span>Puntata: <strong>${validStake} €</strong></span></div>
-            <div class="stake-row">
-              ${stakesHtml}
-              <button type="button" class="stake-btn ${validStake === gs.money && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="all" ${gs.money <= 0 ? 'disabled' : ''}>ALL-IN</button>
-            </div>
-            <button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>
-              🎡 Gira la Ruota!
-            </button>
-          </div>
+          ${
+            sleepy
+              ? this._sleepyCardHtml()
+              : `
+                <div class="dish-list">${sectorsHtml}</div>
+                <div class="stake-section">
+                  <div class="stake-header">
+                    <span>Puntata: <strong>${validStake} €</strong></span>
+                    <span>Max tavolo: ${MAX_ROULETTE_BET} €</span>
+                  </div>
+                  <div class="stake-row">
+                    ${stakesHtml}
+                    <button type="button" class="stake-btn ${validStake === Math.min(gs.money, MAX_ROULETTE_BET) && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${gs.money <= 0 ? 'disabled' : ''}>MAX</button>
+                  </div>
+                  <button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>
+                    🎡 Gira la Ruota (+15 min)
+                  </button>
+                </div>
+              `
+          }
         </div>
       </div>
     `;
@@ -174,6 +202,10 @@ export class CasinoGamesModal {
       })
     );
     this.root.querySelector('[data-action="spin"]')?.addEventListener('click', () => {
+      if (gs.isSleepyTime()) {
+        this.render();
+        return;
+      }
       const bet = this._validStake();
       if (bet <= 0 || !gs.spendChips(bet)) return;
 
@@ -190,16 +222,16 @@ export class CasinoGamesModal {
 
       const won = landed.id === this._pickedSector;
       if (won) {
-        const payout = Math.round(bet * landed.mult * gs.getPassiveMultiplier());
+        const payout = Math.round(bet * landed.mult);
         gs.addChips(payout);
         gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
-        gs.emitConfetti();
+        if (landed.id === 'bero') gs.emitConfetti();
         this._rouletteResult = {
           won: true,
           landed,
           text:
             landed.id === 'bero'
-              ? `COLPACCIO DA SOGNO DEL BERÒ! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+              ? `COLPACCIO DA SOGNO DEL BERÒ (10x)! Hai vinto +${payout.toLocaleString('it-IT')} €!`
               : `Preso! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
         };
       } else {
@@ -210,6 +242,7 @@ export class CasinoGamesModal {
           text: 'Niente da fare stavolta, gira ancora!',
         };
       }
+      gs.advanceClock(15);
       this.render();
     });
   }
@@ -218,6 +251,7 @@ export class CasinoGamesModal {
     const gs = this.gameState;
     const validStake = this._validStake();
     this.stake = validStake;
+    const sleepy = gs.isSleepyTime();
 
     const renderCards = (cards, hideSecond = false) =>
       cards
@@ -229,23 +263,28 @@ export class CasinoGamesModal {
         .join('');
 
     let bjBody = '';
-    if (!this._bj) {
+    if (!this._bj && sleepy) {
+      bjBody = this._sleepyCardHtml();
+    } else if (!this._bj) {
       const stakesHtml = STAKES.map(
         (amt) =>
           `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt} €</button>`
       ).join('');
       bjBody = `
         <div class="morning-subcard">
-          Sfida <strong>La Friggitora</strong> a 21! Avvicinati a 21 senza sballare. Blackjack naturale paga <strong>2.5x</strong>!
+          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${MAX_BLACKJACK_BET} €</strong> · ogni mano fa passare <strong>+15 min</strong>.
         </div>
         <div class="stake-section">
-          <div class="stake-header"><span>Puntata mano: <strong>${validStake} €</strong></span></div>
+          <div class="stake-header">
+            <span>Puntata mano: <strong>${validStake} €</strong></span>
+            <span>Max: ${MAX_BLACKJACK_BET} €</span>
+          </div>
           <div class="stake-row">
             ${stakesHtml}
-            <button type="button" class="stake-btn" data-action="stake" data-amt="all" ${gs.money <= 0 ? 'disabled' : ''}>ALL-IN</button>
+            <button type="button" class="stake-btn" data-action="stake" data-amt="max" ${gs.money <= 0 ? 'disabled' : ''}>MAX</button>
           </div>
           <button type="button" class="btn-primary" data-action="bj-deal" ${validStake > 0 ? '' : 'disabled'}>
-            🃏 Dai le Carte!
+            🃏 Dai le Carte (+15 min)
           </button>
         </div>
       `;
@@ -272,7 +311,11 @@ export class CasinoGamesModal {
                 <div class="result-title">${bj.resultTitle}</div>
                 <div class="result-quote">${bj.resultMsg}</div>
               </div>
-              <button type="button" class="btn-primary" data-action="bj-reset">🔁 Nuova Mano</button>
+              ${
+                sleepy
+                  ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Sono le ${gs.clockText}! Vai a Dormire</button>`
+                  : `<button type="button" class="btn-primary" data-action="bj-reset">🔁 Nuova Mano</button>`
+              }
             `
             : `
               <div class="jeep-actions">
@@ -293,9 +336,9 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Tavolo Casinò · 21</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
@@ -312,6 +355,10 @@ export class CasinoGamesModal {
     this._bindCommon();
 
     this.root.querySelector('[data-action="bj-deal"]')?.addEventListener('click', () => {
+      if (gs.isSleepyTime()) {
+        this.render();
+        return;
+      }
       const bet = this._validStake();
       if (bet <= 0 || !gs.spendChips(bet)) return;
       gs.emitSound('click');
@@ -365,6 +412,7 @@ export class CasinoGamesModal {
       bj.resultTitle = '💥 SBALLATO!';
       bj.resultMsg = `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!`;
       gs.emitSound('loss');
+      gs.advanceClock(15);
       return;
     }
 
@@ -400,10 +448,16 @@ export class CasinoGamesModal {
       bj.resultMsg = `La Friggitora fa ${dScore} contro il tuo ${pScore}.`;
       gs.emitSound('loss');
     }
+    gs.advanceClock(15);
   }
 
   _bindCommon() {
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="sleep"]')?.addEventListener('click', () => {
+      this.isOpen = false;
+      this.root.classList.add('hidden');
+      this.callbacks.onSleep?.();
+    });
     this.root.querySelectorAll('[data-action="switch"]').forEach((b) =>
       b.addEventListener('click', () => {
         this.gameType = b.dataset.game;
@@ -415,7 +469,10 @@ export class CasinoGamesModal {
     this.root.querySelectorAll('[data-action="stake"]').forEach((b) =>
       b.addEventListener('click', () => {
         const val = b.dataset.amt;
-        this.stake = val === 'all' ? this.gameState.money : Number.parseInt(val, 10);
+        this.stake =
+          val === 'max'
+            ? Math.min(this.gameState.money, this._maxCap())
+            : Number.parseInt(val, 10);
         this.render();
       })
     );

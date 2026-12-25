@@ -104,6 +104,12 @@ body {
   backdrop-filter: blur(8px);
 }
 
+.day-pill.sleepy {
+  border-color: var(--accent);
+  background: rgba(180, 24, 54, 0.85);
+  color: #fff3c4;
+}
+
 .chips-card {
   display: flex;
   align-items: center;
@@ -2079,6 +2085,12 @@ body {
   font-weight: 700;
   letter-spacing: 0.03em;
   backdrop-filter: blur(8px);
+}
+
+.day-pill.sleepy {
+  border-color: var(--accent);
+  background: rgba(180, 24, 54, 0.85);
+  color: #fff3c4;
 }
 
 .chips-card {

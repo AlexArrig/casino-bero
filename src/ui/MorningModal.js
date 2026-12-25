@@ -111,12 +111,12 @@ export class MorningModal {
           <button type="button" class="bed-btn" data-action="insta" ${gs.todayFlags.scrolledInsta ? 'disabled' : ''}>
             <span class="bed-btn-icon">📱</span>
             <strong>Scrolla Instagram</strong>
-            <small>${gs.todayFlags.scrolledInsta ? 'Fatto ✓' : '+5% vincite oggi'}</small>
+            <small>${gs.todayFlags.scrolledInsta ? 'Fatto ✓' : '+3% menù oggi'}</small>
           </button>
           <button type="button" class="bed-btn" data-action="donnine" ${gs.todayFlags.watchedDonnine ? 'disabled' : ''}>
             <span class="bed-btn-icon">👀</span>
             <strong>Guarda le Donnine</strong>
-            <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : '+15% morale oggi'}</small>
+            <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : '+7% morale oggi'}</small>
           </button>
         </div>
         ${

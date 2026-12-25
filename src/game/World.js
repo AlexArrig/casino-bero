@@ -800,16 +800,16 @@ export class World {
     }
 
     this.particles?.update(dt);
-    this._updateDayLighting(gameState?.clockText, dt);
+    this._updateDayLighting(gameState, dt);
   }
 
-  _updateDayLighting(clockText = '12:30', dt = 0.016) {
-    const hour = Number.parseInt(String(clockText).split(':')[0], 10) || 12;
+  _updateDayLighting(gameState, dt = 0.016) {
+    const mins = Number.isFinite(gameState?.currentMinutes) ? gameState.currentMinutes : 12 * 60 + 30;
     let targetHemi = 0.95;
     let targetDir = 0.95;
     let targetWarm = 32;
 
-    if (hour < 16) {
+    if (mins < 16 * 60) {
       // Mezzogiorno / Pranzo: luce chiara e calda
       this._targetBgColor.setHex(0x24162c);
       this._targetDirColor.setHex(0xfff7e6);
@@ -817,7 +817,7 @@ export class World {
       targetHemi = 1.05;
       targetDir = 1.05;
       targetWarm = 28;
-    } else if (hour < 20) {
+    } else if (mins < 20 * 60) {
       // Pomeriggio / Tramonto: toni dorati-arancio
       this._targetBgColor.setHex(0x281224);
       this._targetDirColor.setHex(0xffb570);
@@ -826,7 +826,7 @@ export class World {
       targetDir = 0.85;
       targetWarm = 36;
     } else {
-      // Sera / Cena: atmosfera intima e lampadari caldi accesi
+      // Sera & Notte fonda (20:00 -> 23:00 / 02:00 weekend)
       this._targetBgColor.setHex(0x110818);
       this._targetDirColor.setHex(0x9cb4ff);
       this._targetSkyColor.setHex(0x161b40);

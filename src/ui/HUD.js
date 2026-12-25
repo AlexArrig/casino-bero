@@ -149,12 +149,16 @@ export class HUD {
 
     if (this._elements.dayBadge) {
       const shortWeekday = gameState.weekdayName.slice(0, 3);
+      const sleepy = gameState.isSleepyTime?.();
       const leaveTxt = gameState.leaveType
         ? gameState.leaveType === 'injury'
           ? ` · 🩹 ${gameState.leaveDaysLeft}g`
           : ` · 🤒 ${gameState.leaveDaysLeft}g`
         : '';
-      this._elements.dayBadge.textContent = `G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText}${leaveTxt}`;
+      this._elements.dayBadge.textContent = sleepy
+        ? `😴 G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText} (SONNO!)`
+        : `G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText}${leaveTxt}`;
+      this._elements.dayBadge.classList.toggle('sleepy', Boolean(sleepy));
     }
 
     if (this._elements.phoneDot) {
@@ -164,7 +168,8 @@ export class HUD {
 
     if (this._elements.quickSleepBtn) {
       const showSleep =
-        gameState.mode === GameMode.PLAYING && gameState.areAllMealsResolved();
+        gameState.mode === GameMode.PLAYING &&
+        (gameState.isSleepyTime?.() || gameState.areAllMealsResolved());
       this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
     }
   }
@@ -179,7 +184,9 @@ export class HUD {
     this._elements.phoneBtn.classList.toggle('hidden', !isPlaying);
 
     if (this._elements.quickSleepBtn) {
-      const showSleep = isPlaying && this._lastGameState?.areAllMealsResolved();
+      const showSleep =
+        isPlaying &&
+        (this._lastGameState?.isSleepyTime?.() || this._lastGameState?.areAllMealsResolved());
       this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
     }
 

@@ -314,6 +314,7 @@ async function bootstrap() {
 
   casinoGamesModal = new CasinoGamesModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
+    onSleep: handleBedInteraction,
   });
   casinoGamesModal.init();
 

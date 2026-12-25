@@ -30,6 +30,30 @@ export const DayPhase = Object.freeze({
 const STORAGE_KEY = 'casino_bero_life_v3';
 const INITIAL_MONEY = 150;
 export const MAX_PLAYS_PER_CONSOLE_DAY = 3;
+export const MAX_PASSIVE_BONUS_PCT = 75;
+export const MAX_MEAL_BET = 300;
+export const MAX_ROULETTE_BET = 150;
+export const MAX_BLACKJACK_BET = 200;
+
+export const WEEKDAY_BEDTIME_MIN = 23 * 60; // 23:00 (Lunedì–Venerdì)
+export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato & Domenica)
+
+function parseClockToMinutes(clockText) {
+  if (typeof clockText !== 'string' || !clockText.includes(':')) return 7 * 60 + 30;
+  const [hStr, mStr] = clockText.split(':');
+  const h = Number.parseInt(hStr, 10);
+  const m = Number.parseInt(mStr, 10);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 7 * 60 + 30;
+  // 00:00..03:00 rappresentano la notte dopo mezzanotte (24:00..27:00)
+  return (h < 5 ? h + 24 : h) * 60 + m;
+}
+
+function formatMinutesToClock(totalMinutes) {
+  const normalized = ((Math.floor(totalMinutes) % 1440) + 1440) % 1440;
+  const hh = Math.floor(normalized / 60);
+  const mm = normalized % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
 
 function createEmptyMealProgress() {
   const out = {};
@@ -85,8 +109,8 @@ function computeDailyEvent(dayNumber, runSeed) {
     return {
       id: 'domenica_nonna',
       title: '👵 Domenica dalla Nonna!',
-      desc: 'Tavola imbandita speciale: +40% su tutte le vincite del menù oggi!',
-      bonusPct: 40,
+      desc: 'Tavola imbandita speciale: +20% su tutte le vincite del menù oggi (e si fa fino alle 02:00!).',
+      bonusPct: 20,
     };
   }
   const hash = (dayNumber * 37 + runSeed * 13) % 10;
@@ -94,8 +118,8 @@ function computeDailyEvent(dayNumber, runSeed) {
     return {
       id: 'offerta_finocchini',
       title: '🥬 Offerta Finocchini & Patate!',
-      desc: 'La Friggitora ha fatto scorta al mercato: +35% extra se vinci con Finocchini o Patate Novelle!',
-      bonusPct: 35,
+      desc: 'La Friggitora ha fatto scorta al mercato: +20% extra se vinci con Finocchini o Patate Novelle!',
+      bonusPct: 20,
     };
   }
   return null;
@@ -129,7 +153,10 @@ export class GameState {
   _applySaveObject(saved, emitEvents = true) {
     this.runSeed = saved?.runSeed ?? Math.floor(Math.random() * 1000000);
     this.dayNumber = saved?.dayNumber ?? 1;
-    this.clockText = saved?.clockText ?? '07:30';
+    this.currentMinutes = Number.isFinite(saved?.currentMinutes)
+      ? saved.currentMinutes
+      : parseClockToMinutes(saved?.clockText || '07:30');
+    this.clockText = formatMinutesToClock(this.currentMinutes);
     this.dayPhase = saved?.dayPhase ?? DayPhase.MORNING;
 
     this.money = Number.isFinite(saved?.money) && saved.money >= 0 ? saved.money : INITIAL_MONEY;
@@ -194,6 +221,7 @@ export class GameState {
       version: 5,
       runSeed: this.runSeed,
       dayNumber: this.dayNumber,
+      currentMinutes: this.currentMinutes,
       clockText: this.clockText,
       dayPhase: this.dayPhase,
       money: this.money,
@@ -273,6 +301,57 @@ export class GameState {
     return this.money >= amount;
   }
 
+  isWeekend() {
+    const idx = getWeekdayIndex(this.dayNumber);
+    return idx === 5 || idx === 6; // Sabato (5) o Domenica (6)
+  }
+
+  getBedtimeMinutes() {
+    return this.isWeekend() ? WEEKEND_BEDTIME_MIN : WEEKDAY_BEDTIME_MIN;
+  }
+
+  getBedtimeLabel() {
+    return this.isWeekend() ? '02:00' : '23:00';
+  }
+
+  isSleepyTime() {
+    return this.dayPhase !== DayPhase.MORNING && this.currentMinutes >= this.getBedtimeMinutes();
+  }
+
+  setClockMinutes(minutes) {
+    this.currentMinutes = Math.max(0, Math.round(minutes));
+    this.clockText = formatMinutesToClock(this.currentMinutes);
+  }
+
+  /**
+   * Fa avanzare l'orologio di `deltaMinutes` minuti (es. ad ogni puntata/giro/mano).
+   * Alle 23:00 (02:00 Sabato e Domenica) il Berò ha sonno e deve andare a letto!
+   */
+  advanceClock(deltaMinutes) {
+    if (this.dayPhase === DayPhase.MORNING) return false;
+    const wasSleepy = this.isSleepyTime();
+    const bedtime = this.getBedtimeMinutes();
+    this.currentMinutes = Math.min(bedtime, this.currentMinutes + Math.max(0, Math.round(deltaMinutes)));
+    this.clockText = formatMinutesToClock(this.currentMinutes);
+    if (this.currentMinutes >= 20 * 60) {
+      this.dayPhase = DayPhase.EVENING;
+    }
+
+    const nowSleepy = this.isSleepyTime();
+    this._saveLocal();
+    this._emit('stateChange');
+
+    if (!wasSleepy && nowSleepy) {
+      this._emit('sound', 'alarm');
+      this.notify(
+        `😴 Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a letto per iniziare il Giorno ${this.dayNumber + 1}!`,
+        'error'
+      );
+      return true;
+    }
+    return false;
+  }
+
   getPassiveBonusPct() {
     let pct = 0;
     for (const id of this.trophies) {
@@ -293,7 +372,7 @@ export class GameState {
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
     }
-    return pct + (this.todayFlags.dailyBonusPct || 0);
+    return Math.min(MAX_PASSIVE_BONUS_PCT, pct + (this.todayFlags.dailyBonusPct || 0));
   }
 
   getPassiveMultiplier() {
@@ -582,18 +661,24 @@ export class GameState {
 
   recordConsoleMiniGame(consoleId, earnedEuro, label) {
     if (!this.hasConsole(consoleId)) return { ok: false, reason: 'Console non posseduta' };
+    if (this.isSleepyTime()) {
+      return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}, hai sonno! Vai a letto.` };
+    }
     if (this.getConsolePlaysLeft(consoleId) <= 0) {
       return { ok: false, reason: 'Hai già giocato 3 volte oggi su questa console!' };
     }
 
     this.todayFlags.consolePlays[consoleId] = (this.todayFlags.consolePlays[consoleId] || 0) + 1;
-    const reward = Math.max(0, Math.round(earnedEuro));
+    const reward = Math.max(0, Math.min(110, Math.round(earnedEuro)));
     if (reward > 0) {
       this.money += reward;
       this.totalWon += reward;
       this._emit('sound', 'win');
     }
 
+    if (this.dayPhase !== DayPhase.MORNING) {
+      this.advanceClock(25);
+    }
     this._saveLocal();
     if (reward > 0) {
       this._emit('chipsChange', { chips: this.money, delta: reward });
@@ -612,15 +697,15 @@ export class GameState {
       return { ok: false, text: 'Hai già scrollato 40 reel stamattina!' };
     }
     this.todayFlags.scrolledInsta = true;
-    this.clockText = '07:50';
-    this.todayFlags.dailyBonusPct += 5;
+    this.setClockMinutes(7 * 60 + 50);
+    this.todayFlags.dailyBonusPct += 3;
     this._emit('sound', 'click');
     this._saveLocal();
     this._emit('stateChange');
     const quotes = [
-      'Hai scrollato Instagram per 20 minuti sotto le coperte. (+5% bonus vincite oggi!)',
-      'Reel di ricette toscane alle 7:45: ti è già venuta fame! (+5% bonus vincite oggi!)',
-      'Hai mandato 6 meme nel gruppo mentre tutti sono già in ufficio. (+5% bonus oggi!)',
+      'Hai scrollato Instagram per 20 minuti sotto le coperte. (+3% bonus menù oggi!)',
+      'Reel di ricette toscane alle 7:45: ti è già venuta fame! (+3% bonus menù oggi!)',
+      'Hai mandato 6 meme nel gruppo mentre tutti sono già in ufficio. (+3% bonus menù oggi!)',
     ];
     return { ok: true, text: randomFrom(quotes) };
   }
@@ -630,21 +715,21 @@ export class GameState {
       return { ok: false, text: 'Basta per stamattina, altrimenti ti si scalda il telefono!' };
     }
     this.todayFlags.watchedDonnine = true;
-    this.clockText = '08:05';
-    this.todayFlags.dailyBonusPct += 15;
+    this.setClockMinutes(8 * 60 + 5);
+    this.todayFlags.dailyBonusPct += 7;
     this._emit('sound', 'whatsapp');
     this._saveLocal();
     this._emit('stateChange');
     return {
       ok: true,
-      text: 'Like tattici delle 8 di mattina: morale di Berò alle stelle! (+15% bonus vincite oggi!)',
+      text: 'Like tattici delle 8 di mattina: morale di Berò alle stelle! (+7% bonus menù oggi!)',
     };
   }
 
   chooseGiaguaro(excuseResult = null) {
     this.giaguaroCount += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
-    this.clockText = '12:30';
+    this.setClockMinutes(12 * 60 + 30);
 
     let extraText = '';
     if (excuseResult) {
@@ -688,7 +773,7 @@ export class GameState {
       const inail = 45;
       this.money += inail;
       this.dayPhase = DayPhase.HOME_LUNCH;
-      this.clockText = '12:30';
+      this.setClockMinutes(12 * 60 + 30);
       this.todayFlags.morningOutcome = {
         type: 'injury',
         title: '🩹 INFORTUNIO COL MULETTO! (14 GIORNI A CASA)',
@@ -712,7 +797,7 @@ export class GameState {
       const mutua = 35;
       this.money += mutua;
       this.dayPhase = DayPhase.HOME_LUNCH;
-      this.clockText = '12:30';
+      this.setClockMinutes(12 * 60 + 30);
       this.todayFlags.morningOutcome = {
         type: 'sick',
         title: `🤒 MALATTIA PER IL RESTO DELLA SETTIMANA! (${daysUntilSunday}g)`,
@@ -733,7 +818,7 @@ export class GameState {
     this.daysWorked += 1;
     this.money += pay;
     this.dayPhase = DayPhase.AFTER_WORK;
-    this.clockText = '16:30';
+    this.setClockMinutes(16 * 60 + 30);
 
     this.mealProgress.pranzo.resolved = true;
     this.mealProgress.pranzo.skippedByWork = true;
@@ -762,7 +847,7 @@ export class GameState {
     this.money += allowance;
     this.totalDaysOff += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
-    this.clockText = '12:30';
+    this.setClockMinutes(12 * 60 + 30);
     this.todayFlags.morningOutcome = {
       type: this.leaveType,
       title: isInjury
@@ -825,23 +910,25 @@ export class GameState {
   // === PC GAMING ===
 
   doNerdAtPc() {
+    if (this.isSleepyTime()) {
+      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a dormire.` };
+    }
     if (this.todayFlags.nerdedPc) {
       return { ok: false, message: 'Hai già fatto la tua sessione ranked di oggi!' };
     }
     this.todayFlags.nerdedPc = true;
     const dropMoney = 20;
     this.money += dropMoney;
-    this.todayFlags.dailyBonusPct += 15;
-    if (this.clockText === '12:30') this.clockText = '15:30';
-    else if (this.clockText === '16:30') this.clockText = '19:15';
+    this.todayFlags.dailyBonusPct += 8;
+    this.advanceClock(60);
     this._emit('sound', 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: dropMoney });
     this._emit('stateChange');
-    this.notify(`🖥️ Sessione nerd sul triplo monitor! +${dropMoney} € e +15% vincite oggi!`, 'win');
+    this.notify(`🖥️ Sessione nerd sul triplo monitor (+1h)! +${dropMoney} € e +8% bonus menù oggi!`, 'win');
     return {
       ok: true,
-      message: `Partita epica sul setup a 3 schermi! Hai guadagnato +${dropMoney} € vendendo skin e ottenuto +15% sulle vincite di oggi.`,
+      message: `Partita epica sul setup a 3 schermi (+60 min)! Hai guadagnato +${dropMoney} € vendendo skin e +8% sulle vincite del menù.`,
     };
   }
 
@@ -900,7 +987,7 @@ export class GameState {
     }
 
     this.dayNumber += 1;
-    this.clockText = '07:30';
+    this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
     this.todayFlags = createDefaultTodayFlags();
     this.mealProgress = createEmptyMealProgress();
@@ -1071,29 +1158,36 @@ export class GameState {
   }
 
   placeMealBet(mealId, dishId, betAmount) {
+    if (this.isSleepyTime()) {
+      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Hai sonno, vai a letto!` };
+    }
     const meal = this.dayMenu.meals[mealId];
     const progress = this.mealProgress[mealId];
     if (!meal || !progress) return { ok: false, message: 'Pasto non valido.' };
     if (progress.skippedByWork) return { ok: false, message: 'Pranzo saltato: oggi hai pranzato al lavoro!' };
     if (progress.resolved) return { ok: false, message: 'Hai già scommesso su questo pasto.' };
-    if (betAmount <= 0 || !this.canAfford(betAmount)) {
+    const cappedBet = Math.min(betAmount, MAX_MEAL_BET);
+    if (cappedBet <= 0 || !this.canAfford(cappedBet)) {
       return { ok: false, message: 'Fondi insufficienti per questa puntata.' };
     }
 
     const picked = meal.candidates.find((c) => c.id === dishId);
     if (!picked) return { ok: false, message: 'Seleziona un piatto valido.' };
 
-    this.money -= betAmount;
+    this.money -= cappedBet;
     progress.resolved = true;
     progress.pickedId = dishId;
-    progress.bet = betAmount;
+    progress.bet = cappedBet;
 
-    if (mealId === 'pranzo') this.clockText = '14:15';
-    else if (mealId === 'merenda') this.clockText = '17:30';
-    else if (mealId === 'cena') {
-      this.clockText = '21:15';
-      this.dayPhase = DayPhase.EVENING;
+    // Ogni pasto fa avanzare il tempo (almeno +35 min, rispettando gli orari del pasto)
+    if (mealId === 'pranzo') {
+      this.setClockMinutes(Math.max(this.currentMinutes + 35, 13 * 60 + 45));
+    } else if (mealId === 'merenda') {
+      this.setClockMinutes(Math.max(this.currentMinutes + 35, 17 * 60 + 15));
+    } else if (mealId === 'cena') {
+      this.setClockMinutes(Math.max(this.currentMinutes + 40, 20 * 60 + 45));
     }
+    this.advanceClock(0);
 
     const won = dishId === meal.winnerId;
     progress.won = won;
@@ -1102,11 +1196,11 @@ export class GameState {
     let tripleteBonus = 0;
 
     if (won) {
-      const oilMult = progress.activeOil2x ? 2 : 1;
+      const oilMult = progress.activeOil2x ? 1.5 : 1;
       const finocchiniEventMult =
-        this.dailyEvent?.id === 'offerta_finocchini' && picked.isSignature ? 1.35 : 1;
+        this.dailyEvent?.id === 'offerta_finocchini' && picked.isSignature ? 1.2 : 1;
       const passiveMult = this.getPassiveMultiplier();
-      const payout = Math.round(betAmount * picked.odds * oilMult * passiveMult * finocchiniEventMult);
+      const payout = Math.round(cappedBet * picked.odds * oilMult * passiveMult * finocchiniEventMult);
 
       progress.payout = payout;
       this.money += payout;
@@ -1118,7 +1212,7 @@ export class GameState {
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
       if (allWon && !this.tripleteClaimed) {
         this.tripleteClaimed = true;
-        tripleteBonus = 150;
+        tripleteBonus = 100;
         this.money += tripleteBonus;
         this.totalWon += tripleteBonus;
       }
@@ -1134,12 +1228,12 @@ export class GameState {
       );
     } else if (progress.activeShield) {
       progress.refunded = true;
-      progress.payout = betAmount;
-      this.money += betAmount;
+      progress.payout = cappedBet;
+      this.money += cappedBet;
       quote = randomFrom(BERO_QUOTES.refund);
       this._emit('sound', 'click');
       this.notify(
-        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${betAmount} €!`,
+        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${cappedBet} €!`,
         'info'
       );
     } else {
@@ -1150,7 +1244,7 @@ export class GameState {
     }
 
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: won ? progress.payout - betAmount : -betAmount });
+    this._emit('chipsChange', { chips: this.money, delta: won ? progress.payout - cappedBet : -cappedBet });
     this._emit('stateChange');
     this._checkAchievements();
 

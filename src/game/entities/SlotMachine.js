@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 
 const SYMBOLS = [
-  { id: 'PAN', label: '🍳', color: '#f59e0b', bg: '#fff8e1', payout3: 20 },
-  { id: 'CHICKEN', label: '🍗', color: '#d97706', bg: '#fff4e6', payout3: 12 },
-  { id: 'TORTELLI', label: '🥟', color: '#dc2626', bg: '#fff1f2', payout3: 8 },
-  { id: 'SOFA', label: '🛋️', color: '#7c3aed', bg: '#f5f3ff', payout3: 6 },
-  { id: 'SANDWICH', label: '🥪', color: '#16a34a', bg: '#f0fdf4', payout3: 5 },
-  { id: 'WINE', label: '🍷', color: '#be123c', bg: '#fff0f3', payout3: 4 },
+  { id: 'PAN', label: '🍳', color: '#f59e0b', bg: '#fff8e1', payout3: 14 },
+  { id: 'CHICKEN', label: '🍗', color: '#d97706', bg: '#fff4e6', payout3: 9 },
+  { id: 'TORTELLI', label: '🥟', color: '#dc2626', bg: '#fff1f2', payout3: 6 },
+  { id: 'SOFA', label: '🛋️', color: '#7c3aed', bg: '#f5f3ff', payout3: 5 },
+  { id: 'SANDWICH', label: '🥪', color: '#16a34a', bg: '#f0fdf4', payout3: 4 },
+  { id: 'WINE', label: '🍷', color: '#be123c', bg: '#fff0f3', payout3: 3 },
 ];
 
 const FACES = SYMBOLS.length;
@@ -274,6 +274,9 @@ export class SlotMachine {
   }
 
   getPrompt(gameState, isTouch = false) {
+    if (gameState.isSleepyTime?.()) {
+      return `😴 Sono le ${gameState.clockText}! Vai a letto per giocare domani`;
+    }
     if (this._isSpinning) {
       return `${this.name} — Frittura in corso...`;
     }
@@ -283,17 +286,22 @@ export class SlotMachine {
         : `${this.name} (${this.betAmount} €) — Soldi insufficienti! Premi [R]`;
     }
     return isTouch
-      ? `${this.name} · ${this.betAmount} €`
-      : `[E] o [Click] Gioca — ${this.name} (${this.betAmount} €)`;
+      ? `${this.name} · ${this.betAmount} € (+10m)`
+      : `[E] o [Click] Gioca — ${this.name} (${this.betAmount} € · +10 min)`;
   }
 
   interact(gameState) {
     if (this._isSpinning) return;
+    if (gameState.isSleepyTime?.()) {
+      gameState.notify(`😴 Sono le ${gameState.clockText}! Il Berò ha sonno: vai a letto!`, 'error');
+      return;
+    }
 
     if (!gameState.spendChips(this.betAmount)) {
       gameState.notify('Soldi insufficienti! Chiedi la Paghetta della Mamma.', 'error');
       return;
     }
+    gameState.advanceClock?.(10);
 
     this._isSpinning = true;
     this._leverAnimTime = 0.55;
@@ -328,20 +336,21 @@ export class SlotMachine {
     const [a, b, c] = this._reels.map((r) => SYMBOLS[r.targetIndex]);
     const comboText = `${a.label} ${b.label} ${c.label}`;
 
-    const passiveMult = typeof gs.getPassiveMultiplier === 'function' ? gs.getPassiveMultiplier() : 1;
-
     if (a.id === b.id && b.id === c.id) {
-      const payout = Math.round(this.betAmount * a.payout3 * passiveMult);
+      const payout = Math.round(this.betAmount * a.payout3);
       gs.addChips(payout);
       this._winFlashTime = 2.6;
       const prefix = a.id === 'PAN' ? 'FRITTURA JACKPOT!' : 'TRIS!';
+      gs.emitSound?.('jackpot');
       gs.notify(`${prefix} ${comboText} — Hai vinto +${payout} €!`, 'win');
     } else if (a.id === b.id || b.id === c.id || a.id === c.id) {
-      const payout = Math.round(this.betAmount * 2 * passiveMult);
+      const payout = Math.round(this.betAmount * 1.6);
       gs.addChips(payout);
       this._winFlashTime = 1.4;
+      gs.emitSound?.('win');
       gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} €!`, 'win');
     } else {
+      gs.emitSound?.('loss');
       gs.notify(`${comboText} — La Friggitora incassa!`, 'loss');
     }
   }

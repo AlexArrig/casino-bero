@@ -265,7 +265,7 @@ export class KitchenExtras {
     this._rouletteRotor.add(disc, turret);
     g.add(this._rouletteRotor);
 
-    const tex = createBoardTexture('🎡 ROULETTE', 'SOGNO DEL BERÒ · JACKPOT 15x', '#e84365');
+    const tex = createBoardTexture('🎡 ROULETTE', 'SOGNO DEL BERÒ · JACKPOT 10x', '#e84365');
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 0.48, 0.08),
       new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.45 })

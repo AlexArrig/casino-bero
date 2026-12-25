@@ -123,7 +123,7 @@ export class ShopModal {
           </div>
           ${
             owned
-              ? `<button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 ? '' : 'disabled'}>▶ ${playsLeft}/3</button>`
+              ? `<button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 && !gs.isSleepyTime() ? '' : 'disabled'}>${gs.isSleepyTime() ? '😴' : `▶ ${playsLeft}/3`}</button>`
               : `<button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${c.price} €</button>`
           }
         </div>

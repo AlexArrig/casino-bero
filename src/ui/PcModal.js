@@ -43,7 +43,8 @@ export class PcModal {
     if (!this.isOpen || !this.root) return;
 
     const gs = this.gameState;
-    const nerdDone = Boolean(gs.todayFlags.nerdedPc);
+    const sleepy = gs.isSleepyTime();
+    const nerdDone = Boolean(gs.todayFlags.nerdedPc) || sleepy;
     const discordDone = Boolean(gs.todayFlags.checkedDiscord);
     const rumor = gs.todayFlags.discordRumor;
 
@@ -57,10 +58,10 @@ export class PcModal {
               <span class="shop-icon">${c.icon}</span>
               <div>
                 <div class="shop-item-title">${c.name}</div>
-                <div class="shop-item-desc">${c.gameTitle} · Partite oggi: ${playsLeft}/3</div>
+                <div class="shop-item-desc">${c.gameTitle} · ${sleepy ? 'Troppo sonno!' : `Partite oggi: ${playsLeft}/3 (+25m)`}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 ? '' : 'disabled'}>
+            <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 && !sleepy ? '' : 'disabled'}>
               ▶ Gioca
             </button>
           </div>
@@ -104,11 +105,11 @@ export class PcModal {
           <div class="decision-stack">
             <button type="button" class="decision-card work" data-action="nerd" ${nerdDone ? 'disabled' : ''}>
               <div class="decision-head">
-                <span>🎮 Nerda al PC (Sessione Ranked)</span>
-                <span class="decision-tag">${nerdDone ? 'FATTO ✓' : '+20 € · +15%'}</span>
+                <span>🎮 Nerda al PC (Sessione Ranked · +1h)</span>
+                <span class="decision-tag">${gs.todayFlags.nerdedPc ? 'FATTO ✓' : sleepy ? 'SONNO 😴' : '+20 € · +8%'}</span>
               </div>
               <div class="decision-desc">
-                Sedia ergonomica reclinata, RGB al massimo: vendi una skin (+20 €) e ottieni +15% sulle vincite di oggi!
+                Sedia ergonomica reclinata, RGB al massimo: vendi una skin (+20 €) e ottieni +8% sulle vincite del menù!
               </div>
             </button>
 

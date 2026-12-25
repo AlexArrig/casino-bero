@@ -91,6 +91,10 @@ export class PokerModal {
 
   _startHand() {
     if (!this.engine) return;
+    if (this.gameState.isSleepyTime()) {
+      this.render();
+      return;
+    }
     this._clearBotTimer();
     this._celebratedHand = false;
     this.engine.startNewHand();
@@ -106,12 +110,14 @@ export class PokerModal {
     if (this.engine.handOver) {
       if (!this._celebratedHand) {
         this._celebratedHand = true;
+        this.gameState.advanceClock(20);
         if (this.engine.winners.includes(0)) {
           this.gameState.emitSound(this.engine.pot >= this.engine.bigBlind * 12 ? 'jackpot' : 'win');
           this.gameState.emitConfetti();
         } else {
           this.gameState.emitSound('loss');
         }
+        this.render();
       }
       return;
     }
@@ -139,6 +145,31 @@ export class PokerModal {
 
   _renderLobby() {
     const money = this.gameState.money;
+    const sleepy = this.gameState.isSleepyTime();
+    if (sleepy) {
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">⏰ ${this.gameState.clockText} · Limite sonno ${this.gameState.getBedtimeLabel()}</div>
+              <h2 class="modal-title">♠️ Poker del Berò</h2>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="result-banner loss">
+              <div class="result-title">😴 Troppo tardi per una partita!</div>
+              <div class="result-quote">Il Polpo e La Friggitora hanno già messo via le fiches. Vai a dormire e torna domani!</div>
+            </div>
+            <button type="button" class="btn-primary" data-action="close">Chiudi e Vai a Letto</button>
+          </div>
+        </div>
+      `;
+      this.root.querySelectorAll('[data-action="close"]').forEach((b) =>
+        b.addEventListener('click', () => this.close())
+      );
+      return;
+    }
     const tiersHtml = TABLE_TIERS.map((t) => {
       const canJoin = money >= t.buyIn;
       return `
@@ -261,11 +292,17 @@ export class PokerModal {
     const canRaise = eng.isHumanTurn() && hero.stack > toCall;
 
     let controlsHtml = '';
+    const sleepy = this.gameState.isSleepyTime();
     if (eng.handOver) {
       controlsHtml = `
+        ${
+          sleepy
+            ? `<div class="result-banner loss"><div class="result-quote">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno: incassa e vai a letto!</div></div>`
+            : ''
+        }
         <div class="jeep-actions">
-          <button type="button" class="btn-primary" data-action="next-hand" ${hero.stack > 0 ? '' : 'disabled'}>
-            🃏 Prossima Mano
+          <button type="button" class="btn-primary" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>
+            🃏 Prossima Mano (+20m)
           </button>
           <button type="button" class="btn-secondary" data-action="cashout">
             💶 Incassa (${hero.stack} €)
@@ -308,7 +345,7 @@ export class PokerModal {
       <div class="modal-sheet poker-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Texas Hold'em 6-Max · Blinds ${eng.smallBlind}/${eng.bigBlind} €</div>
+            <div class="modal-kicker">⏰ ${this.gameState.clockText} · Texas Hold'em 6-Max · +20 min/mano</div>
             <h2 class="modal-title">♠️ Tavolo del Berò</h2>
           </div>
           <button type="button" class="modal-close" data-action="cashout" aria-label="Incassa ed esci">✕</button>

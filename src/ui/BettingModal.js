@@ -1,4 +1,5 @@
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
+import { MAX_MEAL_BET } from '../game/GameState.js';
 import { POWERUPS } from '../game/ShopCatalog.js';
 
 const STAKE_PRESETS = [10, 25, 50, 100];
@@ -65,7 +66,7 @@ export class BettingModal {
 
   _getValidStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money));
+    return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_MEAL_BET));
   }
 
   render() {
@@ -83,7 +84,7 @@ export class BettingModal {
 
     const selectedDish = menu.candidates.find((c) => c.id === this.selectedDishId) || null;
     const passivePct = this.gameState.getPassiveBonusPct();
-    const oilMult = progress.activeOil2x ? 2 : 1;
+    const oilMult = progress.activeOil2x ? 1.5 : 1;
     const potentialWin = selectedDish
       ? Math.round(validStake * selectedDish.odds * oilMult * this.gameState.getPassiveMultiplier())
       : 0;
@@ -205,25 +206,35 @@ export class BettingModal {
         .join('');
 
       let footerHtml = '';
-      if (!progress.resolved) {
+      const sleepy = this.gameState.isSleepyTime();
+      if (!progress.resolved && sleepy) {
+        footerHtml = `
+          <div class="result-banner loss">
+            <div class="result-title">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno</div>
+            <div class="result-quote">Cucina chiusa per oggi: vai a dormire per iniziare il Giorno ${this.gameState.dayNumber + 1}!</div>
+          </div>
+          <button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire → Giorno ${this.gameState.dayNumber + 1}</button>
+        `;
+      } else if (!progress.resolved) {
         const presetsHtml = STAKE_PRESETS.map((amount) => {
           const active = validStake === amount ? 'active' : '';
           const disabled = this.gameState.money < amount ? 'disabled' : '';
           return `<button type="button" class="stake-btn ${active}" data-action="stake" data-amount="${amount}" ${disabled}>${amount} €</button>`;
         }).join('');
 
+        const maxAllowed = Math.min(this.gameState.money, MAX_MEAL_BET);
         const canBet = Boolean(selectedDish) && validStake > 0;
         footerHtml = `
           <div class="stake-section">
             <div class="stake-header">
-              <span>Puntata: <strong>${validStake} €</strong></span>
+              <span>Puntata: <strong>${validStake} €</strong> (Max ${MAX_MEAL_BET}€)</span>
               <span class="potential-win">
                 ${selectedDish ? `Vincita: <strong>+${potentialWin} €</strong>` : 'Scegli un piatto'}
               </span>
             </div>
             <div class="stake-row">
               ${presetsHtml}
-              <button type="button" class="stake-btn ${validStake === this.gameState.money && validStake > 0 ? 'active' : ''}" data-action="stake" data-amount="all" ${this.gameState.money <= 0 ? 'disabled' : ''}>ALL-IN</button>
+              <button type="button" class="stake-btn ${validStake === maxAllowed && validStake > 0 ? 'active' : ''}" data-action="stake" data-amount="max" ${this.gameState.money <= 0 ? 'disabled' : ''}>MAX</button>
             </div>
             ${
               this.gameState.money < 20
@@ -231,7 +242,7 @@ export class BettingModal {
                 : ''
             }
             <button type="button" class="btn-primary" data-action="confirm" ${canBet ? '' : 'disabled'}>
-              🔔 Scommetti e Chiedi a Berò!
+              🔔 Scommetti (+35 min) e Chiedi a Berò!
             </button>
           </div>
         `;
@@ -336,7 +347,10 @@ export class BettingModal {
 
         if (action === 'stake') {
           const val = btn.dataset.amount;
-          this.stake = val === 'all' ? this.gameState.money : Number.parseInt(val, 10);
+          this.stake =
+            val === 'max'
+              ? Math.min(this.gameState.money, MAX_MEAL_BET)
+              : Number.parseInt(val, 10);
           this.render();
           return;
         }

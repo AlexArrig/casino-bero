@@ -1,7 +1,7 @@
 import { DISH_CATALOG, MEAL_SLOTS } from './data/menuCatalog.js';
 
 const CANDIDATES_PER_MEAL = 5;
-const ODDS_TIERS = [2.4, 2.8, 3.3, 3.9, 4.8];
+const ODDS_TIERS = [2.0, 2.3, 2.7, 3.2, 3.8];
 const TIER_WEIGHTS = [30, 25, 20, 15, 10];
 
 // Piatti iconici sempre presenti nel menù giornaliero della Friggitora
