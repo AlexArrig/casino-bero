@@ -98,14 +98,20 @@ function pickWeightedIndex(weights, rng) {
   return weights.length - 1;
 }
 
+function normalizeDishName(name) {
+  return String(name || '').trim().toLowerCase();
+}
+
 /**
  * Genera il menù di Pranzo, Merenda e Cena per il Giorno in-game `dayNumber` + `runSeed`.
- * Include SEMPRE Finocchini gratinati e Pollo alla griglia e patate novelle a Pranzo e Cena!
+ * Include SEMPRE Finocchini gratinati e Pollo alla griglia e patate novelle a Pranzo e Cena,
+ * e garantisce che lo stesso piatto NON venga mai mangiato due volte nello stesso giorno!
  */
 export function generateGameDayMenu(dayNumber, runSeed = 1) {
   const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}`;
   const rng = mulberry32(hashSeed(seedString)());
   const meals = {};
+  const usedWinnerNames = new Set();
 
   for (const slot of MEAL_SLOTS) {
     const basePool = DISH_CATALOG[slot.id];
@@ -128,8 +134,13 @@ export function generateGameDayMenu(dayNumber, runSeed = 1) {
     }));
 
     const sortedForWeight = [...candidates].sort((a, b) => a.odds - b.odds);
-    const winIdx = pickWeightedIndex(TIER_WEIGHTS, rng);
-    const winner = sortedForWeight[winIdx];
+    const eligibleForWin = sortedForWeight.filter(
+      (c) => !usedWinnerNames.has(normalizeDishName(c.name))
+    );
+    const winPool = eligibleForWin.length > 0 ? eligibleForWin : sortedForWeight;
+    const winIdx = pickWeightedIndex(TIER_WEIGHTS.slice(0, winPool.length), rng);
+    const winner = winPool[winIdx];
+    usedWinnerNames.add(normalizeDishName(winner.name));
 
     meals[slot.id] = {
       slotId: slot.id,

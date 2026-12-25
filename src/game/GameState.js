@@ -2509,6 +2509,19 @@ export class GameState {
     };
   }
 
+  getAlreadyEatenDishNamesToday(excludeMealId = null) {
+    const eaten = new Set();
+    for (const slot of MEAL_SLOTS) {
+      if (slot.id === excludeMealId) continue;
+      const mp = this.mealProgress[slot.id];
+      const meal = this.dayMenu?.meals?.[slot.id];
+      if (mp?.resolved && !mp.skippedByWork && meal?.winner?.name) {
+        eaten.add(String(meal.winner.name).trim().toLowerCase());
+      }
+    }
+    return eaten;
+  }
+
   usePowerUpOnMeal(mealId, powerUpId) {
     const meal = this.dayMenu.meals[mealId];
     const progress = this.mealProgress[mealId];
@@ -2522,10 +2535,14 @@ export class GameState {
     }
 
     if (powerUpId === 'sniff') {
+      const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
       const removable = meal.candidates.filter(
-        (c) => c.id !== meal.winnerId && !progress.eliminatedIds.includes(c.id)
+        (c) =>
+          c.id !== meal.winnerId &&
+          !progress.eliminatedIds.includes(c.id) &&
+          !eatenNames.has(String(c.name).trim().toLowerCase())
       );
-      if (removable.length < 2) {
+      if (removable.length < 1) {
         return { ok: false, message: 'Hai già scremato quasi tutto questo menù!' };
       }
       progress.eliminatedIds = [...progress.eliminatedIds, ...removable.slice(0, 2).map((c) => c.id)];
@@ -2596,6 +2613,10 @@ export class GameState {
 
     const picked = meal.candidates.find((c) => c.id === dishId);
     if (!picked) return { ok: false, message: 'Seleziona un piatto valido.' };
+    const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
+    if (eatenNames.has(String(picked.name).trim().toLowerCase())) {
+      return { ok: false, message: 'Lo stesso piatto non può essere mangiato due volte nello stesso giorno!' };
+    }
 
     this.money -= cappedBet;
     this.markGameplayAction();

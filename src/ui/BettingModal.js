@@ -78,7 +78,15 @@ export class BettingModal {
     const validStake = this._getValidStake();
     this.stake = validStake;
 
-    if (this.selectedDishId && progress.eliminatedIds.includes(this.selectedDishId)) {
+    const eatenTodayNames = this.gameState.getAlreadyEatenDishNamesToday(this.activeMealId);
+    const isAlreadyEatenDish = (dish) =>
+      !progress.resolved && eatenTodayNames.has(String(dish.name).trim().toLowerCase());
+
+    if (
+      this.selectedDishId &&
+      (progress.eliminatedIds.includes(this.selectedDishId) ||
+        menu.candidates.some((c) => c.id === this.selectedDishId && isAlreadyEatenDish(c)))
+    ) {
       this.selectedDishId = null;
     }
 
@@ -169,7 +177,8 @@ export class BettingModal {
 
       const dishesHtml = menu.candidates
         .map((dish) => {
-          const isEliminated = progress.eliminatedIds.includes(dish.id);
+          const alreadyEaten = isAlreadyEatenDish(dish);
+          const isEliminated = progress.eliminatedIds.includes(dish.id) || alreadyEaten;
           const isSelected = !progress.resolved && dish.id === this.selectedDishId;
           const isWinner = progress.resolved && dish.id === menu.winnerId;
           const isPicked = progress.resolved && dish.id === progress.pickedId;
@@ -195,7 +204,7 @@ export class BettingModal {
                 <div class="dish-info">
                   <div class="dish-name">${dish.name} ${sigBadge}</div>
                   <div class="dish-meta">
-                    ${dish.tag}${isEliminated ? ' · Scartato' : ''}${isWinner ? ' · PIATTO DEL GIORNO!' : ''}${isPicked && !isWinner ? ' · Tua scelta' : ''}
+                    ${dish.tag}${alreadyEaten ? ' · 🍽️ Già mangiato oggi' : isEliminated ? ' · Scartato' : ''}${isWinner ? ' · PIATTO DEL GIORNO!' : ''}${isPicked && !isWinner ? ' · Tua scelta' : ''}
                   </div>
                 </div>
               </div>
