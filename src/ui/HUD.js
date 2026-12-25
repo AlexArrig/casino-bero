@@ -154,8 +154,9 @@ export class HUD {
 
     const bonusPct = gameState.getPassiveBonusPct();
     if (this._elements.bonusLabel) {
+      const lazyTag = gameState.lazyPenaltyActive ? ' · 😴 -25%' : '';
       this._elements.bonusLabel.textContent =
-        bonusPct > 0 ? `Saldo (+${bonusPct}%)` : 'Saldo Berò';
+        bonusPct > 0 ? `Saldo (+${bonusPct}%)${lazyTag}` : `Saldo Berò${lazyTag}`;
     }
 
     if (this._elements.dayBadge) {
@@ -163,9 +164,11 @@ export class HUD {
       const sleepy = gameState.isSleepyTime?.();
       const isMercoldi = gameState.isMercoldi?.();
       const leaveTxt = gameState.leaveType
-        ? gameState.leaveType === 'injury'
-          ? ` · 🩹 ${gameState.leaveDaysLeft}g`
-          : ` · 🤒 ${gameState.leaveDaysLeft}g`
+        ? gameState.leaveType === 'scooter_crash'
+          ? ` · 🚑 ${gameState.leaveDaysLeft}g`
+          : gameState.leaveType === 'injury'
+            ? ` · 🩹 ${gameState.leaveDaysLeft}g`
+            : ` · 🤒 ${gameState.leaveDaysLeft}g`
         : '';
       const mercTxt = isMercoldi ? ' · 🎺 1.25x' : '';
       this._elements.dayBadge.textContent = sleepy

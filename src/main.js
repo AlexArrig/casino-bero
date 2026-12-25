@@ -296,9 +296,9 @@ async function bootstrap() {
       resumeExploration();
     },
     onPlaySteamDeck: () => openConsoleMiniGame('steamdeck', true),
-    onStartWorkShift: () => {
+    onStartWorkShift: (vehicle = 'bus') => {
       gameState.setMode(GameMode.MODAL);
-      workModal.openSerraShift();
+      workModal.openSerraShift(vehicle);
     },
     onStartBossCall: () => {
       gameState.setMode(GameMode.MODAL);

@@ -15,6 +15,7 @@ export class PcModal {
     this.root = null;
     this.isOpen = false;
     this._log = '';
+    this._logTone = 'win';
     this._showPec = false;
   }
 
@@ -29,6 +30,7 @@ export class PcModal {
 
   open() {
     this._log = '';
+    this._logTone = 'win';
     this._showPec = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
@@ -60,8 +62,20 @@ export class PcModal {
           ? 'DOPO CENA'
           : 'TUTTA LA SERA';
 
+    const housebound = gs.isHouseboundByCrash();
     const pecDoneWeek = gs.hasDoneDonnineThisWeek();
-    const pecTag = pecDoneWeek ? 'FATTO SETT. ✓' : sleepy ? 'SONNO 😴' : '1 NUOVA PEC';
+    const pecTag = housebound
+      ? 'BLOCCATO 🚑'
+      : pecDoneWeek
+        ? 'FATTO SETT. ✓'
+        : sleepy
+          ? 'SONNO 😴'
+          : '1 NUOVA PEC';
+
+    const rlRank = gs.getRocketLeagueRank();
+    const rlLeft = gs.getRocketLeaguePlaysLeft();
+    const rlReady = !sleepy && rlLeft > 0;
+    const rlSsl = Boolean(gs.rocketLeague?.reachedSsl);
     const pecListHtml = this._showPec
       ? `
         <div class="pec-box">
@@ -72,7 +86,7 @@ export class PcModal {
           </div>
           <div class="shop-list">
             ${PEC_NIGHT_TIERS.map((t) => {
-              const canBook = !pecDoneWeek && !sleepy && gs.money >= t.price;
+              const canBook = !housebound && !pecDoneWeek && !sleepy && gs.money >= t.price;
               return `
                 <div class="shop-item">
                   <div class="shop-item-left">
@@ -140,7 +154,7 @@ export class PcModal {
         </div>
 
         <div class="modal-body">
-          ${this._log ? `<div class="result-banner win"><div class="result-quote">${this._log}</div></div>` : ''}
+          ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
           ${
             rumor
               ? `<div class="whatsapp-hint"><div class="whatsapp-title">💬 Gossip Discord di Oggi:</div><div class="whatsapp-text">${rumor}</div></div>`
@@ -148,6 +162,16 @@ export class PcModal {
           }
 
           <div class="decision-stack">
+            <button type="button" class="decision-card rl" data-action="rocket-league" ${rlReady ? '' : 'disabled'}>
+              <div class="decision-head">
+                <span>🚗 Rocket League (Pomeriggio · +25m)</span>
+                <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
+              </div>
+              <div class="decision-desc">
+                Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${rlSsl ? ' · 🌟 <strong>SSL +25% guadagni & Stemma sul muro!</strong>' : ' · Arriva a SSL per lo Stemma 3D sul muro del PC e +25% guadagni!'}
+              </div>
+            </button>
+
             <button type="button" class="decision-card work" data-action="nerd" ${nerdDone ? 'disabled' : ''}>
               <div class="decision-head">
                 <span>🎮 Nerda al PC (Sessione Ranked · +1h)</span>
@@ -174,16 +198,18 @@ export class PcModal {
               </div>
             </button>
 
-            <button type="button" class="decision-card pec" data-action="toggle-pec">
+            <button type="button" class="decision-card pec" data-action="toggle-pec" ${housebound ? 'disabled' : ''}>
               <div class="decision-head">
                 <span>📨 PEC Certificata — Serata a Donnine (1/sett.)</span>
                 <span class="decision-tag">${pecTag}</span>
               </div>
               <div class="decision-desc">
                 ${
-                  pecDoneWeek
-                    ? `Hai già usato il listino PEC di questa settimana! Nuovo listino certificato lunedì.`
-                    : `Ti è arrivata la PEC settimanale col listino prezzi ufficiale! Clicca per aprire la busta certificata.`
+                  housebound
+                    ? `🚑 Sei bloccato a casa per l'incidente col Liberty 150S (${gs.leaveDaysLeft}g rimasti): vietato andare a donnine o uscire!`
+                    : pecDoneWeek
+                      ? `Hai già usato il listino PEC di questa settimana! Nuovo listino certificato lunedì.`
+                      : `Ti è arrivata la PEC settimanale col listino prezzi ufficiale! Clicca per aprire la busta certificata.`
                 }
               </div>
             </button>
@@ -224,15 +250,24 @@ export class PcModal {
           this.close();
           return;
         }
+        if (action === 'rocket-league') {
+          const res = this.gameState.playRocketLeague();
+          this._log = res.message;
+          this._logTone = res.outcome === 'derank' ? 'loss' : 'win';
+          this.render();
+          return;
+        }
         if (action === 'nerd') {
           const res = this.gameState.doNerdAtPc();
           this._log = res.message;
+          this._logTone = res.ok ? 'win' : 'loss';
           this.render();
           return;
         }
         if (action === 'wow-raid') {
           const res = this.gameState.doWowRaid();
           this._log = res.message;
+          this._logTone = res.ok ? 'win' : 'loss';
           this.render();
           return;
         }
@@ -245,6 +280,7 @@ export class PcModal {
         if (action === 'book-donnine') {
           const res = this.gameState.goOutDonnine(btn.dataset.id);
           this._log = res.message;
+          this._logTone = res.ok ? 'win' : 'loss';
           if (res.ok) this._showPec = false;
           this.render();
           return;
@@ -258,6 +294,7 @@ export class PcModal {
         if (action === 'discord') {
           const res = this.gameState.doCheckDiscord();
           this._log = res.message;
+          this._logTone = res.ok ? 'win' : 'info';
           this.render();
           return;
         }

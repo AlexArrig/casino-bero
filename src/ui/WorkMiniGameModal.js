@@ -34,8 +34,16 @@ export class WorkMiniGameModal {
   }
 
   // === 1) MINI-SCENA LAMPO: TURNO SUL MULETTO IN SERRA (8 SECONDI) ===
-  openSerraShift() {
+  openSerraShift(vehicle = 'bus') {
     this._stopLoop();
+
+    // Se vai in serra col Motorino Liberty 150S: bassa probabilità (11%) di grande incidente (1 mese bloccato a casa!)
+    if (vehicle === 'liberty' && Math.random() < 0.11) {
+      this.gameState.applyScooterMajorCrash();
+      this.callbacks.onFinish?.();
+      return;
+    }
+
     this.isOpen = true;
     this.root.classList.remove('hidden');
 
@@ -107,11 +115,11 @@ export class WorkMiniGameModal {
       this._stopLoop();
       const r = Math.random();
       if (r < 0.45) {
-        this.gameState.applyWorkShiftOutcome('injury', 0);
+        this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
       } else if (r < 0.65) {
-        this.gameState.applyWorkShiftOutcome('sick', 0);
+        this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
       } else {
-        this.gameState.applyWorkShiftOutcome('fake_caught', 0);
+        this.gameState.applyWorkShiftOutcome('fake_caught', 0, vehicle);
       }
       this.close();
       this.callbacks.onFinish?.();
@@ -128,15 +136,15 @@ export class WorkMiniGameModal {
         // Valuta l'esito in base agli urti + probabilità naturali di serra
         const r = Math.random();
         if (crashes >= 3 && r < 0.65) {
-          this.gameState.applyWorkShiftOutcome('injury', 0);
+          this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
         } else if (crashes >= 1 && r < 0.35) {
-          this.gameState.applyWorkShiftOutcome('sick', 0);
+          this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
         } else if (r < 0.14) {
-          this.gameState.applyWorkShiftOutcome('sick', 0);
+          this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
         } else if (r < 0.22) {
-          this.gameState.applyWorkShiftOutcome('injury', 0);
+          this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
         } else {
-          this.gameState.applyWorkShiftOutcome('worked', crates * 5);
+          this.gameState.applyWorkShiftOutcome('worked', crates * 5, vehicle);
         }
         this.close();
         this.callbacks.onFinish?.();

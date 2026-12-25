@@ -104,6 +104,20 @@ export const ACHIEVEMENTS = [
     desc: 'Porta a casa una vincita nel giorno sacro del Mercoldì (1.25x)!',
     reward: 150,
   },
+  {
+    id: 'scooter_owner',
+    icon: '🛵',
+    name: 'Centauro in Liberty 150S',
+    desc: 'Acquista il motorino Liberty 150S per sfrecciare verso la serra!',
+    reward: 200,
+  },
+  {
+    id: 'rl_ssl',
+    icon: '🚀',
+    name: 'Supersonic Legend (SSL)',
+    desc: 'Raggiungi il rank SSL su Rocket League (+25% permanente su RL & Stemma 3D sul muro del PC)!',
+    reward: 1000,
+  },
 ];
 
 export const JEEP_PAINTS = [

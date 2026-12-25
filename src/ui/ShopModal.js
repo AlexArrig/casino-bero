@@ -1,4 +1,12 @@
-import { CONSOLES, JEEP_AVENGER, POWERUPS, ROOM_UPGRADES, TROPHIES } from '../game/ShopCatalog.js';
+import {
+  CONSOLES,
+  GAMBLING_PITY_PERK,
+  JEEP_AVENGER,
+  LIBERTY_150S,
+  POWERUPS,
+  ROOM_UPGRADES,
+  TROPHIES,
+} from '../game/ShopCatalog.js';
 import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
 
 export class ShopModal {
@@ -108,6 +116,42 @@ export class ShopModal {
         </div>
       `;
     }
+
+    // === SEZIONE MOTORINO LIBERTY 150S ===
+    const scooterHtml = `
+      <div class="shop-item ${gs.scooterOwned ? 'unlocked' : ''}">
+        <div class="shop-item-left">
+          <span class="shop-icon">${LIBERTY_150S.icon}</span>
+          <div>
+            <div class="shop-item-title">${LIBERTY_150S.name} <span class="shop-bonus">+${LIBERTY_150S.bonusPct}% · +${LIBERTY_150S.workBonusEuro}€ serra</span></div>
+            <div class="shop-item-desc">${LIBERTY_150S.description}</div>
+          </div>
+        </div>
+        ${
+          gs.scooterOwned
+            ? `<span class="shop-badge-owned">IN GARAGE ✓</span>`
+            : `<button type="button" class="shop-buy-btn trophy" data-action="buy-scooter" ${money >= LIBERTY_150S.price ? '' : 'disabled'}>${LIBERTY_150S.price.toLocaleString('it-IT')} €</button>`
+        }
+      </div>
+    `;
+
+    // === PERK PIETÀ DELLA DEA BENDATA ===
+    const pityHtml = `
+      <div class="shop-item ${gs.hasPityPerk ? 'unlocked' : ''}">
+        <div class="shop-item-left">
+          <span class="shop-icon">${GAMBLING_PITY_PERK.icon}</span>
+          <div>
+            <div class="shop-item-title">${GAMBLING_PITY_PERK.name}${gs.hasPityPerk ? ` <span class="shop-bonus">Streak: ${Math.min(GAMBLING_PITY_PERK.threshold, gs.gamblingLossStreak)}/${GAMBLING_PITY_PERK.threshold}</span>` : ''}</div>
+            <div class="shop-item-desc">${GAMBLING_PITY_PERK.description}</div>
+          </div>
+        </div>
+        ${
+          gs.hasPityPerk
+            ? `<span class="shop-badge-owned">${gs.shouldTriggerPityWin() ? 'PRONTO! 🍀' : 'ATTIVO ✓'}</span>`
+            : `<button type="button" class="shop-buy-btn trophy" data-action="buy-pity" ${money >= GAMBLING_PITY_PERK.price ? '' : 'disabled'}>${GAMBLING_PITY_PERK.price} €</button>`
+        }
+      </div>
+    `;
 
     // === SEZIONE CONSOLE ===
     const consolesHtml = CONSOLES.map((c) => {
@@ -238,17 +282,18 @@ export class ShopModal {
               : ''
           }
 
-          <div class="shop-section-title">🚙 Concessionaria di Berò</div>
+          <div class="shop-section-title">🚙 Concessionaria & Veicoli di Berò</div>
           ${jeepHtml}
+          <div class="shop-list">${scooterHtml}</div>
+
+          <div class="shop-section-title">🍀 Perk Casinò & Power-Up</div>
+          <div class="shop-list">${pityHtml}${powerupsHtml}</div>
 
           <div class="shop-section-title">🎮 Console & Mini-Giochi (visibili in 3D in Camera!)</div>
           <div class="shop-list">${consolesHtml}</div>
 
           <div class="shop-section-title">🛋️ Upgrade Camera dei Sogni (visibili in 3D!)</div>
           <div class="shop-list">${upgradesHtml}</div>
-
-          <div class="shop-section-title">⚡ Power-Up (usabili sulle scommesse)</div>
-          <div class="shop-list">${powerupsHtml}</div>
 
           <div class="shop-section-title">🏆 Premi & Trofei del Berò</div>
           <div class="shop-list">${trophiesHtml}</div>
@@ -292,6 +337,16 @@ export class ShopModal {
         }
         if (action === 'jeep-pay-all') {
           this.gameState.payJeepInstallmentNow(true);
+          this.render();
+          return;
+        }
+        if (action === 'buy-scooter') {
+          this.gameState.buyScooter();
+          this.render();
+          return;
+        }
+        if (action === 'buy-pity') {
+          this.gameState.buyPityPerk();
           this.render();
           return;
         }

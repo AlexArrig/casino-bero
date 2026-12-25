@@ -66,6 +66,46 @@ export const CONSOLES = [
   },
 ];
 
+export const LIBERTY_150S = {
+  id: 'liberty-150s',
+  name: 'Motorino Liberty 150S',
+  icon: '🛵',
+  price: 3200,
+  bonusPct: 6,
+  workBonusEuro: 15,
+  description:
+    'Piaggio Liberty 150S grigio sportivo parcheggiato in Garage 3D! +6% vincite menù e +15 € andando in serra (occhio al traffico!).',
+};
+
+export const GAMBLING_PITY_PERK = {
+  id: 'pity_perk',
+  name: 'Perk: Pietà della Dea Bendata',
+  icon: '🍀',
+  price: 850,
+  threshold: 4,
+  description:
+    'Se perdi 4 volte di fila ai giochi d’azzardo (Slot, Roulette, Blackjack), la giocata successiva la VINCI PER FORZA!',
+};
+
+export const ROCKET_LEAGUE_RANKS = [
+  { id: 'g1', name: 'Gold I', icon: '🥇', color: '#f4c430', winPay: 35 },
+  { id: 'g2', name: 'Gold II', icon: '🥇', color: '#f4c430', winPay: 38 },
+  { id: 'g3', name: 'Gold III', icon: '🥇', color: '#f4c430', winPay: 42 },
+  { id: 'p1', name: 'Platinum I', icon: '💠', color: '#38bdf8', winPay: 46 },
+  { id: 'p2', name: 'Platinum II', icon: '💠', color: '#38bdf8', winPay: 50 },
+  { id: 'p3', name: 'Platinum III', icon: '💠', color: '#38bdf8', winPay: 54 },
+  { id: 'd1', name: 'Diamond I', icon: '💎', color: '#60a5fa', winPay: 60 },
+  { id: 'd2', name: 'Diamond II', icon: '💎', color: '#60a5fa', winPay: 65 },
+  { id: 'd3', name: 'Diamond III', icon: '💎', color: '#60a5fa', winPay: 70 },
+  { id: 'c1', name: 'Champion I', icon: '🔮', color: '#c084fc', winPay: 78 },
+  { id: 'c2', name: 'Champion II', icon: '🔮', color: '#c084fc', winPay: 85 },
+  { id: 'c3', name: 'Champion III', icon: '🔮', color: '#c084fc', winPay: 92 },
+  { id: 'gc1', name: 'Grand Champion I', icon: '🔥', color: '#f43f5e', winPay: 102 },
+  { id: 'gc2', name: 'Grand Champion II', icon: '🔥', color: '#f43f5e', winPay: 112 },
+  { id: 'gc3', name: 'Grand Champion III', icon: '🔥', color: '#f43f5e', winPay: 125 },
+  { id: 'ssl', name: 'Supersonic Legend (SSL)', icon: '🌟', color: '#f8fafc', winPay: 150 },
+];
+
 export const JEEP_AVENGER = {
   id: 'jeep-avenger',
   name: 'Jeep Avenger',

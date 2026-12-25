@@ -156,7 +156,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.shouldTriggerPityWin() ? ' · 🍀 VITTORIA GARANTITA!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -209,22 +209,30 @@ export class CasinoGamesModal {
       const bet = this._validStake();
       if (bet <= 0 || !gs.spendChips(bet)) return;
 
-      const totalW = ROULETTE_SECTORS.reduce((acc, s) => acc + s.weight, 0);
-      let roll = Math.random() * totalW;
+      const pityActive = gs.shouldTriggerPityWin();
       let landed = ROULETTE_SECTORS[0];
-      for (const s of ROULETTE_SECTORS) {
-        roll -= s.weight;
-        if (roll <= 0) {
-          landed = s;
-          break;
+      if (pityActive) {
+        landed = ROULETTE_SECTORS.find((s) => s.id === this._pickedSector) || ROULETTE_SECTORS[0];
+        gs.consumePityWin();
+      } else {
+        const totalW = ROULETTE_SECTORS.reduce((acc, s) => acc + s.weight, 0);
+        let roll = Math.random() * totalW;
+        for (const s of ROULETTE_SECTORS) {
+          roll -= s.weight;
+          if (roll <= 0) {
+            landed = s;
+            break;
+          }
         }
       }
 
       const won = landed.id === this._pickedSector;
       if (won) {
         const mercMult = gs.getMercoldiMultiplier();
-        const payout = Math.round(bet * landed.mult * mercMult);
+        const effortMult = gs.getEffortMultiplier();
+        const payout = Math.round(bet * landed.mult * mercMult * effortMult);
         gs.addChips(payout);
+        gs.recordGamblingOutcome(true);
         gs.recordMercoldiWinIfActive();
         gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
         if (landed.id === 'bero') gs.emitConfetti();
@@ -233,10 +241,11 @@ export class CasinoGamesModal {
           landed,
           text:
             landed.id === 'bero'
-              ? `COLPACCIO DA SOGNO DEL BERÒ (10x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
-              : `Preso${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
+              ? `${pityActive ? '🍀 PERK ATTIVO! ' : ''}COLPACCIO DA SOGNO DEL BERÒ (10x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+              : `${pityActive ? '🍀 PERK ATTIVO! ' : ''}Preso${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
         };
       } else {
+        gs.recordGamblingOutcome(false);
         gs.emitSound('loss');
         this._rouletteResult = {
           won: false,
@@ -338,7 +347,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.shouldTriggerPityWin() ? ' · 🍀 VITTORIA GARANTITA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -364,9 +373,21 @@ export class CasinoGamesModal {
       const bet = this._validStake();
       if (bet <= 0 || !gs.spendChips(bet)) return;
       gs.emitSound('click');
-      const player = [drawCard(), drawCard()];
-      const dealer = [drawCard(), drawCard()];
-      this._bj = { bet, player, dealer, done: false };
+      const pityActive = gs.shouldTriggerPityWin();
+      const player = pityActive
+        ? [
+            { label: 'A♠', val: 11, red: false },
+            { label: 'K♥', val: 10, red: true },
+          ]
+        : [drawCard(), drawCard()];
+      const dealer = pityActive
+        ? [
+            { label: '9♣', val: 9, red: false },
+            { label: '8♦', val: 8, red: true },
+          ]
+        : [drawCard(), drawCard()];
+      if (pityActive) gs.consumePityWin();
+      this._bj = { bet, player, dealer, done: false, pityActive };
       if (scoreHand(player) === 21) {
         this._finishBlackjack(true);
       }
@@ -413,6 +434,7 @@ export class CasinoGamesModal {
       bj.tone = 'loss';
       bj.resultTitle = '💥 SBALLATO!';
       bj.resultMsg = `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!`;
+      gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
       gs.advanceClock(15);
       return;
@@ -424,18 +446,21 @@ export class CasinoGamesModal {
     const dScore = scoreHand(bj.dealer);
 
     const mercMult = gs.getMercoldiMultiplier();
+    const effortMult = gs.getEffortMultiplier();
     if (isNatural && dScore !== 21) {
-      const payout = Math.round(bj.bet * 2.5 * mercMult);
+      const payout = Math.round(bj.bet * 2.5 * mercMult * effortMult);
       gs.addChips(payout);
+      gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
-      bj.resultTitle = `🌟 BLACKJACK! +${payout} €`;
-      bj.resultMsg = `21 secco${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
+      bj.resultTitle = `${bj.pityActive ? '🍀 ' : ''}🌟 BLACKJACK! +${payout} €`;
+      bj.resultMsg = `${bj.pityActive ? 'Perk Pietà della Dea Bendata! ' : ''}21 secco${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
       gs.emitSound('jackpot');
       gs.emitConfetti();
     } else if (dScore > 21 || pScore > dScore) {
-      const payout = Math.round(bj.bet * 2 * mercMult);
+      const payout = Math.round(bj.bet * 2 * mercMult * effortMult);
       gs.addChips(payout);
+      gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
       bj.resultTitle = `🎉 HAI VINTO! +${payout} €`;
@@ -443,6 +468,7 @@ export class CasinoGamesModal {
       gs.emitSound('win');
     } else if (pScore === dScore) {
       gs.addChips(bj.bet);
+      gs.markGameplayAction();
       bj.tone = 'info';
       bj.resultTitle = '🤝 PAREGGIO (Push)';
       bj.resultMsg = `Entrambi a ${pScore}: puntata restituita (${bj.bet} €).`;
@@ -451,6 +477,7 @@ export class CasinoGamesModal {
       bj.tone = 'loss';
       bj.resultTitle = '👩 Vince La Friggitora!';
       bj.resultMsg = `La Friggitora fa ${dScore} contro il tuo ${pScore}.`;
+      gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
     }
     gs.advanceClock(15);

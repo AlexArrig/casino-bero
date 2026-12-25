@@ -139,6 +139,7 @@ export class World {
     this._jeepHeadlightMat = null;
     this._jeepPlaceholder = null;
     this._jeepMechanicSign = null;
+    this._scooterGroup = null;
     this._jeepTuningMeshes = new Map();
     this._jeepNeonMat = null;
     this._jeepTangaPivot = null;
@@ -601,6 +602,60 @@ export class World {
     this._jeepGroup = jeep;
     this.root.add(jeep);
 
+    // === MOTORINO LIBERTY 150S 3D (POSTO SCOOTER NEL GARAGE) ===
+    const scooter = new THREE.Group();
+    scooter.position.set(14.5, 0, -4.85);
+    scooter.rotation.y = -Math.PI / 2 + 0.28;
+
+    const scGreyMat = new THREE.MeshStandardMaterial({
+      color: 0x454c59,
+      roughness: 0.35,
+      metalness: 0.55,
+      flatShading: true,
+    });
+    const scRedMat = new THREE.MeshStandardMaterial({
+      color: 0xe63946,
+      roughness: 0.35,
+      metalness: 0.4,
+      flatShading: true,
+    });
+    const scRimMat = new THREE.MeshStandardMaterial({ color: 0xd0d6e0, metalness: 0.85, roughness: 0.25 });
+
+    const scWheelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.11, 10);
+    scWheelGeo.rotateZ(Math.PI / 2);
+    for (const wz of [-0.62, 0.62]) {
+      const tire = new THREE.Mesh(scWheelGeo, blackMat);
+      tire.position.set(0, 0.24, wz);
+      tire.castShadow = true;
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 0.125, 8).rotateZ(Math.PI / 2),
+        scRimMat
+      );
+      rim.position.set(0, 0.24, wz);
+      scooter.add(tire, rim);
+    }
+
+    const scDeck = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.95), blackMat);
+    scDeck.position.set(0, 0.34, -0.02);
+    const scBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.86), scGreyMat);
+    scBody.position.set(0, 0.56, -0.32);
+    scBody.castShadow = true;
+    const scSeat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.72), blackMat);
+    scSeat.position.set(0, 0.77, -0.28);
+    const scShield = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.64, 0.16), scGreyMat);
+    scShield.position.set(0, 0.68, 0.5);
+    scShield.rotation.x = -0.2;
+    const scStripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.72), scRedMat);
+    scStripe.position.set(0, 0.58, -0.32);
+    const scBar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.08), blackMat);
+    scBar.position.set(0, 1.04, 0.44);
+    const scLamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), this._jeepHeadlightMat);
+    scLamp.position.set(0, 1.04, 0.5);
+    scooter.add(scDeck, scBody, scSeat, scShield, scStripe, scBar, scLamp);
+    scooter.visible = false;
+    this.root.add(scooter);
+    this._scooterGroup = scooter;
+
     // Cartello segnaposto se non l'hai ancora comprata
     const phTex = createSignTexture('🚙 POSTO RISERVATO', 'COMPRA LA JEEP AVENGER AL NEGOZIO!', '#f4c430');
     this._jeepPlaceholder = new THREE.Mesh(
@@ -894,6 +949,9 @@ export class World {
     }
     if (this._jeepPlaceholder) {
       this._jeepPlaceholder.visible = !ownsJeep;
+    }
+    if (this._scooterGroup) {
+      this._scooterGroup.visible = Boolean(gameState.scooterOwned);
     }
     if (this._goldStatueGroup) {
       this._goldStatueGroup.visible = gameState.hasEndgameUpgrade('gold_statue');

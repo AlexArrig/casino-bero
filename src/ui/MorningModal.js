@@ -14,6 +14,7 @@ export class MorningModal {
     this.root = null;
     this.isOpen = false;
     this._bedLog = '';
+    this._pickingVehicle = false;
   }
 
   init() {
@@ -24,6 +25,7 @@ export class MorningModal {
 
   open() {
     this._bedLog = '';
+    this._pickingVehicle = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -47,11 +49,23 @@ export class MorningModal {
     if (isStillInBed) {
       const leaveBanner = gs.leaveType
         ? `
-          <div class="result-banner info">
+          <div class="result-banner ${gs.leaveType === 'scooter_crash' ? 'loss' : 'info'}">
             <div class="result-title">
-              ${gs.leaveType === 'injury' ? `🩹 Sei in Infortunio (${gs.leaveDaysLeft} giorni rimasti)` : `🤒 Sei in Malattia (${gs.leaveDaysLeft} giorni rimasti)`}
+              ${
+                gs.leaveType === 'scooter_crash'
+                  ? `🚑 Infortunio Grave Liberty 150S (${gs.leaveDaysLeft}g rimasti)`
+                  : gs.leaveType === 'injury'
+                    ? `🩹 Sei in Infortunio (${gs.leaveDaysLeft} giorni rimasti)`
+                    : `🤒 Sei in Malattia (${gs.leaveDaysLeft} giorni rimasti)`
+              }
             </div>
-            <div class="result-quote">Niente muletto nella serra di fiori oggi! Hai tutta la giornata libera a casa.</div>
+            <div class="result-quote">
+              ${
+                gs.leaveType === 'scooter_crash'
+                  ? 'Sei stato investito col motorino: riposo forzato a casa! Non puoi uscire né andare a donnine fino a guarigione.'
+                  : 'Niente muletto nella serra di fiori oggi! Hai tutta la giornata libera a casa.'
+              }
+            </div>
           </div>
         `
         : `
@@ -60,21 +74,58 @@ export class MorningModal {
           </div>
         `;
 
+      const canPickJeep = gs.jeep.owned && !gs.isJeepAtMechanic();
+      const canPickScooter = Boolean(gs.scooterOwned);
+
       const mainDecisionHtml = gs.leaveType
         ? `
           <button type="button" class="decision-card giaguaro" data-action="leave-home">
             <div class="decision-head">
-              <span>${gs.leaveType === 'injury' ? '🩹' : '🤒'} Resta a Casa e Ritira Indennità</span>
-              <span class="decision-tag">+${gs.leaveType === 'injury' ? 45 : 35} €</span>
+              <span>${gs.leaveType === 'scooter_crash' ? '🚑' : gs.leaveType === 'injury' ? '🩹' : '🤒'} Resta a Casa e Ritira Indennità</span>
+              <span class="decision-tag">+${Math.round((gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35) * gs.getEffortMultiplier())} €</span>
             </div>
-            <div class="decision-desc">Ti svegli alle 12:30. Puoi nerdare al PC e scommettere su Pranzo, Merenda e Cena!</div>
+            <div class="decision-desc">Ti svegli alle 12:30. Puoi giocare al PC (Rocket League, Console) e scommettere su Pranzo, Merenda e Cena!</div>
           </button>
         `
-        : `
+        : this._pickingVehicle
+          ? `
+            <div class="morning-subcard">🚦 <strong>Scegli con quale veicolo andare in Serra:</strong></div>
+            <button type="button" class="decision-card work" data-action="work-vehicle" data-vehicle="bus">
+              <div class="decision-head">
+                <span>🚶 A Piedi / Autobus</span>
+                <span class="decision-tag">Standard (+0 €)</span>
+              </div>
+              <div class="decision-desc">Arrivi in serra senza rischi stradali, paga base del turno.</div>
+            </button>
+            ${
+              canPickScooter
+                ? `<button type="button" class="decision-card pec" data-action="work-vehicle" data-vehicle="liberty">
+                    <div class="decision-head">
+                      <span>🛵 Motorino Liberty 150S</span>
+                      <span class="decision-tag">+15 € · ⚠️ Rischio</span>
+                    </div>
+                    <div class="decision-desc">Sfrecci nel traffico (+15 € extra!), ma c'è una bassa probabilità di grande incidente (1 mese bloccato a casa!).</div>
+                  </button>`
+                : ''
+            }
+            ${
+              canPickJeep
+                ? `<button type="button" class="decision-card giaguaro" data-action="work-vehicle" data-vehicle="jeep">
+                    <div class="decision-head">
+                      <span>🚙 Jeep Avenger</span>
+                      <span class="decision-tag">+30 € · Sicura</span>
+                    </div>
+                    <div class="decision-desc">Arrivi da vero re del parcheggio (+30 € extra, zero rischi stradali!).</div>
+                  </button>`
+                : ''
+            }
+            <button type="button" class="btn-secondary" data-action="cancel-vehicle">← Indietro</button>
+          `
+          : `
           <button type="button" class="decision-card work" data-action="work">
             <div class="decision-head">
               <span>🚜 Vai a Lavoro (Muletto in Serra)</span>
-              <span class="decision-tag">+80 € / Rischio</span>
+              <span class="decision-tag">${canPickScooter || canPickJeep ? 'Scegli Veicolo' : '+80 € / Rischio'}</span>
             </div>
             <div class="decision-desc">
               Pranzo saltato (dato dal lavoro), torni alle 16:30. Probabilità di <strong>🤒 Malattia</strong> (resto settimana) o <strong>🩹 Infortunio</strong> (14 giorni a casa!).
@@ -110,8 +161,18 @@ export class MorningModal {
         `
         : '';
 
+      const lazyBanner = gs.lazyPenaltyActive
+        ? `
+          <div class="result-banner loss">
+            <div class="result-title">😴 Malus Letargo Attivo (-25% guadagni!)</div>
+            <div class="result-quote">Hai dormito troppo spesso senza giocare! Fai almeno 2 azioni oggi per rimuovere il malus.</div>
+          </div>
+        `
+        : '';
+
       bodyHtml = `
         ${eventBanner}
+        ${lazyBanner}
         ${mechanicBanner}
         ${leaveBanner}
         ${this._bedLog ? `<div class="whatsapp-hint"><div class="whatsapp-text">${this._bedLog}</div></div>` : ''}
@@ -207,13 +268,40 @@ export class MorningModal {
         }
 
         if (action === 'work') {
+          const hasAnyVehicle =
+            Boolean(this.gameState.scooterOwned) ||
+            (this.gameState.jeep.owned && !this.gameState.isJeepAtMechanic());
+          if (hasAnyVehicle) {
+            this._pickingVehicle = true;
+            this.render();
+            return;
+          }
           if (typeof this.callbacks.onStartWorkShift === 'function') {
             this.close();
-            this.callbacks.onStartWorkShift();
+            this.callbacks.onStartWorkShift('bus');
           } else {
-            this.gameState.applyWorkShiftOutcome('worked', 0);
+            this.gameState.applyWorkShiftOutcome('worked', 0, 'bus');
             this.render();
           }
+          return;
+        }
+
+        if (action === 'work-vehicle') {
+          const vehicle = btn.dataset.vehicle || 'bus';
+          this._pickingVehicle = false;
+          if (typeof this.callbacks.onStartWorkShift === 'function') {
+            this.close();
+            this.callbacks.onStartWorkShift(vehicle);
+          } else {
+            this.gameState.applyWorkShiftOutcome('worked', 0, vehicle);
+            this.render();
+          }
+          return;
+        }
+
+        if (action === 'cancel-vehicle') {
+          this._pickingVehicle = false;
+          this.render();
           return;
         }
 

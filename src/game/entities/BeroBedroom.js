@@ -70,6 +70,54 @@ function createDoorSignTexture(title, subtitle, accentHex) {
   return tex;
 }
 
+function createSslCrestTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Sfondo scudo esagonale SSL Supersonic Legend
+  const grad = ctx.createRadialGradient(256, 230, 30, 256, 256, 250);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.28, '#f0d9ff');
+  grad.addColorStop(0.65, '#4c1d95');
+  grad.addColorStop(1, '#120724');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Scudo esterno dorato/lilla
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(256, 28);
+  ctx.lineTo(468, 128);
+  ctx.lineTo(420, 396);
+  ctx.lineTo(256, 484);
+  ctx.lineTo(92, 396);
+  ctx.lineTo(44, 128);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Stella centrale Supersonic Legend
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 116px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('★ SSL ★', 256, 195);
+
+  ctx.fillStyle = '#ffe58f';
+  ctx.font = '900 40px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('SUPERSONIC LEGEND', 256, 306);
+
+  ctx.fillStyle = '#e9d5ff';
+  ctx.font = '700 28px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('ROCKET LEAGUE · +25%', 256, 366);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createWoodFloorTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -111,6 +159,8 @@ export class BeroBedroom {
     this._endgameMeshes = new Map();
     this._souvenirMeshes = new Map();
     this._cardStandMesh = null;
+    this._sslCrestGroup = null;
+    this._sslCrestMat = null;
     this._ledRugMat = null;
     this._windowSkyMat = null;
     this._alarmMat = null;
@@ -995,6 +1045,36 @@ export class BeroBedroom {
     cardStand.visible = false;
     this.group.add(cardStand);
     this._cardStandMesh = cardStand;
+
+    // 6. Stemma 3D Supersonic Legend (SSL) sul muro Est direttamente sopra il PC (5.42, 2.78, 10.6)
+    const sslGroup = new THREE.Group();
+    sslGroup.position.set(5.4, 2.78, 10.6);
+    sslGroup.rotation.y = -Math.PI / 2;
+
+    const sslFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.42, 1.42, 0.08),
+      new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        emissive: 0xc084fc,
+        emissiveIntensity: 0.65,
+        metalness: 0.85,
+        roughness: 0.15,
+      })
+    );
+    const sslTex = createSslCrestTexture();
+    this._sslCrestMat = new THREE.MeshStandardMaterial({
+      map: sslTex,
+      emissive: 0xffffff,
+      emissiveMap: sslTex,
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+    });
+    const sslFace = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 1.28), this._sslCrestMat);
+    sslFace.position.z = 0.048;
+    sslGroup.add(sslFrame, sslFace);
+    sslGroup.visible = false;
+    this.group.add(sslGroup);
+    this._sslCrestGroup = sslGroup;
   }
 
   setWindowSkyColor(color) {
@@ -1020,6 +1100,9 @@ export class BeroBedroom {
     if (this._cardStandMesh) {
       this._cardStandMesh.visible = gameState.getUniqueCardsCount() >= 6;
     }
+    if (this._sslCrestGroup) {
+      this._sslCrestGroup.visible = Boolean(gameState.rocketLeague?.reachedSsl);
+    }
   }
 
   update(dt) {
@@ -1043,6 +1126,9 @@ export class BeroBedroom {
     // Sveglia lampeggiante sul comodino
     if (this._alarmMat) {
       this._alarmMat.emissiveIntensity = 0.8 + 0.8 * Math.sin(this._time * 4.5);
+    }
+    if (this._sslCrestMat && this._sslCrestGroup?.visible) {
+      this._sslCrestMat.emissiveIntensity = 0.75 + 0.35 * Math.sin(this._time * 3.0);
     }
   }
 

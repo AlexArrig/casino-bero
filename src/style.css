@@ -2010,6 +2010,11 @@ body {
   background: linear-gradient(135deg, rgba(232, 67, 101, 0.2), rgba(34, 12, 36, 0.75));
 }
 
+.decision-card.rl {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(249, 115, 22, 0.16));
+}
+
 .pec-box {
   padding: 12px;
   border-radius: 12px;

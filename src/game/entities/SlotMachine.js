@@ -317,11 +317,16 @@ export class SlotMachine {
       this._spinButtonMat.emissiveIntensity = 0.15;
     }
 
-    // Estrai i 3 simboli finali
+    // Estrai i 3 simboli finali (se il Perk Pietà è pronto, forza un TRIS garantito!)
+    const pityActive = Boolean(gameState.shouldTriggerPityWin?.());
+    const forcedIdx = pityActive ? 1 + Math.floor(Math.random() * 3) : -1;
+    if (pityActive) {
+      gameState.consumePityWin?.();
+    }
     const durations = [1.05, 1.55, 2.05];
     for (let i = 0; i < this._reels.length; i += 1) {
       const reel = this._reels[i];
-      reel.targetIndex = Math.floor(Math.random() * FACES);
+      reel.targetIndex = pityActive ? forcedIdx : Math.floor(Math.random() * FACES);
       reel.remainingTime = durations[i];
       reel.speed = 14 + i * 2.2;
       reel.spinning = true;
@@ -343,7 +348,8 @@ export class SlotMachine {
 
     const mercMult = gs.getMercoldiMultiplier ? gs.getMercoldiMultiplier() : 1;
     const hotSlotMult = gs.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
-    const totalBonusMult = mercMult * hotSlotMult;
+    const effortMult = gs.getEffortMultiplier ? gs.getEffortMultiplier() : 1;
+    const totalBonusMult = mercMult * hotSlotMult * effortMult;
     const tagExtra =
       mercMult > 1
         ? ' (🎺 1.25x Mercoldì!)'
@@ -354,6 +360,7 @@ export class SlotMachine {
     if (a.id === b.id && b.id === c.id) {
       const payout = Math.round(this.betAmount * a.payout3 * totalBonusMult);
       gs.addChips(payout);
+      gs.recordGamblingOutcome?.(true);
       gs.recordMercoldiWinIfActive?.();
       this._winFlashTime = 2.6;
       const prefix = a.id === 'PAN' ? 'FRITTURA JACKPOT!' : 'TRIS!';
@@ -362,11 +369,13 @@ export class SlotMachine {
     } else if (a.id === b.id || b.id === c.id || a.id === c.id) {
       const payout = Math.round(this.betAmount * 1.6 * totalBonusMult);
       gs.addChips(payout);
+      gs.recordGamblingOutcome?.(true);
       gs.recordMercoldiWinIfActive?.();
       this._winFlashTime = 1.4;
       gs.emitSound?.('win');
       gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} €${tagExtra}!`, 'win');
     } else {
+      gs.recordGamblingOutcome?.(false);
       gs.emitSound?.('loss');
       gs.notify(`${comboText} — La Friggitora incassa!`, 'loss');
     }

@@ -5,11 +5,14 @@ import {
   getWeekdayName,
 } from './DailyMenuSystem.js';
 import {
+  GAMBLING_PITY_PERK,
   getConsoleById,
   getPowerUpById,
   getRoomUpgradeById,
   getTrophyById,
   JEEP_AVENGER,
+  LIBERTY_150S,
+  ROCKET_LEAGUE_RANKS,
 } from './ShopCatalog.js';
 import {
   BERO_CARDS,
@@ -45,6 +48,7 @@ export const DayPhase = Object.freeze({
 const STORAGE_KEY = 'casino_bero_life_v3';
 const INITIAL_MONEY = 150;
 export const MAX_PLAYS_PER_CONSOLE_DAY = 3;
+export const MAX_RL_PLAYS_DAY = 4;
 export const MAX_PASSIVE_BONUS_PCT = 75;
 export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
@@ -145,6 +149,8 @@ function createDefaultTodayFlags() {
     scratchedToday: false,
     gourmetTier: null,
     jeepWashedToday: false,
+    actionsCount: 0,
+    rlPlaysToday: 0,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
   };
 }
@@ -272,6 +278,20 @@ export class GameState {
     this.wowRaidsCompleted = saved?.wowRaidsCompleted ?? 0;
     this.lastDonnineWeek = saved?.lastDonnineWeek ?? 0;
     this.donnineCount = saved?.donnineCount ?? 0;
+    this.scooterOwned = Boolean(saved?.scooterOwned);
+    this.hasPityPerk = Boolean(saved?.hasPityPerk);
+    this.gamblingLossStreak = Math.max(0, Math.round(Number(saved?.gamblingLossStreak) || 0));
+    this.lazySleepStreak = Math.max(0, Math.round(Number(saved?.lazySleepStreak) || 0));
+    this.lazyPenaltyActive = Boolean(saved?.lazyPenaltyActive);
+    this.rocketLeague = {
+      rankIndex: Math.max(
+        0,
+        Math.min(ROCKET_LEAGUE_RANKS.length - 1, Math.round(Number(saved?.rocketLeague?.rankIndex) || 0))
+      ),
+      reachedSsl: Boolean(saved?.rocketLeague?.reachedSsl),
+      wins: Math.max(0, Math.round(Number(saved?.rocketLeague?.wins) || 0)),
+      losses: Math.max(0, Math.round(Number(saved?.rocketLeague?.losses) || 0)),
+    };
 
     this.todayFlags = {
       ...createDefaultTodayFlags(),
@@ -377,6 +397,12 @@ export class GameState {
       wowRaidsCompleted: this.wowRaidsCompleted,
       lastDonnineWeek: this.lastDonnineWeek,
       donnineCount: this.donnineCount,
+      scooterOwned: this.scooterOwned,
+      hasPityPerk: this.hasPityPerk,
+      gamblingLossStreak: this.gamblingLossStreak,
+      lazySleepStreak: this.lazySleepStreak,
+      lazyPenaltyActive: this.lazyPenaltyActive,
+      rocketLeague: this.rocketLeague,
       todayFlags: this.todayFlags,
       inventory: this.inventory,
       trophies: this.trophies,
@@ -546,6 +572,9 @@ export class GameState {
     if (this.jeep.owned && this.bills.jeepDue <= 0 && !this.isJeepAtMechanic()) {
       pct += JEEP_AVENGER.bonusPct;
     }
+    if (this.scooterOwned) {
+      pct += LIBERTY_150S.bonusPct;
+    }
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
     }
@@ -584,6 +613,202 @@ export class GameState {
     return Boolean(this.jeep.owned && (this.jeep.mechanicDaysLeft || 0) > 0);
   }
 
+  isHouseboundByCrash() {
+    return this.leaveType === 'scooter_crash' && this.leaveDaysLeft > 0;
+  }
+
+  getEffortMultiplier() {
+    return this.lazyPenaltyActive ? 0.75 : 1;
+  }
+
+  markGameplayAction() {
+    this.todayFlags.actionsCount = (this.todayFlags.actionsCount || 0) + 1;
+    if (this.lazyPenaltyActive && this.todayFlags.actionsCount >= 2) {
+      this.lazyPenaltyActive = false;
+      this.lazySleepStreak = 0;
+      this.notify('🔥 Berò è tornato in forma! Malus Letargo (-25%) rimosso!', 'win');
+    }
+  }
+
+  // === MOTORINO LIBERTY 150S, PERK PIETÀ DEL BANCO & ROCKET LEAGUE ===
+
+  buyScooter() {
+    if (this.scooterOwned) return { ok: false, reason: 'Hai già il motorino Liberty 150S!' };
+    if (!this.canAfford(LIBERTY_150S.price)) {
+      this.notify(`Ti servono ${LIBERTY_150S.price.toLocaleString('it-IT')} € per il Liberty 150S.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= LIBERTY_150S.price;
+    this.scooterOwned = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -LIBERTY_150S.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify('🛵 Liberty 150S acquistato! Parcheggiato in Garage e pronto per andare in serra!', 'win');
+    this._checkAchievements();
+    return { ok: true };
+  }
+
+  buyPityPerk() {
+    if (this.hasPityPerk) return { ok: false, reason: 'Hai già questo perk attivo!' };
+    if (!this.canAfford(GAMBLING_PITY_PERK.price)) {
+      this.notify(`Ti servono ${GAMBLING_PITY_PERK.price} € per ${GAMBLING_PITY_PERK.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= GAMBLING_PITY_PERK.price;
+    this.hasPityPerk = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -GAMBLING_PITY_PERK.price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify('🍀 Perk attivo! Dopo 4 sconfitte di fila ai giochi d’azzardo, la prossima la vinci PER FORZA!', 'win');
+    return { ok: true };
+  }
+
+  shouldTriggerPityWin() {
+    return Boolean(this.hasPityPerk && this.gamblingLossStreak >= GAMBLING_PITY_PERK.threshold);
+  }
+
+  recordGamblingOutcome(won) {
+    this.markGameplayAction();
+    if (won) {
+      this.gamblingLossStreak = 0;
+    } else {
+      this.gamblingLossStreak += 1;
+      if (this.hasPityPerk && this.gamblingLossStreak === GAMBLING_PITY_PERK.threshold) {
+        this.notify(
+          '🍀 PERK PRONTO! Hai perso 4 volte di fila: la prossima giocata a Slot/Roulette/Blackjack è VITTORIA GARANTITA!',
+          'win'
+        );
+      }
+    }
+    this._saveLocal();
+    this._emit('stateChange');
+  }
+
+  consumePityWin() {
+    this.gamblingLossStreak = 0;
+    this.notify('🍀 PERK PIETÀ DELLA DEA BENDATA! Vittoria forzata garantita!', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+  }
+
+  getRocketLeagueRank() {
+    return ROCKET_LEAGUE_RANKS[this.rocketLeague.rankIndex] || ROCKET_LEAGUE_RANKS[0];
+  }
+
+  getRocketLeaguePlaysLeft() {
+    return Math.max(0, MAX_RL_PLAYS_DAY - (this.todayFlags.rlPlaysToday || 0));
+  }
+
+  playRocketLeague() {
+    if (this.dayPhase === DayPhase.MORNING) {
+      return { ok: false, message: 'Alzati prima dal letto per giocare a Rocket League nel pomeriggio!' };
+    }
+    if (this.isSleepyTime()) {
+      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Troppo sonno per rankare su Rocket League.` };
+    }
+    if (this.getRocketLeaguePlaysLeft() <= 0) {
+      return { ok: false, message: `Hai già fatto ${MAX_RL_PLAYS_DAY} partite a Rocket League oggi!` };
+    }
+
+    this.todayFlags.rlPlaysToday = (this.todayFlags.rlPlaysToday || 0) + 1;
+    this.markGameplayAction();
+
+    const prevIdx = this.rocketLeague.rankIndex;
+    const maxIdx = ROCKET_LEAGUE_RANKS.length - 1;
+    const isHighRank = prevIdx >= 9; // Champion I+
+    const roll = Math.random();
+    const winChance = isHighRank ? 0.44 : 0.5;
+    const drawChance = 0.1;
+
+    let outcome = 'loss';
+    let nextIdx = prevIdx;
+    let reward = 0;
+    let message = '';
+    let unlockedSslNow = false;
+
+    const sslBonusMult = this.rocketLeague.reachedSsl ? 1.25 : 1;
+    const mercMult = this.getMercoldiMultiplier();
+    const effortMult = this.getEffortMultiplier();
+
+    if (roll < winChance) {
+      outcome = 'win';
+      nextIdx = Math.min(maxIdx, prevIdx + 1);
+      this.rocketLeague.rankIndex = nextIdx;
+      this.rocketLeague.wins += 1;
+
+      if (nextIdx === maxIdx && !this.rocketLeague.reachedSsl) {
+        this.rocketLeague.reachedSsl = true;
+        unlockedSslNow = true;
+      }
+
+      const rankMeta = ROCKET_LEAGUE_RANKS[nextIdx];
+      const finalSslMult = this.rocketLeague.reachedSsl ? 1.25 : sslBonusMult;
+      reward = Math.round(rankMeta.winPay * finalSslMult * mercMult * effortMult);
+      this.money += reward;
+      this.totalWon += reward;
+      if (this.isMercoldi()) this.mercoldiWins += 1;
+
+      if (unlockedSslNow) {
+        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${reward} €)`;
+        this._emit('sound', 'jackpot');
+        this._emit('confetti');
+        this._emit('unlocksChanged');
+      } else if (nextIdx > prevIdx) {
+        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''})`;
+        this._emit('sound', 'win');
+      } else {
+        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL)!`;
+        this._emit('sound', 'jackpot');
+        this._emit('confetti');
+      }
+    } else if (roll < winChance + drawChance) {
+      outcome = 'stay';
+      const rankMeta = ROCKET_LEAGUE_RANKS[prevIdx];
+      reward = Math.round(15 * sslBonusMult * mercMult * effortMult);
+      this.money += reward;
+      this.totalWon += reward;
+      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${reward} € di streaming).`;
+      this._emit('sound', 'click');
+    } else {
+      outcome = 'derank';
+      nextIdx = Math.max(0, prevIdx - 1);
+      this.rocketLeague.rankIndex = nextIdx;
+      this.rocketLeague.losses += 1;
+      const rankMeta = ROCKET_LEAGUE_RANKS[nextIdx];
+      message =
+        nextIdx < prevIdx
+          ? `📉 DERANK a ${rankMeta.icon} ${rankMeta.name}! "Questo gioco non mi premia"`
+          : `📉 Sconfitta in ${rankMeta.icon} ${rankMeta.name}! "Questo gioco non mi premia"`;
+      this._emit('sound', 'loss');
+    }
+
+    this.advanceClock(25);
+    this._saveLocal();
+    if (reward > 0) {
+      this._emit('chipsChange', { chips: this.money, delta: reward });
+    }
+    this._emit('stateChange');
+    this.notify(
+      outcome === 'derank' ? '🚗 Rocket League: Questo gioco non mi premia!' : message,
+      outcome === 'derank' ? 'loss' : 'win'
+    );
+    this._checkAchievements();
+    return {
+      ok: true,
+      outcome,
+      reward,
+      rank: ROCKET_LEAGUE_RANKS[nextIdx],
+      message,
+    };
+  }
+
   getWeekNumber() {
     return Math.floor((Math.max(1, this.dayNumber) - 1) / 7) + 1;
   }
@@ -597,6 +822,11 @@ export class GameState {
   }
 
   goOutDonnine(tierId) {
+    if (this.isHouseboundByCrash()) {
+      const msg = `🚑 Sei in infortunio grave col Liberty 150S (${this.leaveDaysLeft}g rimasti): non puoi andare a donnine né uscire di casa!`;
+      this.notify(msg, 'error');
+      return { ok: false, message: msg };
+    }
     if (this.hasDoneDonnineThisWeek()) {
       return {
         ok: false,
@@ -766,6 +996,10 @@ export class GameState {
 
   washJeepToday() {
     if (!this.jeep.owned) return { ok: false, reason: 'Nessuna Jeep in garage.' };
+    if (this.isHouseboundByCrash()) {
+      this.notify('🚑 Non puoi uscire di casa durante il mese di infortunio col Liberty 150S!', 'error');
+      return { ok: false, reason: 'Bloccato in casa per infortunio' };
+    }
     if (this.isJeepAtMechanic()) {
       return { ok: false, reason: `La Jeep è dal meccanico (${this.jeep.mechanicDaysLeft}g rimasti)!` };
     }
@@ -834,6 +1068,13 @@ export class GameState {
   }
 
   bookVacation(vacationId) {
+    if (this.isHouseboundByCrash()) {
+      this.notify(
+        `🚑 Sei bloccato a casa per l'incidente col Liberty 150S (${this.leaveDaysLeft}g rimasti): niente vacanze!`,
+        'error'
+      );
+      return { ok: false, reason: 'Bloccato in casa per infortunio' };
+    }
     const vac = getVacationById(vacationId);
     if (!vac) return { ok: false, reason: 'Vacanza non trovata' };
     if (!this.canAfford(vac.price)) {
@@ -1217,6 +1458,8 @@ export class GameState {
       ['wow_spettri', this.wowRaidsCompleted >= 1],
       ['dad_dodger', this.dadSurvived >= 1],
       ['mercoldi_hero', this.mercoldiWins >= 1],
+      ['scooter_owner', this.scooterOwned],
+      ['rl_ssl', Boolean(this.rocketLeague?.reachedSsl)],
     ];
 
     let unlockedAny = false;
@@ -1382,7 +1625,11 @@ export class GameState {
     }
 
     this.todayFlags.consolePlays[consoleId] = (this.todayFlags.consolePlays[consoleId] || 0) + 1;
-    const reward = Math.max(0, Math.min(110, Math.round(earnedEuro)));
+    this.markGameplayAction();
+    const reward = Math.max(
+      0,
+      Math.min(110, Math.round(earnedEuro * this.getEffortMultiplier()))
+    );
     if (reward > 0) {
       this.money += reward;
       this.totalWon += reward;
@@ -1475,15 +1722,45 @@ export class GameState {
   }
 
   /**
+   * Grande incidente andando a lavoro sul motorino Liberty 150S:
+   * 30 giorni di infortunio e divieto assoluto di uscire di casa o andare a donnine!
+   */
+  applyScooterMajorCrash() {
+    this.markGameplayAction();
+    this.leaveType = 'scooter_crash';
+    this.leaveDaysLeft = 30;
+    this.totalDaysOff += 1;
+    const inail = Math.round(50 * this.getEffortMultiplier());
+    this.money += inail;
+    this.dayPhase = DayPhase.HOME_LUNCH;
+    this.setClockMinutes(12 * 60 + 30);
+    this.todayFlags.morningOutcome = {
+      type: 'scooter_crash',
+      title: '🚑 GRANDE INCIDENTE COL LIBERTY 150S! (1 MESE A CASA)',
+      description: `Sei stato investito mentre andavi in serra col Liberty 150S! Hai 30 giorni di infortunio (+${inail} € INAIL oggi), ma NON puoi uscire di casa né andare a donnine o in vacanza per tutto il mese!`,
+    };
+    this._emit('sound', 'alert');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: inail });
+    this._emit('stateChange');
+    this.notify('🚑 INVESTITO COL LIBERTY 150S! 30 giorni bloccato a casa (niente uscite/donnine)!', 'error');
+    this._checkAchievements();
+    return this.todayFlags.morningOutcome;
+  }
+
+  /**
    * Applica l'esito del mini-gioco lampo in Serra di Fiori.
    * outcome: 'worked' | 'sick' | 'injury' | 'fake_caught'
+   * vehicle: 'bus' | 'liberty' | 'jeep'
    */
-  applyWorkShiftOutcome(outcome, bonusFromDrive = 0) {
+  applyWorkShiftOutcome(outcome, bonusFromDrive = 0, vehicle = 'bus') {
+    this.markGameplayAction();
+    const effortMult = this.getEffortMultiplier();
     if (outcome === 'injury') {
       this.leaveType = 'injury';
       this.leaveDaysLeft = 14;
       this.totalDaysOff += 1;
-      const inail = 45;
+      const inail = Math.round(45 * effortMult);
       this.money += inail;
       this.dayPhase = DayPhase.HOME_LUNCH;
       this.setClockMinutes(12 * 60 + 30);
@@ -1507,7 +1784,7 @@ export class GameState {
       this.leaveType = 'sick';
       this.leaveDaysLeft = daysUntilSunday;
       this.totalDaysOff += 1;
-      const mutua = 35;
+      const mutua = Math.round(35 * effortMult);
       this.money += mutua;
       this.dayPhase = DayPhase.HOME_LUNCH;
       this.setClockMinutes(12 * 60 + 30);
@@ -1525,10 +1802,21 @@ export class GameState {
     }
 
     // Turno completato (o finta caduta scoperta dal capo -> paga ridotta)
-    const jeepExtra = this.jeep.owned && !this.isJeepAtMechanic() ? JEEP_AVENGER.workBonusEuro : 0;
+    const vehicleExtra =
+      vehicle === 'jeep' && this.jeep.owned && !this.isJeepAtMechanic()
+        ? JEEP_AVENGER.workBonusEuro
+        : vehicle === 'liberty' && this.scooterOwned
+          ? LIBERTY_150S.workBonusEuro
+          : 0;
+    const vehicleLabel =
+      vehicle === 'jeep' && vehicleExtra > 0
+        ? ` (+${vehicleExtra} € con Jeep Avenger!)`
+        : vehicle === 'liberty' && vehicleExtra > 0
+          ? ` (+${vehicleExtra} € col Liberty 150S!)`
+          : '';
     const overtimeExtra = this.dailyEvent?.id === 'straordinario_serra' ? 60 : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
-    const pay = basePay + jeepExtra + overtimeExtra;
+    const pay = Math.round((basePay + vehicleExtra + overtimeExtra) * effortMult);
     this.daysWorked += 1;
     this.money += pay;
     this.dayPhase = DayPhase.AFTER_WORK;
@@ -1546,7 +1834,7 @@ export class GameState {
       description:
         outcome === 'fake_caught'
           ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Pranzo saltato (dato dal lavoro), torni alle 16:30.`
-          : `Ottima guida sul muletto${jeepExtra > 0 ? ` (+${jeepExtra} € arrivando con la Jeep Avenger!)` : ''}. Il pranzo te l'ha dato il lavoro (Pranzo saltato). Sei a casa alle 16:30!`,
+          : `Ottima guida sul muletto${vehicleLabel}. Il pranzo te l'ha dato il lavoro (Pranzo saltato). Sei a casa alle 16:30!`,
     };
     this._emit('sound', outcome === 'fake_caught' ? 'loss' : 'win');
     this._saveLocal();
@@ -1556,20 +1844,26 @@ export class GameState {
   }
 
   chooseStayHomeOnLeave() {
+    const isCrash = this.leaveType === 'scooter_crash';
     const isInjury = this.leaveType === 'injury';
-    const allowance = isInjury ? 45 : 35;
+    const rawAllowance = isCrash ? 50 : isInjury ? 45 : 35;
+    const allowance = Math.round(rawAllowance * this.getEffortMultiplier());
     this.money += allowance;
     this.totalDaysOff += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
     this.todayFlags.morningOutcome = {
       type: this.leaveType,
-      title: isInjury
-        ? `🩹 INFORTUNIO IN CORSO (${this.leaveDaysLeft}g rimasti)`
-        : `🤒 MALATTIA IN CORSO (${this.leaveDaysLeft}g rimasti)`,
-      description: isInjury
-        ? `Niente muletto oggi! Indennità INAIL +${allowance} € accreditata. Tutta la giornata libera tra PC, Console e Cucina!`
-        : `Riposo fino a Domenica! Mutua +${allowance} € accreditata. Occhio a eventuali Visite Fiscali INPS!`,
+      title: isCrash
+        ? `🚑 INFORTUNIO LIBERTY 150S (${this.leaveDaysLeft}g rimasti)`
+        : isInjury
+          ? `🩹 INFORTUNIO IN CORSO (${this.leaveDaysLeft}g rimasti)`
+          : `🤒 MALATTIA IN CORSO (${this.leaveDaysLeft}g rimasti)`,
+      description: isCrash
+        ? `Riposo forzato a casa (+${allowance} € INAIL oggi). Vietato uscire di casa o andare a donnine fino a fine mese — puoi comunque giocare al PC e scommettere in Cucina!`
+        : isInjury
+          ? `Niente muletto oggi! Indennità INAIL +${allowance} € accreditata. Tutta la giornata libera tra PC, Console e Cucina!`
+          : `Riposo fino a Domenica! Mutua +${allowance} € accreditata. Occhio a eventuali Visite Fiscali INPS!`,
     };
     this._emit('sound', 'win');
     this._saveLocal();
@@ -1742,10 +2036,11 @@ export class GameState {
       return { ok: false, message: 'Hai già fatto la tua sessione ranked di oggi!' };
     }
     this.todayFlags.nerdedPc = true;
+    this.markGameplayAction();
     const pcExtra =
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
-    const dropMoney = 20 + pcExtra;
+    const dropMoney = Math.round((20 + pcExtra) * this.getEffortMultiplier());
     this.money += dropMoney;
     this.todayFlags.dailyBonusPct += 8;
     this.advanceClock(60);
@@ -1805,6 +2100,7 @@ export class GameState {
 
     this.lastWowRaidWeek = this.getWeekNumber();
     this.wowRaidsCompleted += 1;
+    this.markGameplayAction();
 
     const bedtime = this.getBedtimeMinutes();
     this.setClockMinutes(bedtime);
@@ -1861,6 +2157,19 @@ export class GameState {
     this.dadAlert = { active: false, timeLeft: 0 };
     this._emit('inpsChange', this.inpsAlert);
     this._emit('dadChange', this.dadAlert);
+
+    // Controllo "Dormi troppo spesso senza fare azioni" -> Malus -25% guadagni!
+    let lazyMsg = null;
+    if ((this.todayFlags.actionsCount || 0) === 0) {
+      this.lazySleepStreak += 1;
+      if (this.lazySleepStreak >= 2) {
+        this.lazyPenaltyActive = true;
+        lazyMsg =
+          '😴 Troppi giorni dormiti senza giocare! Guadagni ridotti del 25% finché non fai 2 azioni in un giorno!';
+      }
+    } else {
+      this.lazySleepStreak = 0;
+    }
 
     if (this.leaveType && this.leaveDaysLeft > 0) {
       this.leaveDaysLeft -= 1;
@@ -1958,7 +2267,9 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
 
-    if (mechanicMsg) {
+    if (lazyMsg) {
+      this.notify(lazyMsg, 'error');
+    } else if (mechanicMsg) {
       this.notify(mechanicMsg, mechanicMsg.startsWith('🔧') ? 'error' : 'win');
     } else if (jeepRateMsg) {
       this.notify(jeepRateMsg, jeepRateMsg.startsWith('⚠️') ? 'error' : 'info');
@@ -2136,6 +2447,7 @@ export class GameState {
     if (!picked) return { ok: false, message: 'Seleziona un piatto valido.' };
 
     this.money -= cappedBet;
+    this.markGameplayAction();
     progress.resolved = true;
     progress.pickedId = dishId;
     progress.bet = cappedBet;
@@ -2170,6 +2482,7 @@ export class GameState {
         ? getGourmetTierById(this.todayFlags.gourmetTier)?.bonusMult || 1
         : 1;
       const passiveMult = this.getPassiveMultiplier();
+      const effortMult = this.getEffortMultiplier();
       let payout = Math.round(
         cappedBet *
           picked.odds *
@@ -2178,7 +2491,8 @@ export class GameState {
           finocchiniEventMult *
           fornoEventMult *
           mercoldiMult *
-          gourmetMult
+          gourmetMult *
+          effortMult
       );
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
         payout += 50;
