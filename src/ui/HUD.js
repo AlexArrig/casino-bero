@@ -72,6 +72,9 @@ export class HUD {
       <div class="inps-banner dad-banner hidden" data-ref="dadBanner">
         👨 ARRIVA IL BABBO! "Berò, vai a lavorare?!" CORRI A LETTO A FAR FINTA DI DORMIRE! (<span data-ref="dadTimer">12s</span>)
       </div>
+      <button type="button" class="inps-banner juve-banner hidden" data-ref="juveBanner">
+        ⚫⚪ LIVE: <span data-ref="juveBannerText">JUVENTUS</span> — 📺 CLICCA QUI PER GUARDARLA!
+      </button>
       <div class="toast-container" data-ref="toasts"></div>
       <div class="crosshair hidden" data-ref="crosshair"></div>
       <div class="interact-prompt hidden" data-ref="prompt"></div>
@@ -123,6 +126,12 @@ export class HUD {
       this.callbacks.onOpenAuth?.();
     };
     this._elements.overlayAuthBtn.addEventListener('click', this._onCloudClick);
+
+    this._onJuveBannerClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onWatchJuve?.();
+    };
+    this._elements.juveBanner.addEventListener('click', this._onJuveBannerClick);
 
     this.syncState(gameState);
   }
@@ -197,6 +206,14 @@ export class HUD {
         (gameState.isSleepyTime?.() || gameState.areAllMealsResolved());
       this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
     }
+
+    if (this._elements.juveBanner) {
+      const liveJuve = Boolean(gameState.isJuventusMatchActive?.()) && gameState.mode === GameMode.PLAYING;
+      this._elements.juveBanner.classList.toggle('hidden', !liveJuve);
+      if (liveJuve && this._elements.juveBannerText && gameState.juveMatch) {
+        this._elements.juveBannerText.textContent = `JUVENTUS vs ${gameState.juveMatch.opponent.toUpperCase()}`;
+      }
+    }
   }
 
   setMode(mode) {
@@ -213,6 +230,11 @@ export class HUD {
         isPlaying &&
         (this._lastGameState?.isSleepyTime?.() || this._lastGameState?.areAllMealsResolved());
       this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
+    }
+
+    if (this._elements.juveBanner) {
+      const liveJuve = isPlaying && Boolean(this._lastGameState?.isJuventusMatchActive?.());
+      this._elements.juveBanner.classList.toggle('hidden', !liveJuve);
     }
 
     if (!isPlaying) {
@@ -296,6 +318,7 @@ export class HUD {
     this._elements.phoneBtn?.removeEventListener('click', this._onPhoneClick);
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
     this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);
+    this._elements.juveBanner?.removeEventListener('click', this._onJuveBannerClick);
     this.container.innerHTML = '';
     this._elements = {};
   }

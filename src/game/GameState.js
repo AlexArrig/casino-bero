@@ -56,6 +56,52 @@ export const MAX_BLACKJACK_BET = 200;
 
 export const WEEKDAY_BEDTIME_MIN = 23 * 60; // 23:00 (Lunedì–Venerdì)
 export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato & Domenica)
+export const JUVE_BLOCK_MSG = 'Gioca la Juventus, corri a guardarla';
+
+const JUVE_OPPONENTS = [
+  'Inter',
+  'Milan',
+  'Napoli',
+  'Roma',
+  'Fiorentina',
+  'Lazio',
+  'Atalanta',
+  'Torino',
+  'Bologna',
+  'Real Madrid',
+  'Bayern Monaco',
+];
+
+const JUVE_KICKOFF_SLOTS = [
+  18 * 60,      // 18:00
+  18 * 60 + 30, // 18:30
+  19 * 60,      // 19:00
+  19 * 60 + 30, // 19:30
+  20 * 60,      // 20:00
+  20 * 60 + 30, // 20:30
+  20 * 60 + 45, // 20:45
+  21 * 60,      // 21:00
+];
+
+function computeWeekendJuveMatch(dayNumber, runSeed) {
+  const weekday = getWeekdayIndex(dayNumber);
+  if (weekday !== 5 && weekday !== 6) return null; // Solo Sabato (5) o Domenica (6)
+
+  const weekNum = Math.floor((Math.max(1, dayNumber) - 1) / 7) + 1;
+  const seed = Math.abs((weekNum * 97 + runSeed * 31) | 0);
+  // 85% dei weekend c'è partita; metà volte di Sabato sera, metà volte di Domenica sera
+  if (seed % 20 >= 17) return null;
+  const matchWeekday = seed % 2 === 0 ? 5 : 6;
+  if (weekday !== matchWeekday) return null;
+
+  const startMinutes = JUVE_KICKOFF_SLOTS[(seed >>> 2) % JUVE_KICKOFF_SLOTS.length];
+  const opponent = JUVE_OPPONENTS[(seed >>> 5) % JUVE_OPPONENTS.length];
+  return {
+    opponent,
+    startMinutes,
+    kickoffLabel: formatMinutesToClock(startMinutes),
+  };
+}
 
 function parseClockToMinutes(clockText) {
   if (typeof clockText !== 'string' || !clockText.includes(':')) return 7 * 60 + 30;
@@ -149,6 +195,7 @@ function createDefaultTodayFlags() {
     scratchedToday: false,
     gourmetTier: null,
     jeepWashedToday: false,
+    juveWatched: false,
     actionsCount: 0,
     rlPlaysToday: 0,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
@@ -278,6 +325,7 @@ export class GameState {
     this.wowRaidsCompleted = saved?.wowRaidsCompleted ?? 0;
     this.lastDonnineWeek = saved?.lastDonnineWeek ?? 0;
     this.donnineCount = saved?.donnineCount ?? 0;
+    this.juveMatchesWatched = saved?.juveMatchesWatched ?? 0;
     this.scooterOwned = Boolean(saved?.scooterOwned);
     this.hasPityPerk = Boolean(saved?.hasPityPerk);
     this.gamblingLossStreak = Math.max(0, Math.round(Number(saved?.gamblingLossStreak) || 0));
@@ -349,6 +397,7 @@ export class GameState {
     this.tripleteClaimed = Boolean(saved?.tripleteClaimed);
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
     this.inpsAlert = { active: false, timeLeft: 0 };
     this.dadAlert = { active: false, timeLeft: 0 };
 
@@ -397,6 +446,7 @@ export class GameState {
       wowRaidsCompleted: this.wowRaidsCompleted,
       lastDonnineWeek: this.lastDonnineWeek,
       donnineCount: this.donnineCount,
+      juveMatchesWatched: this.juveMatchesWatched,
       scooterOwned: this.scooterOwned,
       hasPityPerk: this.hasPityPerk,
       gamblingLossStreak: this.gamblingLossStreak,
@@ -510,6 +560,86 @@ export class GameState {
     return this.dayPhase !== DayPhase.MORNING && this.currentMinutes >= this.getBedtimeMinutes();
   }
 
+  isJuventusMatchActive() {
+    return Boolean(
+      this.juveMatch &&
+        !this.todayFlags.juveWatched &&
+        this.dayPhase !== DayPhase.MORNING &&
+        this.currentMinutes >= this.juveMatch.startMinutes
+    );
+  }
+
+  notifyJuveBlock() {
+    this._emit('sound', 'alert');
+    this.notify(`⚫⚪ ${JUVE_BLOCK_MSG}`, 'error');
+    return { ok: false, message: JUVE_BLOCK_MSG, reason: JUVE_BLOCK_MSG };
+  }
+
+  watchJuventusMatch() {
+    if (!this.isJuventusMatchActive()) {
+      return { ok: false, message: 'Nessuna partita della Juventus in corso in questo momento.' };
+    }
+
+    const opp = this.juveMatch.opponent;
+    this.todayFlags.juveWatched = true;
+    this.juveMatchesWatched += 1;
+    this.markGameplayAction();
+
+    const roll = Math.random();
+    let juveGoals = 0;
+    let oppGoals = 0;
+    let outcome = 'draw';
+    let reward = 0;
+    let summary = '';
+
+    if (roll < 0.56) {
+      outcome = 'win';
+      juveGoals = 1 + Math.floor(Math.random() * 3); // 1..3
+      oppGoals = Math.floor(Math.random() * juveGoals);
+      reward = Math.round(55 * this.getEffortMultiplier());
+      this.money += reward;
+      this.totalWon += reward;
+      this.todayFlags.dailyBonusPct += 10;
+      summary = `VITTORIA BIANCONERA! Juventus ${juveGoals} - ${oppGoals} ${opp}! Berò esulta sul divano (+${reward} € e +10% morale oggi)!`;
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else if (roll < 0.8) {
+      outcome = 'draw';
+      juveGoals = Math.floor(Math.random() * 3);
+      oppGoals = juveGoals;
+      reward = Math.round(15 * this.getEffortMultiplier());
+      this.money += reward;
+      this.totalWon += reward;
+      summary = `PAREGGIO TIRATO! Juventus ${juveGoals} - ${oppGoals} ${opp}. Un punto portato a casa (+${reward} € di bolletta sul pareggio!).`;
+      this._emit('sound', 'win');
+    } else {
+      outcome = 'loss';
+      oppGoals = 1 + Math.floor(Math.random() * 2);
+      juveGoals = Math.floor(Math.random() * oppGoals);
+      summary = `SERATA AMARA: Juventus ${juveGoals} - ${oppGoals} ${opp}. Berò lancia il telecomando sul cuscino, ma almeno la partita è finita!`;
+      this._emit('sound', 'loss');
+    }
+
+    // La partita dura 105 minuti (2 tempi + intervallo)
+    this.advanceClock(105);
+    this._saveLocal();
+    if (reward > 0) {
+      this._emit('chipsChange', { chips: this.money, delta: reward });
+    }
+    this._emit('stateChange');
+    this.notify(`⚫⚪ Finale: Juventus ${juveGoals}-${oppGoals} ${opp}!`, outcome === 'loss' ? 'loss' : 'win');
+    this._checkAchievements();
+    return {
+      ok: true,
+      opponent: opp,
+      juveGoals,
+      oppGoals,
+      outcome,
+      reward,
+      summary,
+    };
+  }
+
   setClockMinutes(minutes) {
     this.currentMinutes = Math.max(0, Math.round(minutes));
     this.clockText = formatMinutesToClock(this.currentMinutes);
@@ -522,6 +652,7 @@ export class GameState {
   advanceClock(deltaMinutes) {
     if (this.dayPhase === DayPhase.MORNING) return false;
     const wasSleepy = this.isSleepyTime();
+    const wasJuve = this.isJuventusMatchActive();
     const bedtime = this.getBedtimeMinutes();
     this.currentMinutes = Math.min(bedtime, this.currentMinutes + Math.max(0, Math.round(deltaMinutes)));
     this.clockText = formatMinutesToClock(this.currentMinutes);
@@ -529,11 +660,18 @@ export class GameState {
       this.dayPhase = DayPhase.EVENING;
     }
 
+    const nowJuve = this.isJuventusMatchActive();
     const nowSleepy = this.isSleepyTime();
     this._saveLocal();
     this._emit('stateChange');
 
-    if (!wasSleepy && nowSleepy) {
+    if (!wasJuve && nowJuve) {
+      this._emit('sound', 'alert');
+      this.notify(
+        `⚫⚪ CALCIO D'INIZIO! Juventus vs ${this.juveMatch.opponent} — ${JUVE_BLOCK_MSG}!`,
+        'error'
+      );
+    } else if (!wasSleepy && nowSleepy) {
       this._emit('sound', 'alarm');
       this.notify(
         `😴 Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a letto per iniziare il Giorno ${this.dayNumber + 1}!`,
@@ -707,6 +845,7 @@ export class GameState {
   }
 
   playRocketLeague() {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.dayPhase === DayPhase.MORNING) {
       return { ok: false, message: 'Alzati prima dal letto per giocare a Rocket League nel pomeriggio!' };
     }
@@ -822,6 +961,7 @@ export class GameState {
   }
 
   goOutDonnine(tierId) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isHouseboundByCrash()) {
       const msg = `🚑 Sei in infortunio grave col Liberty 150S (${this.leaveDaysLeft}g rimasti): non puoi andare a donnine né uscire di casa!`;
       this.notify(msg, 'error');
@@ -1107,6 +1247,7 @@ export class GameState {
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -vac.price });
@@ -1460,6 +1601,7 @@ export class GameState {
       ['mercoldi_hero', this.mercoldiWins >= 1],
       ['scooter_owner', this.scooterOwned],
       ['rl_ssl', Boolean(this.rocketLeague?.reachedSsl)],
+      ['juve_fan', (this.juveMatchesWatched || 0) >= 1],
     ];
 
     let unlockedAny = false;
@@ -2029,6 +2171,7 @@ export class GameState {
   // === PC GAMING ===
 
   doNerdAtPc() {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a dormire.` };
     }
@@ -2056,6 +2199,7 @@ export class GameState {
   }
 
   doCheckDiscord() {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.todayFlags.checkedDiscord) {
       return { ok: false, message: 'Hai già spulciato Discord oggi!' };
     }
@@ -2079,6 +2223,7 @@ export class GameState {
    * disponibile 1 volta a settimana dopo Cena, porta via tutta la sera fino all'ora di dormire!
    */
   doWowRaid() {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.hasDoneWowRaidThisWeek()) {
       return {
         ok: false,
@@ -2153,6 +2298,10 @@ export class GameState {
   // === PASSAGGIO AL GIORNO SUCCESSIVO ===
 
   advanceToNextDay() {
+    if (this.isJuventusMatchActive()) {
+      this.notifyJuveBlock();
+      return false;
+    }
     this.inpsAlert = { active: false, timeLeft: 0 };
     this.dadAlert = { active: false, timeLeft: 0 };
     this._emit('inpsChange', this.inpsAlert);
@@ -2257,6 +2406,7 @@ export class GameState {
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: 0 });
@@ -2430,6 +2580,7 @@ export class GameState {
   }
 
   placeMealBet(mealId, dishId, betAmount) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Hai sonno, vai a letto!` };
     }

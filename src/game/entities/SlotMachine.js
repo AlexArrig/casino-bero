@@ -279,6 +279,9 @@ export class SlotMachine {
   }
 
   getPrompt(gameState, isTouch = false) {
+    if (gameState.isJuventusMatchActive?.()) {
+      return '⚫⚪ Gioca la Juventus, corri a guardarla!';
+    }
     if (gameState.isSleepyTime?.()) {
       return `😴 Sono le ${gameState.clockText}! Vai a letto per giocare domani`;
     }
@@ -297,6 +300,10 @@ export class SlotMachine {
 
   interact(gameState) {
     if (this._isSpinning) return;
+    if (gameState.isJuventusMatchActive?.()) {
+      gameState.notifyJuveBlock?.();
+      return;
+    }
     if (gameState.isSleepyTime?.()) {
       gameState.notify(`😴 Sono le ${gameState.clockText}! Il Berò ha sonno: vai a letto!`, 'error');
       return;

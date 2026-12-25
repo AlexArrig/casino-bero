@@ -170,7 +170,17 @@ export class MorningModal {
         `
         : '';
 
+      const juveScheduleBanner = gs.juveMatch
+        ? `
+          <div class="result-banner juve-schedule">
+            <div class="result-title">⚫⚪ STASERA GIOCA LA JUVENTUS! (${gs.juveMatch.kickoffLabel})</div>
+            <div class="result-quote">Juventus vs <strong>${gs.juveMatch.opponent}</strong> alle ${gs.juveMatch.kickoffLabel}: quando inizia, tutto si ferma finché non la guardi!</div>
+          </div>
+        `
+        : '';
+
       bodyHtml = `
+        ${juveScheduleBanner}
         ${eventBanner}
         ${lazyBanner}
         ${mechanicBanner}

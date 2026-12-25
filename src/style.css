@@ -2096,6 +2096,75 @@ body {
   color: #fff3b0;
 }
 
+/* Partita della Juventus (Sabato / Domenica 18:00-21:00) */
+.juve-banner {
+  pointer-events: auto;
+  cursor: pointer;
+  background: repeating-linear-gradient(
+    90deg,
+    #111116 0px,
+    #111116 18px,
+    #f5f7fa 18px,
+    #f5f7fa 36px
+  );
+  color: #111116;
+  border: 2px solid #f4c44e;
+  text-shadow: 0 0 6px #ffffff, 0 0 6px #ffffff;
+  box-shadow: 0 0 28px rgba(255, 255, 255, 0.55);
+}
+
+.juve-sheet {
+  border-color: #ffffff;
+}
+
+.juve-scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #101015, #252530);
+  border: 2px solid #ffffff;
+  text-align: center;
+}
+
+.juve-team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.juve-team span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.juve-team strong {
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffd966;
+}
+
+.juve-vs {
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.juve-schedule {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(16, 16, 22, 0.85));
+}
+
+.juve-watch-cta {
+  margin-bottom: 10px;
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

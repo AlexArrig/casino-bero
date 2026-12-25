@@ -118,6 +118,13 @@ export const ACHIEVEMENTS = [
     desc: 'Raggiungi il rank SSL su Rocket League (+25% permanente su RL & Stemma 3D sul muro del PC)!',
     reward: 1000,
   },
+  {
+    id: 'juve_fan',
+    icon: '⚫',
+    name: 'Fino Alla Fine',
+    desc: 'Molla tutto nel weekend per guardare la partita della Juventus!',
+    reward: 150,
+  },
 ];
 
 export const JEEP_PAINTS = [

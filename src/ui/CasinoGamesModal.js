@@ -202,6 +202,10 @@ export class CasinoGamesModal {
       })
     );
     this.root.querySelector('[data-action="spin"]')?.addEventListener('click', () => {
+      if (gs.isJuventusMatchActive()) {
+        gs.notifyJuveBlock();
+        return;
+      }
       if (gs.isSleepyTime()) {
         this.render();
         return;
@@ -366,6 +370,10 @@ export class CasinoGamesModal {
     this._bindCommon();
 
     this.root.querySelector('[data-action="bj-deal"]')?.addEventListener('click', () => {
+      if (gs.isJuventusMatchActive()) {
+        gs.notifyJuveBlock();
+        return;
+      }
       if (gs.isSleepyTime()) {
         this.render();
         return;

@@ -112,6 +112,13 @@ export class PhoneModal {
           </div>
 
           <div class="modal-body">
+            ${
+              gs.isJuventusMatchActive()
+                ? `<button type="button" class="btn-primary juve-watch-cta" data-app="juve">
+                    ⚫⚪ LIVE: JUVENTUS vs ${escapeHtml(gs.juveMatch.opponent)} — 📺 GUARDA ORA!
+                  </button>`
+                : ''
+            }
             <div class="phone-grid">
               <button type="button" class="phone-app" data-app="menu">
                 <span class="phone-app-icon">🍝</span>
@@ -413,6 +420,10 @@ export class PhoneModal {
       btn.addEventListener('click', () => {
         const app = btn.dataset.app;
         if (app === 'dishes') {
+          if (this.gameState.isJuventusMatchActive?.()) {
+            this.gameState.notifyJuveBlock?.();
+            return;
+          }
           this.view = 'dishes';
           this.render();
           this._loadDishes();

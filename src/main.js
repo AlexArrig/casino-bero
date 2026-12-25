@@ -28,6 +28,7 @@ import { PhoneModal } from './ui/PhoneModal.js';
 import { PokerModal } from './ui/PokerModal.js';
 import { CardsModal } from './ui/CardsModal.js';
 import { LifestyleModal } from './ui/LifestyleModal.js';
+import { JuveMatchModal } from './ui/JuveMatchModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -77,6 +78,7 @@ async function bootstrap() {
   let pokerModal = null;
   let cardsModal = null;
   let lifestyleModal = null;
+  let juveModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -103,6 +105,7 @@ async function bootstrap() {
       phoneModal,
       cardsModal,
       lifestyleModal,
+      juveModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -146,7 +149,24 @@ async function bootstrap() {
     authModal?.open('login');
   };
 
+  const blockIfJuveLive = () => {
+    if (gameState.isJuventusMatchActive()) {
+      gameState.notifyJuveBlock();
+      return true;
+    }
+    return false;
+  };
+
+  const openJuveMatch = () => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    juveModal?.open();
+  };
+
   const openSocial = (tab = 'leaderboard') => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -155,6 +175,7 @@ async function bootstrap() {
   };
 
   const openCasinoGame = (gameType = 'roulette') => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -163,6 +184,7 @@ async function bootstrap() {
   };
 
   const openGarage = () => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -171,6 +193,7 @@ async function bootstrap() {
   };
 
   const openScratch = () => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -187,6 +210,7 @@ async function bootstrap() {
   };
 
   const openPoker = () => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -195,6 +219,7 @@ async function bootstrap() {
   };
 
   const openCards = (tab = 'packs') => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -203,6 +228,7 @@ async function bootstrap() {
   };
 
   const openLifestyle = (tab = 'polpo') => {
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -211,6 +237,7 @@ async function bootstrap() {
   };
 
   const openConsoleMiniGame = (consoleId, fromMorning = false) => {
+    if (blockIfJuveLive()) return;
     returnToMorningAfterMiniGame = fromMorning;
     input.exitPointerLock();
     input.resetInputs();
@@ -220,6 +247,11 @@ async function bootstrap() {
   };
 
   const openStation = (stationType) => {
+    if (stationType === 'pc' && gameState.isJuventusMatchActive()) {
+      openJuveMatch();
+      return;
+    }
+    if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -235,6 +267,7 @@ async function bootstrap() {
   };
 
   const handleBedInteraction = () => {
+    if (blockIfJuveLive()) return;
     if (gameState.inpsAlert.active) {
       gameState.surviveInpsVisit();
       return;
@@ -257,6 +290,7 @@ async function bootstrap() {
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
     onTalkMom: () => {
+      if (blockIfJuveLive()) return;
       sound.playSizzle();
       const extra = gameState.dailyEvent ? ` (${gameState.dailyEvent.title})` : '';
       const quote = MOM_QUOTES[Math.floor(Math.random() * MOM_QUOTES.length)];
@@ -378,6 +412,11 @@ async function bootstrap() {
   });
   lifestyleModal.init();
 
+  juveModal = new JuveMatchModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+  });
+  juveModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onResetProgress: () => {
@@ -394,6 +433,14 @@ async function bootstrap() {
       gameState.refreshDayMenu();
     },
     onOpenApp: (app) => {
+      if (app === 'juve') {
+        openJuveMatch();
+        return;
+      }
+      if (app !== 'auth' && blockIfJuveLive()) {
+        resumeExploration();
+        return;
+      }
       if (app === 'menu') {
         const firstOpen =
           MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
@@ -465,6 +512,7 @@ async function bootstrap() {
       onOpenPhone: () => openPhone('home'),
       onSleep: handleBedInteraction,
       onOpenAuth: openAuth,
+      onWatchJuve: openJuveMatch,
     },
     { isTouchDevice: input.isTouchDevice }
   );
@@ -552,6 +600,7 @@ async function bootstrap() {
     if (garageModal.isOpen) garageModal.render();
     if (cardsModal.isOpen) cardsModal.render();
     if (lifestyleModal.isOpen) lifestyleModal.render();
+    if (juveModal.isOpen) juveModal.render();
   });
 
   gameState.on('unlocksChanged', () => {
@@ -581,6 +630,7 @@ async function bootstrap() {
 
   input.on('reloadChips', () => {
     if (gameState.mode === GameMode.PLAYING) {
+      if (blockIfJuveLive()) return;
       gameState.refillEmergencyChips();
     }
   });
@@ -602,6 +652,7 @@ async function bootstrap() {
       else if (pokerModal.isOpen) pokerModal.close();
       else if (cardsModal.isOpen) cardsModal.close();
       else if (lifestyleModal.isOpen) lifestyleModal.close();
+      else if (juveModal.isOpen) juveModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -631,7 +682,9 @@ async function bootstrap() {
     player.update(dt, isPlaying);
 
     if (isPlaying) {
+      const juveLive = gameState.isJuventusMatchActive();
       if (
+        !juveLive &&
         gameState.leaveType === 'sick' &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
@@ -641,6 +694,7 @@ async function bootstrap() {
       ) {
         gameState.triggerInpsVisit();
       } else if (
+        !juveLive &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
         !gameState.todayFlags.dadTriggeredToday &&
@@ -650,6 +704,7 @@ async function bootstrap() {
       ) {
         gameState.triggerDadVisit();
       } else if (
+        !juveLive &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
         !gameState.todayFlags.microEventTriggeredToday &&
@@ -717,6 +772,7 @@ async function bootstrap() {
     pokerModal.dispose();
     cardsModal.dispose();
     lifestyleModal.dispose();
+    juveModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

@@ -710,6 +710,11 @@ export class BeroBedroom {
       stationType: 'pc',
       name: 'PC da Gaming (3 Schermi)',
       getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) {
+          return isTouch
+            ? '📺 GUARDA LA JUVENTUS!'
+            : `[E] o [Click] 📺 GUARDA JUVENTUS vs ${gameState.juveMatch.opponent}!`;
+        }
         const done = gameState.todayFlags?.nerdedPc && gameState.todayFlags?.checkedDiscord;
         if (done) {
           return isTouch
@@ -808,6 +813,9 @@ export class BeroBedroom {
       stationType: 'bed',
       name: 'Letto di Berò',
       getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) {
+          return '⚫⚪ Gioca la Juventus, corri a guardarla!';
+        }
         if (gameState.inpsAlert?.active || gameState.dadAlert?.active) {
           return isTouch
             ? 'NASCONDITI A LETTO!'
