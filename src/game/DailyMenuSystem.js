@@ -11,6 +11,30 @@ const SIGNATURE_DISH_IDS = {
   cena: ['pollo-patate-c', 'finocchini-c'],
 };
 
+const customDishPools = {
+  pranzo: [],
+  merenda: [],
+  cena: [],
+};
+
+export function registerCustomDishes(dishes = []) {
+  customDishPools.pranzo = [];
+  customDishPools.merenda = [];
+  customDishPools.cena = [];
+  for (const d of dishes) {
+    if (d && customDishPools[d.mealSlot]) {
+      customDishPools[d.mealSlot].push({
+        id: d.id,
+        name: d.name,
+        icon: d.icon || '🍽️',
+        tag: d.tag || 'Amici',
+        hint: d.hint || `Proposto da @${d.author || 'amico'}!`,
+        author: d.author || null,
+      });
+    }
+  }
+}
+
 export const WEEKDAYS_IT = [
   'Lunedì',
   'Martedì',
@@ -84,7 +108,9 @@ export function generateGameDayMenu(dayNumber, runSeed = 1) {
   const meals = {};
 
   for (const slot of MEAL_SLOTS) {
-    const pool = DISH_CATALOG[slot.id];
+    const basePool = DISH_CATALOG[slot.id];
+    const extraPool = customDishPools[slot.id] || [];
+    const pool = [...basePool, ...extraPool];
     const mandatoryIds = SIGNATURE_DISH_IDS[slot.id] || [];
 
     const mandatoryDishes = pool.filter((d) => mandatoryIds.includes(d.id));

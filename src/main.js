@@ -5,6 +5,9 @@ import { InputManager } from './core/InputManager.js';
 import { AssetLoader } from './core/AssetLoader.js';
 import { CloudSync } from './core/CloudSync.js';
 import { SoundManager } from './core/SoundManager.js';
+import { SettingsManager } from './core/SettingsManager.js';
+import { registerCustomDishes } from './game/DailyMenuSystem.js';
+import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
@@ -20,6 +23,8 @@ import { SocialModal } from './ui/SocialModal.js';
 import { CasinoGamesModal } from './ui/CasinoGamesModal.js';
 import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
 import { GarageModal } from './ui/GarageModal.js';
+import { ScratchCardModal } from './ui/ScratchCardModal.js';
+import { PhoneModal } from './ui/PhoneModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -34,8 +39,11 @@ async function bootstrap() {
   const hudContainer = document.getElementById('hud');
   const modalContainer = document.getElementById('modal-layer');
 
+  const settingsManager = new SettingsManager();
+
   const engine = new Engine(appContainer);
   engine.init();
+  engine.setGraphicsQuality(settingsManager.settings.graphicsQuality);
 
   const input = new InputManager(engine.renderer.domElement);
   input.init();
@@ -60,6 +68,8 @@ async function bootstrap() {
   let casinoGamesModal = null;
   let workModal = null;
   let garageModal = null;
+  let scratchModal = null;
+  let phoneModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -82,6 +92,8 @@ async function bootstrap() {
       socialModal,
       casinoGamesModal,
       garageModal,
+      scratchModal,
+      phoneModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -146,6 +158,22 @@ async function bootstrap() {
     garageModal?.open();
   };
 
+  const openScratch = () => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    scratchModal?.open();
+  };
+
+  const openPhone = (view = 'home') => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    phoneModal?.open(view);
+  };
+
   const openConsoleMiniGame = (consoleId, fromMorning = false) => {
     returnToMorningAfterMiniGame = fromMorning;
     input.exitPointerLock();
@@ -171,7 +199,6 @@ async function bootstrap() {
   };
 
   const handleBedInteraction = () => {
-    // Se è in corso la Visita Fiscale INPS, buttarsi a letto ti salva!
     if (gameState.inpsAlert.active) {
       gameState.surviveInpsVisit();
       return;
@@ -203,8 +230,14 @@ async function bootstrap() {
   const touchControls = input.isTouchDevice ? new TouchControls(touchContainer, input) : null;
   if (touchControls) {
     touchControls.init();
+    touchControls.setSensitivity(settingsManager.settings.touchSensitivity);
     touchControls.setRefillVisible(gameState.money < 20);
   }
+
+  settingsManager.onChange((cfg) => {
+    engine.setGraphicsQuality(cfg.graphicsQuality);
+    touchControls?.setSensitivity(cfg.touchSensitivity);
+  });
 
   workModal = new WorkMiniGameModal(modalContainer, gameState, {
     onFinish: () => {
@@ -276,6 +309,34 @@ async function bootstrap() {
   });
   garageModal.init();
 
+  scratchModal = new ScratchCardModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+  });
+  scratchModal.init();
+
+  phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
+    onClose: () => resumeExploration(),
+    onDishesUpdated: (dishes) => {
+      registerCustomDishes(dishes);
+      gameState.refreshDayMenu();
+    },
+    onOpenApp: (app) => {
+      if (app === 'menu') {
+        const firstOpen =
+          MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
+        openStation(firstOpen);
+      } else if (app === 'shop') openStation('shop');
+      else if (app === 'scratch') openScratch();
+      else if (app === 'social') openSocial('leaderboard');
+      else if (app === 'pc') openStation('pc');
+      else if (app === 'casino') openCasinoGame('roulette');
+      else if (app === 'garage') openGarage();
+      else if (app === 'auth') openAuth();
+      else if (app === 'sleep') handleBedInteraction();
+    },
+  });
+  phoneModal.init();
+
   authModal = new AuthModal(modalContainer, cloudSync, gameState, {
     onClose: () => {
       if (modeBeforeAuth === GameMode.PLAYING) {
@@ -324,24 +385,26 @@ async function bootstrap() {
           gameState.setMode(GameMode.PAUSED);
         }
       },
-      onQuickOpen: (stationType) => openStation(stationType),
+      onOpenPhone: () => openPhone('home'),
       onSleep: handleBedInteraction,
       onOpenAuth: openAuth,
-      onOpenSocial: () => openSocial('leaderboard'),
-      onToggleMute: () => {
-        const muted = sound.toggleMute();
-        hud.setMuted(muted);
-      },
     },
     { isTouchDevice: input.isTouchDevice }
   );
   hud.init(gameState);
   hud.setMode(gameState.mode);
-  hud.setMuted(sound.muted);
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
   cloudSync.onStatusChange((payload) => {
     hud.setCloudStatus(payload);
+  });
+
+  // Carica piatti custom dagli amici salvati su D1
+  cloudSync.fetchCustomDishes().then((res) => {
+    if (res.ok && res.dishes.length > 0) {
+      registerCustomDishes(res.dishes);
+      gameState.refreshDayMenu();
+    }
   });
 
   if (cloudSync.isLoggedIn()) {
@@ -452,13 +515,16 @@ async function bootstrap() {
       else if (socialModal.isOpen) socialModal.close();
       else if (casinoGamesModal.isOpen) casinoGamesModal.close();
       else if (garageModal.isOpen) garageModal.close();
+      else if (scratchModal.isOpen) scratchModal.close();
+      else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
       else if (pcModal.isOpen) pcModal.close();
       return;
     }
     if (gameState.mode === GameMode.PLAYING) {
-      if (event.code === 'KeyM') openStation('pranzo');
+      if (event.code === 'KeyP') openPhone('home');
+      else if (event.code === 'KeyM') openStation('pranzo');
       else if (event.code === 'KeyB') openStation('shop');
       else if (event.code === 'KeyL') openSocial('leaderboard');
     }
@@ -479,7 +545,6 @@ async function bootstrap() {
     player.update(dt, isPlaying);
 
     if (isPlaying) {
-      // Logica Visita Fiscale INPS mentre sei in malattia in Cucina/Casinò!
       if (
         gameState.leaveType === 'sick' &&
         !gameState.inpsAlert.active &&
@@ -494,7 +559,6 @@ async function bootstrap() {
         gameState.inpsAlert.timeLeft -= dt;
         hud.setInpsAlert(true, gameState.inpsAlert.timeLeft);
 
-        // Se corri vicino al letto in Camera di Berò, sei salvo!
         if (player.position.z > 9.4 && player.position.x < -1.2) {
           gameState.surviveInpsVisit();
         } else if (gameState.inpsAlert.timeLeft <= 0) {
@@ -532,6 +596,8 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    phoneModal.dispose();
+    scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();
     casinoGamesModal.dispose();
@@ -542,6 +608,7 @@ async function bootstrap() {
     pcModal.dispose();
     bettingModal.dispose();
     shopModal.dispose();
+    settingsManager.dispose();
     cloudSync.dispose();
     sound.dispose();
     touchControls?.dispose();

@@ -435,6 +435,92 @@ export default {
         );
       }
 
+      // GET /api/dishes (Piatti custom proposti dagli amici)
+      if (pathname === '/api/dishes' && request.method === 'GET') {
+        const { results } = await db
+          .prepare(
+            `SELECT id, meal_slot, name, icon, tag, hint, author, created_at
+             FROM custom_dishes
+             ORDER BY created_at DESC
+             LIMIT 60`
+          )
+          .all();
+
+        return jsonResponse({
+          ok: true,
+          dishes: (results || []).map((r) => ({
+            id: `custom-${r.id}`,
+            mealSlot: r.meal_slot,
+            name: r.name,
+            icon: r.icon,
+            tag: r.tag,
+            hint: r.hint,
+            author: r.author,
+            createdAt: r.created_at,
+          })),
+        });
+      }
+
+      // POST /api/dishes (Proponi un nuovo piatto della Friggitora)
+      if (pathname === '/api/dishes' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Accedi per proporre un piatto!' }, 401);
+        }
+
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const mealSlot = ['pranzo', 'merenda', 'cena'].includes(parsed.data.mealSlot)
+          ? parsed.data.mealSlot
+          : null;
+        const name = typeof parsed.data.name === 'string' ? parsed.data.name.trim() : '';
+        const icon = typeof parsed.data.icon === 'string' && parsed.data.icon.trim()
+          ? parsed.data.icon.trim().slice(0, 4)
+          : '🍽️';
+        const tag = typeof parsed.data.tag === 'string' && parsed.data.tag.trim()
+          ? parsed.data.tag.trim().slice(0, 16)
+          : 'Speciale';
+        const hintRaw = typeof parsed.data.hint === 'string' ? parsed.data.hint.trim() : '';
+        const hint = hintRaw.length >= 4
+          ? hintRaw.slice(0, 120)
+          : `Ricetta proposta da @${user.username} per la Friggitora!`;
+
+        if (!mealSlot) {
+          return jsonResponse({ ok: false, error: 'Seleziona Pranzo, Merenda o Cena.' }, 400);
+        }
+        if (name.length < 3 || name.length > 48) {
+          return jsonResponse({ ok: false, error: 'Nome piatto tra 3 e 48 caratteri.' }, 400);
+        }
+
+        const id = crypto.randomUUID();
+        const now = Date.now();
+        await db
+          .prepare(
+            `INSERT INTO custom_dishes (id, meal_slot, name, icon, tag, hint, author, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+          )
+          .bind(id, mealSlot, name, icon, tag, hint, user.username, now)
+          .run();
+
+        return jsonResponse(
+          {
+            ok: true,
+            dish: {
+              id: `custom-${id}`,
+              mealSlot,
+              name,
+              icon,
+              tag,
+              hint,
+              author: user.username,
+              createdAt: now,
+            },
+          },
+          201
+        );
+      }
+
       return jsonResponse({ ok: false, error: 'Endpoint API non trovato' }, 404);
     } catch (err) {
       console.error(JSON.stringify({ event: 'api_error', pathname, message: err?.message }));

@@ -1,0 +1,393 @@
+import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '🍰', '🍲', '🍤'];
+
+export class PhoneModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {import('../core/CloudSync.js').CloudSync} cloudSync
+   * @param {import('../core/SoundManager.js').SoundManager} sound
+   * @param {import('../core/SettingsManager.js').SettingsManager} settingsManager
+   * @param {object} callbacks
+   */
+  constructor(container, gameState, cloudSync, sound, settingsManager, callbacks) {
+    this.container = container;
+    this.gameState = gameState;
+    this.cloudSync = cloudSync;
+    this.sound = sound;
+    this.settingsManager = settingsManager;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+    this.view = 'home'; // 'home' | 'dishes' | 'settings'
+    this.customDishes = [];
+    this.dishesLoading = false;
+    this.dishMsg = '';
+    this.dishError = '';
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open(view = 'home') {
+    this.view = view;
+    this.dishMsg = '';
+    this.dishError = '';
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+    if (view === 'dishes') {
+      this._loadDishes();
+    }
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    this.callbacks.onClose?.();
+  }
+
+  async _loadDishes() {
+    this.dishesLoading = true;
+    this.render();
+    const res = await this.cloudSync.fetchCustomDishes();
+    this.customDishes = res.dishes || [];
+    this.dishesLoading = false;
+    this.render();
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+
+    const gs = this.gameState;
+    const username = this.cloudSync.getUsername();
+    const scratchFree = !gs.todayFlags.scratchedToday;
+
+    if (this.view === 'home') {
+      const mealSummary = MEAL_SLOTS.map((slot) => {
+        const mp = gs.mealProgress[slot.id];
+        if (mp?.skippedByWork) return '🚜';
+        if (!mp?.resolved) return slot.icon;
+        return mp.won ? '✅' : mp.refunded ? '↺' : '❌';
+      }).join(' ');
+
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="phone-statusbar">
+            <span>📶 5G · ${gs.clockText}</span>
+            <span>Giorno ${gs.dayNumber} · ${gs.weekdayName.slice(0, 3)}</span>
+            <span>🔋 94%</span>
+          </div>
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Smartphone del Berò</div>
+              <h2 class="modal-title">📱 Le tue App</h2>
+              <div class="modal-sub">
+                Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Bonus: <strong>+${gs.getPassiveBonusPct()}%</strong>
+              </div>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="phone-grid">
+              <button type="button" class="phone-app" data-app="menu">
+                <span class="phone-app-icon">🍝</span>
+                <strong>Menù</strong>
+                <small>${mealSummary}</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="shop">
+                <span class="phone-app-icon">🛋️</span>
+                <strong>Negozio</strong>
+                <small>Jeep & Upgrade</small>
+              </button>
+
+              <button type="button" class="phone-app ${scratchFree ? 'has-badge' : ''}" data-app="scratch">
+                ${scratchFree ? '<span class="app-badge">GRATIS</span>' : ''}
+                <span class="phone-app-icon">🎟️</span>
+                <strong>Gratta</strong>
+                <small>${scratchFree ? '1 oggi!' : 'Usato ✓'}</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="social">
+                <span class="phone-app-icon">🏆</span>
+                <strong>Amici</strong>
+                <small>Classifica & Chat</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="dishes">
+                <span class="phone-app-icon">➕</span>
+                <strong>Piatti</strong>
+                <small>Proponi Menù</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="pc">
+                <span class="phone-app-icon">🎮</span>
+                <strong>Console</strong>
+                <small>PC & Mini-Giochi</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="casino">
+                <span class="phone-app-icon">🎡</span>
+                <strong>Casinò</strong>
+                <small>Roulette & 21</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="garage">
+                <span class="phone-app-icon">🚙</span>
+                <strong>Garage</strong>
+                <small>${gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger'}</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="auth">
+                <span class="phone-app-icon">☁️</span>
+                <strong>Cloud</strong>
+                <small>${username ? `@${escapeHtml(username)}` : 'Accedi'}</small>
+              </button>
+            </div>
+
+            <div class="jeep-actions">
+              <button type="button" class="btn-secondary" data-app="settings">⚙️ Impostazioni</button>
+              <button type="button" class="btn-secondary" data-app="sleep">🌙 Dormi (G${gs.dayNumber + 1})</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (this.view === 'dishes') {
+      const listHtml = this.dishesLoading
+        ? `<div class="morning-subcard">Caricamento piatti della community...</div>`
+        : this.customDishes.length === 0
+          ? `<div class="morning-subcard">Nessun piatto custom ancora! Proponi il primo piatto della Friggitora!</div>`
+          : this.customDishes
+              .map(
+                (d) => `
+                  <div class="wall-msg">
+                    <div class="wall-msg-head">
+                      <strong>${escapeHtml(d.icon)} ${escapeHtml(d.name)}</strong>
+                      <span>${escapeHtml(d.mealSlot.toUpperCase())} · @${escapeHtml(d.author)}</span>
+                    </div>
+                    <div class="wall-msg-body">${escapeHtml(d.hint)}</div>
+                  </div>
+                `
+              )
+              .join('');
+
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Menù Community (Cloudflare D1)</div>
+              <h2 class="modal-title">➕ Proponi un Piatto</h2>
+              <div class="modal-sub">I piatti proposti dagli amici entrano nelle scommesse di tutti!</div>
+            </div>
+            <button type="button" class="modal-close" data-action="back">←</button>
+          </div>
+
+          <div class="modal-body">
+            ${this.dishMsg ? `<div class="result-banner win"><div class="result-quote">${escapeHtml(this.dishMsg)}</div></div>` : ''}
+            ${this.dishError ? `<div class="result-banner loss"><div class="result-quote">${escapeHtml(this.dishError)}</div></div>` : ''}
+
+            ${
+              username
+                ? `
+                  <form class="auth-form" data-ref="dishForm">
+                    <div class="jeep-actions">
+                      <label class="auth-label">
+                        <span>Pasto</span>
+                        <select name="mealSlot" class="auth-input">
+                          <option value="pranzo">🍝 Pranzo</option>
+                          <option value="merenda">🥪 Merenda</option>
+                          <option value="cena">🍗 Cena</option>
+                        </select>
+                      </label>
+                      <label class="auth-label">
+                        <span>Icona</span>
+                        <select name="icon" class="auth-input">
+                          ${DISH_EMOJIS.map((em) => `<option value="${em}">${em}</option>`).join('')}
+                        </select>
+                      </label>
+                    </div>
+
+                    <label class="auth-label">
+                      <span>Nome del Piatto (es. Crostini ai fegatini)</span>
+                      <input type="text" name="name" class="auth-input" required minlength="3" maxlength="48" placeholder="Nome del piatto..." />
+                    </label>
+
+                    <label class="auth-label">
+                      <span>Indizio WhatsApp del Berò (opzionale)</span>
+                      <input type="text" name="hint" class="auth-input" maxlength="120" placeholder="es. Profumo di soffritto dal corridoio!" />
+                    </label>
+
+                    <button type="submit" class="btn-primary">🍳 Aggiungi al Menù della Friggitora</button>
+                  </form>
+                `
+                : `<button type="button" class="btn-primary" data-app="auth">☁️ Accedi per proporre un piatto</button>`
+            }
+
+            <div class="shop-section-title">📜 Piatti proposti dagli amici (${this.customDishes.length})</div>
+            <div class="wall-list">${listHtml}</div>
+          </div>
+        </div>
+      `;
+    } else if (this.view === 'settings') {
+      const cfg = this.settingsManager.settings;
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Preferenze & Performance</div>
+              <h2 class="modal-title">⚙️ Impostazioni</h2>
+            </div>
+            <button type="button" class="modal-close" data-action="back">←</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="shop-item">
+              <div class="shop-item-left">
+                <span class="shop-icon">${this.sound.muted ? '🔇' : '🔊'}</span>
+                <div>
+                  <div class="shop-item-title">Effetti Audio</div>
+                  <div class="shop-item-desc">Sveglia, sfrigolio padelle, WhatsApp e jingle</div>
+                </div>
+              </div>
+              <button type="button" class="shop-buy-btn" data-action="toggle-mute">
+                ${this.sound.muted ? 'Attiva' : 'Muta'}
+              </button>
+            </div>
+
+            <div class="settings-box">
+              <div class="stake-header">
+                <span>🎯 Sensibilità Visuale Touch</span>
+                <strong>${cfg.touchSensitivity.toFixed(1)}x</strong>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="2.0"
+                step="0.1"
+                value="${cfg.touchSensitivity}"
+                class="sens-slider"
+                data-ref="sensSlider"
+              />
+            </div>
+
+            <div class="settings-box">
+              <div class="shop-item-title">⚡ Qualità Grafica 3D</div>
+              <div class="shop-item-desc" style="margin-bottom:8px">
+                "Risparmio Batteria" disattiva ombre dinamiche e abbassa la risoluzione per 60 FPS fissi su ogni telefono.
+              </div>
+              <div class="jeep-actions">
+                <button type="button" class="stake-btn ${cfg.graphicsQuality === 'high' ? 'active' : ''}" data-action="quality" data-val="high">✨ Alta Qualità</button>
+                <button type="button" class="stake-btn ${cfg.graphicsQuality === 'battery' ? 'active' : ''}" data-action="quality" data-val="battery">🔋 Risparmio Batteria</button>
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary" data-action="close">Fatto</button>
+          </div>
+        </div>
+      `;
+    }
+
+    this._bindEvents();
+  }
+
+  _bindEvents() {
+    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="back"]')?.addEventListener('click', () => {
+      this.view = 'home';
+      this.render();
+    });
+
+    this.root.querySelectorAll('[data-app]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const app = btn.dataset.app;
+        if (app === 'dishes') {
+          this.view = 'dishes';
+          this.render();
+          this._loadDishes();
+          return;
+        }
+        if (app === 'settings') {
+          this.view = 'settings';
+          this.render();
+          return;
+        }
+        this.isOpen = false;
+        this.root.classList.add('hidden');
+        this.callbacks.onOpenApp?.(app);
+      });
+    });
+
+    this.root.querySelector('[data-action="toggle-mute"]')?.addEventListener('click', () => {
+      this.sound.toggleMute();
+      this.render();
+    });
+
+    this.root.querySelectorAll('[data-action="quality"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.settingsManager.setGraphicsQuality(btn.dataset.val);
+        this.render();
+      });
+    });
+
+    const slider = this.root.querySelector('[data-ref="sensSlider"]');
+    if (slider) {
+      slider.addEventListener('input', () => {
+        this.settingsManager.setTouchSensitivity(Number(slider.value));
+        const strong = this.root.querySelector('.settings-box strong');
+        if (strong) strong.textContent = `${Number(slider.value).toFixed(1)}x`;
+      });
+    }
+
+    const dishForm = this.root.querySelector('[data-ref="dishForm"]');
+    if (dishForm) {
+      dishForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(dishForm);
+        const res = await this.cloudSync.submitCustomDish({
+          mealSlot: String(fd.get('mealSlot') || 'pranzo'),
+          icon: String(fd.get('icon') || '🍽️'),
+          name: String(fd.get('name') || '').trim(),
+          tag: 'Amici',
+          hint: String(fd.get('hint') || '').trim(),
+        });
+        if (!res.ok) {
+          this.dishError = res.error;
+          this.dishMsg = '';
+          this.render();
+          return;
+        }
+        this.dishError = '';
+        this.dishMsg = `Aggiunto "${res.dish.name}"! La Friggitora potrà prepararlo nei prossimi menù!`;
+        this.gameState.emitSound('win');
+        await this._loadDishes();
+        this.callbacks.onDishesUpdated?.(this.customDishes);
+      });
+    }
+  }
+
+  dispose() {
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

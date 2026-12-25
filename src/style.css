@@ -254,6 +254,21 @@ body {
   color: #d0f4ff;
 }
 
+.hud-quick-btn.phone {
+  position: relative;
+  border-color: rgba(244, 196, 78, 0.65);
+  background: linear-gradient(135deg, rgba(46, 20, 68, 0.9), rgba(20, 10, 32, 0.9));
+  color: #ffe8a3;
+}
+
+.phone-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2ed573;
+  box-shadow: 0 0 10px #2ed573;
+}
+
 .hud-quick-btn.cloud {
   border-color: rgba(255, 255, 255, 0.22);
   color: #e4ddf0;
@@ -1625,6 +1640,156 @@ body {
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.65);
   flex-shrink: 0;
+}
+
+/* Smartphone del Berò */
+.phone-sheet {
+  border-radius: 26px;
+  border-width: 2px;
+  border-color: rgba(244, 196, 78, 0.4);
+}
+
+.phone-statusbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 18px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.phone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.phone-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 13px 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.phone-app:active {
+  transform: scale(0.95);
+}
+
+.phone-app.has-badge {
+  border-color: rgba(46, 213, 115, 0.55);
+  background: rgba(46, 213, 115, 0.1);
+}
+
+.phone-app-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.phone-app strong {
+  font-size: 12px;
+}
+
+.phone-app small {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.app-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #2ed573;
+  color: #06210f;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+/* Gratta & Vinci del Bar */
+.scratch-stage {
+  position: relative;
+  width: 100%;
+  height: 170px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  background: linear-gradient(135deg, #2b123f, #1a0a28);
+}
+
+.scratch-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+
+.scratch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.scratch-revealed {
+  padding: 24px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at top, rgba(244, 196, 78, 0.2), rgba(20, 10, 30, 0.9));
+  text-align: center;
+}
+
+.scratch-prize-icon {
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.scratch-prize-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffe38f;
+  margin-bottom: 4px;
+}
+
+.scratch-prize-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Impostazioni */
+.settings-box {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sens-slider {
+  width: 100%;
+  accent-color: var(--gold);
 }
 
 /* Responsive Mobile (Portrait & Touch) */

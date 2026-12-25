@@ -215,6 +215,40 @@ export class CloudSync {
     }
   }
 
+  async fetchCustomDishes() {
+    try {
+      const res = await fetch('/api/dishes');
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, dishes: [] };
+      return { ok: true, dishes: data.dishes || [] };
+    } catch {
+      return { ok: false, dishes: [] };
+    }
+  }
+
+  async submitCustomDish({ mealSlot, name, icon, tag, hint }) {
+    if (!this.session?.token) {
+      return { ok: false, error: 'Fai login per proporre un piatto!' };
+    }
+    try {
+      const res = await fetch('/api/dishes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.session.token}`,
+        },
+        body: JSON.stringify({ mealSlot, name, icon, tag, hint }),
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: 'Errore di rete' }));
+      if (!res.ok || !data.ok) {
+        return { ok: false, error: data.error || 'Impossibile salvare il piatto' };
+      }
+      return { ok: true, dish: data.dish };
+    } catch {
+      return { ok: false, error: 'Errore di connessione' };
+    }
+  }
+
   dispose() {
     if (this._saveTimer) clearTimeout(this._saveTimer);
     this._listeners.clear();

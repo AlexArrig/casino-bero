@@ -80,6 +80,41 @@ export const JEEP_AVENGER = {
     'Il sogno assoluto di Berò! +50% su tutte le vincite, +30 € extra quando vai in serra e Jeep Avenger 3D parcheggiata in sala!',
 };
 
+export const ROOM_UPGRADES = [
+  {
+    id: 'minifridge',
+    name: 'Mini-Frigo da Gaming',
+    icon: '🧊',
+    price: 300,
+    bonusPct: 10,
+    description: 'Pieno di bibite fresche accanto alla scrivania (visibile in 3D in Camera!). +10% vincite.',
+  },
+  {
+    id: 'dolby',
+    name: 'Impianto Audio Dolby & Sub',
+    icon: '🔊',
+    price: 450,
+    bonusPct: 12,
+    description: 'Casse tower e subwoofer RGB in Camera di Berò (visibili in 3D!). +12% vincite.',
+  },
+  {
+    id: 'ledrug',
+    name: 'Tappeto LED RGB Pro',
+    icon: '🌈',
+    price: 650,
+    bonusPct: 15,
+    description: 'Illumina il pavimento della Camera con bordi neon RGB dinamici! +15% vincite.',
+  },
+  {
+    id: 'tv85',
+    name: 'TV 85" OLED a Parete',
+    icon: '📺',
+    price: 900,
+    bonusPct: 20,
+    description: 'Maxi schermo OLED gigante davanti al letto in Camera di Berò! +20% vincite.',
+  },
+];
+
 export const TROPHIES = [
   {
     id: 'ciabatte',
@@ -125,4 +160,8 @@ export function getConsoleById(id) {
 
 export function getTrophyById(id) {
   return TROPHIES.find((item) => item.id === id) || null;
+}
+
+export function getRoomUpgradeById(id) {
+  return ROOM_UPGRADES.find((item) => item.id === id) || null;
 }

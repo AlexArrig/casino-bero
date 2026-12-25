@@ -142,6 +142,13 @@ export class World {
     this._bedroom = null;
     this._extras = null;
     this.particles = null;
+
+    this._hemiLight = null;
+    this._dirLight = null;
+    this._warmLights = [];
+    this._targetBgColor = new THREE.Color(0x160c18);
+    this._targetDirColor = new THREE.Color(0xfff1d6);
+    this._targetSkyColor = new THREE.Color(0x4da8ff);
   }
 
   init(gameState) {
@@ -167,21 +174,28 @@ export class World {
   }
 
   _setupLights() {
-    const hemi = new THREE.HemisphereLight(0xffebd6, 0x26122c, 0.9);
-    this.root.add(hemi);
+    const isMobile = Boolean(
+      window.matchMedia?.('(pointer: coarse)').matches ||
+        navigator.maxTouchPoints > 0 ||
+        'ontouchstart' in window
+    );
 
-    const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.9);
-    dirLight.position.set(5, 11, 6);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(1024, 1024);
-    dirLight.shadow.camera.near = 1;
-    dirLight.shadow.camera.far = 40;
-    dirLight.shadow.camera.left = -16;
-    dirLight.shadow.camera.right = 20;
-    dirLight.shadow.camera.top = 15;
-    dirLight.shadow.camera.bottom = -15;
-    dirLight.shadow.bias = -0.0005;
-    this.root.add(dirLight);
+    this._hemiLight = new THREE.HemisphereLight(0xffebd6, 0x26122c, 0.9);
+    this.root.add(this._hemiLight);
+
+    this._dirLight = new THREE.DirectionalLight(0xfff1d6, 0.9);
+    this._dirLight.position.set(5, 11, 6);
+    this._dirLight.castShadow = true;
+    const shadowRes = isMobile ? 512 : 1024;
+    this._dirLight.shadow.mapSize.set(shadowRes, shadowRes);
+    this._dirLight.shadow.camera.near = 1;
+    this._dirLight.shadow.camera.far = 40;
+    this._dirLight.shadow.camera.left = -16;
+    this._dirLight.shadow.camera.right = 20;
+    this._dirLight.shadow.camera.top = 15;
+    this._dirLight.shadow.camera.bottom = -15;
+    this._dirLight.shadow.bias = -0.0005;
+    this.root.add(this._dirLight);
 
     const warmLightNorth = new THREE.PointLight(0xffca7a, 36, 20, 1.5);
     warmLightNorth.position.set(0, 4.8, -3.5);
@@ -190,6 +204,7 @@ export class World {
     const warmLightSouth = new THREE.PointLight(0xffca7a, 30, 19, 1.5);
     warmLightSouth.position.set(0, 4.8, 2.5);
     this.root.add(warmLightSouth);
+    this._warmLights.push(warmLightNorth, warmLightSouth);
 
     const slotAccentWest = new THREE.PointLight(0xff4d88, 14, 11, 1.6);
     slotAccentWest.position.set(-8.2, 3.2, -0.5);
@@ -784,6 +799,59 @@ export class World {
     }
 
     this.particles?.update(dt);
+    this._updateDayLighting(gameState?.clockText, dt);
+  }
+
+  _updateDayLighting(clockText = '12:30', dt = 0.016) {
+    const hour = Number.parseInt(String(clockText).split(':')[0], 10) || 12;
+    let targetHemi = 0.95;
+    let targetDir = 0.95;
+    let targetWarm = 32;
+
+    if (hour < 16) {
+      // Mezzogiorno / Pranzo: luce chiara e calda
+      this._targetBgColor.setHex(0x24162c);
+      this._targetDirColor.setHex(0xfff7e6);
+      this._targetSkyColor.setHex(0x52b6ff);
+      targetHemi = 1.05;
+      targetDir = 1.05;
+      targetWarm = 28;
+    } else if (hour < 20) {
+      // Pomeriggio / Tramonto: toni dorati-arancio
+      this._targetBgColor.setHex(0x281224);
+      this._targetDirColor.setHex(0xffb570);
+      this._targetSkyColor.setHex(0xff7d47);
+      targetHemi = 0.88;
+      targetDir = 0.85;
+      targetWarm = 36;
+    } else {
+      // Sera / Cena: atmosfera intima e lampadari caldi accesi
+      this._targetBgColor.setHex(0x110818);
+      this._targetDirColor.setHex(0x9cb4ff);
+      this._targetSkyColor.setHex(0x161b40);
+      targetHemi = 0.68;
+      targetDir = 0.55;
+      targetWarm = 46;
+    }
+
+    const lerpRate = Math.min(1, dt * 2.5);
+    if (this.scene.background && this.scene.background.isColor) {
+      this.scene.background.lerp(this._targetBgColor, lerpRate);
+    }
+    if (this.scene.fog && this.scene.fog.color) {
+      this.scene.fog.color.lerp(this._targetBgColor, lerpRate);
+    }
+    if (this._hemiLight) {
+      this._hemiLight.intensity += (targetHemi - this._hemiLight.intensity) * lerpRate;
+    }
+    if (this._dirLight) {
+      this._dirLight.color.lerp(this._targetDirColor, lerpRate);
+      this._dirLight.intensity += (targetDir - this._dirLight.intensity) * lerpRate;
+    }
+    for (const light of this._warmLights) {
+      light.intensity += (targetWarm - light.intensity) * lerpRate;
+    }
+    this._bedroom?.setWindowSkyColor(this._targetSkyColor);
   }
 
   dispose() {

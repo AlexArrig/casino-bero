@@ -7,6 +7,7 @@ import {
 import {
   getConsoleById,
   getPowerUpById,
+  getRoomUpgradeById,
   getTrophyById,
   JEEP_AVENGER,
 } from './ShopCatalog.js';
@@ -74,6 +75,7 @@ function createDefaultTodayFlags() {
     morningOutcome: null,
     discordRumor: null,
     inpsTriggeredToday: false,
+    scratchedToday: false,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
   };
 }
@@ -163,6 +165,7 @@ export class GameState {
 
     this.trophies = Array.isArray(saved?.trophies) ? [...saved.trophies] : [];
     this.consoles = Array.isArray(saved?.consoles) ? [...saved.consoles] : [];
+    this.roomUpgrades = Array.isArray(saved?.roomUpgrades) ? [...saved.roomUpgrades] : [];
     this.achievements = Array.isArray(saved?.achievements) ? [...saved.achievements] : [];
     this.jeep = {
       ...createDefaultJeepState(),
@@ -207,6 +210,7 @@ export class GameState {
       inventory: this.inventory,
       trophies: this.trophies,
       consoles: this.consoles,
+      roomUpgrades: this.roomUpgrades,
       achievements: this.achievements,
       jeep: this.jeep,
       mealProgress: this.mealProgress,
@@ -279,6 +283,10 @@ export class GameState {
       const c = getConsoleById(id);
       if (c) pct += c.bonusPct;
     }
+    for (const id of this.roomUpgrades) {
+      const u = getRoomUpgradeById(id);
+      if (u) pct += u.bonusPct;
+    }
     if (this.jeep.owned) {
       pct += JEEP_AVENGER.bonusPct;
     }
@@ -298,6 +306,102 @@ export class GameState {
 
   hasConsole(consoleId) {
     return this.consoles.includes(consoleId);
+  }
+
+  hasRoomUpgrade(upgradeId) {
+    return this.roomUpgrades.includes(upgradeId);
+  }
+
+  buyRoomUpgrade(upgradeId) {
+    const item = getRoomUpgradeById(upgradeId);
+    if (!item) return { ok: false, reason: 'Upgrade non trovato' };
+    if (this.hasRoomUpgrade(upgradeId)) return { ok: false, reason: 'Già installato' };
+    if (!this.canAfford(item.price)) {
+      this.notify(`Ti servono ${item.price} € per ${item.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    this.money -= item.price;
+    this.roomUpgrades.push(upgradeId);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(`${item.icon} ${item.name} installato in Camera! (+${item.bonusPct}% vincite)`, 'win');
+    return { ok: true };
+  }
+
+  claimScratchCardPrize() {
+    if (this.todayFlags.scratchedToday) {
+      return { ok: false, reason: 'Hai già grattato il biglietto gratis di oggi!' };
+    }
+    this.todayFlags.scratchedToday = true;
+
+    const r = Math.random();
+    let prize;
+    const debt = this.getJeepRemainingDebt();
+
+    if (r < 0.2 && debt > 0) {
+      const discount = Math.min(500, debt);
+      this.jeep.paidAmount += discount;
+      if (this.getJeepRemainingDebt() <= 0) this.jeep.financed = false;
+      prize = {
+        icon: '🚙',
+        title: `SCONTO RATA JEEP -${discount} €!`,
+        desc: 'La finanziaria ha perso una fattura: debito ridotto!',
+      };
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else if (r < 0.42) {
+      const puPool = [
+        { id: 'sniff', name: 'Annusa il Corridoio', icon: '👃' },
+        { id: 'whatsapp', name: 'WhatsApp a Berò', icon: '📱' },
+        { id: 'oil2x', name: 'Olio Bollente 2x', icon: '🍳' },
+        { id: 'sofaShield', name: 'Polizza Divano', icon: '🛋️' },
+      ];
+      const picked = puPool[Math.floor(Math.random() * puPool.length)];
+      this.inventory[picked.id] = (this.inventory[picked.id] || 0) + 1;
+      prize = {
+        icon: picked.icon,
+        title: `POWER-UP GRATIS: ${picked.name}!`,
+        desc: 'Aggiunto subito al tuo inventario per le prossime scommesse.',
+      };
+      this._emit('sound', 'win');
+    } else if (r < 0.72) {
+      this.money += 60;
+      this.totalWon += 60;
+      prize = { icon: '💶', title: 'HAI VINTO +60 €!', desc: 'Ottimo colpo al bar sotto casa!' };
+      this._emit('sound', 'win');
+    } else if (r < 0.92) {
+      this.money += 120;
+      this.totalWon += 120;
+      prize = { icon: '💰', title: 'SUPER PREMIO +120 €!', desc: 'Oggi la fortuna gira dalla tua parte!' };
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else {
+      this.money += 250;
+      this.totalWon += 250;
+      prize = { icon: '🌟', title: 'JACKPOT DEL BAR +250 €!', desc: 'Colpaccio leggendario sul Gratta & Vinci!' };
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    }
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: 0 });
+    this._emit('stateChange');
+    this.notify(`🎟️ Gratta & Vinci: ${prize.title}`, 'win');
+    return { ok: true, prize };
+  }
+
+  refreshDayMenu() {
+    // Rigenera il menù solo se nessun pasto è stato ancora giocato oggi
+    const anyPlayed = MEAL_SLOTS.some((s) => this.mealProgress[s.id]?.resolved);
+    if (!anyPlayed) {
+      this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+      this._emit('stateChange');
+    }
   }
 
   hasAchievement(achId) {

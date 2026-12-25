@@ -59,10 +59,20 @@ export class Engine {
         navigator.maxTouchPoints > 0 ||
         'ontouchstart' in window
     );
+    this._graphicsQuality = 'high';
   }
 
   _getMaxPixelRatio() {
+    if (this._graphicsQuality === 'battery') return 1;
     return this._isMobile ? 1.5 : 2;
+  }
+
+  setGraphicsQuality(quality) {
+    this._graphicsQuality = quality === 'battery' ? 'battery' : 'high';
+    if (!this.renderer) return;
+    this.renderer.shadowMap.enabled = this._graphicsQuality !== 'battery';
+    this.renderer.shadowMap.needsUpdate = true;
+    this._handleResize();
   }
 
   _getResponsiveFov(width, height) {

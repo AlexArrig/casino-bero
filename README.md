@@ -22,6 +22,7 @@ Vivi il sogno di vita del **Berò** — tra la sua camera da gaming da sogno, il
   - **☁️ Login, Classifica Amici & Bacheca (Cloudflare D1):** registrati o accedi per salvare nel cloud, competere nella classifica globale (*Patrimonio*, *Giorni a Casa*, *Mosse del Giaguaro*) e lasciare messaggi sulla Bacheca Amici.
   - **🚗 Garage Esterno & Tuning Jeep Avenger:** esci dal lato Est della cucina per vedere e personalizzare colore, tetto e adesivo della tua Jeep Avenger in 3D!
   - **👩 La Friggitora 3D, 🎡 Roulette del Berò & 🃏 Blackjack del Divano:** personaggi, particelle vapore/coriandoli, audio procedurale Web Audio API (con tasto muto) e tavoli casinò giocabili.
+  - **📱 Smartphone del Berò, 🎟️ Gratta & Vinci & ➕ Piatti degli Amici:** HUD ultra-pulito con launcher Smartphone (`P` su desktop), Gratta & Vinci grattabile col dito (1 gratis al giorno), piatti personalizzati proposti dagli amici su D1, upgrade 3D della Camera (*Mini-Frigo*, *Dolby*, *Tappeto LED RGB*, *TV 85"*), ciclo luce Giorno/Tramonto/Sera, modalità **PWA installabile** e selettore sensibilità touch / risparmio batteria.
   - **🎲 Eventi Casuali & Obiettivi:** *Domenica dalla Nonna*, *Offerta Finocchini*, *Mini-gioco Serra con Finta Caduta*, *Chiamata del Capo della Serra*, *Visita Fiscale INPS* a tempo (corri al letto!) e 8 obiettivi con premi in `€`.
   - **⚡ Power-Up & Trofei 3D:** *Annusa il Corridoio*, *WhatsApp a Berò*, *Olio Bollente 2x*, *Polizza Divano* e Premi sul piedistallo 3D.
 

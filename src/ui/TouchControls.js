@@ -23,9 +23,14 @@ export class TouchControls {
     this._lookPointerId = null;
     this._lookLast = { x: 0, y: 0 };
     this._lookTotalMove = 0;
+    this._baseLookSensitivity = 2.15;
     this._lookSensitivity = 2.15;
 
     this._handlers = [];
+  }
+
+  setSensitivity(multiplier = 1.0) {
+    this._lookSensitivity = this._baseLookSensitivity * Math.max(0.5, Math.min(2.2, multiplier));
   }
 
   init() {

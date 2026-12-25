@@ -107,6 +107,9 @@ export class BeroBedroom {
     this._pcFans = [];
     this._rgbLights = [];
     this._consoleMeshes = new Map();
+    this._upgradeMeshes = new Map();
+    this._ledRugMat = null;
+    this._windowSkyMat = null;
     this._alarmMat = null;
     this._time = 0;
   }
@@ -115,6 +118,7 @@ export class BeroBedroom {
     this._buildRoomShell();
     this._buildGamingStation();
     this._buildBedAndNightstand();
+    this._buildRoomUpgrades();
     this._buildDoorwaySigns();
   }
 
@@ -229,6 +233,18 @@ export class BeroBedroom {
     const ledWest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, roomD - 0.4), ledMat);
     ledWest.position.set(-5.42, roomH - 0.14, centerZ);
     this.group.add(ledWest);
+
+    // Finestra 3D sulla parete Ovest che riflette il ciclo Giorno / Tramonto / Sera
+    const winFrameMat = new THREE.MeshStandardMaterial({ color: 0x2c243b, roughness: 0.5 });
+    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 2.2), winFrameMat);
+    winFrame.position.set(-5.46, 2.35, 11.4);
+    this.group.add(winFrame);
+
+    this._windowSkyMat = new THREE.MeshBasicMaterial({ color: 0x4da8ff });
+    const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 1.26), this._windowSkyMat);
+    winGlass.position.set(-5.39, 2.35, 11.4);
+    winGlass.rotation.y = Math.PI / 2;
+    this.group.add(winGlass);
 
     // Luci camera (calda + glow RGB dalla postazione)
     const roomLight = new THREE.PointLight(0xd9d2ff, 22, 14, 1.5);
@@ -758,10 +774,101 @@ export class BeroBedroom {
     this.group.add(toBedroomSign);
   }
 
+  _buildRoomUpgrades() {
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x151520, roughness: 0.35, metalness: 0.5, flatShading: true });
+
+    // 1. Mini-Frigo da Gaming (accanto alla scrivania: 4.5, 0, 8.2)
+    const fridge = new THREE.Group();
+    fridge.position.set(4.5, 0, 8.2);
+    const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.96, 0.62), darkMat);
+    fBody.position.y = 0.48;
+    fBody.castShadow = true;
+    fridge.add(fBody);
+    const fGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.78),
+      new THREE.MeshStandardMaterial({ color: 0x38f2ff, emissive: 0x0ea5e9, emissiveIntensity: 0.65, transparent: true, opacity: 0.85 })
+    );
+    fGlass.position.set(-0.33, 0.48, 0);
+    fGlass.rotation.y = -Math.PI / 2;
+    fridge.add(fGlass);
+    // Lattine colorate dentro il mini-frigo
+    for (const [cy, cz, col] of [[0.32, -0.12, 0x2ed573], [0.32, 0.12, 0xe84365], [0.64, -0.1, 0xf4c44e], [0.64, 0.12, 0x38bdf8]]) {
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), new THREE.MeshStandardMaterial({ color: col }));
+      can.position.set(-0.24, cy, cz);
+      fridge.add(can);
+    }
+    fridge.visible = false;
+    this.group.add(fridge);
+    this._upgradeMeshes.set('minifridge', fridge);
+
+    // 2. Impianto Audio Dolby & Subwoofer (casse ai lati della scrivania)
+    const dolby = new THREE.Group();
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xf4c44e, emissive: 0x7c4a00, emissiveIntensity: 0.6 });
+    for (const sz of [8.95, 12.25]) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.35, 0.34), darkMat);
+      tower.position.set(4.65, 0.68, sz);
+      tower.castShadow = true;
+      dolby.add(tower);
+      for (const cy of [0.42, 0.82, 1.12]) {
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10), coneMat);
+        cone.rotation.z = Math.PI / 2;
+        cone.position.set(4.48, cy, sz);
+        dolby.add(cone);
+      }
+    }
+    dolby.visible = false;
+    this.group.add(dolby);
+    this._upgradeMeshes.set('dolby', dolby);
+
+    // 3. Tappeto LED RGB Pro (cornice neon intorno al tappeto centrale)
+    const ledRug = new THREE.Group();
+    this._ledRugMat = new THREE.MeshStandardMaterial({
+      color: 0x38f2ff,
+      emissive: 0x00d4ff,
+      emissiveIntensity: 1.8,
+    });
+    const northEdge = new THREE.Mesh(new THREE.BoxGeometry(4.32, 0.04, 0.08), this._ledRugMat);
+    northEdge.position.set(0, 0.025, 8.9);
+    const southEdge = northEdge.clone();
+    southEdge.position.z = 12.3;
+    const westEdge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 3.48), this._ledRugMat);
+    westEdge.position.set(-2.12, 0.025, 10.6);
+    const eastEdge = westEdge.clone();
+    eastEdge.position.x = 2.12;
+    ledRug.add(northEdge, southEdge, westEdge, eastEdge);
+    ledRug.visible = false;
+    this.group.add(ledRug);
+    this._upgradeMeshes.set('ledrug', ledRug);
+
+    // 4. TV 85" OLED a Parete (parete Nord-Ovest camera, -3.6, 2.2, 6.72)
+    const tvGroup = new THREE.Group();
+    tvGroup.position.set(-3.55, 2.15, 6.72);
+    const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.42, 0.08), darkMat);
+    const tvTex = createScreenTexture('OLED 85" 4K', 'SERIE TV · CALCIO · CINEMA BERÒ', '#0d1b2a', '#231942', '#f4c44e');
+    const tvScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.36, 1.28),
+      new THREE.MeshStandardMaterial({ map: tvTex, emissive: 0xffffff, emissiveMap: tvTex, emissiveIntensity: 0.72 })
+    );
+    tvScreen.position.z = 0.045;
+    tvGroup.add(tvFrame, tvScreen);
+    tvGroup.visible = false;
+    this.group.add(tvGroup);
+    this._upgradeMeshes.set('tv85', tvGroup);
+  }
+
+  setWindowSkyColor(color) {
+    if (this._windowSkyMat) {
+      this._windowSkyMat.color.copy(color);
+    }
+  }
+
   syncConsoles(gameState) {
     if (!gameState) return;
     for (const [id, mesh] of this._consoleMeshes.entries()) {
       mesh.visible = gameState.hasConsole(id);
+    }
+    for (const [id, mesh] of this._upgradeMeshes.entries()) {
+      mesh.visible = gameState.hasRoomUpgrade(id);
     }
   }
 
@@ -773,10 +880,14 @@ export class BeroBedroom {
       fan.rotation.z += dt * 7.5;
     }
 
-    // Leggero ciclo colore RGB della postazione
+    // Leggero ciclo colore RGB della postazione e del Tappeto LED
+    const hue = (this._time * 0.08) % 1;
     for (const light of this._rgbLights) {
-      const hue = (this._time * 0.08) % 1;
       light.color.setHSL(hue, 0.85, 0.55);
+    }
+    if (this._ledRugMat) {
+      this._ledRugMat.color.setHSL((hue + 0.35) % 1, 0.9, 0.6);
+      this._ledRugMat.emissive.setHSL((hue + 0.35) % 1, 0.9, 0.5);
     }
 
     // Sveglia lampeggiante sul comodino

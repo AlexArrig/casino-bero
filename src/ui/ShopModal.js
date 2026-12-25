@@ -1,4 +1,4 @@
-import { CONSOLES, JEEP_AVENGER, POWERUPS, TROPHIES } from '../game/ShopCatalog.js';
+import { CONSOLES, JEEP_AVENGER, POWERUPS, ROOM_UPGRADES, TROPHIES } from '../game/ShopCatalog.js';
 
 export class ShopModal {
   /**
@@ -130,6 +130,28 @@ export class ShopModal {
       `;
     }).join('');
 
+    // === SEZIONE UPGRADE CAMERA 3D ===
+    const upgradesHtml = ROOM_UPGRADES.map((u) => {
+      const owned = gs.hasRoomUpgrade(u.id);
+      const canBuy = !owned && money >= u.price;
+      return `
+        <div class="shop-item ${owned ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">${u.icon}</span>
+            <div>
+              <div class="shop-item-title">${u.name} <span class="shop-bonus">+${u.bonusPct}%</span></div>
+              <div class="shop-item-desc">${u.description}</div>
+            </div>
+          </div>
+          ${
+            owned
+              ? `<span class="shop-badge-owned">IN CAMERA ✓</span>`
+              : `<button type="button" class="shop-buy-btn" data-action="buy-upgrade" data-id="${u.id}" ${canBuy ? '' : 'disabled'}>${u.price} €</button>`
+          }
+        </div>
+      `;
+    }).join('');
+
     // === SEZIONE POWER-UP ===
     const powerupsHtml = POWERUPS.map((pu) => {
       const owned = gs.inventory[pu.id] || 0;
@@ -198,6 +220,9 @@ export class ShopModal {
           <div class="shop-section-title">🎮 Console & Mini-Giochi (visibili in 3D in Camera!)</div>
           <div class="shop-list">${consolesHtml}</div>
 
+          <div class="shop-section-title">🛋️ Upgrade Camera dei Sogni (visibili in 3D!)</div>
+          <div class="shop-list">${upgradesHtml}</div>
+
           <div class="shop-section-title">⚡ Power-Up (usabili sulle scommesse)</div>
           <div class="shop-list">${powerupsHtml}</div>
 
@@ -245,6 +270,11 @@ export class ShopModal {
         }
         if (action === 'buy-console') {
           this.gameState.buyConsole(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'buy-upgrade') {
+          this.gameState.buyRoomUpgrade(btn.dataset.id);
           this.render();
           return;
         }
