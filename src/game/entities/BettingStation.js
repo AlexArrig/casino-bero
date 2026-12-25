@@ -349,6 +349,9 @@ export class BettingStation {
   }
 
   getPrompt(gameState, isTouch = false) {
+    if (gameState.isJuventusMatchActive?.()) {
+      return '⚫⚪ Gioca la Juventus, corri a guardarla!';
+    }
     if (this.stationType === 'shop') {
       return isTouch
         ? 'Negozio di Berò · Power-Up & Premi'
@@ -416,10 +419,10 @@ export class BettingStation {
       };
     }
     return {
-      minX: this.position.x - 1.45,
-      maxX: this.position.x + 1.45,
-      minZ: this.position.z - 1.35,
-      maxZ: this.position.z + 1.35,
+      minX: this.position.x - 1.18,
+      maxX: this.position.x + 1.18,
+      minZ: this.position.z - 1.18,
+      maxZ: this.position.z + 1.18,
     };
   }
 

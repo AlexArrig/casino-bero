@@ -2277,6 +2277,29 @@ body {
   font-size: 17px;
 }
 
+.stake-section.locked-stake {
+  opacity: 0.65;
+}
+
+.discord-hud-pill {
+  max-width: min(290px, 56vw);
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(45, 22, 76, 0.9);
+  border: 1px solid rgba(168, 85, 247, 0.72);
+  color: #efe2ff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.discord-hint-box {
+  border-color: rgba(168, 85, 247, 0.65);
+  background: rgba(124, 58, 237, 0.16);
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

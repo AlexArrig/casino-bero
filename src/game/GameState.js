@@ -213,6 +213,8 @@ function createDefaultTodayFlags() {
     dailyBonusPct: 0,
     morningOutcome: null,
     discordRumor: null,
+    discordRumorSlot: null,
+    discordRumorLabel: null,
     inpsTriggeredToday: false,
     dadTriggeredToday: false,
     microEventTriggeredToday: false,
@@ -2281,11 +2283,27 @@ export class GameState {
     const meal = this.dayMenu.meals[openSlot.id];
     const rumor = `Gli amici su Discord scommettono che a ${openSlot.label} ci sarà qualcosa di tipo "${meal.winner.tag}"... (${meal.winner.hint})`;
     this.todayFlags.discordRumor = rumor;
+    this.todayFlags.discordRumorSlot = openSlot.id;
+    this.todayFlags.discordRumorLabel = openSlot.label;
     this._emit('sound', 'whatsapp');
     this._saveLocal();
     this._emit('stateChange');
     this.notify(`💬 Indizio da Discord su ${openSlot.label}!`, 'info');
     return { ok: true, message: rumor };
+  }
+
+  getActiveDiscordRumor() {
+    const text = this.todayFlags?.discordRumor;
+    if (!text) return null;
+    const slotId = this.todayFlags.discordRumorSlot;
+    if (slotId && this.mealProgress?.[slotId]?.resolved) {
+      return null;
+    }
+    return {
+      slotId: slotId || null,
+      label: this.todayFlags.discordRumorLabel || 'Menù',
+      text,
+    };
   }
 
   /**

@@ -391,9 +391,9 @@ export class KitchenExtras {
   }
 
   _buildPokerTable() {
-    // Tavolo Ovale Texas Hold'em 6-Max (8.2, 0, -5.8) con "Il Polpo" seduto!
+    // Tavolo Ovale Texas Hold'em 6-Max (8.6, 0, -6.4) con "Il Polpo" seduto!
     const g = new THREE.Group();
-    g.position.set(8.2, 0, -5.8);
+    g.position.set(8.6, 0, -6.4);
     g.rotation.y = -0.35;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x3f1e12, roughness: 0.5, flatShading: true });
@@ -507,10 +507,10 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: 6.2,
+      minX: 7.0,
       maxX: 10.2,
-      minZ: -7.4,
-      maxZ: -4.2,
+      minZ: -7.6,
+      maxZ: -5.2,
     });
   }
 

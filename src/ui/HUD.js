@@ -48,6 +48,7 @@ export class HUD {
             <div class="clock-time" data-ref="clockTime">⏰ ${gameState.clockText}</div>
             <div class="clock-day" data-ref="clockDay">G${gameState.dayNumber} · ${gameState.weekdayName}</div>
           </div>
+          <div class="discord-hud-pill hidden" data-ref="discordHint"></div>
         </div>
 
         <div class="hud-right">
@@ -195,6 +196,15 @@ export class HUD {
       this._elements.dayBadge.classList.toggle('mercoldi', Boolean(isMercoldi && !sleepy));
     }
 
+    if (this._elements.discordHint) {
+      const rumor = gameState.getActiveDiscordRumor?.();
+      const showRumor = Boolean(rumor) && gameState.mode === GameMode.PLAYING;
+      this._elements.discordHint.classList.toggle('hidden', !showRumor);
+      if (showRumor) {
+        this._elements.discordHint.textContent = `💬 Discord (${rumor.label}): ${rumor.text}`;
+      }
+    }
+
     if (this._elements.phoneDot) {
       const hasNotice = !gameState.todayFlags?.scratchedToday || (gameState.getTotalBillsDue?.() || 0) > 0;
       this._elements.phoneDot.classList.toggle('hidden', !hasNotice);
@@ -235,6 +245,11 @@ export class HUD {
     if (this._elements.juveBanner) {
       const liveJuve = isPlaying && Boolean(this._lastGameState?.isJuventusMatchActive?.());
       this._elements.juveBanner.classList.toggle('hidden', !liveJuve);
+    }
+
+    if (this._elements.discordHint) {
+      const rumor = this._lastGameState?.getActiveDiscordRumor?.();
+      this._elements.discordHint.classList.toggle('hidden', !(isPlaying && Boolean(rumor)));
     }
 
     if (!isPlaying) {

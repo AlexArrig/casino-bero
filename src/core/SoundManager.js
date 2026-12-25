@@ -1,103 +1,297 @@
 const MUTE_KEY = 'casino_bero_muted_v1';
 const BGM_KEY = 'casino_bero_bgm_v1';
 
-// Note MIDI -> Hz
 function midiToHz(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// === BRANO PRINCIPALE IN LA MAGGIORE / FA# MINORE (Fa#, Do#, Sol# alterati) ===
-// Mappa ottave: Mi=64, Fa#=66, Sol#=68, La=69, Si=71, Do#'=73, Re'=74, Mi'=76, Sol#'=80, Re"=86
-const SONG_A_MELODY = [
-  // Strofa - Prima frase: La La La Sol# | Fa# · Mi · | Re' Re' Re' Do#' | Si · La ·
-  69, 69, 69, 68,
-  66, 0, 64, 0,
-  74, 74, 74, 73,
-  71, 0, 69, 0,
-  // Strofa - Seconda frase: Mi' Mi' Mi' Mi' | Do#' Do#' La La | Si La Sol# Fa# | Mi · · ·
-  76, 76, 76, 76,
-  73, 73, 69, 69,
-  71, 69, 68, 66,
-  64, 0, 0, 0,
-  // Ritornello - Prima frase: Mi · Sol# Si | Re' · Re' · | Mi' · Re' Do#' | Si · · ·
-  64, 0, 68, 71,
-  74, 0, 74, 0,
-  76, 0, 74, 73,
-  71, 0, 0, 0,
-  // Ritornello - Seconda frase: Mi Sol#' Si Re' | Si · Do#' Re" | Mi' Re" Do#' Si | La · · ·
-  64, 80, 71, 74,
-  71, 0, 73, 86,
-  76, 86, 73, 71,
-  69, 0, 0, 0,
+// ============================================================================
+// SUITE RADIOFONICA ANNI '30 DA 5 MINUTI (18 movimenti x 64 step x 260ms = 299.5s)
+// Si riaggancia senza stacchi dal Movimento 18 (La Magg.) al Movimento 1 (La Magg.)
+// ============================================================================
+
+const THEMES = {
+  // 1) Brano principale in La Maggiore / Fa# Minore (Fa#, Do#, Sol# alterati)
+  mainA: {
+    melody: [
+      // Strofa 1: La La La Sol# | Fa# · Mi · | Re' Re' Re' Do#' | Si · La ·
+      69, 69, 69, 68, 66, 0, 64, 0, 74, 74, 74, 73, 71, 0, 69, 0,
+      // Strofa 2: Mi' Mi' Mi' Mi' | Do#' Do#' La La | Si La Sol# Fa# | Mi · · ·
+      76, 76, 76, 76, 73, 73, 69, 69, 71, 69, 68, 66, 64, 0, 0, 0,
+      // Ritornello 1: Mi · Sol# Si | Re' · Re' · | Mi' · Re' Do#' | Si · · ·
+      64, 0, 68, 71, 74, 0, 74, 0, 76, 0, 74, 73, 71, 0, 0, 0,
+      // Ritornello 2: Mi Sol#' Si Re' | Si · Do#' Re" | Mi' Re" Do#' Si | La · · ·
+      64, 80, 71, 74, 71, 0, 73, 86, 76, 86, 73, 71, 69, 0, 0, 0,
+    ],
+    harmony: [
+      61, 0, 61, 0, 57, 0, 56, 0, 66, 0, 66, 0, 64, 0, 61, 0,
+      69, 0, 69, 0, 66, 0, 61, 0, 64, 0, 59, 0, 56, 0, 0, 0,
+      59, 0, 62, 0, 68, 0, 68, 0, 68, 0, 64, 0, 64, 0, 0, 0,
+      59, 0, 64, 0, 64, 0, 69, 0, 68, 0, 64, 0, 61, 0, 0, 0,
+    ],
+    bass: [
+      [45, 52], [42, 49], [50, 45], [45, 52],
+      [45, 52], [42, 49], [40, 47], [40, 47],
+      [40, 47], [40, 47], [40, 47], [40, 47],
+      [40, 47], [45, 52], [40, 47], [45, 52],
+    ],
+    chords: [
+      [57, 61], [54, 57], [57, 62], [57, 61],
+      [57, 61], [54, 57], [56, 59], [56, 59],
+      [56, 62], [56, 62], [56, 59], [56, 59],
+      [56, 62], [57, 61], [56, 62], [57, 61],
+    ],
+  },
+
+  // 2) Controcanto brillante in La Maggiore (variazione da fisarmonica)
+  varA: {
+    melody: [
+      73, 0, 76, 73, 74, 0, 71, 0, 73, 71, 69, 68, 69, 0, 64, 0,
+      74, 0, 78, 74, 76, 0, 73, 0, 71, 73, 74, 76, 71, 0, 0, 0,
+      76, 0, 73, 69, 74, 0, 71, 68, 73, 74, 76, 78, 76, 0, 73, 0,
+      74, 73, 71, 69, 68, 71, 76, 74, 73, 0, 71, 0, 69, 0, 0, 0,
+    ],
+    harmony: [
+      69, 0, 69, 0, 68, 0, 64, 0, 69, 0, 64, 0, 61, 0, 0, 0,
+      66, 0, 69, 0, 69, 0, 64, 0, 64, 0, 68, 0, 64, 0, 0, 0,
+      69, 0, 64, 0, 66, 0, 64, 0, 69, 0, 73, 0, 69, 0, 64, 0,
+      66, 0, 64, 0, 59, 0, 68, 0, 64, 0, 64, 0, 61, 0, 0, 0,
+    ],
+    bass: [
+      [45, 52], [40, 47], [45, 52], [45, 52],
+      [50, 45], [45, 52], [47, 40], [40, 47],
+      [45, 52], [50, 45], [45, 52], [42, 49],
+      [50, 45], [40, 47], [40, 47], [45, 52],
+    ],
+    chords: [
+      [57, 61], [56, 59], [57, 61], [57, 61],
+      [57, 62], [57, 61], [59, 62], [56, 59],
+      [57, 61], [57, 62], [57, 61], [54, 57],
+      [57, 62], [56, 62], [56, 59], [57, 61],
+    ],
+  },
+
+  // 3) Trio da marcetta classica in Re Maggiore (modulazione alla sottodominante)
+  trioD: {
+    melody: [
+      66, 0, 69, 74, 73, 0, 71, 69, 71, 0, 74, 71, 69, 0, 66, 0,
+      67, 0, 71, 74, 76, 0, 74, 73, 71, 73, 74, 71, 69, 0, 0, 0,
+      74, 0, 78, 74, 76, 0, 73, 69, 71, 0, 74, 71, 69, 0, 66, 0,
+      67, 69, 71, 74, 73, 76, 74, 73, 74, 0, 69, 0, 74, 0, 0, 0,
+    ],
+    harmony: [
+      62, 0, 66, 0, 64, 0, 61, 0, 62, 0, 66, 0, 62, 0, 0, 0,
+      59, 0, 62, 0, 64, 0, 61, 0, 62, 0, 66, 0, 61, 0, 0, 0,
+      66, 0, 69, 0, 69, 0, 64, 0, 62, 0, 66, 0, 62, 0, 0, 0,
+      59, 0, 62, 0, 64, 0, 64, 0, 66, 0, 62, 0, 66, 0, 0, 0,
+    ],
+    bass: [
+      [50, 45], [45, 52], [47, 42], [50, 45],
+      [43, 50], [45, 52], [43, 50], [45, 52],
+      [50, 45], [45, 52], [47, 42], [50, 45],
+      [43, 50], [45, 52], [50, 45], [50, 45],
+    ],
+    chords: [
+      [57, 62], [57, 61], [59, 62], [57, 62],
+      [59, 62], [57, 61], [59, 62], [57, 61],
+      [57, 62], [57, 61], [59, 62], [57, 62],
+      [59, 62], [57, 61], [57, 62], [57, 62],
+    ],
+  },
+
+  // 4) Serenata leggera anni '30 in Fa# Minore (relativa minore)
+  serenadeFsm: {
+    melody: [
+      73, 0, 0, 71, 69, 0, 66, 0, 68, 69, 71, 68, 66, 0, 0, 0,
+      74, 0, 0, 73, 71, 0, 69, 0, 68, 0, 71, 73, 68, 0, 0, 0,
+      73, 0, 76, 73, 74, 0, 71, 0, 71, 73, 74, 71, 73, 0, 69, 0,
+      66, 69, 73, 71, 69, 68, 66, 68, 66, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    harmony: [
+      66, 0, 0, 64, 61, 0, 57, 0, 59, 0, 61, 0, 57, 0, 0, 0,
+      66, 0, 0, 64, 62, 0, 61, 0, 59, 0, 62, 0, 59, 0, 0, 0,
+      66, 0, 69, 0, 66, 0, 62, 0, 64, 0, 68, 0, 66, 0, 61, 0,
+      57, 0, 66, 0, 61, 0, 59, 0, 57, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    bass: [
+      [42, 49], [42, 49], [37, 44], [42, 49],
+      [50, 45], [47, 42], [37, 44], [37, 44],
+      [42, 49], [47, 42], [40, 47], [45, 52],
+      [50, 45], [37, 44], [42, 49], [42, 49],
+    ],
+    chords: [
+      [54, 57], [54, 57], [56, 59], [54, 57],
+      [57, 62], [54, 59], [56, 61], [56, 59],
+      [54, 57], [54, 59], [56, 59], [57, 61],
+      [57, 62], [56, 61], [54, 57], [54, 57],
+    ],
+  },
+
+  // 5) Canzone leggera di varietà in Do Maggiore
+  varietyC: {
+    melody: [
+      67, 0, 72, 74, 76, 0, 72, 0, 74, 76, 77, 74, 72, 0, 67, 0,
+      69, 0, 72, 76, 79, 0, 76, 74, 72, 0, 74, 0, 71, 0, 67, 0,
+      77, 0, 77, 76, 74, 0, 72, 0, 76, 0, 76, 74, 72, 0, 69, 0,
+      74, 76, 77, 74, 71, 74, 79, 76, 72, 0, 76, 0, 72, 0, 0, 0,
+    ],
+    harmony: [
+      64, 0, 67, 0, 72, 0, 67, 0, 67, 0, 71, 0, 67, 0, 64, 0,
+      64, 0, 69, 0, 72, 0, 69, 0, 67, 0, 67, 0, 62, 0, 0, 0,
+      69, 0, 69, 0, 65, 0, 64, 0, 72, 0, 67, 0, 64, 0, 60, 0,
+      65, 0, 69, 0, 62, 0, 71, 0, 67, 0, 64, 0, 64, 0, 0, 0,
+    ],
+    bass: [
+      [48, 43], [50, 43], [48, 43], [47, 43],
+      [45, 48], [48, 43], [47, 43], [48, 43],
+      [41, 45], [41, 45], [48, 43], [45, 48],
+      [43, 47], [43, 47], [48, 43], [48, 43],
+    ],
+    chords: [
+      [60, 64], [59, 62], [60, 64], [59, 62],
+      [57, 60], [60, 64], [59, 62], [60, 64],
+      [57, 60], [57, 60], [60, 64], [57, 60],
+      [59, 62], [59, 65], [60, 64], [60, 64],
+    ],
+  },
+
+  // 6) Foxtrot allegro da caffè-concerto in Sol Maggiore
+  swingG: {
+    melody: [
+      71, 0, 74, 71, 76, 0, 74, 0, 71, 74, 79, 76, 74, 0, 71, 0,
+      72, 0, 76, 72, 74, 0, 71, 67, 69, 71, 72, 69, 74, 0, 0, 0,
+      79, 0, 78, 76, 74, 0, 71, 0, 76, 0, 74, 72, 71, 0, 67, 0,
+      69, 71, 72, 76, 74, 71, 69, 66, 67, 0, 71, 0, 67, 0, 0, 0,
+    ],
+    harmony: [
+      67, 0, 67, 0, 71, 0, 67, 0, 67, 0, 71, 0, 67, 0, 0, 0,
+      64, 0, 67, 0, 67, 0, 62, 0, 60, 0, 64, 0, 66, 0, 0, 0,
+      71, 0, 69, 0, 67, 0, 62, 0, 67, 0, 64, 0, 62, 0, 0, 0,
+      60, 0, 64, 0, 62, 0, 60, 0, 59, 0, 62, 0, 59, 0, 0, 0,
+    ],
+    bass: [
+      [43, 50], [43, 50], [43, 50], [47, 43],
+      [48, 43], [43, 50], [45, 50], [50, 45],
+      [43, 50], [47, 43], [48, 43], [43, 50],
+      [48, 43], [50, 45], [43, 50], [43, 50],
+    ],
+    chords: [
+      [59, 62], [59, 62], [59, 62], [59, 62],
+      [60, 64], [59, 62], [57, 60], [57, 62],
+      [59, 62], [59, 62], [60, 64], [59, 62],
+      [60, 64], [57, 62], [59, 62], [59, 62],
+    ],
+  },
+
+  // 7) Passeggiata sul lungomare in Re Maggiore (melodia cantabile ampia)
+  promenadeD: {
+    melody: [
+      74, 0, 0, 73, 71, 0, 69, 0, 67, 69, 71, 74, 73, 0, 69, 0,
+      71, 0, 0, 74, 76, 0, 74, 73, 71, 0, 69, 67, 66, 0, 0, 0,
+      69, 0, 74, 78, 76, 0, 74, 71, 73, 0, 76, 73, 74, 0, 69, 0,
+      67, 71, 74, 76, 78, 76, 74, 73, 74, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    harmony: [
+      66, 0, 0, 64, 62, 0, 61, 0, 59, 0, 62, 0, 61, 0, 0, 0,
+      62, 0, 0, 66, 67, 0, 64, 0, 62, 0, 61, 0, 57, 0, 0, 0,
+      62, 0, 66, 0, 64, 0, 62, 0, 64, 0, 67, 0, 66, 0, 62, 0,
+      59, 0, 62, 0, 69, 0, 64, 0, 66, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    bass: [
+      [50, 45], [47, 42], [43, 50], [45, 52],
+      [43, 50], [45, 52], [47, 42], [50, 45],
+      [50, 45], [43, 50], [45, 52], [50, 45],
+      [43, 50], [45, 52], [50, 45], [50, 45],
+    ],
+    chords: [
+      [57, 62], [59, 62], [59, 62], [57, 61],
+      [59, 62], [57, 61], [59, 62], [57, 62],
+      [57, 62], [59, 62], [57, 61], [57, 62],
+      [59, 62], [57, 61], [57, 62], [57, 62],
+    ],
+  },
+
+  // 8) Marcia brillante alla dominante in Mi Maggiore (prepara il ritorno a La!)
+  marchE: {
+    melody: [
+      76, 0, 75, 76, 71, 0, 68, 0, 69, 71, 73, 71, 68, 0, 64, 0,
+      71, 71, 73, 75, 76, 0, 73, 0, 71, 69, 68, 66, 71, 0, 0, 0,
+      76, 0, 78, 76, 75, 0, 71, 0, 73, 75, 76, 73, 71, 0, 68, 0,
+      69, 71, 73, 75, 76, 75, 73, 71, 76, 0, 71, 0, 64, 0, 0, 0,
+    ],
+    harmony: [
+      68, 0, 66, 0, 64, 0, 59, 0, 61, 0, 64, 0, 59, 0, 0, 0,
+      64, 0, 66, 0, 68, 0, 64, 0, 64, 0, 59, 0, 63, 0, 0, 0,
+      68, 0, 71, 0, 66, 0, 63, 0, 64, 0, 68, 0, 64, 0, 59, 0,
+      61, 0, 64, 0, 68, 0, 64, 0, 68, 0, 64, 0, 59, 0, 0, 0,
+    ],
+    bass: [
+      [40, 47], [40, 47], [45, 40], [40, 47],
+      [47, 42], [40, 47], [42, 47], [47, 42],
+      [40, 47], [47, 42], [45, 40], [40, 47],
+      [45, 40], [47, 42], [40, 47], [40, 47],
+    ],
+    chords: [
+      [56, 59], [56, 59], [57, 61], [56, 59],
+      [59, 63], [56, 59], [59, 63], [59, 63],
+      [56, 59], [59, 63], [57, 61], [56, 59],
+      [57, 61], [59, 63], [56, 59], [56, 59],
+    ],
+  },
+
+  // 9) Ponte festoso in La Maggiore (arpeggi ascendenti verso il Gran Finale)
+  bridgeA: {
+    melody: [
+      69, 73, 76, 73, 74, 71, 68, 71, 69, 73, 76, 78, 76, 0, 73, 0,
+      74, 78, 76, 74, 73, 76, 74, 73, 71, 74, 73, 71, 68, 0, 64, 0,
+      69, 0, 73, 76, 78, 0, 74, 0, 76, 0, 73, 69, 71, 0, 68, 0,
+      69, 71, 73, 74, 76, 74, 73, 71, 69, 0, 73, 0, 76, 0, 0, 0,
+    ],
+    harmony: [
+      61, 0, 69, 0, 66, 0, 64, 0, 61, 0, 69, 0, 69, 0, 64, 0,
+      66, 0, 69, 0, 64, 0, 69, 0, 64, 0, 68, 0, 59, 0, 0, 0,
+      61, 0, 64, 0, 66, 0, 62, 0, 69, 0, 64, 0, 64, 0, 59, 0,
+      61, 0, 64, 0, 68, 0, 64, 0, 61, 0, 64, 0, 69, 0, 0, 0,
+    ],
+    bass: [
+      [45, 52], [40, 47], [45, 52], [45, 52],
+      [50, 45], [45, 52], [40, 47], [40, 47],
+      [45, 52], [50, 45], [45, 52], [40, 47],
+      [45, 52], [40, 47], [45, 52], [40, 47],
+    ],
+    chords: [
+      [57, 61], [56, 59], [57, 61], [57, 61],
+      [57, 62], [57, 61], [56, 62], [56, 59],
+      [57, 61], [57, 62], [57, 61], [56, 59],
+      [57, 61], [56, 62], [57, 61], [56, 59],
+    ],
+  },
+};
+
+// 18 movimenti unici (~5 minuti esatti!) con timbri, armonie e dinamiche differenti
+const SUITE_PROGRAM = [
+  { theme: 'mainA', wave: 'triangle', harm: false, brush: 0.042, staccato: false, bassGain: 0.15 },
+  { theme: 'varA', wave: 'triangle', harm: true, brush: 0.036, staccato: true, bassGain: 0.14 },
+  { theme: 'trioD', wave: 'sine', harm: false, brush: 0.03, staccato: false, bassGain: 0.14 },
+  { theme: 'serenadeFsm', wave: 'sine', harm: true, brush: 0.018, staccato: false, bassGain: 0.12 },
+  { theme: 'mainA', wave: 'sine', harm: true, brush: 0.034, staccato: false, bassGain: 0.15 },
+  { theme: 'varietyC', wave: 'triangle', harm: false, brush: 0.044, staccato: true, bassGain: 0.15 },
+  { theme: 'swingG', wave: 'triangle', harm: true, brush: 0.046, staccato: true, bassGain: 0.14 },
+  { theme: 'promenadeD', wave: 'sine', harm: true, brush: 0.025, staccato: false, bassGain: 0.13 },
+  { theme: 'marchE', wave: 'triangle', harm: true, brush: 0.05, staccato: true, bassGain: 0.16 },
+  { theme: 'mainA', wave: 'triangle', harm: true, brush: 0.045, staccato: true, bassGain: 0.15 },
+  { theme: 'serenadeFsm', wave: 'sine', harm: false, brush: 0.015, staccato: false, bassGain: 0.11 },
+  { theme: 'trioD', wave: 'triangle', harm: true, brush: 0.038, staccato: false, bassGain: 0.14 },
+  { theme: 'swingG', wave: 'sine', harm: false, brush: 0.04, staccato: true, bassGain: 0.14 },
+  { theme: 'varietyC', wave: 'sine', harm: true, brush: 0.035, staccato: false, bassGain: 0.14 },
+  { theme: 'promenadeD', wave: 'triangle', harm: false, brush: 0.022, staccato: false, bassGain: 0.13 },
+  { theme: 'marchE', wave: 'triangle', harm: false, brush: 0.048, staccato: true, bassGain: 0.15 },
+  { theme: 'bridgeA', wave: 'triangle', harm: true, brush: 0.042, staccato: true, bassGain: 0.15 },
+  { theme: 'mainA', wave: 'triangle', harm: true, brush: 0.05, staccato: false, bassGain: 0.16 },
 ];
 
-// Basso "um-pa" in La Maggiore / Fa# Minore (16 battute in 2/4)
-const SONG_A_BASS = [
-  [45, 52], [42, 49], [50, 45], [45, 52],
-  [45, 52], [42, 49], [40, 47], [40, 47],
-  [40, 47], [40, 47], [40, 47], [40, 47],
-  [40, 47], [45, 52], [40, 47], [45, 52],
-];
-
-// Accordi leggeri sul levare in La Maggiore / Fa# Minore (Do#, Fa#, Sol#!)
-const SONG_A_CHORDS = [
-  [57, 61], [54, 57], [57, 62], [57, 61],
-  [57, 61], [54, 57], [56, 59], [56, 59],
-  [56, 62], [56, 62], [56, 59], [56, 59],
-  [56, 62], [57, 61], [56, 62], [57, 61],
-];
-
-// Seconda voce morbida (usata nella variazione orchestrale per non risultare ripetitiva)
-const SONG_A_HARMONY = [
-  61, 0, 61, 0,
-  57, 0, 56, 0,
-  66, 0, 66, 0,
-  64, 0, 61, 0,
-  69, 0, 69, 0,
-  66, 0, 61, 0,
-  64, 0, 59, 0,
-  56, 0, 0, 0,
-  59, 0, 62, 0,
-  68, 0, 68, 0,
-  68, 0, 64, 0,
-  64, 0, 0, 0,
-  59, 0, 64, 0,
-  64, 0, 69, 0,
-  68, 0, 64, 0,
-  61, 0, 0, 0,
-];
-
-// === INTERMEZZO VARIETÀ ANNI '30 IN DO MAGGIORE (per variare il giro radiofonico) ===
-const INTERMEZZO_MELODY = [
-  67, 0, 72, 74, 76, 0, 72, 0,
-  74, 76, 77, 74, 72, 0, 67, 0,
-  69, 0, 72, 76, 79, 0, 76, 74,
-  72, 0, 74, 0, 71, 0, 67, 0,
-  77, 0, 77, 76, 74, 0, 72, 0,
-  76, 0, 76, 74, 72, 0, 69, 0,
-  74, 76, 77, 74, 71, 74, 79, 76,
-  72, 0, 76, 0, 72, 0, 0, 0,
-];
-
-const INTERMEZZO_BASS = [
-  [48, 43], [50, 43], [48, 43], [47, 43],
-  [45, 48], [48, 43], [47, 43], [48, 43],
-  [41, 45], [41, 45], [48, 43], [45, 48],
-  [43, 47], [43, 47], [48, 43], [48, 43],
-];
-
-const INTERMEZZO_CHORDS = [
-  [60, 64], [59, 62], [60, 64], [59, 62],
-  [57, 60], [60, 64], [59, 62], [60, 64],
-  [57, 60], [57, 60], [60, 64], [57, 60],
-  [59, 62], [59, 65], [60, 64], [60, 64],
-];
-
-// Suite radiofonica completa (3 sezioni x 64 step = 192 step, ~50s di varietà prima di ricominciare!)
-// 0: Brano A (Strofa + Ritornello classico)
-// 1: Brano A (Variazione morbida con armonia)
-// 2: Intermezzo Varietà Anni '30
-const TOTAL_SUITE_STEPS = 192;
+const STEPS_PER_MOVEMENT = 64;
+const TOTAL_SUITE_STEPS = SUITE_PROGRAM.length * STEPS_PER_MOVEMENT; // 1152 step (~5 minuti!)
 
 export class SoundManager {
   constructor() {
@@ -157,7 +351,6 @@ export class SoundManager {
     master.connect(this.ctx.destination);
     this._bgmBus = hp;
 
-    // Piccolo buffer di rumore per spazzole/rullante leggero da marcetta
     const len = Math.floor(this.ctx.sampleRate * 0.08);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const ch = buf.getChannelData(0);
@@ -190,7 +383,7 @@ export class SoundManager {
   _startBgmLoop() {
     if (this._bgmTimer || this.muted || !this.musicEnabled || !this.ctx) return;
     this._ensureBgmBus();
-    const stepMs = 258; // ~116 BPM brillante ma leggero
+    const stepMs = 260; // 1152 step * 260ms = 299.5 secondi (5 minuti precisi!)
     this._bgmTimer = window.setInterval(() => {
       if (this.muted || !this.musicEnabled || document.hidden || !this.ctx || this.ctx.state !== 'running') {
         return;
@@ -242,57 +435,55 @@ export class SoundManager {
   }
 
   _playBgmStep(suiteStep) {
-    const section = Math.floor(suiteStep / 64); // 0 = Canzone A, 1 = Canzone A + Armonia, 2 = Varietà Anni '30
-    const step = suiteStep % 64;
+    const movIdx = Math.floor(suiteStep / STEPS_PER_MOVEMENT);
+    const mov = SUITE_PROGRAM[movIdx] || SUITE_PROGRAM[0];
+    const theme = THEMES[mov.theme];
+    const step = suiteStep % STEPS_PER_MOVEMENT;
     const bar = Math.floor(step / 4);
     const beatInBar = step % 4;
 
-    const isIntermezzo = section === 2;
-    const melodyArr = isIntermezzo ? INTERMEZZO_MELODY : SONG_A_MELODY;
-    const bassArr = isIntermezzo ? INTERMEZZO_BASS : SONG_A_BASS;
-    const chordsArr = isIntermezzo ? INTERMEZZO_CHORDS : SONG_A_CHORDS;
-
-    // 1. Melodia principale (ammorbidita sulle note molto acute come Re" = 86)
-    const melMidi = melodyArr[step];
+    // 1. Melodia principale con articolazione (legato / staccato da varietà)
+    const melMidi = theme.melody[step];
     if (melMidi > 0) {
       const freq = midiToHz(melMidi);
       const isVeryHigh = melMidi >= 80;
-      const isLong = melodyArr[(step + 1) % 64] === 0;
-      const dur = isLong ? 0.38 : 0.21;
-      const mainGain = isVeryHigh ? 0.075 : 0.115;
-      const mainType = section === 1 ? 'sine' : 'triangle';
-      this._bgmNote(freq, dur, mainType, mainGain);
-      this._bgmNote(freq * 1.0025, dur * 0.9, 'sine', mainGain * 0.42);
+      const isLong = theme.melody[(step + 1) % STEPS_PER_MOVEMENT] === 0;
+      const dur = mov.staccato ? (isLong ? 0.24 : 0.14) : isLong ? 0.4 : 0.22;
+      const mainGain = isVeryHigh ? 0.072 : 0.112;
+      this._bgmNote(freq, dur, mov.wave, mainGain);
+      this._bgmNote(freq * 1.0025, dur * 0.9, 'sine', mainGain * 0.4);
     }
 
-    // 1b. Seconda voce di armonia nella sezione 1 per arricchire la canzone
-    if (section === 1) {
-      const harmMidi = SONG_A_HARMONY[step];
+    // 1b. Seconda voce di armonia nei movimenti orchestrati
+    if (mov.harm && theme.harmony) {
+      const harmMidi = theme.harmony[step];
       if (harmMidi > 0) {
-        this._bgmNote(midiToHz(harmMidi), 0.3, 'triangle', 0.055);
+        this._bgmNote(midiToHz(harmMidi), 0.3, 'triangle', 0.052);
       }
     }
 
-    // 2. Basso "um-pa" leggero sui tempi forti (0 e 2)
-    const bassPair = bassArr[bar];
+    // 2. Basso "um-pa" morbido sui tempi forti (0 e 2)
+    const bassPair = theme.bass[bar];
     if (beatInBar === 0) {
-      this._bgmNote(midiToHz(bassPair[0]), 0.19, 'sine', 0.15);
+      this._bgmNote(midiToHz(bassPair[0]), 0.19, 'sine', mov.bassGain);
     } else if (beatInBar === 2) {
-      this._bgmNote(midiToHz(bassPair[1]), 0.19, 'sine', 0.12);
+      this._bgmNote(midiToHz(bassPair[1]), 0.19, 'sine', mov.bassGain * 0.8);
     }
 
-    // 3. Accordi sul levare (1 e 3) + spazzolina leggera da marcetta
+    // 3. Accordi sul levare (1 e 3) + spazzolina da marcetta
     if (beatInBar === 1 || beatInBar === 3) {
-      const chord = chordsArr[bar];
-      this._bgmNote(midiToHz(chord[0]), 0.11, 'triangle', 0.05);
-      this._bgmNote(midiToHz(chord[1]), 0.11, 'triangle', 0.042);
-      this._bgmBrush(section === 1 ? 0.032 : 0.044);
+      const chord = theme.chords[bar];
+      this._bgmNote(midiToHz(chord[0]), 0.11, 'triangle', 0.048);
+      this._bgmNote(midiToHz(chord[1]), 0.11, 'triangle', 0.04);
+      if (mov.brush > 0) {
+        this._bgmBrush(mov.brush);
+      }
     }
 
-    // 4. Rullatina delicata di chiusura ogni 4 battute
-    if ((bar === 3 || bar === 7 || bar === 11 || bar === 15) && beatInBar === 3) {
-      this._bgmBrush(0.036, 0.08);
-      this._bgmBrush(0.046, 0.16);
+    // 4. Rullatina delicata di raccordo ogni 4 battute
+    if ((bar === 3 || bar === 7 || bar === 11 || bar === 15) && beatInBar === 3 && mov.brush >= 0.03) {
+      this._bgmBrush(mov.brush * 0.85, 0.08);
+      this._bgmBrush(mov.brush * 1.05, 0.16);
     }
   }
 

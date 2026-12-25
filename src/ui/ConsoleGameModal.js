@@ -65,18 +65,18 @@ export class ConsoleGameModal {
     }
   }
 
-  _stakeSelectorHtml() {
+  _stakeSelectorHtml(locked = false) {
     const money = this.gameState.money;
     const freeFallback = money < 20;
     const buttons = freeFallback
-      ? `<button type="button" class="stake-btn active" data-stake="0">Gratis (0 € · premio mini)</button>`
+      ? `<button type="button" class="stake-btn active" data-stake="0" ${locked ? 'disabled' : ''}>Gratis (0 € · premio mini)</button>`
       : CONSOLE_STAKES.map(
           (amt) =>
-            `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${money < amt ? 'disabled' : ''}>${amt} €</button>`
+            `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${amt} €</button>`
         ).join('');
 
     return `
-      <div class="stake-section">
+      <div class="stake-section ${locked ? 'locked-stake' : ''}">
         <div class="stake-header">
           <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake} €` : 'Gratis (0 €)'}</strong></span>
           <span>Partite oggi: <strong>${this.gameState.getConsolePlaysLeft(this.consoleId)}/3</strong></span>
@@ -167,7 +167,7 @@ export class ConsoleGameModal {
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
           <div class="modal-body">
-            ${!running ? this._stakeSelectorHtml() : ''}
+            ${this._stakeSelectorHtml(running)}
 
             <div class="timing-stage">
               <div class="timing-bar">
@@ -374,7 +374,7 @@ export class ConsoleGameModal {
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
           <div class="modal-body">
-            ${!frying ? this._stakeSelectorHtml() : ''}
+            ${this._stakeSelectorHtml(frying)}
 
             <div class="crash-stage ${frying ? 'live' : ''}">
               <div class="crash-icon">${frying ? '🍳🔥' : '🍳'}</div>

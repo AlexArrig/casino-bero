@@ -159,6 +159,17 @@ export class BettingModal {
         `
         : '';
 
+      const discordRumor = this.gameState.getActiveDiscordRumor?.();
+      const discordHintHtml =
+        discordRumor && (!discordRumor.slotId || discordRumor.slotId === this.activeMealId)
+          ? `
+            <div class="whatsapp-hint discord-hint-box">
+              <div class="whatsapp-title">💬 Indizio Discord (${discordRumor.label}):</div>
+              <div class="whatsapp-text">${discordRumor.text}</div>
+            </div>
+          `
+          : '';
+
       const hintHtml = progress.hintRevealed
         ? `
           <div class="whatsapp-hint">
@@ -392,6 +403,7 @@ export class BettingModal {
       } else {
         bodyContentHtml = `
           ${momAwayBannerHtml}
+          ${discordHintHtml}
           ${hintHtml}
           ${powerupsHtml}
           <div class="dish-list">${dishesHtml}</div>
