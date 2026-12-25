@@ -2,6 +2,8 @@
 
 Browser game 3D in stile **low-poly** sviluppato con **Three.js** e **Vite**, interamente lato client (zero server backend).
 
+**Gioca online:** https://casino-bero.alexarrig.workers.dev
+
 Esplora la sala del casinò in prima persona e prova le postazioni di gioco (Slot Machine 3D già giocabile nel prototipo iniziale; tavoli di Roulette e Blackjack predisposti per le prossime iterazioni).
 
 ## Comandi di Sviluppo
@@ -18,6 +20,9 @@ npm run build
 
 # Anteprima locale della build di produzione
 npm run preview
+
+# Compila e pubblica su Cloudflare Workers Static Assets
+npm run deploy
 ```
 
 ## Controlli
@@ -59,11 +64,14 @@ npm run preview
 └── GEMINI.md
 ```
 
-## Deploy Gratuito su Cloudflare Pages
+## Deploy Gratuito su Cloudflare
 
-1. Accedi a **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**.
-2. Seleziona il repository `AlexArrig/casino-bero`.
-3. Imposta:
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Avvia il deploy.
+Il progetto è configurato con [cloudflare.config.ts](./cloudflare.config.ts) per **Cloudflare Workers Static Assets** (piano gratuito):
+
+```bash
+# Primo accesso (una sola volta)
+npx cf auth login
+
+# Build + pubblicazione diretta su https://casino-bero.alexarrig.workers.dev
+npm run deploy
+```
