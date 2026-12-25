@@ -13,7 +13,8 @@ export class Player {
     this.input = input;
     this.world = world;
 
-    this.position = new THREE.Vector3(0, 0, 7.2);
+    // Il giocatore si sveglia in Camera di Berò guardando verso il PC 3-schermi e la porta della Cucina-Casinò
+    this.position = new THREE.Vector3(-0.3, 0, 12.2);
     this.eyeHeight = 1.68;
     this.radius = 0.45;
     this.walkSpeed = 4.5;
@@ -21,7 +22,7 @@ export class Player {
     this.lookSensitivity = 0.0021;
     this.interactDistance = 3.5;
 
-    this.yaw = 0;
+    this.yaw = -0.18;
     this.pitch = -0.04;
     this._bobTimer = 0;
 
@@ -34,6 +35,22 @@ export class Player {
   }
 
   init() {
+    this._syncCamera(0);
+  }
+
+  teleportToBedroom() {
+    this.position.set(-0.3, 0, 12.2);
+    this.yaw = -0.18;
+    this.pitch = -0.04;
+    this._bobTimer = 0;
+    this._syncCamera(0);
+  }
+
+  teleportToKitchen() {
+    this.position.set(0, 0, 4.6);
+    this.yaw = 0;
+    this.pitch = -0.04;
+    this._bobTimer = 0;
     this._syncCamera(0);
   }
 

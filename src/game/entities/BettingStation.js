@@ -356,6 +356,11 @@ export class BettingStation {
     }
 
     const progress = gameState.mealProgress?.[this.stationType];
+    if (progress?.skippedByWork) {
+      return isTouch
+        ? `${this.name} · Saltato (dato dal lavoro)`
+        : `[E] o [Click] ${this.name} — Saltato (hai pranzato al lavoro)`;
+    }
     if (progress?.resolved) {
       const outcome = progress.won ? 'PRESO!' : progress.refunded ? 'RIMBORSATO' : 'SVELATO';
       return isTouch

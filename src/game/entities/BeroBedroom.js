@@ -1,0 +1,686 @@
+import * as THREE from 'three';
+import { disposeObject3D } from '../../core/Engine.js';
+
+function createScreenTexture(title, subtitle, bg1, bg2, accent) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 512, 256);
+  grad.addColorStop(0, bg1);
+  grad.addColorStop(1, bg2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Griglia leggera tech
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < 512; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 256);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 496, 240);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 44px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, 256, 102);
+
+  ctx.fillStyle = accent;
+  ctx.font = '600 26px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(subtitle, 256, 164);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createDoorSignTexture(title, subtitle, accentHex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 176;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#150b20';
+  ctx.fillRect(0, 0, 768, 176);
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 752, 160);
+
+  ctx.fillStyle = '#ffe082';
+  ctx.font = 'bold 46px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, 384, 66);
+
+  ctx.fillStyle = '#e5def0';
+  ctx.font = '600 28px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(subtitle, 384, 126);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createWoodFloorTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#5c3c28';
+  ctx.fillRect(0, 0, 256, 256);
+
+  for (let y = 0; y < 256; y += 32) {
+    ctx.fillStyle = y % 64 === 0 ? '#68442d' : '#533522';
+    ctx.fillRect(0, y, 256, 30);
+    ctx.fillStyle = '#382214';
+    ctx.fillRect(0, y + 30, 256, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 5);
+  return tex;
+}
+
+export class BeroBedroom {
+  /**
+   * @param {{ onOpenPc: () => void, onSleep: () => void }} callbacks
+   */
+  constructor(callbacks) {
+    this.callbacks = callbacks;
+    this.group = new THREE.Group();
+    this.interactableMeshes = [];
+    this.colliders = [];
+
+    this._pcFans = [];
+    this._rgbLights = [];
+    this._alarmMat = null;
+    this._time = 0;
+  }
+
+  init() {
+    this._buildRoomShell();
+    this._buildGamingStation();
+    this._buildBedAndNightstand();
+    this._buildDoorwaySigns();
+  }
+
+  _buildRoomShell() {
+    // Camera di Berò: x in [-5.5, 5.5], z in [6.5, 14.5], altezza 4.2m
+    const roomW = 11.0;
+    const roomD = 8.0;
+    const roomH = 4.2;
+    const centerZ = 10.5;
+
+    const floorTex = createWoodFloorTexture();
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      roughness: 0.78,
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0.005, centerZ);
+    floor.receiveShadow = true;
+    this.group.add(floor);
+
+    // Tappeto da gamer al centro camera
+    const rugMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1633,
+      roughness: 0.9,
+      flatShading: true,
+    });
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.025, 3.4), rugMat);
+    rug.position.set(0, 0.015, 10.6);
+    rug.receiveShadow = true;
+    this.group.add(rug);
+
+    // Soffitto camera
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x151122, roughness: 0.85 });
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), ceilMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.set(0, roomH, centerZ);
+    this.group.add(ceiling);
+
+    // Pareti blu-notte gamer
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1d36,
+      roughness: 0.76,
+      flatShading: true,
+    });
+
+    // Parete Sud (z = 14.5)
+    const southWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
+    southWall.position.set(0, roomH / 2, 14.5);
+    southWall.rotation.y = Math.PI;
+    southWall.receiveShadow = true;
+    this.group.add(southWall);
+
+    // Parete Ovest (x = -5.5)
+    const westWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
+    westWall.position.set(-5.5, roomH / 2, centerZ);
+    westWall.rotation.y = Math.PI / 2;
+    westWall.receiveShadow = true;
+    this.group.add(westWall);
+
+    // Parete Est (x = +5.5)
+    const eastWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
+    eastWall.position.set(5.5, roomH / 2, centerZ);
+    eastWall.rotation.y = -Math.PI / 2;
+    eastWall.receiveShadow = true;
+    this.group.add(eastWall);
+
+    // Strisce LED RGB lungo il perimetro alto della camera
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0x38e8ff,
+      emissive: 0x22c8ff,
+      emissiveIntensity: 1.5,
+    });
+    const ledEast = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, roomD - 0.4), ledMat);
+    ledEast.position.set(5.42, roomH - 0.14, centerZ);
+    this.group.add(ledEast);
+
+    const ledWest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, roomD - 0.4), ledMat);
+    ledWest.position.set(-5.42, roomH - 0.14, centerZ);
+    this.group.add(ledWest);
+
+    // Luci camera (calda + glow RGB dalla postazione)
+    const roomLight = new THREE.PointLight(0xd9d2ff, 22, 14, 1.5);
+    roomLight.position.set(0, 3.6, 10.6);
+    this.group.add(roomLight);
+
+    const rgbGlow = new THREE.PointLight(0x2ce6ff, 12, 7.5, 1.6);
+    rgbGlow.position.set(3.4, 1.8, 10.6);
+    this.group.add(rgbGlow);
+    this._rgbLights.push(rgbGlow);
+  }
+
+  _buildGamingStation() {
+    // Postazione da Gaming sul lato destro della camera (x = 4.5, z = 10.6), rivolta verso -X (centro stanza)
+    const station = new THREE.Group();
+    station.position.set(4.5, 0, 10.6);
+    station.rotation.y = -Math.PI / 2; // +Z locale punta verso il centro stanza (-X mondo)
+
+    const deskMat = new THREE.MeshStandardMaterial({
+      color: 0x161622,
+      roughness: 0.4,
+      metalness: 0.35,
+      flatShading: true,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x0f0f18,
+      roughness: 0.3,
+      metalness: 0.65,
+      flatShading: true,
+    });
+    const rgbCyanMat = new THREE.MeshStandardMaterial({
+      color: 0x38f2ff,
+      emissive: 0x00d4ff,
+      emissiveIntensity: 1.6,
+    });
+    const rgbMagentaMat = new THREE.MeshStandardMaterial({
+      color: 0xf052ff,
+      emissive: 0xd91cff,
+      emissiveIntensity: 1.5,
+    });
+
+    // Scrivania da gaming ampia (2.6m x 0.92m)
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.92), deskMat);
+    deskTop.position.set(0, 0.76, 0);
+    deskTop.castShadow = true;
+    deskTop.receiveShadow = true;
+    station.add(deskTop);
+
+    // Striscia LED RGB sul bordo scrivania
+    const deskLed = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.03, 0.03), rgbCyanMat);
+    deskLed.position.set(0, 0.76, 0.47);
+    station.add(deskLed);
+
+    // Gambe scrivania
+    for (const lx of [-1.18, 1.18]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.74, 0.78), frameMat);
+      leg.position.set(lx, 0.37, 0);
+      leg.castShadow = true;
+      station.add(leg);
+    }
+
+    // Supporto centrale multi-monitor
+    const standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 8), frameMat);
+    standPole.position.set(-0.22, 1.24, -0.3);
+    station.add(standPole);
+
+    // === 2 SCHERMI ORIZZONTALI SOTTO ===
+    const leftScreenTex = createScreenTexture(
+      'RANKED 240 FPS',
+      'BERO_ANTI_LAVORO · LIVE',
+      '#0b132b',
+      '#1c2541',
+      '#38f2ff'
+    );
+    const rightScreenTex = createScreenTexture(
+      'DISCORD GRUPPO',
+      'Cosa frigge oggi la mamma?',
+      '#1a142e',
+      '#281f47',
+      '#a855f7'
+    );
+
+    const buildFlatMonitor = (tex, x, y, z, rotY) => {
+      const mGroup = new THREE.Group();
+      mGroup.position.set(x, y, z);
+      mGroup.rotation.y = rotY;
+
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.48, 0.045), frameMat);
+      bezel.castShadow = true;
+      mGroup.add(bezel);
+
+      const displayMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissive: 0xffffff,
+        emissiveMap: tex,
+        emissiveIntensity: 0.75,
+        roughness: 0.2,
+      });
+      const display = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.42), displayMat);
+      display.position.z = 0.025;
+      mGroup.add(display);
+      return mGroup;
+    };
+
+    const monitorLeft = buildFlatMonitor(leftScreenTex, -0.66, 1.14, -0.18, 0.14);
+    const monitorRight = buildFlatMonitor(rightScreenTex, 0.22, 1.14, -0.18, -0.14);
+    station.add(monitorLeft, monitorRight);
+
+    // === 1 SCHERMO CURVO SOPRA PUNTATO VERSO LA SEDIA ===
+    const topCurvedTex = createScreenTexture(
+      'ULTRAWIDE CURVO',
+      'STREAM · YOUTUBE · QUOTE FRIGGITORA',
+      '#140b24',
+      '#2b103f',
+      '#f4c44e'
+    );
+    const curvedGroup = new THREE.Group();
+    // Posizionato sopra i due monitor orizzontali e inclinato verso il basso verso la sedia!
+    curvedGroup.position.set(-0.22, 1.66, -0.22);
+    curvedGroup.rotation.x = 0.28; // Punta verso il basso verso la sedia ergonomica
+
+    const arcRadius = 1.45;
+    const arcAngle = 0.82; // ~47 gradi di curvatura morbida
+    const curvedGeo = new THREE.CylinderGeometry(
+      arcRadius,
+      arcRadius,
+      0.44,
+      18,
+      1,
+      true,
+      Math.PI - arcAngle / 2,
+      arcAngle
+    );
+    // Spostiamo la geometria così il centro dell'arco è vicino a z = 0 e la faccia interna guarda +Z (verso la sedia)
+    curvedGeo.translate(0, 0, arcRadius);
+
+    const curvedBackMat = new THREE.MeshStandardMaterial({
+      color: 0x0f0f18,
+      roughness: 0.35,
+      metalness: 0.6,
+      side: THREE.FrontSide,
+    });
+    const curvedScreenMat = new THREE.MeshStandardMaterial({
+      map: topCurvedTex,
+      emissive: 0xffffff,
+      emissiveMap: topCurvedTex,
+      emissiveIntensity: 0.82,
+      roughness: 0.18,
+      side: THREE.BackSide,
+    });
+
+    const curvedDisplay = new THREE.Mesh(curvedGeo, curvedScreenMat);
+    const curvedShell = new THREE.Mesh(curvedGeo, curvedBackMat);
+    curvedShell.position.z = -0.02;
+    curvedGroup.add(curvedDisplay, curvedShell);
+    station.add(curvedGroup);
+
+    // === PC DA GAMING DI ALTO LIVELLO (TOWER RGB SUL LATO DESTRO) ===
+    const pcGroup = new THREE.Group();
+    pcGroup.position.set(1.0, 1.08, -0.05);
+
+    const caseBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.56, 0.56), frameMat);
+    caseBody.castShadow = true;
+    pcGroup.add(caseBody);
+
+    // Pannello laterale illuminato (interni high-end: GPU + raffreddamento a liquido)
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x162238,
+      emissive: 0x1f4eff,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.1,
+    });
+    const sideWindow = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), glassMat);
+    sideWindow.position.set(-0.145, 0, 0);
+    sideWindow.rotation.y = -Math.PI / 2;
+    pcGroup.add(sideWindow);
+
+    const gpuBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.32), rgbMagentaMat);
+    gpuBar.position.set(-0.12, -0.06, -0.02);
+    pcGroup.add(gpuBar);
+
+    // 3 Ventole frontali RGB che ruotano
+    const fanGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.02, 6);
+    fanGeo.rotateX(Math.PI / 2);
+    const fanMat = new THREE.MeshStandardMaterial({
+      color: 0x38f2ff,
+      emissive: 0x14d4ff,
+      emissiveIntensity: 1.4,
+      flatShading: true,
+    });
+    for (const fy of [-0.15, 0, 0.15]) {
+      const fan = new THREE.Mesh(fanGeo, fanMat);
+      fan.position.set(0, fy, 0.285);
+      pcGroup.add(fan);
+      this._pcFans.push(fan);
+    }
+    station.add(pcGroup);
+
+    // Tastiera meccanica RGB + Mouse + Tappetino XL
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.01, 0.42), frameMat);
+    pad.position.set(-0.22, 0.805, 0.2);
+    station.add(pad);
+
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.16), rgbMagentaMat);
+    kb.position.set(-0.34, 0.82, 0.22);
+    station.add(kb);
+
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.028, 0.13), rgbCyanMat);
+    mouse.position.set(0.14, 0.82, 0.22);
+    station.add(mouse);
+
+    // === SEDIA ERGONOMICA DA GAMING ===
+    const chair = new THREE.Group();
+    chair.position.set(-0.22, 0, 0.96);
+    chair.rotation.y = Math.PI + 0.16; // Leggermente ruotata, rivolta verso gli schermi
+
+    const leatherMat = new THREE.MeshStandardMaterial({
+      color: 0x1b1b26,
+      roughness: 0.45,
+      flatShading: true,
+    });
+    const chairAccentMat = new THREE.MeshStandardMaterial({
+      color: 0xe63946,
+      roughness: 0.42,
+      flatShading: true,
+    });
+
+    // Base a 5 razze + pistone
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 8), frameMat);
+    piston.position.y = 0.24;
+    chair.add(piston);
+
+    for (let i = 0; i < 5; i += 1) {
+      const angle = (i / 5) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.06), frameMat);
+      spoke.position.set(Math.cos(angle) * 0.16, 0.06, Math.sin(angle) * 0.16);
+      spoke.rotation.y = -angle;
+      chair.add(spoke);
+    }
+
+    // Seduta ergonomica
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.11, 0.54), leatherMat);
+    seat.position.set(0, 0.48, 0);
+    seat.castShadow = true;
+    chair.add(seat);
+
+    // Schienale alto da gaming + fianchetti laterali ergonomici
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.86, 0.11), leatherMat);
+    backrest.position.set(0, 0.92, -0.24);
+    backrest.rotation.x = -0.1;
+    backrest.castShadow = true;
+    chair.add(backrest);
+
+    for (const side of [-0.26, 0.26]) {
+      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.72, 0.16), chairAccentMat);
+      bolster.position.set(side, 0.9, -0.2);
+      bolster.rotation.x = -0.1;
+      chair.add(bolster);
+
+      // Bracciolo regolabile
+      const armPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.05), frameMat);
+      armPost.position.set(side * 1.12, 0.6, 0.02);
+      chair.add(armPost);
+
+      const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.28), leatherMat);
+      armPad.position.set(side * 1.12, 0.72, 0.04);
+      chair.add(armPad);
+    }
+
+    // Cuscino lombare + poggiatesta
+    const lumbar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.1), chairAccentMat);
+    lumbar.position.set(0, 0.68, -0.16);
+    chair.add(lumbar);
+
+    const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.1), chairAccentMat);
+    headrest.position.set(0, 1.24, -0.22);
+    chair.add(headrest);
+
+    station.add(chair);
+    this.group.add(station);
+
+    // Contratto interattivo della postazione PC
+    const pcInteractable = {
+      stationType: 'pc',
+      name: 'PC da Gaming (3 Schermi)',
+      getPrompt: (gameState, isTouch = false) => {
+        const done = gameState.todayFlags?.nerdedPc && gameState.todayFlags?.checkedDiscord;
+        if (done) {
+          return isTouch
+            ? 'PC da Gaming · Vedi attività'
+            : '[E] o [Click] PC da Gaming (sessione di oggi completata)';
+        }
+        return isTouch
+          ? 'PC da Gaming · Nerda / Discord'
+          : '[E] o [Click] Usa il PC da Gaming (Nerda / Discord)';
+      },
+      interact: () => this.callbacks.onOpenPc?.(),
+    };
+
+    for (const mesh of [deskTop, monitorLeft, monitorRight, curvedDisplay, caseBody, backrest]) {
+      mesh.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.interactable = pcInteractable;
+          this.interactableMeshes.push(child);
+        }
+      });
+    }
+
+    // Collider 2D per scrivania + sedia sul lato Est della camera
+    this.colliders.push({
+      minX: 3.15,
+      maxX: 5.45,
+      minZ: 9.15,
+      maxZ: 12.05,
+    });
+  }
+
+  _buildBedAndNightstand() {
+    // Letto di Berò sul lato Ovest della camera (x = -3.8, z = 11.4)
+    const bed = new THREE.Group();
+    bed.position.set(-3.8, 0, 11.4);
+
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x4b2a19,
+      roughness: 0.6,
+      flatShading: true,
+    });
+    const mattressMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f1ea,
+      roughness: 0.85,
+      flatShading: true,
+    });
+    const blanketMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2d6e,
+      roughness: 0.85,
+      flatShading: true,
+    });
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.34, 1.65), woodMat);
+    frame.position.set(0, 0.17, 0);
+    frame.castShadow = true;
+    frame.receiveShadow = true;
+    bed.add(frame);
+
+    const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.05, 1.72), woodMat);
+    headboard.position.set(-1.05, 0.56, 0);
+    headboard.castShadow = true;
+    bed.add(headboard);
+
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.24, 1.54), mattressMat);
+    mattress.position.set(0.04, 0.44, 0);
+    bed.add(mattress);
+
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.27, 1.58), blanketMat);
+    blanket.position.set(0.32, 0.46, 0);
+    blanket.castShadow = true;
+    bed.add(blanket);
+
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.72), mattressMat);
+    pillow.position.set(-0.68, 0.61, 0);
+    pillow.rotation.z = -0.15;
+    bed.add(pillow);
+
+    // Comodino con sveglia digitale rossa
+    const nightstand = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.54, 0.55), woodMat);
+    nightstand.position.set(-0.82, 0.27, -1.25);
+    nightstand.castShadow = true;
+    bed.add(nightstand);
+
+    this._alarmMat = new THREE.MeshStandardMaterial({
+      color: 0xff3b5c,
+      emissive: 0xff244c,
+      emissiveIntensity: 1.4,
+    });
+    const alarmClock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.14), this._alarmMat);
+    alarmClock.position.set(-0.82, 0.6, -1.25);
+    bed.add(alarmClock);
+
+    this.group.add(bed);
+
+    const bedInteractable = {
+      stationType: 'bed',
+      name: 'Letto di Berò',
+      getPrompt: (gameState, isTouch = false) =>
+        isTouch
+          ? `Letto · Dormi (vai al Giorno ${gameState.dayNumber + 1})`
+          : `[E] o [Click] Vai a dormire → Giorno ${gameState.dayNumber + 1}`,
+      interact: () => this.callbacks.onSleep?.(),
+    };
+
+    for (const mesh of [frame, headboard, mattress, blanket, nightstand, alarmClock]) {
+      mesh.userData.interactable = bedInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
+    this.colliders.push({
+      minX: -5.3,
+      maxX: -2.55,
+      minZ: 9.75,
+      maxZ: 12.45,
+    });
+  }
+
+  _buildDoorwaySigns() {
+    // Arco porta tra Camera di Berò (z > 6.5) e Cucina/Casinò (z < 6.5)
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0xd9a841,
+      roughness: 0.35,
+      metalness: 0.7,
+      flatShading: true,
+    });
+
+    for (const x of [-1.65, 1.65]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.4, 0.42), frameMat);
+      post.position.set(x, 1.7, 6.5);
+      this.group.add(post);
+    }
+
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.26, 0.44), frameMat);
+    lintel.position.set(0, 3.45, 6.5);
+    this.group.add(lintel);
+
+    // Cartello lato Camera -> Cucina / Casinò
+    const toKitchenTex = createDoorSignTexture(
+      '🍳 CUCINA / CASINÒ →',
+      'SCOMMETTI SUL MENÙ DELLA FRIGGITORA',
+      '#f4c44e'
+    );
+    const toKitchenSign = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.72, 0.1),
+      new THREE.MeshStandardMaterial({
+        map: toKitchenTex,
+        emissive: 0xffffff,
+        emissiveMap: toKitchenTex,
+        emissiveIntensity: 0.55,
+      })
+    );
+    toKitchenSign.position.set(0, 3.85, 6.68);
+    this.group.add(toKitchenSign);
+
+    // Cartello lato Cucina -> Camera di Berò
+    const toBedroomTex = createDoorSignTexture(
+      '🖥️ CAMERA DI BERÒ',
+      'PC 3 SCHERMI · LETTO (GIORNO SUCCESSIVO)',
+      '#38e8ff'
+    );
+    const toBedroomSign = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.72, 0.1),
+      new THREE.MeshStandardMaterial({
+        map: toBedroomTex,
+        emissive: 0xffffff,
+        emissiveMap: toBedroomTex,
+        emissiveIntensity: 0.55,
+      })
+    );
+    toBedroomSign.position.set(0, 3.85, 6.32);
+    toBedroomSign.rotation.y = Math.PI;
+    this.group.add(toBedroomSign);
+  }
+
+  update(dt) {
+    this._time += dt;
+
+    // Ventole RGB del PC da gaming che girano
+    for (const fan of this._pcFans) {
+      fan.rotation.z += dt * 7.5;
+    }
+
+    // Leggero ciclo colore RGB della postazione
+    for (const light of this._rgbLights) {
+      const hue = (this._time * 0.08) % 1;
+      light.color.setHSL(hue, 0.85, 0.55);
+    }
+
+    // Sveglia lampeggiante sul comodino
+    if (this._alarmMat) {
+      this._alarmMat.emissiveIntensity = 0.8 + 0.8 * Math.sin(this._time * 4.5);
+    }
+  }
+
+  dispose() {
+    disposeObject3D(this.group);
+    this.interactableMeshes.length = 0;
+    this.colliders.length = 0;
+    this._pcFans.length = 0;
+    this._rgbLights.length = 0;
+  }
+}

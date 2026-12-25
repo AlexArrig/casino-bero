@@ -1,5 +1,9 @@
 import { BERO_QUOTES, MEAL_SLOTS } from './data/menuCatalog.js';
-import { generateDayMenu, getTodayItalyDateKey } from './DailyMenuSystem.js';
+import {
+  generateGameDayMenu,
+  getWeekdayIndex,
+  getWeekdayName,
+} from './DailyMenuSystem.js';
 import { getPowerUpById, getTrophyById, TROPHIES } from './ShopCatalog.js';
 
 export const GameMode = Object.freeze({
@@ -9,7 +13,14 @@ export const GameMode = Object.freeze({
   PAUSED: 'PAUSED',
 });
 
-const STORAGE_KEY = 'casino_bero_save_v2';
+export const DayPhase = Object.freeze({
+  MORNING: 'MORNING',       // 07:30 a letto in Camera di Berò
+  HOME_LUNCH: 'HOME_LUNCH', // 12:30 a casa (Mossa del Giaguaro / Malattia / Infortunio)
+  AFTER_WORK: 'AFTER_WORK', // 16:30 tornato dal lavoro in serra (pranzo saltato)
+  EVENING: 'EVENING',       // 20:30 sera / cena / pronto per dormire
+});
+
+const STORAGE_KEY = 'casino_bero_life_v3';
 const INITIAL_MONEY = 150;
 
 function createEmptyMealProgress() {
@@ -17,6 +28,7 @@ function createEmptyMealProgress() {
   for (const slot of MEAL_SLOTS) {
     out[slot.id] = {
       resolved: false,
+      skippedByWork: false,
       pickedId: null,
       won: false,
       refunded: false,
@@ -40,13 +52,33 @@ export class GameState {
     this.mode = GameMode.MENU;
     this._listeners = new Map();
 
-    const todayKey = getTodayItalyDateKey();
     const saved = this._loadSave();
+
+    this.runSeed = saved?.runSeed ?? Math.floor(Math.random() * 1000000);
+    this.dayNumber = saved?.dayNumber ?? 1;
+    this.clockText = saved?.clockText ?? '07:30';
+    this.dayPhase = saved?.dayPhase ?? DayPhase.MORNING;
 
     this.money = saved?.money ?? INITIAL_MONEY;
     this.totalWon = saved?.totalWon ?? 0;
-    this.dailyStreak = saved?.dailyStreak ?? 0;
-    this.lastOfficialDate = saved?.lastOfficialDate ?? null;
+
+    // Stato lavoro / malattia / infortunio
+    this.leaveType = saved?.leaveType ?? null; // null | 'sick' | 'injury'
+    this.leaveDaysLeft = saved?.leaveDaysLeft ?? 0;
+    this.daysWorked = saved?.daysWorked ?? 0;
+    this.giaguaroCount = saved?.giaguaroCount ?? 0;
+
+    // Azioni mattutine & buff giornalieri
+    this.todayFlags = {
+      scrolledInsta: false,
+      watchedDonnine: false,
+      nerdedPc: false,
+      checkedDiscord: false,
+      dailyBonusPct: 0,
+      morningOutcome: null,
+      ...(saved?.todayFlags || {}),
+    };
+
     this.inventory = {
       sniff: 1,
       whatsapp: 0,
@@ -56,29 +88,22 @@ export class GameState {
     };
     this.trophies = Array.isArray(saved?.trophies) ? [...saved.trophies] : [];
 
-    // Se è iniziato un nuovo giorno reale, riparti dal Menù Ufficiale di oggi (round 0)
-    if (saved && saved.currentDateKey === todayKey) {
-      this.currentDateKey = todayKey;
-      this.roundIndex = Number.isInteger(saved.roundIndex) ? saved.roundIndex : 0;
-      this.mealProgress = {
-        ...createEmptyMealProgress(),
-        ...(saved.mealProgress || {}),
-      };
-      this.tripleteClaimed = Boolean(saved.tripleteClaimed);
-    } else {
-      this.currentDateKey = todayKey;
-      this.roundIndex = 0;
-      this.mealProgress = createEmptyMealProgress();
-      this.tripleteClaimed = false;
-    }
+    this.mealProgress = {
+      ...createEmptyMealProgress(),
+      ...(saved?.mealProgress || {}),
+    };
+    this.tripleteClaimed = Boolean(saved?.tripleteClaimed);
 
-    this.dayMenu = generateDayMenu(this.currentDateKey, this.roundIndex);
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
     this._save();
   }
 
-  // Alias compatibile con SlotMachine / vecchi riferimenti
   get chips() {
     return this.money;
+  }
+
+  get weekdayName() {
+    return getWeekdayName(this.dayNumber);
   }
 
   _loadSave() {
@@ -97,14 +122,19 @@ export class GameState {
   _save() {
     try {
       const payload = {
+        runSeed: this.runSeed,
+        dayNumber: this.dayNumber,
+        clockText: this.clockText,
+        dayPhase: this.dayPhase,
         money: this.money,
         totalWon: this.totalWon,
-        dailyStreak: this.dailyStreak,
-        lastOfficialDate: this.lastOfficialDate,
+        leaveType: this.leaveType,
+        leaveDaysLeft: this.leaveDaysLeft,
+        daysWorked: this.daysWorked,
+        giaguaroCount: this.giaguaroCount,
+        todayFlags: this.todayFlags,
         inventory: this.inventory,
         trophies: this.trophies,
-        currentDateKey: this.currentDateKey,
-        roundIndex: this.roundIndex,
         mealProgress: this.mealProgress,
         tripleteClaimed: this.tripleteClaimed,
       };
@@ -147,6 +177,15 @@ export class GameState {
       const trophy = getTrophyById(id);
       if (trophy) pct += trophy.bonusPct;
     }
+    return pct + (this.todayFlags.dailyBonusPct || 0);
+  }
+
+  getTrophyOnlyBonusPct() {
+    let pct = 0;
+    for (const id of this.trophies) {
+      const trophy = getTrophyById(id);
+      if (trophy) pct += trophy.bonusPct;
+    }
     return pct;
   }
 
@@ -158,13 +197,256 @@ export class GameState {
     return this.trophies.includes(trophyId);
   }
 
-  getUnlockedTrophiesCount() {
-    return this.trophies.length;
+  getStatusBadgeText() {
+    if (this.leaveType === 'injury') {
+      return `🩹 Infortunio (${this.leaveDaysLeft}g)`;
+    }
+    if (this.leaveType === 'sick') {
+      return `🤒 Malattia (${this.leaveDaysLeft}g)`;
+    }
+    return `🚜 Turno Serra`;
   }
 
-  getTotalTrophiesCount() {
-    return TROPHIES.length;
+  // === AZIONI MATTUTINE A LETTO (07:30) ===
+
+  doScrollInstagram() {
+    if (this.todayFlags.scrolledInsta) {
+      return { ok: false, text: 'Hai già scrollato 40 reel stamattina!' };
+    }
+    this.todayFlags.scrolledInsta = true;
+    this.clockText = '07:50';
+    this.todayFlags.dailyBonusPct += 5;
+    this._save();
+    this._emit('stateChange');
+    const quotes = [
+      'Hai scrollato Instagram per 20 minuti sotto le coperte. (+5% bonus vincite oggi!)',
+      'Reel di ricette toscane alle 7:45: ti è già venuta fame! (+5% bonus vincite oggi!)',
+      'Hai mandato 6 meme nel gruppo mentre tutti sono già in ufficio. (+5% bonus oggi!)',
+    ];
+    return { ok: true, text: randomFrom(quotes) };
   }
+
+  doWatchDonnine() {
+    if (this.todayFlags.watchedDonnine) {
+      return { ok: false, text: 'Basta per stamattina, altrimenti ti si scalda il telefono!' };
+    }
+    this.todayFlags.watchedDonnine = true;
+    this.clockText = '08:05';
+    this.todayFlags.dailyBonusPct += 15;
+    this._save();
+    this._emit('stateChange');
+    return {
+      ok: true,
+      text: 'Like tattici delle 8 di mattina: morale di Berò alle stelle! (+15% bonus vincite oggi!)',
+    };
+  }
+
+  /**
+   * Scelta "Mossa del Giaguaro": fai finta di non sentire le sveglie e salti il lavoro!
+   */
+  chooseGiaguaro() {
+    this.giaguaroCount += 1;
+    this.dayPhase = DayPhase.HOME_LUNCH;
+    this.clockText = '12:30';
+    this.todayFlags.morningOutcome = {
+      type: 'giaguaro',
+      title: '🐆 MOSSA DEL GIAGUARO RIUSCITA!',
+      description:
+        'Hai ignorato 7 sveglie di fila e finto di non sentire nulla. Zero lavoro oggi: ti svegli alle 12:30 pronto per il Pranzo della Friggitora!',
+    };
+    this._save();
+    this._emit('stateChange');
+    this.notify('🐆 Mossa del Giaguaro! Ti svegli alle 12:30, Pranzo salvo!', 'win');
+    return this.todayFlags.morningOutcome;
+  }
+
+  /**
+   * Scelta "Vai a Lavoro" (Operatore di muletto in serra di fiori, 7/7).
+   * Probabilità:
+   * - 20%: Malattia per il resto della settimana
+   * - 12%: Infortunio per 2 settimane (14 giorni)
+   * - 68%: Lavori, guadagni soldi (+80 €), Pranzo saltato (dato dal lavoro), torni alle 16:30
+   */
+  chooseGoToWork() {
+    if (this.leaveType) {
+      return this.chooseStayHomeOnLeave();
+    }
+
+    const roll = Math.random();
+
+    if (roll < 0.12) {
+      // INFORTUNIO: 2 settimane (14 giorni)
+      this.leaveType = 'injury';
+      this.leaveDaysLeft = 14;
+      const inail = 45;
+      this.money += inail;
+      this.dayPhase = DayPhase.HOME_LUNCH;
+      this.clockText = '12:30';
+      this.todayFlags.morningOutcome = {
+        type: 'injury',
+        title: '🩹 INFORTUNIO COL MULETTO! (14 GIORNI A CASA)',
+        description: `Retromarcia eroica tra i vasi di ficus nella serra! Sei in infortunio per 2 settimane intere (+${inail} € INAIL oggi). Tornato a casa in tempo anche per il Pranzo!`,
+      };
+      this._save();
+      this._emit('chipsChange', { chips: this.money, delta: inail });
+      this._emit('stateChange');
+      this.notify(`🩹 Infortunio in serra! 14 giorni a casa +${inail} € INAIL!`, 'win');
+      return this.todayFlags.morningOutcome;
+    }
+
+    if (roll < 0.32) {
+      // MALATTIA: per il resto della settimana (fino a Domenica inclusa)
+      const weekdayIdx = getWeekdayIndex(this.dayNumber);
+      const daysUntilSunday = 7 - weekdayIdx; // Lunedì=7, ..., Domenica=1
+      this.leaveType = 'sick';
+      this.leaveDaysLeft = daysUntilSunday;
+      const mutua = 35;
+      this.money += mutua;
+      this.dayPhase = DayPhase.HOME_LUNCH;
+      this.clockText = '12:30';
+      this.todayFlags.morningOutcome = {
+        type: 'sick',
+        title: `🤒 MALATTIA PER IL RESTO DELLA SETTIMANA! (${daysUntilSunday}g)`,
+        description: `Colpo d'aria tra i gerani della serra! Il medico ti manda a casa fino a Domenica (+${mutua} € di mutua oggi). Pranzo della Friggitora salvo!`,
+      };
+      this._save();
+      this._emit('chipsChange', { chips: this.money, delta: mutua });
+      this._emit('stateChange');
+      this.notify(`🤒 Malattia fino a Domenica! +${mutua} € mutua`, 'win');
+      return this.todayFlags.morningOutcome;
+    }
+
+    // LAVORO NORMALE: guadagni soldi, ma il pranzo si salta (dato dal lavoro)
+    const pay = 80;
+    this.daysWorked += 1;
+    this.money += pay;
+    this.dayPhase = DayPhase.AFTER_WORK;
+    this.clockText = '16:30';
+
+    // Il pranzo si salta ed è dato dal lavoro
+    this.mealProgress.pranzo.resolved = true;
+    this.mealProgress.pranzo.skippedByWork = true;
+
+    this.todayFlags.morningOutcome = {
+      type: 'worked',
+      title: `🚜 TURNO IN SERRA COMPLETATO (+${pay} €)`,
+      description: `Hai scaricato bancali di fiori sul muletto tutto il giorno! Il pranzo te l'ha dato il lavoro (Pranzo saltato). Ora sei tornato a casa alle 16:30: puoi nerdare al PC o andare in Cucina per Merenda e Cena!`,
+    };
+    this._save();
+    this._emit('chipsChange', { chips: this.money, delta: pay });
+    this._emit('stateChange');
+    this.notify(`🚜 Paga della serra: +${pay} €! (Pranzo saltato)`, 'win');
+    return this.todayFlags.morningOutcome;
+  }
+
+  /**
+   * Mattina quando sei già in Malattia o Infortunio: prendi l'indennità e resti a casa!
+   */
+  chooseStayHomeOnLeave() {
+    const isInjury = this.leaveType === 'injury';
+    const allowance = isInjury ? 45 : 35;
+    this.money += allowance;
+    this.dayPhase = DayPhase.HOME_LUNCH;
+    this.clockText = '12:30';
+    this.todayFlags.morningOutcome = {
+      type: this.leaveType,
+      title: isInjury
+        ? `🩹 INFORTUNIO IN CORSO (${this.leaveDaysLeft}g rimasti)`
+        : `🤒 MALATTIA IN CORSO (${this.leaveDaysLeft}g rimasti)`,
+      description: isInjury
+        ? `Niente muletto oggi! Indennità INAIL +${allowance} € accreditata. Hai tutta la giornata libera tra PC e Cucina della Friggitora!`
+        : `Riposo assoluto sul divano fino a Domenica! Mutua +${allowance} € accreditata. Pronto per il Pranzo della Friggitora!`,
+    };
+    this._save();
+    this._emit('chipsChange', { chips: this.money, delta: allowance });
+    this._emit('stateChange');
+    this.notify(
+      isInjury
+        ? `🩹 Indennità infortunio: +${allowance} €!`
+        : `🤒 Indennità malattia: +${allowance} €!`,
+      'win'
+    );
+    return this.todayFlags.morningOutcome;
+  }
+
+  // === ATTIVITÀ PC DA GAMING IN CAMERA DI BERÒ ===
+
+  doNerdAtPc() {
+    if (this.todayFlags.nerdedPc) {
+      return { ok: false, message: 'Hai già fatto la tua sessione ranked di oggi!' };
+    }
+    this.todayFlags.nerdedPc = true;
+    const dropMoney = 20;
+    this.money += dropMoney;
+    this.todayFlags.dailyBonusPct += 15;
+    if (this.clockText === '12:30') {
+      this.clockText = '15:30';
+    } else if (this.clockText === '16:30') {
+      this.clockText = '19:15';
+    }
+    this._save();
+    this._emit('chipsChange', { chips: this.money, delta: dropMoney });
+    this._emit('stateChange');
+    this.notify(`🖥️ Sessione nerd sul triplo monitor! +${dropMoney} € e +15% vincite oggi!`, 'win');
+    return {
+      ok: true,
+      message: `Partita epica sul setup a 3 schermi! Hai vinto +${dropMoney} € vendendo skin e ottenuto +15% sulle vincite di oggi.`,
+    };
+  }
+
+  doCheckDiscord() {
+    if (this.todayFlags.checkedDiscord) {
+      return { ok: false, message: 'Hai già spulciato Discord oggi!' };
+    }
+    // Scegli un pasto ancora non risolto per dare un rumor gratuito
+    const openSlot = MEAL_SLOTS.find((s) => !this.mealProgress[s.id].resolved);
+    if (!openSlot) {
+      return { ok: false, message: 'Hai già svelato tutti i pasti di oggi! Vai a dormire per il giorno dopo.' };
+    }
+    this.todayFlags.checkedDiscord = true;
+    const meal = this.dayMenu.meals[openSlot.id];
+    const rumor = `Gli amici su Discord scommettono che a ${openSlot.label} ci sarà qualcosa di tipo "${meal.winner.tag}"... (${meal.winner.hint})`;
+    this.todayFlags.discordRumor = rumor;
+    this._save();
+    this._emit('stateChange');
+    this.notify(`💬 Indizio da Discord su ${openSlot.label}!`, 'info');
+    return { ok: true, message: rumor };
+  }
+
+  // === PASSAGGIO AL GIORNO SUCCESSIVO (VAI A DORMIRE) ===
+
+  advanceToNextDay() {
+    // Decrementa eventuale malattia / infortunio alla fine della giornata
+    if (this.leaveType && this.leaveDaysLeft > 0) {
+      this.leaveDaysLeft -= 1;
+      if (this.leaveDaysLeft <= 0) {
+        this.leaveType = null;
+        this.leaveDaysLeft = 0;
+      }
+    }
+
+    this.dayNumber += 1;
+    this.clockText = '07:30';
+    this.dayPhase = DayPhase.MORNING;
+    this.todayFlags = {
+      scrolledInsta: false,
+      watchedDonnine: false,
+      nerdedPc: false,
+      checkedDiscord: false,
+      dailyBonusPct: 0,
+      morningOutcome: null,
+      discordRumor: null,
+    };
+    this.mealProgress = createEmptyMealProgress();
+    this.tripleteClaimed = false;
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+
+    this._save();
+    this._emit('dayChanged', { dayNumber: this.dayNumber });
+    this._emit('stateChange');
+  }
+
+  // === ECONOMIA, SHOP & SCOMMESSE ===
 
   spendChips(amount) {
     if (!this.canAfford(amount)) return false;
@@ -186,7 +468,7 @@ export class GameState {
 
   refillEmergencyChips() {
     if (this.money >= 20) {
-      this.notify('Hai ancora abbastanza soldi! La Friggitora non apre il portafoglio.', 'info');
+      this.notify('Hai ancora soldi! La Friggitora non apre il portafoglio.', 'info');
       return false;
     }
     const bonus = 50;
@@ -218,9 +500,7 @@ export class GameState {
   buyTrophy(trophyId) {
     const trophy = getTrophyById(trophyId);
     if (!trophy) return { ok: false, reason: 'Premio non trovato' };
-    if (this.hasTrophy(trophyId)) {
-      return { ok: false, reason: 'Già sbloccato' };
-    }
+    if (this.hasTrophy(trophyId)) return { ok: false, reason: 'Già sbloccato' };
     if (!this.canAfford(trophy.price)) {
       this.notify(`Ti servono ${trophy.price} € per sbloccare ${trophy.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
@@ -247,7 +527,7 @@ export class GameState {
     const meal = this.dayMenu.meals[mealId];
     const progress = this.mealProgress[mealId];
     if (!meal || !progress || progress.resolved) {
-      return { ok: false, message: 'Questo pasto è già stato svelato.' };
+      return { ok: false, message: 'Questo pasto non è più giocabile oggi.' };
     }
 
     const owned = this.inventory[powerUpId] || 0;
@@ -262,9 +542,7 @@ export class GameState {
       if (removable.length < 2) {
         return { ok: false, message: 'Hai già scremato quasi tutto questo menù!' };
       }
-      // Elimina 2 candidati sbagliati
-      const toRemove = removable.slice(0, 2).map((c) => c.id);
-      progress.eliminatedIds = [...progress.eliminatedIds, ...toRemove];
+      progress.eliminatedIds = [...progress.eliminatedIds, ...removable.slice(0, 2).map((c) => c.id)];
       this.inventory.sniff -= 1;
       this._save();
       this._emit('stateChange');
@@ -286,7 +564,7 @@ export class GameState {
 
     if (powerUpId === 'oil2x') {
       if (progress.activeOil2x) {
-        return { ok: false, message: 'Olio Bollente 2x è già attivo su questo pasto!' };
+        return { ok: false, message: 'Olio Bollente 2x già attivo su questo pasto!' };
       }
       progress.activeOil2x = true;
       this.inventory.oil2x -= 1;
@@ -315,6 +593,7 @@ export class GameState {
     const meal = this.dayMenu.meals[mealId];
     const progress = this.mealProgress[mealId];
     if (!meal || !progress) return { ok: false, message: 'Pasto non valido.' };
+    if (progress.skippedByWork) return { ok: false, message: 'Pranzo saltato: oggi hai pranzato al lavoro!' };
     if (progress.resolved) return { ok: false, message: 'Hai già scommesso su questo pasto.' };
     if (betAmount <= 0 || !this.canAfford(betAmount)) {
       return { ok: false, message: 'Fondi insufficienti per questa puntata.' };
@@ -328,6 +607,14 @@ export class GameState {
     progress.pickedId = dishId;
     progress.bet = betAmount;
 
+    // Aggiorna l'orario della giornata man mano che si mangia
+    if (mealId === 'pranzo') this.clockText = '14:15';
+    else if (mealId === 'merenda') this.clockText = '17:30';
+    else if (mealId === 'cena') {
+      this.clockText = '21:15';
+      this.dayPhase = DayPhase.EVENING;
+    }
+
     const won = dishId === meal.winnerId;
     progress.won = won;
 
@@ -335,27 +622,19 @@ export class GameState {
     let tripleteBonus = 0;
 
     if (won) {
-      const dailyMult = this.dayMenu.isOfficialDaily ? 1.25 : 1;
       const oilMult = progress.activeOil2x ? 2 : 1;
       const passiveMult = this.getPassiveMultiplier();
-      const payout = Math.round(betAmount * picked.odds * oilMult * passiveMult * dailyMult);
+      const payout = Math.round(betAmount * picked.odds * oilMult * passiveMult);
 
       progress.payout = payout;
       this.money += payout;
       this.totalWon += payout;
       quote = randomFrom(BERO_QUOTES.win);
 
-      // Aggiorna streak giornaliero sul menù reale di oggi
-      if (this.dayMenu.isOfficialDaily && this.lastOfficialDate !== this.currentDateKey) {
-        this.dailyStreak += 1;
-        this.lastOfficialDate = this.currentDateKey;
-      }
-
-      // Verifica Triplete della Mamma (tutti e 3 i pasti indovinati!)
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
       if (allWon && !this.tripleteClaimed) {
         this.tripleteClaimed = true;
-        tripleteBonus = this.dayMenu.isOfficialDaily ? 200 : 80;
+        tripleteBonus = 150;
         this.money += tripleteBonus;
         this.totalWon += tripleteBonus;
       }
@@ -378,7 +657,7 @@ export class GameState {
     } else {
       progress.payout = 0;
       quote = randomFrom(BERO_QUOTES.loss);
-      this.notify(`Era ${meal.winner.icon} ${meal.winner.name}! Ritenta al prossimo pasto.`, 'loss');
+      this.notify(`Era ${meal.winner.icon} ${meal.winner.name}!`, 'loss');
     }
 
     this._save();
@@ -398,16 +677,6 @@ export class GameState {
 
   areAllMealsResolved() {
     return MEAL_SLOTS.every((s) => this.mealProgress[s.id].resolved);
-  }
-
-  startNextExtraRound() {
-    this.roundIndex += 1;
-    this.mealProgress = createEmptyMealProgress();
-    this.tripleteClaimed = false;
-    this.dayMenu = generateDayMenu(this.currentDateKey, this.roundIndex);
-    this._save();
-    this._emit('stateChange');
-    this.notify(`Nuova Giornata Extra #${this.roundIndex}: la Friggitora è ai fornelli!`, 'info');
   }
 
   notify(message, tone = 'info') {

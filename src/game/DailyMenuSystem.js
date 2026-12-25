@@ -2,28 +2,32 @@ import { DISH_CATALOG, MEAL_SLOTS } from './data/menuCatalog.js';
 
 const CANDIDATES_PER_MEAL = 5;
 const ODDS_TIERS = [2.4, 2.8, 3.3, 3.9, 4.8];
-const TIER_WEIGHTS = [30, 25, 20, 15, 10]; // Più probabile quota bassa, colpaccio su quota alta
+const TIER_WEIGHTS = [30, 25, 20, 15, 10];
 
-/**
- * Restituisce la data reale corrente nel fuso orario italiano (YYYY-MM-DD).
- */
-export function getTodayItalyDateKey() {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Rome',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
+// Piatti iconici sempre presenti nel menù giornaliero della Friggitora
+const SIGNATURE_DISH_IDS = {
+  pranzo: ['pollo-patate-p', 'finocchini-p'],
+  merenda: [],
+  cena: ['pollo-patate-c', 'finocchini-c'],
+};
+
+export const WEEKDAYS_IT = [
+  'Lunedì',
+  'Martedì',
+  'Mercoledì',
+  'Giovedì',
+  'Venerdì',
+  'Sabato',
+  'Domenica',
+];
+
+export function getWeekdayName(dayNumber) {
+  const index = (Math.max(1, dayNumber) - 1) % 7;
+  return WEEKDAYS_IT[index];
 }
 
-export function formatItalianDate(dateKey) {
-  const [year, month, day] = dateKey.split('-');
-  if (!year || !month || !day) return dateKey;
-  return `${day}/${month}/${year}`;
+export function getWeekdayIndex(dayNumber) {
+  return (Math.max(1, dayNumber) - 1) % 7;
 }
 
 function hashSeed(str) {
@@ -71,29 +75,32 @@ function pickWeightedIndex(weights, rng) {
 }
 
 /**
- * Genera in modo deterministico il Menù del Giorno (o di una giornata extra).
- * roundIndex === 0 corrisponde sempre al Menù Reale di Oggi (uguale per tutti).
+ * Genera il menù di Pranzo, Merenda e Cena per il Giorno in-game `dayNumber` + `runSeed`.
+ * Include SEMPRE Finocchini gratinati e Pollo alla griglia e patate novelle a Pranzo e Cena!
  */
-export function generateDayMenu(dateKey, roundIndex = 0) {
-  const isOfficialDaily = roundIndex === 0;
-  const seedString = isOfficialDaily
-    ? `CASINO-BERO-DAILY-${dateKey}`
-    : `CASINO-BERO-DAILY-${dateKey}-EXTRA-${roundIndex}`;
-
+export function generateGameDayMenu(dayNumber, runSeed = 1) {
+  const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}`;
   const rng = mulberry32(hashSeed(seedString)());
   const meals = {};
 
   for (const slot of MEAL_SLOTS) {
     const pool = DISH_CATALOG[slot.id];
-    const picked = shuffleWithRng(pool, rng).slice(0, CANDIDATES_PER_MEAL);
-    const orderedOdds = shuffleWithRng(ODDS_TIERS, rng);
+    const mandatoryIds = SIGNATURE_DISH_IDS[slot.id] || [];
 
+    const mandatoryDishes = pool.filter((d) => mandatoryIds.includes(d.id));
+    const optionalDishes = pool.filter((d) => !mandatoryIds.includes(d.id));
+
+    const remainingSlots = Math.max(0, CANDIDATES_PER_MEAL - mandatoryDishes.length);
+    const pickedOptional = shuffleWithRng(optionalDishes, rng).slice(0, remainingSlots);
+    const picked = shuffleWithRng([...mandatoryDishes, ...pickedOptional], rng);
+
+    const orderedOdds = shuffleWithRng(ODDS_TIERS, rng);
     const candidates = picked.map((dish, idx) => ({
       ...dish,
       odds: orderedOdds[idx],
+      isSignature: mandatoryIds.includes(dish.id),
     }));
 
-    // Ordina le quote per selezionare il vincitore in modo pesato
     const sortedForWeight = [...candidates].sort((a, b) => a.odds - b.odds);
     const winIdx = pickWeightedIndex(TIER_WEIGHTS, rng);
     const winner = sortedForWeight[winIdx];
@@ -107,12 +114,9 @@ export function generateDayMenu(dateKey, roundIndex = 0) {
   }
 
   return {
-    dateKey,
-    roundIndex,
-    isOfficialDaily,
-    title: isOfficialDaily
-      ? `Menù Reale del ${formatItalianDate(dateKey)}`
-      : `Giornata Extra #${roundIndex} (Simulata)`,
+    dayNumber,
+    weekday: getWeekdayName(dayNumber),
+    title: `Giorno ${dayNumber} · ${getWeekdayName(dayNumber)}`,
     meals,
   };
 }

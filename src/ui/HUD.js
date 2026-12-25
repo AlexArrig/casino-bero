@@ -4,7 +4,7 @@ import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 export class HUD {
   /**
    * @param {HTMLElement} container
-   * @param {{ onStartOrResume: () => void, onPause?: () => void, onQuickOpen?: (station: string) => void }} callbacks
+   * @param {{ onStartOrResume: () => void, onPause?: () => void, onQuickOpen?: (station: string) => void, onSleep?: () => void }} callbacks
    * @param {{ isTouchDevice?: boolean }} [options]
    */
   constructor(container, callbacks, options = {}) {
@@ -15,45 +15,54 @@ export class HUD {
     this._fpsVisible = false;
     this._pulseTimeout = null;
     this._elements = {};
+    this._lastGameState = null;
   }
 
   init(gameState) {
+    this._lastGameState = gameState;
+
     const controlsMarkup = this.isTouchDevice
       ? `
-          <div class="control-item"><strong>Joystick SX</strong>Esplora la sala 3D</div>
+          <div class="control-item"><strong>Joystick SX</strong>Esplora Camera & Cucina</div>
           <div class="control-item"><strong>Trascina DX</strong>Guardati intorno</div>
-          <div class="control-item"><strong>GIOCA / Barra Top</strong>Apri Pranzo, Merenda, Cena o Shop</div>
-          <div class="control-item"><strong>Pausa (⏸)</strong>Menu e istruzioni</div>
+          <div class="control-item"><strong>GIOCA / Top Bar</strong>PC, Menù, Shop, Letto</div>
+          <div class="control-item"><strong>Pausa (⏸)</strong>Menu e controlli</div>
         `
       : `
-          <div class="control-item"><strong>WASD / Frecce</strong>Esplora la sala 3D</div>
+          <div class="control-item"><strong>WASD / Frecce</strong>Esplora Camera & Cucina</div>
           <div class="control-item"><strong>Mouse</strong>Guardati intorno</div>
-          <div class="control-item"><strong>E / Click</strong>Apri tavolo o gioca</div>
+          <div class="control-item"><strong>E / Click</strong>PC, Letto, Tavoli, Slot</div>
           <div class="control-item"><strong>M / B / R</strong>Menù · Negozio · Paghetta</div>
         `;
 
     this.container.innerHTML = `
       <div class="hud-topbar">
-        <div class="chips-card">
-          <div class="chips-icon">€</div>
-          <div>
-            <div class="chips-label" data-ref="bonusLabel">Saldo Berò</div>
-            <div class="chips-value" data-ref="chips">${gameState.money.toLocaleString('it-IT')} €</div>
+        <div class="hud-left-stack">
+          <div class="chips-card">
+            <div class="chips-icon">€</div>
+            <div>
+              <div class="chips-label" data-ref="bonusLabel">Saldo Berò</div>
+              <div class="chips-value" data-ref="chips">${gameState.money.toLocaleString('it-IT')} €</div>
+            </div>
           </div>
+          <div class="day-pill" data-ref="dayBadge">G1 · Lun · 07:30</div>
         </div>
 
         <div class="hud-right">
           <div class="hud-right-row">
             <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
             <button type="button" class="hud-quick-btn hidden" data-ref="quickMenuBtn" aria-label="Apri Menù del Giorno">
-              <span data-ref="quickMenuStatus">🍝·🥪·🍗</span>
+              <span data-ref="quickMenuStatus">🍝 🥪 🍗</span>
             </button>
-            <button type="button" class="hud-quick-btn shop hidden" data-ref="quickShopBtn" aria-label="Apri Negozio di Berò">
+            <button type="button" class="hud-quick-btn shop hidden" data-ref="quickShopBtn" aria-label="Apri Negozio">
               🛋️ Shop
+            </button>
+            <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
+              🌙 Dormi
             </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
-          <div class="hud-pill desktop-hint">WASD Muovi · E Interagisci · M Menù · B Negozio</div>
+          <div class="hud-pill desktop-hint">WASD Muovi · E Interagisci · M Menù · B Shop</div>
         </div>
       </div>
 
@@ -63,13 +72,13 @@ export class HUD {
 
       <div class="overlay-backdrop" data-ref="overlay">
         <div class="overlay-card">
-          <div class="overlay-badge">Parodia Ufficiale · Anti-Lavoro 3D</div>
+          <div class="overlay-badge">Giorno ${gameState.dayNumber} · Camera & Cucina 3D</div>
           <h1 class="overlay-title" data-ref="overlayTitle">CASINÒ BERÒ</h1>
           <p class="overlay-subtitle" data-ref="overlaySubtitle">
-            Indovina cosa prepara oggi <strong>La Friggitora</strong> per Nicola (Berò) tra Pranzo, Merenda e Cena! Vinci soldi, compra Power-Up e sblocca i Premi Anti-Lavoro.
+            Svegliati in camera di Nicola (Berò), scegli tra il <strong>muletto in serra</strong> o la <strong>Mossa del Giaguaro</strong>, nerda sul PC a 3 schermi e scommetti in cucina sul menù della <strong>Friggitora</strong>!
           </p>
           <div class="controls-grid">${controlsMarkup}</div>
-          <button type="button" class="btn-primary" data-ref="playBtn">Entra da Berò</button>
+          <button type="button" class="btn-primary" data-ref="playBtn">Svegliati in Camera</button>
         </div>
       </div>
     `;
@@ -90,8 +99,9 @@ export class HUD {
 
     this._onQuickMenuClick = (event) => {
       event.stopPropagation();
+      const gs = this._lastGameState;
       const firstOpen =
-        MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
+        MEAL_SLOTS.find((s) => !gs?.mealProgress[s.id]?.resolved)?.id || 'pranzo';
       this.callbacks.onQuickOpen?.(firstOpen);
     };
     this._elements.quickMenuBtn.addEventListener('click', this._onQuickMenuClick);
@@ -102,24 +112,49 @@ export class HUD {
     };
     this._elements.quickShopBtn.addEventListener('click', this._onQuickShopClick);
 
+    this._onQuickSleepClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onSleep?.();
+    };
+    this._elements.quickSleepBtn.addEventListener('click', this._onQuickSleepClick);
+
     this.syncState(gameState);
   }
 
   syncState(gameState) {
     if (!gameState) return;
+    this._lastGameState = gameState;
+
     const bonusPct = gameState.getPassiveBonusPct();
     if (this._elements.bonusLabel) {
       this._elements.bonusLabel.textContent =
         bonusPct > 0 ? `Saldo (+${bonusPct}%)` : 'Saldo Berò';
     }
 
+    if (this._elements.dayBadge) {
+      const shortWeekday = gameState.weekdayName.slice(0, 3);
+      const leaveTxt = gameState.leaveType
+        ? gameState.leaveType === 'injury'
+          ? ` · 🩹 ${gameState.leaveDaysLeft}g`
+          : ` · 🤒 ${gameState.leaveDaysLeft}g`
+        : '';
+      this._elements.dayBadge.textContent = `G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText}${leaveTxt}`;
+    }
+
     if (this._elements.quickMenuStatus) {
       const summary = MEAL_SLOTS.map((slot) => {
         const mp = gameState.mealProgress[slot.id];
+        if (mp?.skippedByWork) return '🚜';
         if (!mp?.resolved) return slot.icon;
         return mp.won ? '✅' : mp.refunded ? '↺' : '❌';
       }).join(' ');
       this._elements.quickMenuStatus.textContent = summary;
+    }
+
+    if (this._elements.quickSleepBtn) {
+      const showSleep =
+        gameState.mode === GameMode.PLAYING && gameState.areAllMealsResolved();
+      this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
     }
   }
 
@@ -133,6 +168,11 @@ export class HUD {
     this._elements.quickMenuBtn.classList.toggle('hidden', !isPlaying);
     this._elements.quickShopBtn.classList.toggle('hidden', !isPlaying);
 
+    if (this._elements.quickSleepBtn) {
+      const showSleep = isPlaying && this._lastGameState?.areAllMealsResolved();
+      this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
+    }
+
     if (!isPlaying) {
       this.setPrompt('');
     }
@@ -140,13 +180,13 @@ export class HUD {
     if (mode === GameMode.PAUSED) {
       this._elements.overlayTitle.textContent = 'IN PAUSA';
       this._elements.overlaySubtitle.textContent =
-        'Berò si sta riposando sul divano. Riprendi quando vuoi!';
+        'Berò si sta riposando sulla sedia ergonomica. Riprendi quando vuoi!';
       this._elements.playBtn.textContent = 'Riprendi';
     } else if (mode === GameMode.MENU) {
       this._elements.overlayTitle.textContent = 'CASINÒ BERÒ';
       this._elements.overlaySubtitle.innerHTML =
-        'Indovina cosa prepara oggi <strong>La Friggitora</strong> per Nicola (Berò) tra Pranzo, Merenda e Cena! Vinci soldi, compra Power-Up e sblocca i Premi Anti-Lavoro.';
-      this._elements.playBtn.textContent = 'Entra da Berò';
+        'Svegliati in camera di Nicola (Berò), scegli tra il <strong>muletto in serra</strong> o la <strong>Mossa del Giaguaro</strong>, nerda sul PC a 3 schermi e scommetti in cucina sul menù della <strong>Friggitora</strong>!';
+      this._elements.playBtn.textContent = 'Svegliati in Camera';
     }
   }
 
@@ -213,6 +253,7 @@ export class HUD {
     this._elements.pauseBtn?.removeEventListener('click', this._onPauseClick);
     this._elements.quickMenuBtn?.removeEventListener('click', this._onQuickMenuClick);
     this._elements.quickShopBtn?.removeEventListener('click', this._onQuickShopClick);
+    this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
     this.container.innerHTML = '';
     this._elements = {};
   }

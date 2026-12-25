@@ -2,13 +2,15 @@ import './style.css';
 import { Engine } from './core/Engine.js';
 import { InputManager } from './core/InputManager.js';
 import { AssetLoader } from './core/AssetLoader.js';
-import { GameState, GameMode } from './game/GameState.js';
+import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
 import { HUD } from './ui/HUD.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { BettingModal } from './ui/BettingModal.js';
 import { ShopModal } from './ui/ShopModal.js';
+import { MorningModal } from './ui/MorningModal.js';
+import { PcModal } from './ui/PcModal.js';
 
 async function bootstrap() {
   const appContainer = document.getElementById('app');
@@ -27,6 +29,12 @@ async function bootstrap() {
 
   const gameState = new GameState();
 
+  let player = null;
+  let bettingModal = null;
+  let shopModal = null;
+  let morningModal = null;
+  let pcModal = null;
+
   const resumeExploration = () => {
     if (input.isTouchDevice || !input.supportsPointerLock()) {
       gameState.setMode(GameMode.PLAYING);
@@ -36,27 +44,61 @@ async function bootstrap() {
     }
   };
 
-  let bettingModal = null;
-  let shopModal = null;
+  const closeAllModals = () => {
+    if (bettingModal?.isOpen) {
+      bettingModal.isOpen = false;
+      bettingModal.root?.classList.add('hidden');
+    }
+    if (shopModal?.isOpen) {
+      shopModal.isOpen = false;
+      shopModal.root?.classList.add('hidden');
+    }
+    if (pcModal?.isOpen) {
+      pcModal.isOpen = false;
+      pcModal.root?.classList.add('hidden');
+    }
+    if (morningModal?.isOpen) {
+      morningModal.close();
+    }
+  };
+
+  const openMorningRoutine = () => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    morningModal?.open();
+  };
 
   const openStation = (stationType) => {
     input.exitPointerLock();
     input.resetInputs();
+    closeAllModals();
     gameState.setMode(GameMode.MODAL);
 
     if (stationType === 'shop') {
       shopModal?.open();
+    } else if (stationType === 'pc') {
+      pcModal?.open();
     } else {
       bettingModal?.open(stationType);
     }
   };
 
+  const handleSleepNextDay = () => {
+    gameState.advanceToNextDay();
+    player?.teleportToBedroom();
+    openMorningRoutine();
+  };
+
   const world = new World(engine.scene, {
     onOpenStation: openStation,
+    onOpenPc: () => openStation('pc'),
+    onSleep: handleSleepNextDay,
   });
   world.init(gameState);
 
-  const player = new Player(engine.camera, input, world);
+  player = new Player(engine.camera, input, world);
   player.init();
 
   const touchControls = input.isTouchDevice ? new TouchControls(touchContainer, input) : null;
@@ -65,9 +107,31 @@ async function bootstrap() {
     touchControls.setRefillVisible(gameState.money < 20);
   }
 
+  morningModal = new MorningModal(modalContainer, gameState, {
+    onWakeInBedroom: () => {
+      player.teleportToBedroom();
+      resumeExploration();
+    },
+    onGoToKitchen: () => {
+      player.teleportToKitchen();
+      resumeExploration();
+    },
+  });
+  morningModal.init();
+
+  pcModal = new PcModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onGoToKitchen: () => {
+      player.teleportToKitchen();
+      resumeExploration();
+    },
+  });
+  pcModal.init();
+
   bettingModal = new BettingModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onOpenShop: () => openStation('shop'),
+    onSleep: handleSleepNextDay,
   });
   bettingModal.init();
 
@@ -80,7 +144,13 @@ async function bootstrap() {
   const hud = new HUD(
     hudContainer,
     {
-      onStartOrResume: () => resumeExploration(),
+      onStartOrResume: () => {
+        if (gameState.dayPhase === DayPhase.MORNING) {
+          openMorningRoutine();
+        } else {
+          resumeExploration();
+        }
+      },
       onPause: () => {
         if (gameState.mode === GameMode.PLAYING) {
           input.exitPointerLock();
@@ -89,6 +159,7 @@ async function bootstrap() {
         }
       },
       onQuickOpen: (stationType) => openStation(stationType),
+      onSleep: handleSleepNextDay,
     },
     { isTouchDevice: input.isTouchDevice }
   );
@@ -117,6 +188,8 @@ async function bootstrap() {
     hud.syncState(gameState);
     if (bettingModal.isOpen) bettingModal.render();
     if (shopModal.isOpen) shopModal.render();
+    if (pcModal.isOpen) pcModal.render();
+    if (morningModal.isOpen) morningModal.render();
   });
 
   gameState.on('trophyUnlocked', () => {
@@ -154,12 +227,14 @@ async function bootstrap() {
     hud.toggleFps();
   });
 
-  // Scorciatoie desktop rapide: M (Menù del giorno), B (Negozio di Berò), Esc (chiudi modale)
   const onGlobalKeyDown = (event) => {
     if (event.repeat) return;
     if (event.code === 'Escape' && gameState.mode === GameMode.MODAL) {
+      // La schermata mattutina richiede una scelta prima di alzarsi
+      if (morningModal.isOpen) return;
       if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
+      else if (pcModal.isOpen) pcModal.close();
       return;
     }
     if (gameState.mode === GameMode.PLAYING) {
@@ -180,7 +255,6 @@ async function bootstrap() {
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
 
-  // Loop principale deterministico
   engine.onUpdate((dt) => {
     const isPlaying = gameState.mode === GameMode.PLAYING;
     world.update(dt, gameState);
@@ -195,6 +269,8 @@ async function bootstrap() {
         let btnLabel = 'GIOCA';
         if (target) {
           if (target.stationType === 'shop') btnLabel = 'NEGOZIO';
+          else if (target.stationType === 'pc') btnLabel = 'NERDA';
+          else if (target.stationType === 'bed') btnLabel = 'DORMI';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = `GIOCA · ${target.betAmount}€`;
         }
@@ -210,6 +286,8 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    morningModal.dispose();
+    pcModal.dispose();
     bettingModal.dispose();
     shopModal.dispose();
     touchControls?.dispose();
