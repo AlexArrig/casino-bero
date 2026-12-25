@@ -2005,6 +2005,49 @@ body {
   background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(30, 12, 48, 0.72));
 }
 
+.decision-card.pec {
+  border-color: rgba(255, 107, 157, 0.6);
+  background: linear-gradient(135deg, rgba(232, 67, 101, 0.2), rgba(34, 12, 36, 0.75));
+}
+
+.pec-box {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 196, 78, 0.45);
+  background: rgba(18, 12, 30, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pec-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.16);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pec-header strong {
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.dad-banner {
+  background: rgba(214, 92, 16, 0.95);
+  border-color: #ffe082;
+  box-shadow: 0 0 28px rgba(255, 140, 40, 0.75);
+}
+
+.day-pill.mercoldi {
+  border-color: rgba(244, 196, 78, 0.8);
+  background: rgba(112, 74, 12, 0.86);
+  color: #fff3b0;
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

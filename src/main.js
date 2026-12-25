@@ -238,6 +238,10 @@ async function bootstrap() {
       gameState.surviveInpsVisit();
       return;
     }
+    if (gameState.dadAlert.active) {
+      gameState.surviveDadVisit();
+      return;
+    }
     gameState.advanceToNextDay();
     player?.teleportToBedroom();
     openMorningRoutine();
@@ -516,6 +520,10 @@ async function bootstrap() {
     hud.setInpsAlert(active, timeLeft);
   });
 
+  gameState.on('dadChange', ({ active, timeLeft }) => {
+    hud.setDadAlert(active, timeLeft);
+  });
+
   gameState.on('modeChange', ({ mode }) => {
     hud.setMode(mode);
     if (touchControls) {
@@ -624,11 +632,29 @@ async function bootstrap() {
       if (
         gameState.leaveType === 'sick' &&
         !gameState.inpsAlert.active &&
+        !gameState.dadAlert.active &&
         !gameState.todayFlags.inpsTriggeredToday &&
         player.position.z < 4.5 &&
         Math.random() < dt * 0.08
       ) {
         gameState.triggerInpsVisit();
+      } else if (
+        !gameState.inpsAlert.active &&
+        !gameState.dadAlert.active &&
+        !gameState.todayFlags.dadTriggeredToday &&
+        !gameState.isSleepyTime() &&
+        player.position.z < 4.5 &&
+        Math.random() < dt * 0.025
+      ) {
+        gameState.triggerDadVisit();
+      } else if (
+        !gameState.inpsAlert.active &&
+        !gameState.dadAlert.active &&
+        !gameState.todayFlags.microEventTriggeredToday &&
+        !gameState.isSleepyTime() &&
+        Math.random() < dt * 0.018
+      ) {
+        gameState.triggerRandomMicroEvent();
       }
 
       if (gameState.inpsAlert.active) {
@@ -642,6 +668,17 @@ async function bootstrap() {
         }
       }
 
+      if (gameState.dadAlert.active) {
+        gameState.dadAlert.timeLeft -= dt;
+        hud.setDadAlert(true, gameState.dadAlert.timeLeft);
+
+        if (player.position.z > 9.4 && player.position.x < -1.2) {
+          gameState.surviveDadVisit();
+        } else if (gameState.dadAlert.timeLeft <= 0) {
+          gameState.failDadVisit();
+        }
+      }
+
       const target = player.focusedInteractable;
       const promptText = target ? target.getPrompt(gameState, input.isTouchDevice) : '';
       hud.setPrompt(promptText);
@@ -651,7 +688,8 @@ async function bootstrap() {
         if (target) {
           if (target.stationType === 'shop') btnLabel = 'NEGOZIO';
           else if (target.stationType === 'pc') btnLabel = 'NERDA';
-          else if (target.stationType === 'bed') btnLabel = gameState.inpsAlert.active ? 'SALVATI!' : 'DORMI';
+          else if (target.stationType === 'bed')
+            btnLabel = gameState.inpsAlert.active || gameState.dadAlert.active ? 'NASCONDITI!' : 'DORMI';
           else if (target.stationType === 'mom') btnLabel = 'PARLA';
           else if (target.stationType === 'social') btnLabel = 'AMICI';
           else if (target.stationType === 'roulette') btnLabel = 'ROULETTE';

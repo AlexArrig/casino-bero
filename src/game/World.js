@@ -141,6 +141,7 @@ export class World {
     this._jeepMechanicSign = null;
     this._jeepTuningMeshes = new Map();
     this._jeepNeonMat = null;
+    this._jeepTangaPivot = null;
     this._goldStatueGroup = null;
     this._goldStatuePivot = null;
     this._time = 0;
@@ -456,6 +457,15 @@ export class World {
     roof.position.set(0, 1.44, -0.15);
     jeep.add(roof);
 
+    // Specchietti laterali (lato guidatore = +X, lato passeggero = -X)
+    for (const mx of [-0.88, 0.88]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), blackMat);
+      arm.position.set(mx * 0.92, 0.94, 0.56);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.14), this._jeepBodyMat);
+      housing.position.set(mx, 0.96, 0.56);
+      jeep.add(arm, housing);
+    }
+
     const grille = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.26, 0.08), blackMat);
     grille.position.set(0, 0.68, 1.66);
     jeep.add(grille);
@@ -564,6 +574,29 @@ export class World {
     audioGroup.visible = false;
     jeep.add(audioGroup);
     this._jeepTuningMeshes.set('audio_rally', audioGroup);
+
+    // 5. Mutande allo Specchietto (tanga da donna appeso allo specchietto lato guidatore +X)
+    const tangaGroup = new THREE.Group();
+    tangaGroup.position.set(0.92, 0.9, 0.56);
+    const tangaMat = new THREE.MeshStandardMaterial({
+      color: 0xff2e7a,
+      emissive: 0x6b0b32,
+      emissiveIntensity: 0.35,
+      roughness: 0.55,
+      side: THREE.DoubleSide,
+      flatShading: true,
+    });
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 6, 12), tangaMat);
+    strap.position.y = -0.08;
+    strap.rotation.y = Math.PI / 2;
+    const triangle = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.14, 3), tangaMat);
+    triangle.position.y = -0.17;
+    triangle.rotation.x = Math.PI;
+    tangaGroup.add(strap, triangle);
+    tangaGroup.visible = false;
+    jeep.add(tangaGroup);
+    this._jeepTangaPivot = tangaGroup;
+    this._jeepTuningMeshes.set('mirror_tanga', tangaGroup);
 
     this._jeepGroup = jeep;
     this.root.add(jeep);
@@ -1013,6 +1046,11 @@ export class World {
       const hue = (this._time * 0.22) % 1;
       this._jeepNeonMat.color.setHSL(hue, 0.95, 0.6);
       this._jeepNeonMat.emissive.setHSL(hue, 0.95, 0.5);
+    }
+
+    if (this._jeepTangaPivot && this._jeepTangaPivot.visible) {
+      this._jeepTangaPivot.rotation.z = Math.sin(this._time * 2.8) * 0.22;
+      this._jeepTangaPivot.rotation.x = Math.cos(this._time * 2.1) * 0.1;
     }
 
     // Fari LED Jeep Avenger che lampeggiano dolcemente

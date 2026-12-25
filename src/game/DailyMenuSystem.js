@@ -38,7 +38,7 @@ export function registerCustomDishes(dishes = []) {
 export const WEEKDAYS_IT = [
   'Lunedì',
   'Martedì',
-  'Mercoledì',
+  'Mercoldì',
   'Giovedì',
   'Venerdì',
   'Sabato',

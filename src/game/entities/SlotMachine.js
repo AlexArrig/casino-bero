@@ -341,19 +341,31 @@ export class SlotMachine {
     const [a, b, c] = this._reels.map((r) => SYMBOLS[r.targetIndex]);
     const comboText = `${a.label} ${b.label} ${c.label}`;
 
+    const mercMult = gs.getMercoldiMultiplier ? gs.getMercoldiMultiplier() : 1;
+    const hotSlotMult = gs.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
+    const totalBonusMult = mercMult * hotSlotMult;
+    const tagExtra =
+      mercMult > 1
+        ? ' (🎺 1.25x Mercoldì!)'
+        : hotSlotMult > 1
+          ? ' (🎰 Slot Calde +35%!)'
+          : '';
+
     if (a.id === b.id && b.id === c.id) {
-      const payout = Math.round(this.betAmount * a.payout3);
+      const payout = Math.round(this.betAmount * a.payout3 * totalBonusMult);
       gs.addChips(payout);
+      gs.recordMercoldiWinIfActive?.();
       this._winFlashTime = 2.6;
       const prefix = a.id === 'PAN' ? 'FRITTURA JACKPOT!' : 'TRIS!';
       gs.emitSound?.('jackpot');
-      gs.notify(`${prefix} ${comboText} — Hai vinto +${payout} €!`, 'win');
+      gs.notify(`${prefix} ${comboText} — Hai vinto +${payout} €${tagExtra}!`, 'win');
     } else if (a.id === b.id || b.id === c.id || a.id === c.id) {
-      const payout = Math.round(this.betAmount * 1.6);
+      const payout = Math.round(this.betAmount * 1.6 * totalBonusMult);
       gs.addChips(payout);
+      gs.recordMercoldiWinIfActive?.();
       this._winFlashTime = 1.4;
       gs.emitSound?.('win');
-      gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} €!`, 'win');
+      gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} €${tagExtra}!`, 'win');
     } else {
       gs.emitSound?.('loss');
       gs.notify(`${comboText} — La Friggitora incassa!`, 'loss');

@@ -19,6 +19,7 @@ import {
   getGourmetTierById,
   getJeepPremiumPaintById,
   getJeepTuningById,
+  getPecNightTierById,
   getVacationById,
   getVipTitleById,
   JEEP_CARWASH_PRICE,
@@ -139,6 +140,8 @@ function createDefaultTodayFlags() {
     morningOutcome: null,
     discordRumor: null,
     inpsTriggeredToday: false,
+    dadTriggeredToday: false,
+    microEventTriggeredToday: false,
     scratchedToday: false,
     gourmetTier: null,
     jeepWashedToday: false,
@@ -147,7 +150,17 @@ function createDefaultTodayFlags() {
 }
 
 function computeDailyEvent(dayNumber, runSeed) {
-  if (getWeekdayIndex(dayNumber) === 6) {
+  const weekday = getWeekdayIndex(dayNumber);
+  if (weekday === 2) {
+    return {
+      id: 'mercoldi_camaiore',
+      title: '🎺 È MERCOLDÌ! (Camaiorese DOC · 1.25x)',
+      desc: 'Giorno sacro a Camaiore: 1.25x automatico su TUTTE le vincite di oggi (Menù, Roulette, Blackjack, Slot)!',
+      bonusPct: 0,
+      globalMult: 1.25,
+    };
+  }
+  if (weekday === 6) {
     return {
       id: 'domenica_nonna',
       title: '👵 Domenica dalla Nonna!',
@@ -156,12 +169,52 @@ function computeDailyEvent(dayNumber, runSeed) {
     };
   }
   const hash = (dayNumber * 37 + runSeed * 13) % 10;
-  if (hash < 3) {
+  if (hash < 2) {
     return {
       id: 'offerta_finocchini',
       title: '🥬 Offerta Finocchini & Patate!',
       desc: 'La Friggitora ha fatto scorta al mercato: +20% extra se vinci con Finocchini o Patate Novelle!',
       bonusPct: 20,
+    };
+  }
+  if (hash === 2 || hash === 3) {
+    return {
+      id: 'slot_calde',
+      title: '🎰 Macchinette Calde del Bar!',
+      desc: 'Oggi le Slot 3D in Cucina sono in giornata di grazia: +35% su tutte le vincite alle Slot!',
+      bonusPct: 0,
+    };
+  }
+  if (hash === 4) {
+    return {
+      id: 'straordinario_serra',
+      title: '🚜 Straordinario in Serra di Fiori!',
+      desc: 'Consegna urgente di gerani: +60 € extra garantiti se oggi completi il turno sul muletto!',
+      bonusPct: 0,
+    };
+  }
+  if (hash === 5) {
+    return {
+      id: 'polpo_zero_fee',
+      title: '🐙 Il Polpo è Generoso (0% Fee)!',
+      desc: 'Oggi il Polpo azzera le commissioni (0%) su compravendita PolpoCoin!',
+      bonusPct: 0,
+    };
+  }
+  if (hash === 6) {
+    return {
+      id: 'promo_q8_marika',
+      title: '⛽ Promo Q8 da Marika!',
+      desc: 'Se indovini la Merenda di oggi (specie alla Q8 da Marika!), buono extra +50 € subito!',
+      bonusPct: 0,
+    };
+  }
+  if (hash === 7) {
+    return {
+      id: 'forno_turbo',
+      title: '🔥 Forno Turbo della Friggitora!',
+      desc: 'Forno ventilato a palla: +25% extra se vinci scommettendo su un piatto "Al forno" o "Secondo"!',
+      bonusPct: 0,
     };
   }
   return null;
@@ -176,8 +229,9 @@ export class GameState {
     this.mode = GameMode.MENU;
     this._listeners = new Map();
 
-    // Evento live temporaneo (Visita Fiscale INPS)
+    // Eventi live temporanei (Visita Fiscale INPS & Visita del Babbo)
     this.inpsAlert = { active: false, timeLeft: 0 };
+    this.dadAlert = { active: false, timeLeft: 0 };
 
     const saved = this._loadLocalSave();
     this._applySaveObject(saved, false);
@@ -212,8 +266,12 @@ export class GameState {
     this.totalMealWins = saved?.totalMealWins ?? 0;
     this.finocchiniWins = saved?.finocchiniWins ?? 0;
     this.inpsSurvived = saved?.inpsSurvived ?? 0;
+    this.dadSurvived = saved?.dadSurvived ?? 0;
+    this.mercoldiWins = saved?.mercoldiWins ?? 0;
     this.lastWowRaidWeek = saved?.lastWowRaidWeek ?? 0;
     this.wowRaidsCompleted = saved?.wowRaidsCompleted ?? 0;
+    this.lastDonnineWeek = saved?.lastDonnineWeek ?? 0;
+    this.donnineCount = saved?.donnineCount ?? 0;
 
     this.todayFlags = {
       ...createDefaultTodayFlags(),
@@ -272,10 +330,12 @@ export class GameState {
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.inpsAlert = { active: false, timeLeft: 0 };
+    this.dadAlert = { active: false, timeLeft: 0 };
 
     if (emitEvents) {
       this._saveLocal();
       this._emit('inpsChange', { active: false, timeLeft: 0 });
+      this._emit('dadChange', { active: false, timeLeft: 0 });
       this._emit('chipsChange', { chips: this.money, delta: 0 });
       this._emit('unlocksChanged');
       this._emit('stateChange');
@@ -311,8 +371,12 @@ export class GameState {
       totalMealWins: this.totalMealWins,
       finocchiniWins: this.finocchiniWins,
       inpsSurvived: this.inpsSurvived,
+      dadSurvived: this.dadSurvived,
+      mercoldiWins: this.mercoldiWins,
       lastWowRaidWeek: this.lastWowRaidWeek,
       wowRaidsCompleted: this.wowRaidsCompleted,
+      lastDonnineWeek: this.lastDonnineWeek,
+      donnineCount: this.donnineCount,
       todayFlags: this.todayFlags,
       inventory: this.inventory,
       trophies: this.trophies,
@@ -391,6 +455,21 @@ export class GameState {
   isWeekend() {
     const idx = getWeekdayIndex(this.dayNumber);
     return idx === 5 || idx === 6; // Sabato (5) o Domenica (6)
+  }
+
+  isMercoldi() {
+    return getWeekdayIndex(this.dayNumber) === 2;
+  }
+
+  getMercoldiMultiplier() {
+    return this.isMercoldi() ? 1.25 : 1;
+  }
+
+  recordMercoldiWinIfActive() {
+    if (this.isMercoldi()) {
+      this.mercoldiWins += 1;
+      this._checkAchievements();
+    }
   }
 
   getBedtimeMinutes() {
@@ -511,6 +590,58 @@ export class GameState {
 
   hasDoneWowRaidThisWeek() {
     return this.lastWowRaidWeek >= this.getWeekNumber();
+  }
+
+  hasDoneDonnineThisWeek() {
+    return this.lastDonnineWeek >= this.getWeekNumber();
+  }
+
+  goOutDonnine(tierId) {
+    if (this.hasDoneDonnineThisWeek()) {
+      return {
+        ok: false,
+        message: 'Hai già fatto la tua serata settimanale dal listino PEC! Prossimo listino lunedì.',
+      };
+    }
+    if (this.isSleepyTime()) {
+      return {
+        ok: false,
+        message: `Sono le ${this.getBedtimeLabel()}! Troppo tardi per uscire, vai a letto.`,
+      };
+    }
+    const tier = getPecNightTierById(tierId);
+    if (!tier) return { ok: false, message: 'Pacchetto PEC non trovato.' };
+    if (!this.canAfford(tier.price)) {
+      this.notify(`Ti servono ${tier.price.toLocaleString('it-IT')} € per ${tier.name}.`, 'error');
+      return { ok: false, message: `Servono ${tier.price.toLocaleString('it-IT')} € per prenotare.` };
+    }
+
+    this.money -= tier.price;
+    this.lastDonnineWeek = this.getWeekNumber();
+    this.donnineCount += 1;
+    this.todayFlags.dailyBonusPct += tier.bonusPct;
+
+    let extraBonus = '';
+    if (tier.bonusPowerUp) {
+      const puKeys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
+      const count = tier.id === 'limo' ? 2 : 1;
+      for (let i = 0; i < count; i += 1) {
+        const key = randomFrom(puKeys);
+        this.inventory[key] = (this.inventory[key] || 0) + 1;
+      }
+      extraBonus = ` + ${count} Power-Up omaggio!`;
+    }
+
+    this.advanceClock(tier.minutes);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -tier.price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+
+    const msg = `${tier.icon} Serata prenotata via PEC: ${tier.name}! Morale del Berò +${tier.bonusPct}% oggi${extraBonus}`;
+    this.notify(msg, 'win');
+    return { ok: true, message: msg };
   }
 
   isPostDinnerEvening() {
@@ -903,8 +1034,9 @@ export class GameState {
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    // Commissione del Polpo: 3% (money-sink strutturale)
-    const netEuro = spend * 0.97;
+    // Commissione del Polpo: 3% (0% nei giorni "Polpo Generoso"!)
+    const feeRate = this.dailyEvent?.id === 'polpo_zero_fee' ? 0 : 0.03;
+    const netEuro = spend * (1 - feeRate);
     const boughtUnits = netEuro / this.polpo.price;
     const prevValue = this.polpo.holdings * this.polpo.avgCost;
     const newHoldings = this.polpo.holdings + boughtUnits;
@@ -918,7 +1050,7 @@ export class GameState {
     this._emit('sound', 'click');
     this._emit('stateChange');
     this.notify(
-      `🐙 Comprati ${boughtUnits.toFixed(2)} POLPO a ${this.polpo.price} € (comm. 3%)!`,
+      `🐙 Comprati ${boughtUnits.toFixed(2)} POLPO a ${this.polpo.price} € (comm. ${Math.round(feeRate * 100)}%)!`,
       'info'
     );
     return { ok: true, boughtUnits };
@@ -928,10 +1060,11 @@ export class GameState {
     if (this.polpo.holdings <= 0.001) {
       return { ok: false, reason: 'Non hai PolpoCoin nel wallet!' };
     }
+    const feeRate = this.dailyEvent?.id === 'polpo_zero_fee' ? 0 : 0.03;
     const frac = Math.max(0.1, Math.min(1, Number(fraction) || 1));
     const unitsToSell = frac >= 0.99 ? this.polpo.holdings : this.polpo.holdings * frac;
     const gross = unitsToSell * this.polpo.price;
-    const payout = Math.max(1, Math.floor(gross * 0.97)); // Commissione 3%
+    const payout = Math.max(1, Math.floor(gross * (1 - feeRate)));
     const costBasis = unitsToSell * this.polpo.avgCost;
     const profit = payout - Math.round(costBasis);
 
@@ -1082,6 +1215,8 @@ export class GameState {
       ['world_traveler', this.vacations.length >= 2],
       ['gold_tycoon', this.hasEndgameUpgrade('gold_statue')],
       ['wow_spettri', this.wowRaidsCompleted >= 1],
+      ['dad_dodger', this.dadSurvived >= 1],
+      ['mercoldi_hero', this.mercoldiWins >= 1],
     ];
 
     let unlockedAny = false;
@@ -1391,8 +1526,9 @@ export class GameState {
 
     // Turno completato (o finta caduta scoperta dal capo -> paga ridotta)
     const jeepExtra = this.jeep.owned && !this.isJeepAtMechanic() ? JEEP_AVENGER.workBonusEuro : 0;
+    const overtimeExtra = this.dailyEvent?.id === 'straordinario_serra' ? 60 : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
-    const pay = basePay + jeepExtra;
+    const pay = basePay + jeepExtra + overtimeExtra;
     this.daysWorked += 1;
     this.money += pay;
     this.dayPhase = DayPhase.AFTER_WORK;
@@ -1483,6 +1619,117 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: -fine });
     this._emit('stateChange');
     this.notify(`🚨 BECCATO FUORI DAL LETTO! Multa INPS -${fine} €!`, 'error');
+  }
+
+  // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===
+
+  triggerDadVisit() {
+    if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
+      return false;
+    }
+    this.todayFlags.dadTriggeredToday = true;
+    this.dadAlert = { active: true, timeLeft: 12 };
+    this._emit('sound', 'alert');
+    this._emit('dadChange', this.dadAlert);
+    this.notify(
+      '👨 ARRIVA IL BABBO! "Berò, ma vai a lavorare?!" Corri subito a LETTO a far finta di dormire (12s)!',
+      'error'
+    );
+    return true;
+  }
+
+  surviveDadVisit() {
+    if (!this.dadAlert.active) return;
+    this.dadAlert = { active: false, timeLeft: 0 };
+    this.dadSurvived += 1;
+    const bonus = 65;
+    this.money += bonus;
+    this.totalWon += bonus;
+    this.todayFlags.dailyBonusPct += 8;
+    this._emit('sound', 'win');
+    this._emit('confetti');
+    this._emit('dadChange', this.dadAlert);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: bonus });
+    this._emit('stateChange');
+    this.notify(
+      `😴 FINTO SONNO PERFETTO! Il Babbo ti ha visto russare e se n'è andato (+${bonus} € e +8% oggi)!`,
+      'win'
+    );
+    this._checkAchievements();
+  }
+
+  failDadVisit() {
+    if (!this.dadAlert.active) return;
+    this.dadAlert = { active: false, timeLeft: 0 };
+    const fine = Math.min(this.money, 50);
+    this.money -= fine;
+    this._emit('sound', 'loss');
+    this._emit('dadChange', this.dadAlert);
+    this.advanceClock(45);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -fine });
+    this._emit('stateChange');
+    this.notify(
+      `👨 BECCATO SVEGLIO DAL BABBO! Predica sul lavoro (+45 min) e -${fine} € di paghetta!`,
+      'error'
+    );
+  }
+
+  // === IMPREVISTI CASUALI DEL GAMEPLAY LOOP ===
+
+  triggerRandomMicroEvent() {
+    if (this.todayFlags.microEventTriggeredToday || this.inpsAlert.active || this.dadAlert.active) {
+      return false;
+    }
+    this.todayFlags.microEventTriggeredToday = true;
+
+    const events = [
+      () => {
+        this.money += 45;
+        this.totalWon += 45;
+        this._emit('sound', 'win');
+        this._emit('chipsChange', { chips: this.money, delta: 45 });
+        this.notify('🧥 Imprevisto! Hai trovato +45 € nella tasca di un giubbotto del 2019!', 'win');
+      },
+      () => {
+        this.money += 35;
+        this.totalWon += 35;
+        this._emit('sound', 'whatsapp');
+        this._emit('chipsChange', { chips: this.money, delta: 35 });
+        this.notify('👵 La Nonna passa di sfuggita e ti allunga +35 €: "Piglia un gelato, Berò!"', 'win');
+      },
+      () => {
+        const keys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
+        const k = randomFrom(keys);
+        this.inventory[k] = (this.inventory[k] || 0) + 1;
+        this._emit('sound', 'win');
+        this.notify('📦 Corriere Amazon alla porta! Pacco a sorpresa: +1 Power-Up gratis in tasca!', 'win');
+      },
+      () => {
+        this.money += 25;
+        this.totalWon += 25;
+        this.todayFlags.dailyBonusPct += 5;
+        this._emit('sound', 'whatsapp');
+        this._emit('chipsChange', { chips: this.money, delta: 25 });
+        this.notify('⛽ Messaggio da Marika alla Q8: buono caffè & brioche (+25 € e +5% oggi)!', 'win');
+      },
+      () => {
+        this.advanceClock(15);
+        this._emit('sound', 'click');
+        this.notify('☎️ Chiamata spam del call center luce: hai perso 15 minuti a riattaccare!', 'info');
+      },
+      () => {
+        this.todayFlags.dailyBonusPct += 6;
+        this._emit('sound', 'sizzle');
+        this.notify('🥖 Il vicino porta schiacciata calda appena sfornata! Morale del Berò +6% oggi!', 'win');
+      },
+    ];
+
+    randomFrom(events)();
+    this._saveLocal();
+    this._emit('stateChange');
+    return true;
   }
 
   // === PC GAMING ===
@@ -1611,7 +1858,9 @@ export class GameState {
 
   advanceToNextDay() {
     this.inpsAlert = { active: false, timeLeft: 0 };
+    this.dadAlert = { active: false, timeLeft: 0 };
     this._emit('inpsChange', this.inpsAlert);
+    this._emit('dadChange', this.dadAlert);
 
     if (this.leaveType && this.leaveDaysLeft > 0) {
       this.leaveDaysLeft -= 1;
@@ -1911,13 +2160,32 @@ export class GameState {
       const oilMult = progress.activeOil2x ? 1.5 : 1;
       const finocchiniEventMult =
         this.dailyEvent?.id === 'offerta_finocchini' && picked.isSignature ? 1.2 : 1;
+      const fornoEventMult =
+        this.dailyEvent?.id === 'forno_turbo' &&
+        (picked.tag === 'Al forno' || picked.tag === 'Secondo')
+          ? 1.25
+          : 1;
+      const mercoldiMult = this.getMercoldiMultiplier();
       const gourmetMult = this.todayFlags.gourmetTier
         ? getGourmetTierById(this.todayFlags.gourmetTier)?.bonusMult || 1
         : 1;
       const passiveMult = this.getPassiveMultiplier();
-      const payout = Math.round(
-        cappedBet * picked.odds * oilMult * passiveMult * finocchiniEventMult * gourmetMult
+      let payout = Math.round(
+        cappedBet *
+          picked.odds *
+          oilMult *
+          passiveMult *
+          finocchiniEventMult *
+          fornoEventMult *
+          mercoldiMult *
+          gourmetMult
       );
+      if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
+        payout += 50;
+      }
+      if (this.isMercoldi()) {
+        this.mercoldiWins += 1;
+      }
 
       progress.payout = payout;
       this.money += payout;

@@ -90,6 +90,20 @@ export const ACHIEVEMENTS = [
     desc: 'Partecipa a un Raid settimanale su World of Warcraft con la gilda GLI SPETTRI.',
     reward: 200,
   },
+  {
+    id: 'dad_dodger',
+    icon: '👨',
+    name: 'Finto Sonno da Oscar',
+    desc: 'Scappa a letto in tempo durante la visita a sorpresa del Babbo!',
+    reward: 150,
+  },
+  {
+    id: 'mercoldi_hero',
+    icon: '🎺',
+    name: 'Re del Mercoldì Camaiorese',
+    desc: 'Porta a casa una vincita nel giorno sacro del Mercoldì (1.25x)!',
+    reward: 150,
+  },
 ];
 
 export const JEEP_PAINTS = [

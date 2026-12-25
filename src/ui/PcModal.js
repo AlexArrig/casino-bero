@@ -1,4 +1,5 @@
 import { CONSOLES } from '../game/ShopCatalog.js';
+import { PEC_NIGHT_TIERS } from '../game/MoneySinkCatalog.js';
 
 export class PcModal {
   /**
@@ -14,6 +15,7 @@ export class PcModal {
     this.root = null;
     this.isOpen = false;
     this._log = '';
+    this._showPec = false;
   }
 
   init() {
@@ -27,6 +29,7 @@ export class PcModal {
 
   open() {
     this._log = '';
+    this._showPec = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -56,6 +59,39 @@ export class PcModal {
         : !gs.isPostDinnerEvening()
           ? 'DOPO CENA'
           : 'TUTTA LA SERA';
+
+    const pecDoneWeek = gs.hasDoneDonnineThisWeek();
+    const pecTag = pecDoneWeek ? 'FATTO SETT. ✓' : sleepy ? 'SONNO 😴' : '1 NUOVA PEC';
+    const pecListHtml = this._showPec
+      ? `
+        <div class="pec-box">
+          <div class="pec-header">
+            <strong>📨 POSTA ELETTRONICA CERTIFICATA (PEC)</strong>
+            <span>Da: agenzia.notte.versilia@pec.it · Prot. #${gs.dayNumber * 17 + 402}</span>
+            <span>Oggetto: Listino Ufficiale Serata a Donnine (Settimana ${gs.getWeekNumber()})</span>
+          </div>
+          <div class="shop-list">
+            ${PEC_NIGHT_TIERS.map((t) => {
+              const canBook = !pecDoneWeek && !sleepy && gs.money >= t.price;
+              return `
+                <div class="shop-item">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">${t.icon}</span>
+                    <div>
+                      <div class="shop-item-title">${t.name} <span class="shop-bonus">+${t.bonusPct}%</span></div>
+                      <div class="shop-item-desc">${t.description}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${canBook ? '' : 'disabled'}>
+                    ${t.price.toLocaleString('it-IT')} €
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `
+      : '';
 
     const consolesHtml = CONSOLES.map((c) => {
       const owned = gs.hasConsole(c.id);
@@ -138,6 +174,21 @@ export class PcModal {
               </div>
             </button>
 
+            <button type="button" class="decision-card pec" data-action="toggle-pec">
+              <div class="decision-head">
+                <span>📨 PEC Certificata — Serata a Donnine (1/sett.)</span>
+                <span class="decision-tag">${pecTag}</span>
+              </div>
+              <div class="decision-desc">
+                ${
+                  pecDoneWeek
+                    ? `Hai già usato il listino PEC di questa settimana! Nuovo listino certificato lunedì.`
+                    : `Ti è arrivata la PEC settimanale col listino prezzi ufficiale! Clicca per aprire la busta certificata.`
+                }
+              </div>
+            </button>
+            ${pecListHtml}
+
             <button type="button" class="decision-card giaguaro" data-action="discord" ${discordDone ? 'disabled' : ''}>
               <div class="decision-head">
                 <span>💬 Apri Discord degli Amici</span>
@@ -182,6 +233,19 @@ export class PcModal {
         if (action === 'wow-raid') {
           const res = this.gameState.doWowRaid();
           this._log = res.message;
+          this.render();
+          return;
+        }
+        if (action === 'toggle-pec') {
+          this._showPec = !this._showPec;
+          this.gameState.emitSound('whatsapp');
+          this.render();
+          return;
+        }
+        if (action === 'book-donnine') {
+          const res = this.gameState.goOutDonnine(btn.dataset.id);
+          this._log = res.message;
+          if (res.ok) this._showPec = false;
           this.render();
           return;
         }

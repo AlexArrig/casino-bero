@@ -757,10 +757,16 @@ export class BeroBedroom {
     const bedInteractable = {
       stationType: 'bed',
       name: 'Letto di Berò',
-      getPrompt: (gameState, isTouch = false) =>
-        isTouch
+      getPrompt: (gameState, isTouch = false) => {
+        if (gameState.inpsAlert?.active || gameState.dadAlert?.active) {
+          return isTouch
+            ? 'NASCONDITI A LETTO!'
+            : '[E] o [Click] TUFFATI SOTTO LE COPERTE E FAI FINTA DI DORMIRE!';
+        }
+        return isTouch
           ? `Letto · Dormi (vai al Giorno ${gameState.dayNumber + 1})`
-          : `[E] o [Click] Vai a dormire → Giorno ${gameState.dayNumber + 1}`,
+          : `[E] o [Click] Vai a dormire → Giorno ${gameState.dayNumber + 1}`;
+      },
       interact: () => this.callbacks.onSleep?.(),
     };
 

@@ -156,7 +156,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -222,8 +222,10 @@ export class CasinoGamesModal {
 
       const won = landed.id === this._pickedSector;
       if (won) {
-        const payout = Math.round(bet * landed.mult);
+        const mercMult = gs.getMercoldiMultiplier();
+        const payout = Math.round(bet * landed.mult * mercMult);
         gs.addChips(payout);
+        gs.recordMercoldiWinIfActive();
         gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
         if (landed.id === 'bero') gs.emitConfetti();
         this._rouletteResult = {
@@ -231,8 +233,8 @@ export class CasinoGamesModal {
           landed,
           text:
             landed.id === 'bero'
-              ? `COLPACCIO DA SOGNO DEL BERÒ (10x)! Hai vinto +${payout.toLocaleString('it-IT')} €!`
-              : `Preso! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
+              ? `COLPACCIO DA SOGNO DEL BERÒ (10x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+              : `Preso${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
         };
       } else {
         gs.emitSound('loss');
@@ -336,7 +338,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -421,20 +423,23 @@ export class CasinoGamesModal {
     }
     const dScore = scoreHand(bj.dealer);
 
+    const mercMult = gs.getMercoldiMultiplier();
     if (isNatural && dScore !== 21) {
-      const payout = Math.round(bj.bet * 2.5);
+      const payout = Math.round(bj.bet * 2.5 * mercMult);
       gs.addChips(payout);
+      gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
       bj.resultTitle = `🌟 BLACKJACK! +${payout} €`;
-      bj.resultMsg = '21 secco! Berò esulta sul divano!';
+      bj.resultMsg = `21 secco${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
       gs.emitSound('jackpot');
       gs.emitConfetti();
     } else if (dScore > 21 || pScore > dScore) {
-      const payout = bj.bet * 2;
+      const payout = Math.round(bj.bet * 2 * mercMult);
       gs.addChips(payout);
+      gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
       bj.resultTitle = `🎉 HAI VINTO! +${payout} €`;
-      bj.resultMsg = `Berò ${pScore} vs La Friggitora ${dScore}.`;
+      bj.resultMsg = `Berò ${pScore} vs La Friggitora ${dScore}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}.`;
       gs.emitSound('win');
     } else if (pScore === dScore) {
       gs.addChips(bj.bet);

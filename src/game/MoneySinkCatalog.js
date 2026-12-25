@@ -6,6 +6,13 @@ export const JEEP_PREMIUM_PAINTS = [
 
 export const JEEP_TUNING_PARTS = [
   {
+    id: 'mirror_tanga',
+    name: 'Mutande allo Specchietto',
+    icon: '👙',
+    price: 1200,
+    description: 'Tanga da donna portafortuna appeso allo specchietto lato guidatore della Jeep Avenger 3D!',
+  },
+  {
     id: 'spoiler',
     name: 'Spoiler Carbonio Sport',
     icon: '🏎️',
@@ -133,6 +140,39 @@ export const VIP_TITLES = [
 export const ROUND_FOR_FRIENDS_PRICE = 1500;
 export const JEEP_CARWASH_PRICE = 150;
 
+export const PEC_NIGHT_TIERS = [
+  {
+    id: 'lounge',
+    icon: '🥂',
+    name: 'Serata Lounge & Donnine (Standard)',
+    price: 350,
+    bonusPct: 10,
+    minutes: 90,
+    bonusPowerUp: false,
+    description: 'Tavolo prenotato con apericena e compagnia brillante: +10% bonus menù oggi (+1h30m).',
+  },
+  {
+    id: 'prive',
+    icon: '🍾',
+    name: 'Tavolo Privé VIP con Bottiglia',
+    price: 900,
+    bonusPct: 18,
+    minutes: 120,
+    bonusPowerUp: true,
+    description: 'Privé riservato, brindisi e morale alle stelle: +18% oggi + 1 Power-Up omaggio (+2h).',
+  },
+  {
+    id: 'limo',
+    icon: '👑',
+    name: 'Notte da Sceicco All-Inclusive',
+    price: 2200,
+    bonusPct: 30,
+    minutes: 150,
+    bonusPowerUp: true,
+    description: 'Il top del listino PEC: trattamento da re, +30% morale oggi + 2 Power-Up omaggio (+2h30m)!',
+  },
+];
+
 export const CARD_RARITIES = {
   common: { label: 'Comune', color: '#94a3b8', duplicateRefund: 25 },
   rare: { label: 'Rara', color: '#38bdf8', duplicateRefund: 65 },
@@ -225,4 +265,8 @@ export function getVipTitleById(id) {
 
 export function getGourmetTierById(id) {
   return GOURMET_TIERS.find((g) => g.id === id) || null;
+}
+
+export function getPecNightTierById(id) {
+  return PEC_NIGHT_TIERS.find((t) => t.id === id) || null;
 }

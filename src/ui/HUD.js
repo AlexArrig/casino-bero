@@ -66,6 +66,9 @@ export class HUD {
       <div class="inps-banner hidden" data-ref="inpsBanner">
         🚨 VISITA FISCALE INPS! CORRI A LETTO IN CAMERA! (<span data-ref="inpsTimer">13s</span>)
       </div>
+      <div class="inps-banner dad-banner hidden" data-ref="dadBanner">
+        👨 ARRIVA IL BABBO! "Berò, vai a lavorare?!" CORRI A LETTO A FAR FINTA DI DORMIRE! (<span data-ref="dadTimer">12s</span>)
+      </div>
       <div class="toast-container" data-ref="toasts"></div>
       <div class="crosshair hidden" data-ref="crosshair"></div>
       <div class="interact-prompt hidden" data-ref="prompt"></div>
@@ -129,6 +132,14 @@ export class HUD {
     }
   }
 
+  setDadAlert(active, timeLeft = 0) {
+    if (!this._elements.dadBanner) return;
+    this._elements.dadBanner.classList.toggle('hidden', !active);
+    if (active && this._elements.dadTimer) {
+      this._elements.dadTimer.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
+    }
+  }
+
   setCloudStatus({ session }) {
     if (this._elements.overlayAuthBtn) {
       this._elements.overlayAuthBtn.textContent = session?.username
@@ -148,21 +159,24 @@ export class HUD {
     }
 
     if (this._elements.dayBadge) {
-      const shortWeekday = gameState.weekdayName.slice(0, 3);
+      const shortWeekday = gameState.weekdayName === 'Mercoldì' ? 'Mercoldì' : gameState.weekdayName.slice(0, 3);
       const sleepy = gameState.isSleepyTime?.();
+      const isMercoldi = gameState.isMercoldi?.();
       const leaveTxt = gameState.leaveType
         ? gameState.leaveType === 'injury'
           ? ` · 🩹 ${gameState.leaveDaysLeft}g`
           : ` · 🤒 ${gameState.leaveDaysLeft}g`
         : '';
+      const mercTxt = isMercoldi ? ' · 🎺 1.25x' : '';
       this._elements.dayBadge.textContent = sleepy
         ? `😴 G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText} (SONNO!)`
-        : `G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText}${leaveTxt}`;
+        : `G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText}${mercTxt}${leaveTxt}`;
       this._elements.dayBadge.classList.toggle('sleepy', Boolean(sleepy));
+      this._elements.dayBadge.classList.toggle('mercoldi', Boolean(isMercoldi && !sleepy));
     }
 
     if (this._elements.phoneDot) {
-      const hasNotice = !gameState.todayFlags?.scratchedToday;
+      const hasNotice = !gameState.todayFlags?.scratchedToday || (gameState.getTotalBillsDue?.() || 0) > 0;
       this._elements.phoneDot.classList.toggle('hidden', !hasNotice);
     }
 

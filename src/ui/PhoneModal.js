@@ -301,12 +301,25 @@ export class PhoneModal {
               <div class="shop-item-left">
                 <span class="shop-icon">${this.sound.muted ? '🔇' : '🔊'}</span>
                 <div>
-                  <div class="shop-item-title">Effetti Audio</div>
+                  <div class="shop-item-title">Audio Generale</div>
                   <div class="shop-item-desc">Sveglia, sfrigolio padelle, WhatsApp e jingle</div>
                 </div>
               </div>
               <button type="button" class="shop-buy-btn" data-action="toggle-mute">
                 ${this.sound.muted ? 'Attiva' : 'Muta'}
+              </button>
+            </div>
+
+            <div class="shop-item">
+              <div class="shop-item-left">
+                <span class="shop-icon">📻</span>
+                <div>
+                  <div class="shop-item-title">Musica Radio Anni '30</div>
+                  <div class="shop-item-desc">Marcetta & canzone leggera di varietà in sottofondo</div>
+                </div>
+              </div>
+              <button type="button" class="shop-buy-btn" data-action="toggle-music" ${this.sound.muted ? 'disabled' : ''}>
+                ${this.sound.musicEnabled ? 'Spegni' : 'Accendi'}
               </button>
             </div>
 
@@ -394,6 +407,11 @@ export class PhoneModal {
 
     this.root.querySelector('[data-action="toggle-mute"]')?.addEventListener('click', () => {
       this.sound.toggleMute();
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="toggle-music"]')?.addEventListener('click', () => {
+      this.sound.toggleMusic();
       this.render();
     });
 
