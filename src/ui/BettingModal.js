@@ -1,4 +1,4 @@
-import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
+import { MEAL_SLOTS, TAKEAWAY_DISHES } from '../game/data/menuCatalog.js';
 import { MAX_MEAL_BET } from '../game/GameState.js';
 import { POWERUPS } from '../game/ShopCatalog.js';
 
@@ -21,6 +21,7 @@ export class BettingModal {
     this.selectedDishId = null;
     this.stake = 25;
     this.lastResult = null;
+    this.momAwayMode = 'junk'; // 'junk' | 'takeaway'
   }
 
   init() {
@@ -48,6 +49,7 @@ export class BettingModal {
     this.activeMealId = targetMeal;
     this.selectedDishId = null;
     this.lastResult = null;
+    this.momAwayMode = 'junk';
     this.stake = Math.min(25, Math.max(10, this.gameState.money));
     if (this.gameState.money > 0 && this.stake > this.gameState.money) {
       this.stake = this.gameState.money;
@@ -75,6 +77,7 @@ export class BettingModal {
     const { menu, progress } = this.gameState.getMealData(this.activeMealId);
     const slotMeta = MEAL_SLOTS.find((s) => s.id === this.activeMealId) || MEAL_SLOTS[0];
     const dayMenu = this.gameState.dayMenu;
+    const momAway = this.gameState.isMomAway();
     const validStake = this._getValidStake();
     this.stake = validStake;
 
@@ -139,6 +142,23 @@ export class BettingModal {
         </div>
       `;
     } else {
+      const momAwayBannerHtml = momAway
+        ? `
+          <div class="result-banner info">
+            <div class="result-title">🧳 La Friggitora è via (${this.gameState.momAwayDaysLeft}g rimasti)!</div>
+            <div class="result-quote">${this.gameState.momAwayReason} Scegli se prepararti da mangiare da solo (<strong>solo cibo spazzatura!</strong>) oppure ordinare da <strong>Asporto</strong>!</div>
+          </div>
+          ${
+            !progress.resolved
+              ? `<div class="jeep-actions">
+                  <button type="button" class="stake-btn ${this.momAwayMode === 'junk' ? 'active' : ''}" data-action="away-mode" data-mode="junk">🍟 Cucina Tu (Spazzatura)</button>
+                  <button type="button" class="stake-btn ${this.momAwayMode === 'takeaway' ? 'active' : ''}" data-action="away-mode" data-mode="takeaway">🛵 Ordina Asporto</button>
+                </div>`
+              : ''
+          }
+        `
+        : '';
+
       const hintHtml = progress.hintRevealed
         ? `
           <div class="whatsapp-hint">
@@ -296,12 +316,75 @@ export class BettingModal {
         `;
       }
 
-      bodyContentHtml = `
-        ${hintHtml}
-        ${powerupsHtml}
-        <div class="dish-list">${dishesHtml}</div>
-        ${footerHtml}
-      `;
+      if (momAway && !progress.resolved && this.momAwayMode === 'takeaway') {
+        const sleepy = this.gameState.isSleepyTime();
+        const takeawayListHtml = sleepy
+          ? `
+            <div class="result-banner loss">
+              <div class="result-title">😴 Sono le ${this.gameState.clockText}! I rider hanno chiuso</div>
+              <div class="result-quote">Troppo tardi per ordinare: vai a dormire!</div>
+            </div>
+            <button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire → Giorno ${this.gameState.dayNumber + 1}</button>
+          `
+          : `
+            <div class="shop-list">
+              ${TAKEAWAY_DISHES.map((tk) => {
+                const alreadyOrdered = eatenTodayNames.has(String(tk.name).trim().toLowerCase());
+                const canOrder = !alreadyOrdered && this.gameState.money >= tk.price;
+                return `
+                  <div class="shop-item ${alreadyOrdered ? 'eliminated' : ''}">
+                    <div class="shop-item-left">
+                      <span class="shop-icon">${tk.icon}</span>
+                      <div>
+                        <div class="shop-item-title">${tk.name} <span class="shop-bonus">+${tk.bonusPct}%</span></div>
+                        <div class="shop-item-desc">${alreadyOrdered ? '🍽️ Già mangiato oggi!' : tk.desc}</div>
+                      </div>
+                    </div>
+                    <button type="button" class="shop-buy-btn trophy" data-action="order-takeaway" data-id="${tk.id}" ${canOrder ? '' : 'disabled'}>
+                      ${alreadyOrdered ? 'Già preso' : `${tk.price} €`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+        bodyContentHtml = `
+          ${momAwayBannerHtml}
+          ${takeawayListHtml}
+        `;
+      } else if (progress.resolved && progress.takeawayDish) {
+        const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
+        const allResolved = this.gameState.areAllMealsResolved();
+        bodyContentHtml = `
+          ${momAwayBannerHtml}
+          <div class="result-banner win">
+            <div class="result-title">🛵 Asporto Consegnato: ${progress.takeawayDish.icon} ${progress.takeawayDish.name}</div>
+            <div class="result-quote">Niente cibo spazzatura stavolta! Morale carico per il resto della giornata.</div>
+          </div>
+          <div class="result-actions">
+            ${
+              nextUnresolved
+                ? `<button type="button" class="btn-primary" data-action="tab" data-meal="${nextUnresolved.id}">Passa a ${nextUnresolved.icon} ${nextUnresolved.label} →</button>`
+                : ''
+            }
+            ${
+              allResolved
+                ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
+                : ''
+            }
+            <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
+          </div>
+        `;
+      } else {
+        bodyContentHtml = `
+          ${momAwayBannerHtml}
+          ${hintHtml}
+          ${powerupsHtml}
+          <div class="dish-list">${dishesHtml}</div>
+          ${footerHtml}
+        `;
+      }
     }
 
     this.root.innerHTML = `
@@ -344,6 +427,22 @@ export class BettingModal {
         if (action === 'tab') {
           this.activeMealId = btn.dataset.meal;
           this.selectedDishId = null;
+          this.render();
+          return;
+        }
+
+        if (action === 'away-mode') {
+          this.momAwayMode = btn.dataset.mode === 'takeaway' ? 'takeaway' : 'junk';
+          this.selectedDishId = null;
+          this.render();
+          return;
+        }
+
+        if (action === 'order-takeaway') {
+          const res = this.gameState.orderTakeawayMeal(this.activeMealId, btn.dataset.id);
+          if (!res.ok && res.message) {
+            this.gameState.notify(res.message, 'error');
+          }
           this.render();
           return;
         }

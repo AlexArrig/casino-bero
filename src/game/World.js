@@ -957,6 +957,7 @@ export class World {
       this._goldStatueGroup.visible = gameState.hasEndgameUpgrade('gold_statue');
     }
     this._bedroom?.syncConsoles(gameState);
+    this._extras?.syncState(gameState);
   }
 
   _spawnGameStations() {

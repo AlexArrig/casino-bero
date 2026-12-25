@@ -291,6 +291,16 @@ async function bootstrap() {
     onOpenGarage: openGarage,
     onTalkMom: () => {
       if (blockIfJuveLive()) return;
+      if (gameState.isMomAway()) {
+        gameState.notify(
+          `🧳 La Friggitora è via per ${gameState.momAwayDaysLeft}g (${gameState.momAwayReason})! Oggi cucina cibo spazzatura o ordina da asporto!`,
+          'info'
+        );
+        const firstOpen =
+          MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
+        openStation(firstOpen);
+        return;
+      }
       sound.playSizzle();
       const extra = gameState.dailyEvent ? ` (${gameState.dailyEvent.title})` : '';
       const quote = MOM_QUOTES[Math.floor(Math.random() * MOM_QUOTES.length)];

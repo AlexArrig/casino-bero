@@ -1,4 +1,4 @@
-import { BERO_QUOTES, MEAL_SLOTS } from './data/menuCatalog.js';
+import { BERO_QUOTES, MEAL_SLOTS, TAKEAWAY_DISHES } from './data/menuCatalog.js';
 import {
   generateGameDayMenu,
   getWeekdayIndex,
@@ -120,12 +120,20 @@ function formatMinutesToClock(totalMinutes) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+const MOM_AWAY_REASONS = [
+  'Gita alle terme con le amiche!',
+  'Weekend lungo dalla zia in montagna!',
+  'Tour enogastronomico fuori provincia!',
+  'Vacanza-premio al mare con la parrocchia!',
+];
+
 function createEmptyMealProgress() {
   const out = {};
   for (const slot of MEAL_SLOTS) {
     out[slot.id] = {
       resolved: false,
       skippedByWork: false,
+      takeawayDish: null,
       pickedId: null,
       won: false,
       refunded: false,
@@ -326,6 +334,11 @@ export class GameState {
     this.lastDonnineWeek = saved?.lastDonnineWeek ?? 0;
     this.donnineCount = saved?.donnineCount ?? 0;
     this.juveMatchesWatched = saved?.juveMatchesWatched ?? 0;
+    this.momAwayDaysLeft = Math.max(0, Math.round(Number(saved?.momAwayDaysLeft) || 0));
+    this.momAwayReason = typeof saved?.momAwayReason === 'string' ? saved.momAwayReason : '';
+    this.daysUntilNextMomAway = Number.isFinite(saved?.daysUntilNextMomAway)
+      ? Math.max(1, Math.round(saved.daysUntilNextMomAway))
+      : 7 + Math.floor(Math.random() * 15); // 1-3 settimane (7-21 giorni)
     this.scooterOwned = Boolean(saved?.scooterOwned);
     this.hasPityPerk = Boolean(saved?.hasPityPerk);
     this.gamblingLossStreak = Math.max(0, Math.round(Number(saved?.gamblingLossStreak) || 0));
@@ -395,7 +408,7 @@ export class GameState {
       ...(saved?.mealProgress || {}),
     };
     this.tripleteClaimed = Boolean(saved?.tripleteClaimed);
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
     this.inpsAlert = { active: false, timeLeft: 0 };
@@ -447,6 +460,9 @@ export class GameState {
       lastDonnineWeek: this.lastDonnineWeek,
       donnineCount: this.donnineCount,
       juveMatchesWatched: this.juveMatchesWatched,
+      momAwayDaysLeft: this.momAwayDaysLeft,
+      momAwayReason: this.momAwayReason,
+      daysUntilNextMomAway: this.daysUntilNextMomAway,
       scooterOwned: this.scooterOwned,
       hasPityPerk: this.hasPityPerk,
       gamblingLossStreak: this.gamblingLossStreak,
@@ -749,6 +765,10 @@ export class GameState {
 
   isJeepAtMechanic() {
     return Boolean(this.jeep.owned && (this.jeep.mechanicDaysLeft || 0) > 0);
+  }
+
+  isMomAway() {
+    return (this.momAwayDaysLeft || 0) > 0;
   }
 
   isHouseboundByCrash() {
@@ -1228,7 +1248,7 @@ export class GameState {
       this.vacations.push(vacationId);
     }
 
-    // Salta i giorni di vacanza (aggiornando eventuali ferie/meccanico/mercato PolpoCoin)
+    // Salta i giorni di vacanza (aggiornando eventuali ferie/meccanico/assenza Friggitora/mercato PolpoCoin)
     for (let i = 0; i < vac.daysSkipped; i += 1) {
       this.dayNumber += 1;
       if (this.jeep.owned && this.jeep.mechanicDaysLeft > 0) {
@@ -1238,6 +1258,12 @@ export class GameState {
           this.jeep.daysSinceLastBreakdown = 0;
         }
       }
+      if (this.momAwayDaysLeft > 0) {
+        this.momAwayDaysLeft = Math.max(0, this.momAwayDaysLeft - 1);
+        if (this.momAwayDaysLeft === 0) this.momAwayReason = '';
+      } else {
+        this.daysUntilNextMomAway = Math.max(1, (this.daysUntilNextMomAway || 10) - 1);
+      }
       this._tickPolpoPriceInternal();
     }
     this.setClockMinutes(7 * 60 + 30);
@@ -1245,7 +1271,7 @@ export class GameState {
     this.todayFlags = createDefaultTodayFlags();
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
 
@@ -1563,7 +1589,7 @@ export class GameState {
     // Rigenera il menù solo se nessun pasto è stato ancora giocato oggi
     const anyPlayed = MEAL_SLOTS.some((s) => this.mealProgress[s.id]?.resolved);
     if (!anyPlayed) {
-      this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+      this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
       this._emit('stateChange');
     }
   }
@@ -2395,6 +2421,27 @@ export class GameState {
       }
     }
 
+    // Gestione assenza casuale della Friggitora (una volta ogni 1-3 settimane, sta via 2-4 giorni)
+    let momMsg = null;
+    if (this.momAwayDaysLeft > 0) {
+      this.momAwayDaysLeft -= 1;
+      if (this.momAwayDaysLeft <= 0) {
+        this.momAwayDaysLeft = 0;
+        this.momAwayReason = '';
+        unlocksDirty = true;
+        momMsg = '👩 La Friggitora è tornata a casa! L’olio sfrigola di nuovo in cucina!';
+      }
+    } else {
+      this.daysUntilNextMomAway = (this.daysUntilNextMomAway || 10) - 1;
+      if (this.daysUntilNextMomAway <= 0) {
+        this.momAwayDaysLeft = 2 + Math.floor(Math.random() * 3); // 2-4 giorni
+        this.momAwayReason = randomFrom(MOM_AWAY_REASONS);
+        this.daysUntilNextMomAway = 7 + Math.floor(Math.random() * 15); // prossima volta tra 1-3 settimane
+        unlocksDirty = true;
+        momMsg = `🧳 LA FRIGGITORA È VIA PER ${this.momAwayDaysLeft} GIORNI! (${this.momAwayReason}) Cucina cibo spazzatura o ordina da asporto!`;
+      }
+    }
+
     // Aggiorna la quotazione giornaliera di PolpoCoin
     this._tickPolpoPriceInternal();
 
@@ -2404,7 +2451,7 @@ export class GameState {
     this.todayFlags = createDefaultTodayFlags();
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
 
@@ -2417,7 +2464,9 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
 
-    if (lazyMsg) {
+    if (momMsg) {
+      this.notify(momMsg, momMsg.startsWith('🧳') ? 'info' : 'win');
+    } else if (lazyMsg) {
       this.notify(lazyMsg, 'error');
     } else if (mechanicMsg) {
       this.notify(mechanicMsg, mechanicMsg.startsWith('🔧') ? 'error' : 'win');
@@ -2515,11 +2564,79 @@ export class GameState {
       if (slot.id === excludeMealId) continue;
       const mp = this.mealProgress[slot.id];
       const meal = this.dayMenu?.meals?.[slot.id];
-      if (mp?.resolved && !mp.skippedByWork && meal?.winner?.name) {
-        eaten.add(String(meal.winner.name).trim().toLowerCase());
+      if (mp?.resolved && !mp.skippedByWork) {
+        if (mp.takeawayDish?.name) {
+          eaten.add(String(mp.takeawayDish.name).trim().toLowerCase());
+        } else if (meal?.winner?.name) {
+          eaten.add(String(meal.winner.name).trim().toLowerCase());
+        }
       }
     }
     return eaten;
+  }
+
+  /**
+   * Quando La Friggitora è assente (2-4 giorni), il Berò può ordinare da asporto
+   * invece di cucinarsi cibo spazzatura!
+   */
+  orderTakeawayMeal(mealId, takeawayId) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) {
+      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! I rider hanno chiuso, vai a letto!` };
+    }
+    if (!this.isMomAway()) {
+      return { ok: false, message: 'La Friggitora è in cucina! Oggi si mangia roba fatta in casa!' };
+    }
+    const progress = this.mealProgress[mealId];
+    if (!progress) return { ok: false, message: 'Pasto non valido.' };
+    if (progress.skippedByWork) return { ok: false, message: 'Pranzo già dato dal lavoro!' };
+    if (progress.resolved) return { ok: false, message: 'Hai già risolto questo pasto!' };
+
+    const dish = TAKEAWAY_DISHES.find((d) => d.id === takeawayId);
+    if (!dish) return { ok: false, message: 'Piatto da asporto non trovato.' };
+
+    const eaten = this.getAlreadyEatenDishNamesToday(mealId);
+    if (eaten.has(String(dish.name).trim().toLowerCase())) {
+      return { ok: false, message: 'Hai già ordinato questo piatto oggi! Scegline un altro.' };
+    }
+    if (!this.canAfford(dish.price)) {
+      this.notify(`Ti servono ${dish.price} € per ordinare ${dish.name}.`, 'error');
+      return { ok: false, message: `Servono ${dish.price} € per questo ordine.` };
+    }
+
+    this.money -= dish.price;
+    this.markGameplayAction();
+    progress.resolved = true;
+    progress.won = true;
+    progress.takeawayDish = { id: dish.id, name: dish.name, icon: dish.icon, price: dish.price };
+    this.todayFlags.dailyBonusPct += dish.bonusPct;
+
+    // 25% di possibilità che il rider ti lasci un Power-Up omaggio nel sacchetto!
+    let freebie = '';
+    if (Math.random() < 0.25) {
+      const puKeys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
+      const k = randomFrom(puKeys);
+      this.inventory[k] = (this.inventory[k] || 0) + 1;
+      freebie = ' + 1 Power-Up omaggio nel sacchetto!';
+    }
+
+    if (mealId === 'pranzo') {
+      this.setClockMinutes(Math.max(this.currentMinutes + 35, 13 * 60 + 45));
+    } else if (mealId === 'merenda') {
+      this.setClockMinutes(Math.max(this.currentMinutes + 35, 17 * 60 + 15));
+    } else if (mealId === 'cena') {
+      this.setClockMinutes(Math.max(this.currentMinutes + 40, 20 * 60 + 45));
+    }
+    this.advanceClock(0);
+
+    this._emit('sound', 'whatsapp');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -dish.price });
+    this._emit('stateChange');
+
+    const quote = `🛵 Rider alla porta! ${dish.icon} ${dish.name} consegnato (-${dish.price} €, +${dish.bonusPct}% morale oggi${freebie})`;
+    this.notify(quote, 'win');
+    return { ok: true, dish, quote };
   }
 
   usePowerUpOnMeal(mealId, powerUpId) {

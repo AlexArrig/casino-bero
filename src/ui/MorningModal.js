@@ -179,8 +179,18 @@ export class MorningModal {
         `
         : '';
 
+      const momAwayBanner = gs.isMomAway()
+        ? `
+          <div class="result-banner info">
+            <div class="result-title">🧳 La Friggitora è Assente (${gs.momAwayDaysLeft}g rimasti)!</div>
+            <div class="result-quote">${gs.momAwayReason} In cucina devi cucinarti <strong>cibo spazzatura</strong> da solo oppure ordinare da <strong>Asporto</strong>!</div>
+          </div>
+        `
+        : '';
+
       bodyHtml = `
         ${juveScheduleBanner}
+        ${momAwayBanner}
         ${eventBanner}
         ${lazyBanner}
         ${mechanicBanner}

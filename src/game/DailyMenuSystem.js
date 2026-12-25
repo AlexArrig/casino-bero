@@ -1,4 +1,4 @@
-import { DISH_CATALOG, MEAL_SLOTS } from './data/menuCatalog.js';
+import { DISH_CATALOG, JUNK_FOOD_CATALOG, MEAL_SLOTS } from './data/menuCatalog.js';
 
 const CANDIDATES_PER_MEAL = 5;
 const ODDS_TIERS = [2.0, 2.3, 2.7, 3.2, 3.8];
@@ -104,20 +104,21 @@ function normalizeDishName(name) {
 
 /**
  * Genera il menù di Pranzo, Merenda e Cena per il Giorno in-game `dayNumber` + `runSeed`.
- * Include SEMPRE Finocchini gratinati e Pollo alla griglia e patate novelle a Pranzo e Cena,
- * e garantisce che lo stesso piatto NON venga mai mangiato due volte nello stesso giorno!
+ * - Se `momAway` è false: menù della Friggitora (sempre con Finocchini & Pollo con patate novelle).
+ * - Se `momAway` è true: Berò cucina da solo — tutto Cibo Spazzatura!
+ * Garantisce che lo stesso piatto NON venga mai mangiato due volte nello stesso giorno!
  */
-export function generateGameDayMenu(dayNumber, runSeed = 1) {
-  const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}`;
+export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false) {
+  const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}-${momAway ? 'JUNK' : 'MOM'}`;
   const rng = mulberry32(hashSeed(seedString)());
   const meals = {};
   const usedWinnerNames = new Set();
 
   for (const slot of MEAL_SLOTS) {
-    const basePool = DISH_CATALOG[slot.id];
-    const extraPool = customDishPools[slot.id] || [];
+    const basePool = momAway ? JUNK_FOOD_CATALOG[slot.id] : DISH_CATALOG[slot.id];
+    const extraPool = momAway ? [] : customDishPools[slot.id] || [];
     const pool = [...basePool, ...extraPool];
-    const mandatoryIds = SIGNATURE_DISH_IDS[slot.id] || [];
+    const mandatoryIds = momAway ? [] : SIGNATURE_DISH_IDS[slot.id] || [];
 
     const mandatoryDishes = pool.filter((d) => mandatoryIds.includes(d.id));
     const optionalDishes = pool.filter((d) => !mandatoryIds.includes(d.id));
@@ -131,6 +132,7 @@ export function generateGameDayMenu(dayNumber, runSeed = 1) {
       ...dish,
       odds: orderedOdds[idx],
       isSignature: mandatoryIds.includes(dish.id),
+      isJunk: Boolean(momAway),
     }));
 
     const sortedForWeight = [...candidates].sort((a, b) => a.odds - b.odds);
@@ -147,6 +149,7 @@ export function generateGameDayMenu(dayNumber, runSeed = 1) {
       candidates,
       winnerId: winner.id,
       winner,
+      isJunkMenu: Boolean(momAway),
     };
   }
 
@@ -154,6 +157,7 @@ export function generateGameDayMenu(dayNumber, runSeed = 1) {
     dayNumber,
     weekday: getWeekdayName(dayNumber),
     title: `Giorno ${dayNumber} · ${getWeekdayName(dayNumber)}`,
+    isJunkMenu: Boolean(momAway),
     meals,
   };
 }

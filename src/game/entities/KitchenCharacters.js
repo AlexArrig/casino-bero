@@ -40,6 +40,10 @@ export class KitchenExtras {
     this.colliders = [];
 
     this._momArm = null;
+    this._momGroup = null;
+    this._momSign = null;
+    this._momAwaySign = null;
+    this._stoveBurner = null;
     this._rouletteRotor = null;
     this._polpoGroup = null;
     this._time = 0;
@@ -84,6 +88,7 @@ export class KitchenExtras {
     const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 10), fireMat);
     burner.position.set(0, 0.94, 0.35);
     zone.add(burner);
+    this._stoveBurner = burner;
 
     const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.32, 0.14, 10), darkMat);
     pan.position.set(0, 1.04, 0.35);
@@ -139,6 +144,7 @@ export class KitchenExtras {
     mom.add(this._momArm);
 
     zone.add(mom);
+    this._momGroup = mom;
 
     // Cartello "LA FRIGGITORA"
     const signTex = createBoardTexture('👩 LA FRIGGITORA', 'AI FORNELLI · PARLA CON LEI', '#ff7b47');
@@ -153,17 +159,45 @@ export class KitchenExtras {
     );
     sign.position.set(0, 2.25, -0.5);
     zone.add(sign);
+    this._momSign = sign;
+
+    // Bigliettino 3D quando La Friggitora è via (2-4 giorni)
+    const awayTex = createBoardTexture('🧳 FRIGGITORA VIA!', 'CIBO SPAZZATURA O ASPORTO', '#f4c44e');
+    const awaySign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.95, 0.62, 0.08),
+      new THREE.MeshStandardMaterial({
+        map: awayTex,
+        emissive: 0xffffff,
+        emissiveMap: awayTex,
+        emissiveIntensity: 0.55,
+      })
+    );
+    awaySign.position.set(0, 1.85, 0.25);
+    awaySign.visible = false;
+    zone.add(awaySign);
+    this._momAwaySign = awaySign;
 
     this.group.add(zone);
 
     const momInteractable = {
       stationType: 'mom',
       name: 'La Friggitora',
-      getPrompt: (_gs, isTouch = false) =>
-        isTouch ? 'Parla con La Friggitora' : '[E] o [Click] Chiedi alla Friggitora cosa bolle in pentola',
+      getPrompt: (gs, isTouch = false) => {
+        if (gs?.isJuventusMatchActive?.()) {
+          return '⚫⚪ Gioca la Juventus, corri a guardarla!';
+        }
+        if (gs?.isMomAway?.()) {
+          return isTouch
+            ? `Friggitora via (${gs.momAwayDaysLeft}g) · Cucina tu o Asporto`
+            : `[E] o [Click] La Friggitora è via (${gs.momAwayDaysLeft}g)! Cucina cibo spazzatura o ordina asporto`;
+        }
+        return isTouch
+          ? 'Parla con La Friggitora'
+          : '[E] o [Click] Chiedi alla Friggitora cosa bolle in pentola';
+      },
       interact: () => this.callbacks.onTalkMom?.(),
     };
-    for (const m of [stove, pan, body, head, sign]) {
+    for (const m of [stove, pan, body, head, sign, awaySign]) {
       m.userData.interactable = momInteractable;
       this.interactableMeshes.push(m);
     }
@@ -478,6 +512,14 @@ export class KitchenExtras {
       minZ: -7.4,
       maxZ: -4.2,
     });
+  }
+
+  syncState(gameState) {
+    const away = Boolean(gameState?.isMomAway?.());
+    if (this._momGroup) this._momGroup.visible = !away;
+    if (this._momSign) this._momSign.visible = !away;
+    if (this._stoveBurner) this._stoveBurner.visible = !away;
+    if (this._momAwaySign) this._momAwaySign.visible = away;
   }
 
   update(dt) {
