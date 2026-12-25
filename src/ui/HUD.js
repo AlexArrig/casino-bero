@@ -44,7 +44,10 @@ export class HUD {
               <div class="chips-value" data-ref="chips">${gameState.money.toLocaleString('it-IT')} €</div>
             </div>
           </div>
-          <div class="day-pill" data-ref="dayBadge">G1 · Lun · 07:30</div>
+          <div class="clock-card" data-ref="dayBadge">
+            <div class="clock-time" data-ref="clockTime">⏰ ${gameState.clockText}</div>
+            <div class="clock-day" data-ref="clockDay">G${gameState.dayNumber} · ${gameState.weekdayName}</div>
+          </div>
         </div>
 
         <div class="hud-right">
@@ -160,7 +163,7 @@ export class HUD {
     }
 
     if (this._elements.dayBadge) {
-      const shortWeekday = gameState.weekdayName === 'Mercoldì' ? 'Mercoldì' : gameState.weekdayName.slice(0, 3);
+      const dayName = gameState.weekdayName === 'Mercoldì' ? 'Mercoldì' : gameState.weekdayName.slice(0, 3);
       const sleepy = gameState.isSleepyTime?.();
       const isMercoldi = gameState.isMercoldi?.();
       const leaveTxt = gameState.leaveType
@@ -171,9 +174,14 @@ export class HUD {
             : ` · 🤒 ${gameState.leaveDaysLeft}g`
         : '';
       const mercTxt = isMercoldi ? ' · 🎺 1.25x' : '';
-      this._elements.dayBadge.textContent = sleepy
-        ? `😴 G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText} (SONNO!)`
-        : `G${gameState.dayNumber} ${shortWeekday} · ${gameState.clockText}${mercTxt}${leaveTxt}`;
+      if (this._elements.clockTime) {
+        this._elements.clockTime.textContent = sleepy
+          ? `😴 ${gameState.clockText} · SONNO!`
+          : `⏰ ${gameState.clockText}`;
+      }
+      if (this._elements.clockDay) {
+        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${leaveTxt}`;
+      }
       this._elements.dayBadge.classList.toggle('sleepy', Boolean(sleepy));
       this._elements.dayBadge.classList.toggle('mercoldi', Boolean(isMercoldi && !sleepy));
     }

@@ -10,6 +10,7 @@ export class SettingsManager {
     const defaults = {
       touchSensitivity: 1.0,
       graphicsQuality: 'high', // 'high' | 'battery'
+      uiScale: 1.15, // 0.85 .. 1.45
     };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -21,6 +22,10 @@ export class SettingsManager {
             ? Math.max(0.5, Math.min(2.2, parsed.touchSensitivity))
             : defaults.touchSensitivity,
         graphicsQuality: parsed?.graphicsQuality === 'battery' ? 'battery' : 'high',
+        uiScale:
+          Number.isFinite(parsed?.uiScale)
+            ? Math.max(0.85, Math.min(1.45, parsed.uiScale))
+            : defaults.uiScale,
       };
     } catch {
       return defaults;
@@ -54,6 +59,13 @@ export class SettingsManager {
 
   setGraphicsQuality(quality) {
     this.settings.graphicsQuality = quality === 'battery' ? 'battery' : 'high';
+    this._save();
+    this._emit();
+  }
+
+  setUiScale(value) {
+    const clamped = Math.max(0.85, Math.min(1.45, Number(value) || 1.15));
+    this.settings.uiScale = Math.round(clamped * 100) / 100;
     this._save();
     this._emit();
   }

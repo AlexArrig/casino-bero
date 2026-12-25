@@ -196,7 +196,7 @@ export class PhoneModal {
               <button type="button" class="phone-app" data-app="settings">
                 <span class="phone-app-icon">⚙️</span>
                 <strong>Opzioni</strong>
-                <small>Audio, FPS & Reset</small>
+                <small>UI, Audio & Reset</small>
               </button>
 
               <button type="button" class="phone-app" data-app="sleep">
@@ -325,8 +325,32 @@ export class PhoneModal {
 
             <div class="settings-box">
               <div class="stake-header">
+                <span>🔍 Dimensione Interfaccia (UI)</span>
+                <strong data-ref="uiScaleLabel">${Math.round((cfg.uiScale || 1.15) * 100)}%</strong>
+              </div>
+              <input
+                type="range"
+                min="0.85"
+                max="1.45"
+                step="0.05"
+                value="${cfg.uiScale || 1.15}"
+                class="sens-slider"
+                data-ref="uiScaleSlider"
+              />
+              <div class="stake-row">
+                ${[0.9, 1.0, 1.15, 1.3, 1.45]
+                  .map(
+                    (val) =>
+                      `<button type="button" class="stake-btn ${Math.abs((cfg.uiScale || 1.15) - val) < 0.03 ? 'active' : ''}" data-action="ui-scale" data-val="${val}">${Math.round(val * 100)}%</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="settings-box">
+              <div class="stake-header">
                 <span>🎯 Sensibilità Visuale Touch</span>
-                <strong>${cfg.touchSensitivity.toFixed(1)}x</strong>
+                <strong data-ref="sensLabel">${cfg.touchSensitivity.toFixed(1)}x</strong>
               </div>
               <input
                 type="range"
@@ -441,11 +465,29 @@ export class PhoneModal {
       });
     });
 
+    this.root.querySelectorAll('[data-action="ui-scale"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.settingsManager.setUiScale(Number(btn.dataset.val));
+        this.sound.playClick();
+        this.render();
+      });
+    });
+
+    const uiSlider = this.root.querySelector('[data-ref="uiScaleSlider"]');
+    if (uiSlider) {
+      uiSlider.addEventListener('input', () => {
+        const v = Number(uiSlider.value);
+        this.settingsManager.setUiScale(v);
+        const lbl = this.root.querySelector('[data-ref="uiScaleLabel"]');
+        if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
+      });
+    }
+
     const slider = this.root.querySelector('[data-ref="sensSlider"]');
     if (slider) {
       slider.addEventListener('input', () => {
         this.settingsManager.setTouchSensitivity(Number(slider.value));
-        const strong = this.root.querySelector('.settings-box strong');
+        const strong = this.root.querySelector('[data-ref="sensLabel"]');
         if (strong) strong.textContent = `${Number(slider.value).toFixed(1)}x`;
       });
     }

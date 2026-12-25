@@ -43,6 +43,7 @@ async function bootstrap() {
   const modalContainer = document.getElementById('modal-layer');
 
   const settingsManager = new SettingsManager();
+  document.documentElement.style.setProperty('--ui-scale', String(settingsManager.settings.uiScale));
 
   const engine = new Engine(appContainer);
   engine.init();
@@ -277,6 +278,7 @@ async function bootstrap() {
   settingsManager.onChange((cfg) => {
     engine.setGraphicsQuality(cfg.graphicsQuality);
     touchControls?.setSensitivity(cfg.touchSensitivity);
+    document.documentElement.style.setProperty('--ui-scale', String(cfg.uiScale));
   });
 
   workModal = new WorkMiniGameModal(modalContainer, gameState, {
