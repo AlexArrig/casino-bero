@@ -2165,6 +2165,118 @@ body {
   margin-bottom: 10px;
 }
 
+/* Nuovi Mini-Giochi Console Veloci & Adrenalinici */
+.timing-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timing-bar {
+  position: relative;
+  height: 54px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 26% 15% 18% 15% 26%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+
+.timing-zone.red {
+  background: rgba(217, 38, 56, 0.55);
+}
+
+.timing-zone.green {
+  background: rgba(46, 213, 115, 0.55);
+}
+
+.timing-zone.gold {
+  background: linear-gradient(135deg, #f6c953, #d98c24);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+
+.timing-cursor {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+  filter: drop-shadow(0 0 8px #ffffff);
+  pointer-events: none;
+}
+
+.timing-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.quick-penalty {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.penalty-spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.penalty-spot small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.penalty-spot.cucchiaio {
+  border-color: rgba(244, 196, 78, 0.75);
+  background: rgba(244, 196, 78, 0.16);
+}
+
+.crash-stage {
+  padding: 22px 16px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: radial-gradient(circle at center, rgba(255, 130, 30, 0.16), rgba(18, 10, 28, 0.92));
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.crash-stage.live {
+  border-color: #f4c44e;
+  box-shadow: 0 0 24px rgba(244, 196, 78, 0.35);
+}
+
+.crash-icon {
+  font-size: 38px;
+}
+
+.crash-mult {
+  font-size: 40px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #ffe082;
+  line-height: 1.05;
+  text-shadow: 0 0 16px rgba(244, 196, 78, 0.45);
+}
+
+.crash-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.big-tap-btn {
+  padding: 16px 20px;
+  font-size: 17px;
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

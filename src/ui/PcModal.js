@@ -117,7 +117,7 @@ export class PcModal {
               <span class="shop-icon">${c.icon}</span>
               <div>
                 <div class="shop-item-title">${c.name}</div>
-                <div class="shop-item-desc">${c.gameTitle} · ${sleepy ? 'Troppo sonno!' : `Partite oggi: ${playsLeft}/3 (+25m)`}</div>
+                <div class="shop-item-desc">${c.gameTitle} · ${sleepy ? 'Troppo sonno!' : `Partite oggi: ${playsLeft}/3 (+15m)`}</div>
               </div>
             </div>
             <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 && !sleepy ? '' : 'disabled'}>

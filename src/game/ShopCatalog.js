@@ -41,8 +41,8 @@ export const CONSOLES = [
     price: 400,
     bonusPct: 4,
     gameId: 'muletto',
-    gameTitle: 'Corsa col Muletto in Serra',
-    description: 'Sblocca "Corsa col Muletto" (+25 min a partita) e +4% vincite sul menù!',
+    gameTitle: 'Turbo Stop del Muletto',
+    description: 'Mini-gioco lampo di riflessi (fino a 2.6x la puntata!) +4% vincite sul menù!',
   },
   {
     id: 'ps5',
@@ -51,8 +51,8 @@ export const CONSOLES = [
     price: 650,
     bonusPct: 6,
     gameId: 'rigori',
-    gameTitle: 'Rigori del Berò',
-    description: 'Sblocca "Rigori del Berò" (+25 min a partita) e +6% vincite sul menù!',
+    gameTitle: 'Rigore Secco al 90°',
+    description: '1 solo tiro decisivo contro il Capo (fino a 2.6x col Cucchiaio!) +6% vincite sul menù!',
   },
   {
     id: 'steamdeck',
@@ -61,8 +61,8 @@ export const CONSOLES = [
     price: 850,
     bonusPct: 8,
     gameId: 'friggitora',
-    gameTitle: 'Riflessi della Friggitora',
-    description: 'Sblocca "Riflessi della Friggitora" (giocabile anche da letto!) e +8% vincite sul menù!',
+    gameTitle: 'Frittura Express (Crash)',
+    description: 'Scola l’olio prima che bruci (moltiplicatore live fino a 4x, anche da letto!) +8% vincite sul menù!',
   },
 ];
 

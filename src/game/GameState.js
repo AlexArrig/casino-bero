@@ -1801,7 +1801,8 @@ export class GameState {
     return { ok: true };
   }
 
-  recordConsoleMiniGame(consoleId, earnedEuro, label) {
+  recordConsoleMiniGame(consoleId, stakeEuro, rawPayoutEuro, label) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (!this.hasConsole(consoleId)) return { ok: false, reason: 'Console non posseduta' };
     if (this.isSleepyTime()) {
       return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}, hai sonno! Vai a letto.` };
@@ -1810,30 +1811,55 @@ export class GameState {
       return { ok: false, reason: 'Hai già giocato 3 volte oggi su questa console!' };
     }
 
+    const stake = Math.max(0, Math.min(100, Math.floor(Number(stakeEuro) || 0)));
+    if (stake > 0 && !this.canAfford(stake)) {
+      return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
+    }
+
     this.todayFlags.consolePlays[consoleId] = (this.todayFlags.consolePlays[consoleId] || 0) + 1;
     this.markGameplayAction();
-    const reward = Math.max(
-      0,
-      Math.min(110, Math.round(earnedEuro * this.getEffortMultiplier()))
-    );
-    if (reward > 0) {
-      this.money += reward;
-      this.totalWon += reward;
-      this._emit('sound', 'win');
+
+    if (stake > 0) {
+      this.money -= stake;
+    }
+
+    const won = rawPayoutEuro > 0;
+    const payout = won
+      ? Math.max(
+          1,
+          Math.min(
+            420,
+            Math.round(rawPayoutEuro * this.getMercoldiMultiplier() * this.getEffortMultiplier())
+          )
+        )
+      : 0;
+
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += Math.max(0, payout - stake);
+      if (this.isMercoldi()) this.mercoldiWins += 1;
+      if (payout >= stake * 2 && stake > 0) {
+        this._emit('sound', 'jackpot');
+        this._emit('confetti');
+      } else {
+        this._emit('sound', 'win');
+      }
+    } else {
+      this._emit('sound', 'loss');
     }
 
     if (this.dayPhase !== DayPhase.MORNING) {
-      this.advanceClock(25);
+      this.advanceClock(15);
     }
     this._saveLocal();
-    if (reward > 0) {
-      this._emit('chipsChange', { chips: this.money, delta: reward });
-    }
+    const delta = payout - stake;
+    this._emit('chipsChange', { chips: this.money, delta });
     this._emit('stateChange');
+    this._checkAchievements();
     if (label) {
-      this.notify(label, reward > 0 ? 'win' : 'info');
+      this.notify(label, delta >= 0 ? 'win' : 'loss');
     }
-    return { ok: true, reward };
+    return { ok: true, stake, payout, delta };
   }
 
   // === MATTINA, LAVORO IN SERRA & CHIAMATA DEL CAPO ===

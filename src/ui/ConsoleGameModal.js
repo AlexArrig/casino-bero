@@ -1,5 +1,7 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 
+const CONSOLE_STAKES = [20, 50, 100];
+
 export class ConsoleGameModal {
   /**
    * @param {HTMLElement} container
@@ -14,6 +16,7 @@ export class ConsoleGameModal {
     this.root = null;
     this.isOpen = false;
     this.consoleId = null;
+    this.stake = 20;
 
     this._timerId = null;
     this._rafId = null;
@@ -22,6 +25,9 @@ export class ConsoleGameModal {
   init() {
     this.root = document.createElement('div');
     this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
     this.container.appendChild(this.root);
   }
 
@@ -31,9 +37,12 @@ export class ConsoleGameModal {
     this.isOpen = true;
     this.root.classList.remove('hidden');
 
-    if (consoleId === 'switch') this._startMulettoGame();
-    else if (consoleId === 'ps5') this._startRigoriGame();
-    else if (consoleId === 'steamdeck') this._startFriggitoraGame();
+    const money = this.gameState.money;
+    this.stake = money >= 50 ? 50 : money >= 20 ? 20 : 0;
+
+    if (consoleId === 'switch') this._renderSwitchGame();
+    else if (consoleId === 'ps5') this._renderPs5Game();
+    else if (consoleId === 'steamdeck') this._renderSteamDeckGame();
     else this.close();
   }
 
@@ -56,15 +65,48 @@ export class ConsoleGameModal {
     }
   }
 
-  _finishGame(earnedEuro, title, summary) {
+  _stakeSelectorHtml() {
+    const money = this.gameState.money;
+    const freeFallback = money < 20;
+    const buttons = freeFallback
+      ? `<button type="button" class="stake-btn active" data-stake="0">Gratis (0 € · premio mini)</button>`
+      : CONSOLE_STAKES.map(
+          (amt) =>
+            `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${money < amt ? 'disabled' : ''}>${amt} €</button>`
+        ).join('');
+
+    return `
+      <div class="stake-section">
+        <div class="stake-header">
+          <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake} €` : 'Gratis (0 €)'}</strong></span>
+          <span>Partite oggi: <strong>${this.gameState.getConsolePlaysLeft(this.consoleId)}/3</strong></span>
+        </div>
+        <div class="stake-row">${buttons}</div>
+      </div>
+    `;
+  }
+
+  _finishGame(stake, rawPayout, title, summary) {
     this._stopLoops();
     const consoleMeta = getConsoleById(this.consoleId);
     const res = this.gameState.recordConsoleMiniGame(
       this.consoleId,
-      earnedEuro,
-      `${consoleMeta?.icon || '🎮'} ${title}: +${Math.round(earnedEuro)} €!`
+      stake,
+      rawPayout,
+      rawPayout > 0
+        ? `${consoleMeta?.icon || '🎮'} ${title}`
+        : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`
     );
+
     const playsLeft = this.gameState.getConsolePlaysLeft(this.consoleId);
+    const won = (res.payout || 0) > 0;
+    const delta = res.delta || 0;
+    const deltaLabel =
+      delta > 0
+        ? `+${delta} € netti (incassati ${res.payout} €)`
+        : delta < 0
+          ? `${delta} €`
+          : 'Pari (0 €)';
 
     this.root.innerHTML = `
       <div class="modal-sheet">
@@ -76,24 +118,25 @@ export class ConsoleGameModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
         <div class="modal-body">
-          <div class="result-banner ${res.reward > 0 ? 'win' : 'info'}">
-            <div class="result-title">Premio vinto: +${res.reward ?? 0} €</div>
+          <div class="result-banner ${won ? 'win' : 'loss'}">
+            <div class="result-title">${won ? `🎉 ${deltaLabel}` : `💥 PERSO! ${deltaLabel}`}</div>
             <div class="result-quote">${summary}</div>
           </div>
-          <div class="morning-subcard">Partite rimaste oggi su questa console: <strong>${playsLeft}/3</strong></div>
+          <div class="morning-subcard">
+            Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong> · Partite rimaste oggi: <strong>${playsLeft}/3</strong>
+          </div>
           <div class="result-actions">
             ${
-              playsLeft > 0
-                ? `<button type="button" class="btn-primary" data-action="replay">🔁 Gioca un’altra partita</button>`
+              playsLeft > 0 && !this.gameState.isSleepyTime()
+                ? `<button type="button" class="btn-primary" data-action="replay">⚡ Rigiochi subito! (${playsLeft}/3)</button>`
                 : ''
             }
-            <button type="button" class="btn-secondary" data-action="close">Torna indietro</button>
+            <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
           </div>
         </div>
       </div>
     `;
 
-    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
     this.root.querySelectorAll('[data-action="close"]').forEach((el) =>
       el.addEventListener('click', () => this.close())
     );
@@ -103,178 +146,161 @@ export class ConsoleGameModal {
   }
 
   // =========================================================================
-  // 1) NINTENDO SWITCH: Corsa col Muletto in Serra (3 corsie, 15 secondi)
+  // 1) NINTENDO SWITCH: Turbo Stop del Muletto (1 TAP di riflessi, 3 secondi!)
   // =========================================================================
-  _startMulettoGame() {
-    let lane = 1; // 0, 1, 2
-    let timeLeft = 15;
-    let earned = 0;
-    let crashes = 0;
-    const entities = []; // { lane, y (0..100), type: 'coin' | 'pot' }
-    let spawnAcc = 0;
+  _renderSwitchGame() {
+    this._stopLoops();
+    let running = false;
+    let pos = 10; // 0..100
+    let dir = 1;
     let lastTs = performance.now();
 
-    this.root.innerHTML = `
-      <div class="modal-sheet">
-        <div class="modal-header">
-          <div>
-            <div class="modal-kicker">🕹️ Nintendo Switch</div>
-            <h2 class="modal-title">🚜 Corsa col Muletto in Serra</h2>
-            <div class="modal-sub">Prendi 💶 (+15 €) e schiva i vasi 🪴 (-10 €)!</div>
-          </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
-        </div>
-        <div class="modal-body">
-          <div class="minigame-hud">
-            <span>⏱️ <strong data-ref="time">15s</strong></span>
-            <span>💶 <strong data-ref="score">0 €</strong></span>
-            <span>🪴 Urti: <strong data-ref="crashes">0</strong></span>
-          </div>
-          <div class="muletto-track" data-ref="track">
-            <div class="muletto-lane" data-lane="0"></div>
-            <div class="muletto-lane" data-lane="1"></div>
-            <div class="muletto-lane" data-lane="2"></div>
-            <div class="muletto-layer" data-ref="layer"></div>
-            <div class="muletto-player" data-ref="player">🚜</div>
-          </div>
-          <div class="muletto-controls">
-            <button type="button" class="btn-secondary" data-move="-1">◀ Sinistra</button>
-            <button type="button" class="btn-secondary" data-move="1">Destra ▶</button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const timeEl = this.root.querySelector('[data-ref="time"]');
-    const scoreEl = this.root.querySelector('[data-ref="score"]');
-    const crashesEl = this.root.querySelector('[data-ref="crashes"]');
-    const layerEl = this.root.querySelector('[data-ref="layer"]');
-    const playerEl = this.root.querySelector('[data-ref="player"]');
-
-    const setLane = (next) => {
-      lane = Math.max(0, Math.min(2, next));
-      playerEl.style.left = `${lane * 33.33 + 16.66}%`;
-    };
-    setLane(1);
-
-    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
-    this.root.querySelectorAll('[data-lane]').forEach((el) => {
-      el.addEventListener('pointerdown', () => setLane(Number(el.dataset.lane)));
-    });
-    this.root.querySelectorAll('[data-move]').forEach((btn) => {
-      btn.addEventListener('pointerdown', () => setLane(lane + Number(btn.dataset.move)));
-    });
-
-    const tick = (now) => {
-      if (!this.isOpen || this.consoleId !== 'switch') return;
-      const dt = Math.min((now - lastTs) / 1000, 0.05);
-      lastTs = now;
-
-      timeLeft -= dt;
-      if (timeLeft <= 0) {
-        const finalReward = Math.max(15, earned);
-        this._finishGame(
-          finalReward,
-          'Corsa col Muletto completata!',
-          `Hai raccolto ${earned} € con ${crashes} vasi rotti in serra.`
-        );
-        return;
-      }
-
-      spawnAcc += dt;
-      if (spawnAcc >= 0.48) {
-        spawnAcc = 0;
-        const type = Math.random() < 0.56 ? 'coin' : 'pot';
-        entities.push({
-          lane: Math.floor(Math.random() * 3),
-          y: -8,
-          type,
-          hit: false,
-        });
-      }
-
-      for (const e of entities) {
-        e.y += dt * 62;
-        if (!e.hit && e.y >= 78 && e.y <= 92 && e.lane === lane) {
-          e.hit = true;
-          if (e.type === 'coin') {
-            earned += 15;
-          } else {
-            crashes += 1;
-            earned = Math.max(0, earned - 10);
-          }
-        }
-      }
-
-      for (let i = entities.length - 1; i >= 0; i -= 1) {
-        if (entities[i].y > 105 || entities[i].hit) {
-          entities.splice(i, 1);
-        }
-      }
-
-      timeEl.textContent = `${Math.ceil(timeLeft)}s`;
-      scoreEl.textContent = `${earned} €`;
-      crashesEl.textContent = String(crashes);
-
-      layerEl.innerHTML = entities
-        .map(
-          (e) =>
-            `<div class="muletto-entity" style="left:${e.lane * 33.33 + 16.66}%;top:${e.y.toFixed(1)}%">${
-              e.type === 'coin' ? '💶' : '🪴'
-            }</div>`
-        )
-        .join('');
-
-      this._rafId = requestAnimationFrame(tick);
-    };
-
-    this._rafId = requestAnimationFrame(tick);
-  }
-
-  // =========================================================================
-  // 2) PLAYSTATION 5: Rigori del Berò (5 tiri contro il Capo della Serra)
-  // =========================================================================
-  _startRigoriGame() {
-    let shot = 1;
-    let goals = 0;
-    let lastMsg = 'Scegli dove calciare contro il Capo della Serra!';
-    const spots = [
-      { id: 0, label: '↖ Alto SX' },
-      { id: 1, label: '⬆ Centro' },
-      { id: 2, label: '↗ Alto DX' },
-      { id: 3, label: '↙ Basso SX' },
-      { id: 4, label: '↘ Basso DX' },
-    ];
-
-    const renderShot = () => {
+    const draw = () => {
       this.root.innerHTML = `
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">🎮 PlayStation 5</div>
-              <h2 class="modal-title">⚽ Rigori del Berò</h2>
-              <div class="modal-sub">Ogni gol vale +25 € (+40 € bonus se fai 5/5!)</div>
+              <div class="modal-kicker">🕹️ Nintendo Switch · +15 min</div>
+              <h2 class="modal-title">⚡ Turbo Stop del Muletto</h2>
+              <div class="modal-sub">Ferma il muletto al centro! ORO = 2.6x · VERDE = 1.5x · ROSSO = Perdi!</div>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
           <div class="modal-body">
-            <div class="minigame-hud">
-              <span>Tiro: <strong>${shot}/5</strong></span>
-              <span>⚽ Gol: <strong>${goals}</strong></span>
-              <span>💶 Premio: <strong>${goals * 25} €</strong></span>
+            ${!running ? this._stakeSelectorHtml() : ''}
+
+            <div class="timing-stage">
+              <div class="timing-bar">
+                <div class="timing-zone red"></div>
+                <div class="timing-zone green"></div>
+                <div class="timing-zone gold">🎯</div>
+                <div class="timing-zone green"></div>
+                <div class="timing-zone red"></div>
+                <div class="timing-cursor" data-ref="cursor" style="left:${pos}%">🚜</div>
+              </div>
+              <div class="timing-legend">
+                <span>💥 Rosso: 0x</span>
+                <span>✅ Verde: 1.5x</span>
+                <span>🌟 Oro: 2.6x</span>
+              </div>
             </div>
 
-            <div class="morning-subcard">${lastMsg}</div>
+            ${
+              running
+                ? `<button type="button" class="btn-primary big-tap-btn" data-action="stop">🛑 FRENA ORA!</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="go">🚀 PARTI! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+            }
+          </div>
+        </div>
+      `;
+
+      this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+      this.root.querySelectorAll('[data-stake]').forEach((b) =>
+        b.addEventListener('click', () => {
+          this.stake = Number(b.dataset.stake);
+          draw();
+        })
+      );
+
+      this.root.querySelector('[data-action="go"]')?.addEventListener('click', () => {
+        if (this.stake > 0 && !this.gameState.canAfford(this.stake)) return;
+        running = true;
+        pos = Math.random() < 0.5 ? 5 : 95;
+        dir = pos < 50 ? 1 : -1;
+        lastTs = performance.now();
+        draw();
+
+        const cursorEl = this.root.querySelector('[data-ref="cursor"]');
+        const speed = 135; // veloce ma leggibilissimo (~0.75s da un lato all'altro!)
+        const tick = (now) => {
+          if (!this.isOpen || !running) return;
+          const dt = Math.min((now - lastTs) / 1000, 0.05);
+          lastTs = now;
+          pos += dir * speed * dt;
+          if (pos >= 98) {
+            pos = 98;
+            dir = -1;
+          } else if (pos <= 2) {
+            pos = 2;
+            dir = 1;
+          }
+          if (cursorEl) cursorEl.style.left = `${pos.toFixed(1)}%`;
+          this._rafId = requestAnimationFrame(tick);
+        };
+        this._rafId = requestAnimationFrame(tick);
+      });
+
+      this.root.querySelector('[data-action="stop"]')?.addEventListener('pointerdown', () => {
+        if (!running) return;
+        running = false;
+        this._stopLoops();
+        const dist = Math.abs(pos - 50);
+        const baseStake = this.stake;
+        if (dist <= 9) {
+          const payout = baseStake > 0 ? Math.round(baseStake * 2.6) : 35;
+          this._finishGame(
+            baseStake,
+            payout,
+            '🎯 FRENATA PERFETTA (2.6x)!',
+            'Precisione chirurgica tra i vasi di fiori! Il Capo applaude!'
+          );
+        } else if (dist <= 24) {
+          const payout = baseStake > 0 ? Math.round(baseStake * 1.5) : 20;
+          this._finishGame(
+            baseStake,
+            payout,
+            '✅ BUONA FRENATA (1.5x)!',
+            'Muletto parcheggiato al millimetro senza rompere niente!'
+          );
+        } else {
+          this._finishGame(
+            baseStake,
+            0,
+            '💥 SCHIANTATO NEI GERANI!',
+            'Troppo lungo o troppo corto! Hai sfondato tre bancali di fiori.'
+          );
+        }
+      });
+    };
+
+    draw();
+  }
+
+  // =========================================================================
+  // 2) PLAYSTATION 5: Rigore Secco al 90° (1 solo tiro decisivo!)
+  // =========================================================================
+  _renderPs5Game() {
+    this._stopLoops();
+
+    const draw = () => {
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">🎮 PlayStation 5 · +15 min</div>
+              <h2 class="modal-title">⚽ Rigore Secco al 90°</h2>
+              <div class="modal-sub">1 solo calcio di rigore contro il Capo della Serra!</div>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+          <div class="modal-body">
+            ${this._stakeSelectorHtml()}
 
             <div class="penalty-goal">
-              <div class="penalty-keeper">🧤 Capo della Serra</div>
-              <div class="penalty-grid">
-                ${spots
-                  .map(
-                    (s) =>
-                      `<button type="button" class="penalty-spot" data-spot="${s.id}">${s.label}</button>`
-                  )
-                  .join('')}
+              <div class="penalty-keeper">🧤 Capo della Serra pronto al tuffo...</div>
+              <div class="penalty-grid quick-penalty">
+                <button type="button" class="penalty-spot" data-kick="left">
+                  <strong>↖ Incrocio SX</strong>
+                  <small>Tiro potente · 1.8x</small>
+                </button>
+                <button type="button" class="penalty-spot cucchiaio" data-kick="center">
+                  <strong>🥄 Cucchiaio!</strong>
+                  <small>Rischio alto · 2.6x</small>
+                </button>
+                <button type="button" class="penalty-spot" data-kick="right">
+                  <strong>↗ Incrocio DX</strong>
+                  <small>Tiro potente · 1.8x</small>
+                </button>
               </div>
             </div>
           </div>
@@ -282,132 +308,161 @@ export class ConsoleGameModal {
       `;
 
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
-      this.root.querySelectorAll('[data-spot]').forEach((btn) => {
+      this.root.querySelectorAll('[data-stake]').forEach((b) =>
+        b.addEventListener('click', () => {
+          this.stake = Number(b.dataset.stake);
+          draw();
+        })
+      );
+
+      this.root.querySelectorAll('[data-kick]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const picked = Number(btn.dataset.spot);
-          // Il portiere copre 2 zone su 5 (60% gol)
-          const keeper1 = Math.floor(Math.random() * spots.length);
-          const keeper2 = (keeper1 + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length;
-          const scored = picked !== keeper1 && picked !== keeper2;
+          const kick = btn.dataset.kick;
+          const baseStake = this.stake;
+          if (baseStake > 0 && !this.gameState.canAfford(baseStake)) return;
+
+          const isCucchiaio = kick === 'center';
+          const winChance = isCucchiaio ? 0.42 : 0.58;
+          const mult = isCucchiaio ? 2.6 : 1.8;
+          const scored = Math.random() < winChance;
 
           if (scored) {
-            goals += 1;
-            lastMsg = '⚽ GOOOOL! Spiazzato il Capo della Serra (+25 €)!';
-          } else {
-            lastMsg = '🧤 PARATO! Il Capo la blocca urlando "Domani turno doppio!"';
-          }
-
-          if (shot >= 5) {
-            const perfectBonus = goals === 5 ? 40 : 0;
-            const total = Math.max(10, goals * 25 + perfectBonus);
+            const payout = baseStake > 0 ? Math.round(baseStake * mult) : isCucchiaio ? 35 : 22;
             this._finishGame(
-              total,
-              'Rigori del Berò terminati!',
-              `Hai segnato ${goals} gol su 5${perfectBonus ? ' (+40 € Bonus En Plein!)' : ''}!`
+              baseStake,
+              payout,
+              isCucchiaio ? '🥄 CUCCHIAIO LEGGENDARIO (2.6x)!' : '⚽ GOOOOL ALL’INCROCIO (1.8x)!',
+              isCucchiaio
+                ? 'Il Capo si tuffa a vuoto mentre la palla scende morbida in rete! Esultanza sotto la curva!'
+                : 'Botta imparabile sotto la traversa! Il Capo resta di sasso!'
             );
-            return;
+          } else {
+            this._finishGame(
+              baseStake,
+              0,
+              isCucchiaio ? '🧤 CUCCHIAIO BLOCCATO!' : '🧤 PARATONA DEL CAPO!',
+              'Il Capo la blocca urlando: "Domani straordinario sul muletto!"'
+            );
           }
-
-          shot += 1;
-          renderShot();
         });
       });
     };
 
-    renderShot();
+    draw();
   }
 
   // =========================================================================
-  // 3) STEAM DECK: Riflessi della Friggitora (griglia 3x3 per 14 secondi)
+  // 3) STEAM DECK: Frittura Express (Crash / Push Your Luck da 3-6 secondi!)
   // =========================================================================
-  _startFriggitoraGame() {
-    let timeLeft = 14;
-    let score = 0;
-    const cells = Array.from({ length: 9 }, () => null); // null | 'finocchino' | 'patate' | 'sveglia'
+  _renderSteamDeckGame() {
+    this._stopLoops();
+    let frying = false;
+    let mult = 1.0;
+    let crashAt = 1.0;
+    let lastTs = performance.now();
 
-    this.root.innerHTML = `
-      <div class="modal-sheet">
-        <div class="modal-header">
-          <div>
-            <div class="modal-kicker">📟 Steam Deck</div>
-            <h2 class="modal-title">🍳 Riflessi della Friggitora</h2>
-            <div class="modal-sub">Tocca 🥬 (+15 €) e 🍗 (+20 €), evita le sveglie ⏰ (-15 €)!</div>
+    const draw = () => {
+      const potential = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">📟 Steam Deck · +15 min</div>
+              <h2 class="modal-title">🔥 Frittura Express</h2>
+              <div class="modal-sub">Il moltiplicatore sale! Scola i finocchini PRIMA che l’olio bruci!</div>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
+          <div class="modal-body">
+            ${!frying ? this._stakeSelectorHtml() : ''}
+
+            <div class="crash-stage ${frying ? 'live' : ''}">
+              <div class="crash-icon">${frying ? '🍳🔥' : '🍳'}</div>
+              <div class="crash-mult" data-ref="mult">${mult.toFixed(2)}x</div>
+              <div class="crash-sub" data-ref="pot">
+                ${frying ? `Incasso attuale: ${potential} €` : 'Più aspetti, più guadagni — ma può bruciare!'}
+              </div>
+            </div>
+
+            ${
+              frying
+                ? `<button type="button" class="btn-primary big-tap-btn" data-action="cashout">🍳 SCOLA ADESSO! (<span data-ref="btnVal">${potential}</span> €)</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="fry">🔥 BUTTA NELL’OLIO! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+            }
+          </div>
         </div>
-        <div class="modal-body">
-          <div class="minigame-hud">
-            <span>⏱️ <strong data-ref="time">14s</strong></span>
-            <span>💶 <strong data-ref="score">0 €</strong></span>
-          </div>
-          <div class="pan-grid" data-ref="grid">
-            ${cells
-              .map(
-                (_, idx) =>
-                  `<button type="button" class="pan-cell" data-cell="${idx}">&nbsp;</button>`
-              )
-              .join('')}
-          </div>
-        </div>
-      </div>
-    `;
+      `;
 
-    const timeEl = this.root.querySelector('[data-ref="time"]');
-    const scoreEl = this.root.querySelector('[data-ref="score"]');
-    const cellEls = Array.from(this.root.querySelectorAll('[data-cell]'));
+      this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+      this.root.querySelectorAll('[data-stake]').forEach((b) =>
+        b.addEventListener('click', () => {
+          this.stake = Number(b.dataset.stake);
+          draw();
+        })
+      );
 
-    const paintCells = () => {
-      cellEls.forEach((el, idx) => {
-        const item = cells[idx];
-        el.className = `pan-cell ${item ? `has-${item}` : ''}`;
-        el.textContent =
-          item === 'finocchino' ? '🥬' : item === 'patate' ? '🍗' : item === 'sveglia' ? '⏰' : '';
+      this.root.querySelector('[data-action="fry"]')?.addEventListener('click', () => {
+        if (this.stake > 0 && !this.gameState.canAfford(this.stake)) return;
+        frying = true;
+        mult = 1.0;
+        // Curva crash eccitante ma bilanciata: ~12% brucia subito (<1.25x), spesso sale a 1.5x..3.8x!
+        const r = Math.random();
+        if (r < 0.14) crashAt = 1.08 + Math.random() * 0.16;
+        else if (r < 0.52) crashAt = 1.3 + Math.random() * 0.65;
+        else if (r < 0.84) crashAt = 1.95 + Math.random() * 1.1;
+        else crashAt = 3.05 + Math.random() * 1.35;
+
+        lastTs = performance.now();
+        this.gameState.emitSound('sizzle');
+        draw();
+
+        const multEl = this.root.querySelector('[data-ref="mult"]');
+        const potEl = this.root.querySelector('[data-ref="pot"]');
+        const btnValEl = this.root.querySelector('[data-ref="btnVal"]');
+
+        const tick = (now) => {
+          if (!this.isOpen || !frying) return;
+          const dt = Math.min((now - lastTs) / 1000, 0.05);
+          lastTs = now;
+          // Accelerazione esponenziale goduriosa
+          mult += dt * (0.42 + (mult - 1) * 0.55);
+
+          if (mult >= crashAt) {
+            frying = false;
+            this._stopLoops();
+            this._finishGame(
+              this.stake,
+              0,
+              `💨 OLIO BRUCIATO A ${crashAt.toFixed(2)}x!`,
+              'Hai aspettato un attimo di troppo: padella carbonizzata e fumo in tutta la camera!'
+            );
+            return;
+          }
+
+          const curPot = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
+          if (multEl) multEl.textContent = `${mult.toFixed(2)}x`;
+          if (potEl) potEl.textContent = `Incasso attuale: ${curPot} €`;
+          if (btnValEl) btnValEl.textContent = String(curPot);
+          this._rafId = requestAnimationFrame(tick);
+        };
+        this._rafId = requestAnimationFrame(tick);
       });
-      scoreEl.textContent = `${score} €`;
+
+      this.root.querySelector('[data-action="cashout"]')?.addEventListener('pointerdown', () => {
+        if (!frying) return;
+        frying = false;
+        this._stopLoops();
+        const payout = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
+        this._finishGame(
+          this.stake,
+          payout,
+          `🍳 SCOLATO A ${mult.toFixed(2)}x!`,
+          `Frittura dorata croccantissima! L'olio sarebbe bruciato a ${crashAt.toFixed(2)}x!`
+        );
+      });
     };
 
-    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
-    cellEls.forEach((el) => {
-      el.addEventListener('pointerdown', () => {
-        const idx = Number(el.dataset.cell);
-        const item = cells[idx];
-        if (!item) return;
-        if (item === 'finocchino') score += 15;
-        else if (item === 'patate') score += 20;
-        else if (item === 'sveglia') score = Math.max(0, score - 15);
-        cells[idx] = null;
-        paintCells();
-      });
-    });
-
-    let ticks = 0;
-    this._timerId = setInterval(() => {
-      ticks += 1;
-      if (ticks % 2 === 0) {
-        timeLeft -= 1;
-        timeEl.textContent = `${Math.max(0, timeLeft)}s`;
-        if (timeLeft <= 0) {
-          this._finishGame(
-            Math.max(15, score),
-            'Frittura completata!',
-            `Ottimi riflessi ai fornelli della Friggitora: incassati ${Math.max(15, score)} €!`
-          );
-          return;
-        }
-      }
-
-      // Svuota e popola 2-3 padelle casuali ogni 0.5s
-      for (let i = 0; i < cells.length; i += 1) {
-        if (Math.random() < 0.55) cells[i] = null;
-      }
-      const spawns = 2 + (Math.random() < 0.4 ? 1 : 0);
-      for (let s = 0; s < spawns; s += 1) {
-        const idx = Math.floor(Math.random() * 9);
-        const r = Math.random();
-        cells[idx] = r < 0.4 ? 'finocchino' : r < 0.78 ? 'patate' : 'sveglia';
-      }
-      paintCells();
-    }, 520);
+    draw();
   }
 
   dispose() {
