@@ -204,7 +204,7 @@ function createDefaultPolpoState() {
   };
 }
 
-function createDefaultTodayFlags() {
+function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
   return {
     scrolledInsta: false,
     watchedDonnine: false,
@@ -224,7 +224,18 @@ function createDefaultTodayFlags() {
     juveWatched: false,
     actionsCount: 0,
     rlPlaysToday: 0,
+    dayStartMoney: startMoney,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
+  };
+}
+
+function createDefaultWeeklyState(weekNumber = 1) {
+  return {
+    weekNumber,
+    mealsWon: 0,
+    gamesPlayed: 0,
+    specialEvents: 0,
+    claimedIds: [],
   };
 }
 
@@ -373,7 +384,7 @@ export class GameState {
     };
 
     this.todayFlags = {
-      ...createDefaultTodayFlags(),
+      ...createDefaultTodayFlags(this.money),
       ...(saved?.todayFlags || {}),
       consolePlays: {
         switch: 0,
@@ -382,6 +393,15 @@ export class GameState {
         ...(saved?.todayFlags?.consolePlays || {}),
       },
     };
+    const curWeek = this.getWeekNumber();
+    this.weekly =
+      saved?.weekly?.weekNumber === curWeek
+        ? {
+            ...createDefaultWeeklyState(curWeek),
+            ...saved.weekly,
+            claimedIds: Array.isArray(saved.weekly.claimedIds) ? [...saved.weekly.claimedIds] : [],
+          }
+        : createDefaultWeeklyState(curWeek);
 
     this.inventory = {
       sniff: 1,
@@ -488,6 +508,7 @@ export class GameState {
       lazyPenaltyActive: this.lazyPenaltyActive,
       rocketLeague: this.rocketLeague,
       todayFlags: this.todayFlags,
+      weekly: this.weekly,
       inventory: this.inventory,
       trophies: this.trophies,
       consoles: this.consoles,
@@ -617,7 +638,9 @@ export class GameState {
     const opp = this.juveMatch.opponent;
     this.todayFlags.juveWatched = true;
     this.juveMatchesWatched += 1;
+    if (this.weekly) this.weekly.specialEvents += 1;
     this.markGameplayAction();
+    this._emit('sound', 'whistle');
 
     const roll = Math.random();
     let juveGoals = 0;
@@ -700,7 +723,7 @@ export class GameState {
     this._emit('stateChange');
 
     if (!wasJuve && nowJuve) {
-      this._emit('sound', 'alert');
+      this._emit('sound', 'whistle');
       this.notify(
         `⚫⚪ CALCIO D'INIZIO! Juventus vs ${this.juveMatch.opponent} — ${JUVE_BLOCK_MSG}!`,
         'error'
@@ -791,6 +814,103 @@ export class GameState {
 
   isHouseboundByCrash() {
     return this.leaveType === 'scooter_crash' && this.leaveDaysLeft > 0;
+  }
+
+  getWeeklyChallenges() {
+    const w = this.weekly || createDefaultWeeklyState(this.getWeekNumber());
+    return [
+      {
+        id: 'weekly_meals',
+        icon: '🍝',
+        title: 'Buongustaio della Settimana',
+        desc: 'Indovina 3 piatti della cucina questa settimana.',
+        progress: w.mealsWon || 0,
+        target: 3,
+        rewardEuro: 250,
+        rewardPack: false,
+        claimed: w.claimedIds.includes('weekly_meals'),
+      },
+      {
+        id: 'weekly_games',
+        icon: '🎮',
+        title: 'Gamer Incallito',
+        desc: 'Gioca 4 partite tra Rocket League e Console questa settimana.',
+        progress: w.gamesPlayed || 0,
+        target: 4,
+        rewardEuro: 300,
+        rewardPack: false,
+        claimed: w.claimedIds.includes('weekly_games'),
+      },
+      {
+        id: 'weekly_special',
+        icon: '⚔️',
+        title: 'Vita da Sogno Settimanale',
+        desc: 'Completa 2 eventi speciali (Raid GLI SPETTRI, Partita Juve, Fuga Babbo/INPS, Mossa Giaguaro).',
+        progress: w.specialEvents || 0,
+        target: 2,
+        rewardEuro: 350,
+        rewardPack: true,
+        claimed: w.claimedIds.includes('weekly_special'),
+      },
+    ];
+  }
+
+  hasClaimableWeeklyChallenge() {
+    return this.getWeeklyChallenges().some((c) => !c.claimed && c.progress >= c.target);
+  }
+
+  claimWeeklyChallenge(id) {
+    const ch = this.getWeeklyChallenges().find((c) => c.id === id);
+    if (!ch || ch.claimed || ch.progress < ch.target) {
+      return { ok: false, reason: 'Sfida non ancora completata o già riscattata.' };
+    }
+    this.weekly.claimedIds.push(id);
+    this.money += ch.rewardEuro;
+    this.totalWon += ch.rewardEuro;
+
+    let extraText = '';
+    if (ch.rewardPack) {
+      const puKeys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
+      const k = randomFrom(puKeys);
+      this.inventory[k] = (this.inventory[k] || 0) + 1;
+      extraText = ' + 1 Power-Up VIP omaggio!';
+    }
+
+    this._emit('sound', 'missionPassed');
+    this._emit('confetti');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: ch.rewardEuro });
+    this._emit('stateChange');
+    this.notify(`🎯 Sfida Riscattata: ${ch.title} (+${ch.rewardEuro} €${extraText})!`, 'win');
+    return { ok: true };
+  }
+
+  getDaySummarySnapshot() {
+    const startMoney = Number.isFinite(this.todayFlags.dayStartMoney)
+      ? this.todayFlags.dayStartMoney
+      : this.money;
+    const netDelta = this.money - startMoney;
+    const mealsWon = MEAL_SLOTS.filter((s) => this.mealProgress[s.id]?.won).length;
+    const mealsPlayed = MEAL_SLOTS.filter(
+      (s) => this.mealProgress[s.id]?.resolved && !this.mealProgress[s.id]?.skippedByWork
+    ).length;
+    const rlRank = this.getRocketLeagueRank();
+    return {
+      dayNumber: this.dayNumber,
+      weekdayName: this.weekdayName,
+      clockText: this.clockText,
+      startMoney,
+      endMoney: this.money,
+      netDelta,
+      mealsWon,
+      mealsPlayed,
+      actionsCount: this.todayFlags.actionsCount || 0,
+      rlRank: `${rlRank.icon} ${rlRank.name}`,
+      polpoPrice: this.polpo.price,
+      billsDue: this.getTotalBillsDue(),
+      jeepDebt: this.getJeepRemainingDebt(),
+      willTriggerLazy: (this.todayFlags.actionsCount || 0) === 0 && (this.lazySleepStreak || 0) >= 1,
+    };
   }
 
   getEffortMultiplier() {
@@ -895,6 +1015,7 @@ export class GameState {
     }
 
     this.todayFlags.rlPlaysToday = (this.todayFlags.rlPlaysToday || 0) + 1;
+    if (this.weekly) this.weekly.gamesPlayed += 1;
     this.markGameplayAction();
 
     const prevIdx = this.rocketLeague.rankIndex;
@@ -939,7 +1060,7 @@ export class GameState {
         this._emit('unlocksChanged');
       } else if (nextIdx > prevIdx) {
         message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''})`;
-        this._emit('sound', 'win');
+        this._emit('sound', 'rankUp');
       } else {
         message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL)!`;
         this._emit('sound', 'jackpot');
@@ -964,7 +1085,7 @@ export class GameState {
         nextIdx < prevIdx
           ? `📉 DERANK a ${rankMeta.icon} ${rankMeta.name}! "${excuse}"`
           : `📉 Sconfitta in ${rankMeta.icon} ${rankMeta.name}! "${excuse}"`;
-      this._emit('sound', 'loss');
+      this._emit('sound', 'rankDown');
       this._lastRlExcuse = excuse;
     }
 
@@ -1288,7 +1409,11 @@ export class GameState {
     }
     this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
-    this.todayFlags = createDefaultTodayFlags();
+    this.todayFlags = createDefaultTodayFlags(this.money);
+    const vacWeek = this.getWeekNumber();
+    if (!this.weekly || this.weekly.weekNumber !== vacWeek) {
+      this.weekly = createDefaultWeeklyState(vacWeek);
+    }
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
@@ -1736,7 +1861,7 @@ export class GameState {
     this._saveLocal();
     this._emit('unlocksChanged');
     this._emit('stateChange');
-    this._emit('sound', 'click');
+    this._emit('sound', 'honk');
     this.notify(`🚙 Jeep Avenger personalizzata (${this.jeep.sticker})!`, 'win');
     return true;
   }
@@ -1819,6 +1944,7 @@ export class GameState {
     }
 
     this.todayFlags.consolePlays[consoleId] = (this.todayFlags.consolePlays[consoleId] || 0) + 1;
+    if (this.weekly) this.weekly.gamesPlayed += 1;
     this.markGameplayAction();
 
     if (stake > 0) {
@@ -1902,6 +2028,7 @@ export class GameState {
 
   chooseGiaguaro(excuseResult = null) {
     this.giaguaroCount += 1;
+    if (this.weekly) this.weekly.specialEvents += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
 
@@ -2103,10 +2230,11 @@ export class GameState {
     if (!this.inpsAlert.active) return;
     this.inpsAlert = { active: false, timeLeft: 0 };
     this.inpsSurvived += 1;
+    if (this.weekly) this.weekly.specialEvents += 1;
     const bonus = 100;
     this.money += bonus;
     this.totalWon += bonus;
-    this._emit('sound', 'jackpot');
+    this._emit('sound', 'missionPassed');
     this._emit('confetti');
     this._emit('inpsChange', this.inpsAlert);
     this._saveLocal();
@@ -2150,11 +2278,12 @@ export class GameState {
     if (!this.dadAlert.active) return;
     this.dadAlert = { active: false, timeLeft: 0 };
     this.dadSurvived += 1;
+    if (this.weekly) this.weekly.specialEvents += 1;
     const bonus = 65;
     this.money += bonus;
     this.totalWon += bonus;
     this.todayFlags.dailyBonusPct += 8;
-    this._emit('sound', 'win');
+    this._emit('sound', 'missionPassed');
     this._emit('confetti');
     this._emit('dadChange', this.dadAlert);
     this._saveLocal();
@@ -2339,6 +2468,7 @@ export class GameState {
 
     this.lastWowRaidWeek = this.getWeekNumber();
     this.wowRaidsCompleted += 1;
+    if (this.weekly) this.weekly.specialEvents += 1;
     this.markGameplayAction();
 
     const bedtime = this.getBedtimeMinutes();
@@ -2516,7 +2646,11 @@ export class GameState {
     this.dayNumber += 1;
     this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
-    this.todayFlags = createDefaultTodayFlags();
+    this.todayFlags = createDefaultTodayFlags(this.money);
+    const nextWeek = this.getWeekNumber();
+    if (!this.weekly || this.weekly.weekNumber !== nextWeek) {
+      this.weekly = createDefaultWeeklyState(nextWeek);
+    }
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
@@ -2889,6 +3023,7 @@ export class GameState {
       this.money += payout;
       this.totalWon += payout;
       this.totalMealWins += 1;
+      if (this.weekly) this.weekly.mealsWon += 1;
       if (picked.isSignature) this.finocchiniWins += 1;
       quote = randomFrom(BERO_QUOTES.win);
 

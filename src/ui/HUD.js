@@ -12,6 +12,8 @@ export class HUD {
     this.isTouchDevice = Boolean(options.isTouchDevice);
 
     this._fpsVisible = false;
+    this._radarEnabled = true;
+    this._radarCtx = null;
     this._pulseTimeout = null;
     this._elements = {};
     this._lastGameState = null;
@@ -63,7 +65,15 @@ export class HUD {
             </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
-          <div class="hud-pill desktop-hint">WASD Muovi · E Interagisci · P Telefono · Esc Pausa</div>
+          <div class="hud-pill desktop-hint">WASD Muovi · Shift Corri · E Interagisci · P Telefono · Esc Pausa</div>
+          <div class="gta-radar-wrap hidden" data-ref="radarWrap">
+            <canvas width="128" height="128" class="gta-radar-canvas" data-ref="radarCanvas"></canvas>
+            <div class="gta-radar-n">N</div>
+          </div>
+          <div class="stamina-wrap hidden" data-ref="staminaWrap">
+            <span>⚡</span>
+            <div class="stamina-track"><div class="stamina-fill" data-ref="staminaFill"></div></div>
+          </div>
         </div>
       </div>
 
@@ -103,6 +113,9 @@ export class HUD {
     const refs = this.container.querySelectorAll('[data-ref]');
     for (const el of refs) {
       this._elements[el.dataset.ref] = el;
+    }
+    if (this._elements.radarCanvas) {
+      this._radarCtx = this._elements.radarCanvas.getContext('2d');
     }
 
     this._onPlayClick = () => this.callbacks.onStartOrResume?.();
@@ -170,6 +183,117 @@ export class HUD {
     }
   }
 
+  setRadarEnabled(enabled) {
+    this._radarEnabled = Boolean(enabled);
+    if (this._elements.radarWrap) {
+      const show = this._radarEnabled && this._lastGameState?.mode === GameMode.PLAYING;
+      this._elements.radarWrap.classList.toggle('hidden', !show);
+    }
+  }
+
+  setStamina(stamina, exhausted = false) {
+    if (!this._elements.staminaWrap || !this._elements.staminaFill) return;
+    const show = stamina < 99 && this._lastGameState?.mode === GameMode.PLAYING;
+    this._elements.staminaWrap.classList.toggle('hidden', !show);
+    this._elements.staminaFill.style.width = `${Math.max(0, Math.min(100, stamina)).toFixed(0)}%`;
+    this._elements.staminaFill.classList.toggle('exhausted', Boolean(exhausted));
+  }
+
+  updateRadar(playerPos, camForward, gameState, dadPos = null) {
+    if (!this._radarEnabled || !this._radarCtx || gameState.mode !== GameMode.PLAYING) return;
+    const ctx = this._radarCtx;
+    const size = 128;
+    const cx = size / 2;
+    const cy = size / 2;
+    const scale = 3.6; // pixel per metro
+
+    const fLen = Math.hypot(camForward.x, camForward.z) || 1;
+    const fx = camForward.x / fLen;
+    const fz = camForward.z / fLen;
+    const rx = -fz;
+    const rz = fx;
+
+    const toRadar = (wx, wz) => {
+      const dx = wx - playerPos.x;
+      const dz = wz - playerPos.z;
+      return [cx + (dx * rx + dz * rz) * scale, cy - (dx * fx + dz * fz) * scale];
+    };
+
+    const drawRoomRect = (minX, maxX, minZ, maxZ, fill, stroke) => {
+      const corners = [
+        toRadar(minX, minZ),
+        toRadar(maxX, minZ),
+        toRadar(maxX, maxZ),
+        toRadar(minX, maxZ),
+      ];
+      ctx.beginPath();
+      ctx.moveTo(corners[0][0], corners[0][1]);
+      for (let i = 1; i < 4; i += 1) ctx.lineTo(corners[i][0], corners[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    };
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, cx - 2, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = '#0c1816';
+    ctx.fillRect(0, 0, size, size);
+
+    // Le 3 stanze del mondo
+    drawRoomRect(-11.5, 11.5, -9.5, 6.5, 'rgba(92, 26, 48, 0.72)', 'rgba(244, 196, 78, 0.55)');
+    drawRoomRect(-5.5, 5.5, 6.5, 14.5, 'rgba(30, 32, 68, 0.8)', 'rgba(56, 232, 255, 0.6)');
+    drawRoomRect(11.5, 19.2, -5.8, 1.2, 'rgba(42, 46, 58, 0.8)', 'rgba(244, 196, 78, 0.5)');
+
+    // Puntini POI
+    const drawDot = (wx, wz, color, r = 3.2) => {
+      const [x, y] = toRadar(wx, wz);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    drawDot(-4.2, -2.5, '#f4c44e', 3); // Pranzo
+    drawDot(0, -4.8, '#f4a236', 3); // Merenda
+    drawDot(4.2, -2.5, '#2ed573', 3); // Cena
+    drawDot(8.6, -6.4, '#c084fc', 3.2); // Poker
+    drawDot(4.5, 10.6, '#38e8ff', 3.4); // PC
+    drawDot(16.0, -2.3, '#ffd43b', 3.4); // Garage
+
+    // Letto (lampeggiante rosso gigante durante fuga dal Babbo o INPS!)
+    const escapeActive = Boolean(gameState.dadAlert?.active || gameState.inpsAlert?.active);
+    if (escapeActive) {
+      const pulse = 5 + Math.sin(performance.now() * 0.014) * 2.2;
+      drawDot(-1.95, 10.6, '#ff2a3c', pulse);
+    } else {
+      drawDot(-3.8, 11.4, '#93c5fd', 3.2);
+    }
+
+    // Babbo 3D in inseguimento!
+    if (dadPos) {
+      drawDot(dadPos.x, dadPos.z, '#ff8c24', 4.4);
+    }
+
+    // Freccia centrale del giocatore (punta sempre verso l'alto)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 6);
+    ctx.lineTo(cx + 4.5, cy + 5);
+    ctx.lineTo(cx, cy + 2.5);
+    ctx.lineTo(cx - 4.5, cy + 5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   setCloudStatus({ session }) {
     if (this._elements.overlayAuthBtn) {
       this._elements.overlayAuthBtn.textContent = session?.username
@@ -223,7 +347,10 @@ export class HUD {
     }
 
     if (this._elements.phoneDot) {
-      const hasNotice = !gameState.todayFlags?.scratchedToday || (gameState.getTotalBillsDue?.() || 0) > 0;
+      const hasNotice =
+        !gameState.todayFlags?.scratchedToday ||
+        (gameState.getTotalBillsDue?.() || 0) > 0 ||
+        Boolean(gameState.hasClaimableWeeklyChallenge?.());
       this._elements.phoneDot.classList.toggle('hidden', !hasNotice);
     }
 
@@ -267,6 +394,14 @@ export class HUD {
     if (this._elements.discordHint) {
       const rumor = this._lastGameState?.getActiveDiscordRumor?.();
       this._elements.discordHint.classList.toggle('hidden', !(isPlaying && Boolean(rumor)));
+    }
+
+    if (this._elements.radarWrap) {
+      this._elements.radarWrap.classList.toggle('hidden', !(isPlaying && this._radarEnabled));
+    }
+
+    if (!isPlaying && this._elements.staminaWrap) {
+      this._elements.staminaWrap.classList.add('hidden');
     }
 
     if (!isPlaying) {

@@ -145,6 +145,10 @@ export class World {
     this._jeepTangaPivot = null;
     this._goldStatueGroup = null;
     this._goldStatuePivot = null;
+    this._dadGroup = null;
+    this._dadArm = null;
+    this._dadLegs = [];
+    this._dadWasActive = false;
     this._time = 0;
 
     this._bedroom = null;
@@ -168,6 +172,7 @@ export class World {
     this._buildChandeliers();
     this._buildTrophyPedestal();
     this._buildGoldStatue();
+    this._buildDadNpc();
     this._buildKitchenExtras();
     this._spawnGameStations();
 
@@ -920,6 +925,74 @@ export class World {
     this._goldStatuePivot = pivot;
   }
 
+  _buildDadNpc() {
+    // Modello 3D low-poly del Babbo che avanza in Cucina durante l'evento "Visita del Babbo"
+    const dad = new THREE.Group();
+    dad.position.set(0, 0, -5.8);
+
+    const shirtMat = new THREE.MeshStandardMaterial({ color: 0x2a5b84, roughness: 0.72, flatShading: true });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.8, flatShading: true });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0be95, roughness: 0.65, flatShading: true });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.75, flatShading: true });
+
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 0.18), pantsMat);
+    leftLeg.position.set(-0.13, 0.36, 0);
+    const rightLeg = leftLeg.clone();
+    rightLeg.position.x = 0.13;
+    dad.add(leftLeg, rightLeg);
+    this._dadLegs = [leftLeg, rightLeg];
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.74, 0.3), shirtMat);
+    torso.position.y = 1.08;
+    torso.castShadow = true;
+    dad.add(torso);
+
+    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), skinMat);
+    head.position.y = 1.66;
+    head.castShadow = true;
+    dad.add(head);
+
+    // Capelli brizzolati & baffi iconici del Babbo
+    const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.23, 0.1, 8), hairMat);
+    hair.position.set(0, 1.81, -0.02);
+    const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.06), hairMat);
+    mustache.position.set(0, 1.59, 0.21);
+    dad.add(hair, mustache);
+
+    // Braccio destro alzato che sventola l'indice!
+    const armPivot = new THREE.Group();
+    armPivot.position.set(0.34, 1.32, 0);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.13), shirtMat);
+    arm.position.y = 0.22;
+    arm.rotation.x = 0.55;
+    armPivot.add(arm);
+    dad.add(armPivot);
+    this._dadArm = armPivot;
+
+    // Fumetto luminoso sopra la testa del Babbo
+    const bubbleTex = createSignTexture('👨 IL BABBO', 'BERÒ, MA VAI A LAVORARE?!', '#ff6b2b');
+    const bubble = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 0.62, 0.08),
+      new THREE.MeshStandardMaterial({
+        map: bubbleTex,
+        emissive: 0xffffff,
+        emissiveMap: bubbleTex,
+        emissiveIntensity: 0.75,
+      })
+    );
+    bubble.position.set(0, 2.38, 0);
+    dad.add(bubble);
+
+    dad.visible = false;
+    this.root.add(dad);
+    this._dadGroup = dad;
+  }
+
+  getDadPosition() {
+    if (!this._dadGroup || !this._dadGroup.visible) return null;
+    return this._dadGroup.position;
+  }
+
   syncUnlocks(gameState) {
     if (!gameState) return;
     for (const [id, mesh] of this._trophyMeshes.entries()) {
@@ -1080,12 +1153,44 @@ export class World {
     return { x: nextX, z: nextZ };
   }
 
-  update(dt, gameState) {
+  update(dt, gameState, playerPos = null) {
     this._time += dt;
 
     for (const entity of this.entities) {
       if (typeof entity.update === 'function') {
         entity.update(dt, gameState);
+      }
+    }
+
+    // Animazione 3D del Babbo che avanza in Cucina verso il giocatore durante la fuga!
+    if (this._dadGroup) {
+      const dadActive = Boolean(gameState?.dadAlert?.active);
+      if (dadActive && !this._dadWasActive) {
+        // Spawna vicino all'ingresso della Cucina lontano dalla Camera
+        this._dadGroup.position.set(-0.5, 0, -5.8);
+      }
+      this._dadWasActive = dadActive;
+      this._dadGroup.visible = dadActive;
+      if (dadActive) {
+        const targetX = playerPos ? playerPos.x : 0;
+        const targetZ = playerPos ? Math.min(7.8, playerPos.z) : 5.5;
+        const dx = targetX - this._dadGroup.position.x;
+        const dz = targetZ - this._dadGroup.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.8) {
+          const speed = 2.6;
+          this._dadGroup.position.x += (dx / dist) * speed * dt;
+          this._dadGroup.position.z += (dz / dist) * speed * dt;
+          this._dadGroup.rotation.y = Math.atan2(dx, dz);
+        }
+        if (this._dadArm) {
+          this._dadArm.rotation.z = -0.35 + Math.sin(this._time * 14) * 0.45;
+        }
+        if (this._dadLegs.length === 2) {
+          const stride = Math.sin(this._time * 10) * 0.45;
+          this._dadLegs[0].rotation.x = stride;
+          this._dadLegs[1].rotation.x = -stride;
+        }
       }
     }
 

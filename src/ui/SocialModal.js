@@ -171,6 +171,40 @@ export class SocialModal {
         ${formHtml}
         <div class="wall-list">${msgsHtml}</div>
       `;
+    } else if (this.tab === 'challenges') {
+      const challenges = gs.getWeeklyChallenges();
+      const chHtml = challenges
+        .map((c) => {
+          const pct = Math.min(100, Math.round((c.progress / c.target) * 100));
+          const ready = !c.claimed && c.progress >= c.target;
+          return `
+            <div class="shop-item ${c.claimed ? 'unlocked' : ''}">
+              <div class="shop-item-left">
+                <span class="shop-icon">${c.icon}</span>
+                <div style="flex:1">
+                  <div class="shop-item-title">${c.title} <span class="shop-bonus">+${c.rewardEuro} €${c.rewardPack ? ' + PU' : ''}</span></div>
+                  <div class="shop-item-desc">${c.desc} (${Math.min(c.progress, c.target)}/${c.target})</div>
+                  <div class="jeep-progress" style="margin-top:5px"><div class="jeep-progress-bar" style="width:${pct}%"></div></div>
+                </div>
+              </div>
+              ${
+                c.claimed
+                  ? `<span class="shop-badge-owned">PRESO ✓</span>`
+                  : ready
+                    ? `<button type="button" class="shop-buy-btn trophy" data-action="claim-weekly" data-id="${c.id}">Riscatta!</button>`
+                    : `<span class="ach-locked">${Math.min(c.progress, c.target)}/${c.target}</span>`
+              }
+            </div>
+          `;
+        })
+        .join('');
+
+      bodyHtml = `
+        <div class="morning-subcard">
+          🔥 <strong>Sfide della Settimana ${gs.getWeekNumber()}</strong> — Si resettano ogni Lunedì! Completa le 3 sfide per bonus cassa extra!
+        </div>
+        <div class="shop-list">${chHtml}</div>
+      `;
     } else {
       const statsHtml = `
         <div class="morning-summary">
@@ -216,6 +250,7 @@ export class SocialModal {
         <div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'leaderboard' ? 'active' : ''}" data-action="tab" data-tab="leaderboard"><span>🏆 Classifica</span></button>
           <button type="button" class="meal-tab ${this.tab === 'wall' ? 'active' : ''}" data-action="tab" data-tab="wall"><span>💬 Bacheca</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'challenges' ? 'active' : ''}" data-action="tab" data-tab="challenges"><span>🎯 Sfide${gs.hasClaimableWeeklyChallenge() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'achievements' ? 'active' : ''}" data-action="tab" data-tab="achievements"><span>🏅 Obiettivi</span></button>
         </div>
 
@@ -252,6 +287,11 @@ export class SocialModal {
           this.isOpen = false;
           this.root.classList.add('hidden');
           this.callbacks.onOpenAuth?.();
+          return;
+        }
+        if (action === 'claim-weekly') {
+          this.gameState.claimWeeklyChallenge(btn.dataset.id);
+          this.render();
         }
       });
     });

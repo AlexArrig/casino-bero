@@ -29,6 +29,7 @@ import { PokerModal } from './ui/PokerModal.js';
 import { CardsModal } from './ui/CardsModal.js';
 import { LifestyleModal } from './ui/LifestyleModal.js';
 import { JuveMatchModal } from './ui/JuveMatchModal.js';
+import { DaySummaryModal } from './ui/DaySummaryModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -79,6 +80,7 @@ async function bootstrap() {
   let cardsModal = null;
   let lifestyleModal = null;
   let juveModal = null;
+  let daySummaryModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -106,6 +108,7 @@ async function bootstrap() {
       cardsModal,
       lifestyleModal,
       juveModal,
+      daySummaryModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -185,6 +188,9 @@ async function bootstrap() {
 
   const openGarage = () => {
     if (blockIfJuveLive()) return;
+    if (gameState.jeep.owned || gameState.scooterOwned) {
+      sound.playHonk();
+    }
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -266,6 +272,13 @@ async function bootstrap() {
     }
   };
 
+  const commitSleepToNextDay = () => {
+    if (blockIfJuveLive()) return;
+    if (!gameState.advanceToNextDay()) return;
+    player?.teleportToBedroom();
+    openMorningRoutine();
+  };
+
   const handleBedInteraction = () => {
     if (blockIfJuveLive()) return;
     if (gameState.inpsAlert.active) {
@@ -276,9 +289,11 @@ async function bootstrap() {
       gameState.surviveDadVisit();
       return;
     }
-    gameState.advanceToNextDay();
-    player?.teleportToBedroom();
-    openMorningRoutine();
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    daySummaryModal?.open();
   };
 
   const world = new World(engine.scene, {
@@ -323,6 +338,7 @@ async function bootstrap() {
     engine.setGraphicsQuality(cfg.graphicsQuality);
     touchControls?.setSensitivity(cfg.touchSensitivity);
     document.documentElement.style.setProperty('--ui-scale', String(cfg.uiScale));
+    hud?.setRadarEnabled(cfg.showRadar);
   });
 
   workModal = new WorkMiniGameModal(modalContainer, gameState, {
@@ -427,6 +443,12 @@ async function bootstrap() {
   });
   juveModal.init();
 
+  daySummaryModal = new DaySummaryModal(modalContainer, gameState, {
+    onConfirmSleep: commitSleepToNextDay,
+    onCancel: () => resumeExploration(),
+  });
+  daySummaryModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onResetProgress: () => {
@@ -457,7 +479,8 @@ async function bootstrap() {
         openStation(firstOpen);
       } else if (app === 'shop') openStation('shop');
       else if (app === 'scratch') openScratch();
-      else if (app === 'social') openSocial('leaderboard');
+      else if (app === 'social')
+        openSocial(gameState.hasClaimableWeeklyChallenge() ? 'challenges' : 'leaderboard');
       else if (app === 'pc') openStation('pc');
       else if (app === 'poker') openPoker();
       else if (app === 'casino') openCasinoGame('roulette');
@@ -527,6 +550,7 @@ async function bootstrap() {
     { isTouchDevice: input.isTouchDevice }
   );
   hud.init(gameState);
+  hud.setRadarEnabled(settingsManager.settings.showRadar);
   hud.setMode(gameState.mode);
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
@@ -563,6 +587,11 @@ async function bootstrap() {
     else if (name === 'sizzle') sound.playSizzle();
     else if (name === 'alarm') sound.playAlarm();
     else if (name === 'alert') sound.playAlert();
+    else if (name === 'missionPassed') sound.playMissionPassed();
+    else if (name === 'honk') sound.playHonk();
+    else if (name === 'whistle') sound.playWhistle();
+    else if (name === 'rankUp') sound.playRankUp();
+    else if (name === 'rankDown') sound.playRankDown();
     else sound.playClick();
   });
 
@@ -665,6 +694,7 @@ async function bootstrap() {
       else if (cardsModal.isOpen) cardsModal.close();
       else if (lifestyleModal.isOpen) lifestyleModal.close();
       else if (juveModal.isOpen) juveModal.close();
+      else if (daySummaryModal.isOpen) daySummaryModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -690,10 +720,13 @@ async function bootstrap() {
 
   engine.onUpdate((dt) => {
     const isPlaying = gameState.mode === GameMode.PLAYING;
-    world.update(dt, gameState);
+    world.update(dt, gameState, player.position);
     player.update(dt, isPlaying);
 
     if (isPlaying) {
+      engine.camera.getWorldDirection(waypointForward);
+      hud.setStamina(player.stamina, player.staminaExhausted);
+      hud.updateRadar(player.position, waypointForward, gameState, world.getDadPosition());
       const juveLive = gameState.isJuventusMatchActive();
       if (
         !juveLive &&
@@ -803,6 +836,7 @@ async function bootstrap() {
     cardsModal.dispose();
     lifestyleModal.dispose();
     juveModal.dispose();
+    daySummaryModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

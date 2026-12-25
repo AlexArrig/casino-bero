@@ -11,6 +11,7 @@ export class SettingsManager {
       touchSensitivity: 1.0,
       graphicsQuality: 'high', // 'high' | 'battery'
       uiScale: 1.15, // 0.85 .. 1.45
+      showRadar: true,
     };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -26,6 +27,7 @@ export class SettingsManager {
           Number.isFinite(parsed?.uiScale)
             ? Math.max(0.85, Math.min(1.45, parsed.uiScale))
             : defaults.uiScale,
+        showRadar: typeof parsed?.showRadar === 'boolean' ? parsed.showRadar : true,
       };
     } catch {
       return defaults;
@@ -66,6 +68,12 @@ export class SettingsManager {
   setUiScale(value) {
     const clamped = Math.max(0.85, Math.min(1.45, Number(value) || 1.15));
     this.settings.uiScale = Math.round(clamped * 100) / 100;
+    this._save();
+    this._emit();
+  }
+
+  setShowRadar(enabled) {
+    this.settings.showRadar = Boolean(enabled);
     this._save();
     this._emit();
   }

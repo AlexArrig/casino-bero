@@ -20,6 +20,7 @@ export class InputManager {
     this._lookDeltaX = 0;
     this._lookDeltaY = 0;
     this._virtualMove = { x: 0, z: 0, sprint: false };
+    this._touchSprintBtn = false;
     this._listeners = new Map();
 
     this._onKeyDown = this._handleKeyDown.bind(this);
@@ -94,6 +95,10 @@ export class InputManager {
     this._virtualMove.sprint = Boolean(sprint);
   }
 
+  setTouchSprint(active) {
+    this._touchSprintBtn = Boolean(active);
+  }
+
   /**
    * Aggiunge un delta di rotazione camera (usato dal touch-look mobile).
    */
@@ -116,6 +121,7 @@ export class InputManager {
     this._virtualMove.x = 0;
     this._virtualMove.z = 0;
     this._virtualMove.sprint = false;
+    this._touchSprintBtn = false;
   }
 
   /**
@@ -147,7 +153,8 @@ export class InputManager {
     return (
       this.keys.has('ShiftLeft') ||
       this.keys.has('ShiftRight') ||
-      this._virtualMove.sprint
+      this._virtualMove.sprint ||
+      this._touchSprintBtn
     );
   }
 

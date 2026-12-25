@@ -139,10 +139,11 @@ export class PhoneModal {
                 <small>${scratchFree ? '1 oggi!' : 'Usato ✓'}</small>
               </button>
 
-              <button type="button" class="phone-app" data-app="social">
+              <button type="button" class="phone-app ${gs.hasClaimableWeeklyChallenge() ? 'has-badge' : ''}" data-app="social">
+                ${gs.hasClaimableWeeklyChallenge() ? '<span class="app-badge">SFIDA!</span>' : ''}
                 <span class="phone-app-icon">🏆</span>
-                <strong>Amici</strong>
-                <small>Classifica & Chat</small>
+                <strong>Amici/Sfide</strong>
+                <small>Classifica & Sfide</small>
               </button>
 
               <button type="button" class="phone-app" data-app="dishes">
@@ -330,6 +331,19 @@ export class PhoneModal {
               </button>
             </div>
 
+            <div class="shop-item">
+              <div class="shop-item-left">
+                <span class="shop-icon">🗺️</span>
+                <div>
+                  <div class="shop-item-title">Radar 2D stile GTA</div>
+                  <div class="shop-item-desc">Minimappa circolare con Camera, Cucina, Garage & fughe</div>
+                </div>
+              </div>
+              <button type="button" class="shop-buy-btn" data-action="toggle-radar">
+                ${cfg.showRadar ? 'Nascondi' : 'Mostra'}
+              </button>
+            </div>
+
             <div class="settings-box">
               <div class="stake-header">
                 <span>🔍 Dimensione Interfaccia (UI)</span>
@@ -447,6 +461,12 @@ export class PhoneModal {
 
     this.root.querySelector('[data-action="toggle-music"]')?.addEventListener('click', () => {
       this.sound.toggleMusic();
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="toggle-radar"]')?.addEventListener('click', () => {
+      this.settingsManager.setShowRadar(!this.settingsManager.settings.showRadar);
+      this.sound.playClick();
       this.render();
     });
 

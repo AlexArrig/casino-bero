@@ -14,6 +14,7 @@ export class TouchControls {
     this._interactBtn = null;
     this._interactLabel = null;
     this._refillBtn = null;
+    this._sprintBtn = null;
 
     this._visible = false;
     this._joystickPointerId = null;
@@ -47,6 +48,9 @@ export class TouchControls {
         <button type="button" class="touch-btn touch-btn-refill hidden" data-ref="refillBtn">
           +50 € Mamma
         </button>
+        <button type="button" class="touch-btn touch-btn-sprint" data-ref="sprintBtn">
+          ⚡ CORRI
+        </button>
         <button type="button" class="touch-btn touch-btn-interact" data-ref="interactBtn">
           <span class="touch-btn-title" data-ref="interactLabel">GIOCA</span>
         </button>
@@ -61,6 +65,7 @@ export class TouchControls {
     this._interactBtn = this.root.querySelector('[data-ref="interactBtn"]');
     this._interactLabel = this.root.querySelector('[data-ref="interactLabel"]');
     this._refillBtn = this.root.querySelector('[data-ref="refillBtn"]');
+    this._sprintBtn = this.root.querySelector('[data-ref="sprintBtn"]');
 
     this._bind(this._joystickBase, 'pointerdown', (e) => this._onJoystickDown(e));
     this._bind(this._joystickBase, 'pointermove', (e) => this._onJoystickMove(e));
@@ -85,6 +90,20 @@ export class TouchControls {
       e.stopPropagation();
       this.input.triggerAction('reloadChips');
     });
+
+    const endSprint = () => {
+      this._sprintBtn?.classList.remove('active');
+      this.input.setTouchSprint(false);
+    };
+    this._bind(this._sprintBtn, 'pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this._sprintBtn?.classList.add('active');
+      this.input.setTouchSprint(true);
+    });
+    this._bind(this._sprintBtn, 'pointerup', endSprint);
+    this._bind(this._sprintBtn, 'pointercancel', endSprint);
+    this._bind(this._sprintBtn, 'pointerleave', endSprint);
   }
 
   _bind(target, event, handler) {
@@ -99,6 +118,8 @@ export class TouchControls {
     if (!this._visible) {
       this._resetJoystick();
       this._resetLook();
+      this._sprintBtn?.classList.remove('active');
+      this.input.setTouchSprint(false);
     }
   }
 

@@ -18,7 +18,11 @@ export class Player {
     this.eyeHeight = 1.68;
     this.radius = 0.45;
     this.walkSpeed = 4.5;
-    this.sprintSpeed = 7.2;
+    this.sprintSpeed = 8.3;
+    this.stamina = 100;
+    this.maxStamina = 100;
+    this.staminaExhausted = false;
+    this.isActuallySprinting = false;
     this.lookSensitivity = 0.0021;
     this.interactDistance = 3.5;
 
@@ -66,9 +70,27 @@ export class Player {
     this.pitch -= look.y * this.lookSensitivity;
     this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch));
 
-    // Movimento WASD sul piano XZ
+    // Movimento WASD sul piano XZ + Stamina del Berò
     const move = this.input.getMoveVector();
-    const speed = this.input.isSprinting() ? this.sprintSpeed : this.walkSpeed;
+    const isMoving = move.x !== 0 || move.z !== 0;
+    const wantsSprint = this.input.isSprinting() && isMoving;
+
+    if (wantsSprint && !this.staminaExhausted && this.stamina > 0) {
+      this.isActuallySprinting = true;
+      this.stamina = Math.max(0, this.stamina - dt * 34);
+      if (this.stamina <= 0) {
+        this.staminaExhausted = true;
+        this.isActuallySprinting = false;
+      }
+    } else {
+      this.isActuallySprinting = false;
+      this.stamina = Math.min(this.maxStamina, this.stamina + dt * (isMoving ? 18 : 28));
+      if (this.staminaExhausted && this.stamina >= 25) {
+        this.staminaExhausted = false;
+      }
+    }
+
+    const speed = this.isActuallySprinting ? this.sprintSpeed : this.walkSpeed;
 
     this._forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this._right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -84,7 +106,7 @@ export class Player {
       );
       this.position.x = resolved.x;
       this.position.z = resolved.z;
-      this._bobTimer += dt * (this.input.isSprinting() ? 13 : 9);
+      this._bobTimer += dt * (this.isActuallySprinting ? 14 : 9);
     } else {
       // Riporta dolcemente il bobbing verso 0
       this._bobTimer = 0;

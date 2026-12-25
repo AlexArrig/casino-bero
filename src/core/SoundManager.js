@@ -581,6 +581,68 @@ export class SoundManager {
     }
   }
 
+  playMissionPassed() {
+    // Jingle caldo ascendente stile "Mission Passed! Respect +"
+    const seq = [
+      [392.0, 0.0, 0.16],
+      [493.88, 0.14, 0.16],
+      [587.33, 0.28, 0.18],
+      [783.99, 0.44, 0.45],
+      [987.77, 0.44, 0.45],
+    ];
+    for (const [f, off, dur] of seq) {
+      this._tone(f, off, dur, 'triangle', 0.12);
+    }
+  }
+
+  playHonk() {
+    // Doppio clacson auto/scooter (bip-bip!)
+    this._tone(420, 0, 0.13, 'sawtooth', 0.08);
+    this._tone(525, 0, 0.13, 'sawtooth', 0.07);
+    this._tone(420, 0.18, 0.2, 'sawtooth', 0.08);
+    this._tone(525, 0.18, 0.2, 'sawtooth', 0.07);
+  }
+
+  playWhistle() {
+    // Fischio d'arbitro vibrante per calcio d'inizio / fine partita Juventus
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2750, now);
+    lfo.frequency.setValueAtTime(36, now);
+    lfoGain.gain.setValueAtTime(95, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
+    gain.gain.setValueAtTime(0.085, now + 0.34);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.48);
+    lfo.stop(now + 0.48);
+  }
+
+  playRankUp() {
+    const notes = [440, 554.37, 659.25, 880, 1108.73];
+    notes.forEach((n, idx) => this._tone(n, idx * 0.065, 0.24, 'triangle', 0.12));
+  }
+
+  playRankDown() {
+    this._tone(349.23, 0, 0.15, 'sawtooth', 0.075);
+    this._tone(311.13, 0.15, 0.16, 'sawtooth', 0.075);
+    this._tone(261.63, 0.31, 0.3, 'sawtooth', 0.085);
+  }
+
   playSizzle() {
     if (!this._ready()) return;
     const duration = 0.42;

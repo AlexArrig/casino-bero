@@ -2330,6 +2330,113 @@ body {
   transition: transform 0.06s linear;
 }
 
+/* Radar 2D Circolare stile GTA San Andreas */
+.gta-radar-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(244, 196, 78, 0.85);
+  background: #0b1614;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 12px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gta-radar-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gta-radar-n {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Barra Stamina / Fiato del Berò */
+.stamina-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-glass);
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  font-size: 11px;
+}
+
+.stamina-track {
+  width: 82px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.stamina-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #38e8ff, #2ed573);
+  transition: width 0.05s linear;
+}
+
+.stamina-fill.exhausted {
+  background: linear-gradient(90deg, #ff5c7c, #ff8c24);
+}
+
+/* Pulsante Sprint Mobile */
+.touch-btn-sprint {
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: rgba(18, 28, 48, 0.78);
+  border: 2px solid rgba(56, 232, 255, 0.72);
+  color: #d8f8ff;
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.touch-btn-sprint.active {
+  background: linear-gradient(135deg, #38e8ff, #2ed573);
+  color: #06211c;
+  border-color: #ffffff;
+  box-shadow: 0 0 22px rgba(56, 232, 255, 0.65);
+}
+
+/* Diario di Fine Giornata */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary-tile {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.summary-tile span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.summary-tile strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);
