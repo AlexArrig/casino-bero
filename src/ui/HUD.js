@@ -167,8 +167,8 @@ export class HUD {
     const bonusPct = gameState.getPassiveBonusPct();
     if (this._elements.bonusLabel) {
       const lazyTag = gameState.lazyPenaltyActive ? ' · 😴 -25%' : '';
-      this._elements.bonusLabel.textContent =
-        bonusPct > 0 ? `Saldo (+${bonusPct}%)${lazyTag}` : `Saldo Berò${lazyTag}`;
+      const bonusStr = bonusPct > 0 ? ` (+${bonusPct}%)` : bonusPct < 0 ? ` (${bonusPct}%)` : '';
+      this._elements.bonusLabel.textContent = `Saldo${bonusStr || ' Berò'}${lazyTag}`;
     }
 
     if (this._elements.dayBadge) {

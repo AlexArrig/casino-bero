@@ -356,11 +356,24 @@ export class BettingModal {
       } else if (progress.resolved && progress.takeawayDish) {
         const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
         const allResolved = this.gameState.areAllMealsResolved();
+        const wrong = Boolean(progress.takeawayDish.wrongOrder);
         bodyContentHtml = `
           ${momAwayBannerHtml}
-          <div class="result-banner win">
-            <div class="result-title">🛵 Asporto Consegnato: ${progress.takeawayDish.icon} ${progress.takeawayDish.name}</div>
-            <div class="result-quote">Niente cibo spazzatura stavolta! Morale carico per il resto della giornata.</div>
+          <div class="result-banner ${wrong ? 'loss' : 'win'}">
+            <div class="result-title">
+              ${
+                wrong
+                  ? `😤 Ordine Sbagliato! (${progress.takeawayDish.icon} ${progress.takeawayDish.name})`
+                  : `🛵 Asporto Consegnato: ${progress.takeawayDish.icon} ${progress.takeawayDish.name}`
+              }
+            </div>
+            <div class="result-quote">
+              ${
+                wrong
+                  ? `${progress.takeawayDish.wrongDetail || 'Hanno sbagliato tutto!'} Te lo sei mangiato uguale, ma hai preso <strong>-15% sul morale giornaliero</strong>!`
+                  : 'Niente cibo spazzatura stavolta! Morale carico per il resto della giornata.'
+              }
+            </div>
           </div>
           <div class="result-actions">
             ${

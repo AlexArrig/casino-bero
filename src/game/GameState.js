@@ -120,6 +120,22 @@ function formatMinutesToClock(totalMinutes) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+const RL_LOSS_QUOTES = [
+  'Questo gioco non mi premia',
+  'Stavo fumando',
+  "C'ho i diti gronchi",
+  'Questo qui usa i trucchi',
+  "Un' son bono raga",
+  'Mi stavo solo scaldando',
+];
+
+const TAKEAWAY_WRONG_EXCUSES = [
+  'Ti hanno portato tutt’altro e pure freddo!',
+  'Mancavano tutte le salse e la bibita era calda!',
+  'Scatola arrivata sottosopra e ordine scambiato con quello del vicino!',
+  'Hai ordinato una cosa e nel sacchetto c’era un panino moscio scondito!',
+];
+
 const MOM_AWAY_REASONS = [
   'Gita alle terme con le amiche!',
   'Weekend lungo dalla zia in montagna!',
@@ -732,7 +748,7 @@ export class GameState {
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
     }
-    return Math.min(MAX_PASSIVE_BONUS_PCT, pct + (this.todayFlags.dailyBonusPct || 0));
+    return Math.max(-35, Math.min(MAX_PASSIVE_BONUS_PCT, pct + (this.todayFlags.dailyBonusPct || 0)));
   }
 
   getPassiveMultiplier() {
@@ -941,11 +957,13 @@ export class GameState {
       this.rocketLeague.rankIndex = nextIdx;
       this.rocketLeague.losses += 1;
       const rankMeta = ROCKET_LEAGUE_RANKS[nextIdx];
+      const excuse = randomFrom(RL_LOSS_QUOTES);
       message =
         nextIdx < prevIdx
-          ? `📉 DERANK a ${rankMeta.icon} ${rankMeta.name}! "Questo gioco non mi premia"`
-          : `📉 Sconfitta in ${rankMeta.icon} ${rankMeta.name}! "Questo gioco non mi premia"`;
+          ? `📉 DERANK a ${rankMeta.icon} ${rankMeta.name}! "${excuse}"`
+          : `📉 Sconfitta in ${rankMeta.icon} ${rankMeta.name}! "${excuse}"`;
       this._emit('sound', 'loss');
+      this._lastRlExcuse = excuse;
     }
 
     this.advanceClock(25);
@@ -955,7 +973,7 @@ export class GameState {
     }
     this._emit('stateChange');
     this.notify(
-      outcome === 'derank' ? '🚗 Rocket League: Questo gioco non mi premia!' : message,
+      outcome === 'derank' ? `🚗 Rocket League: "${this._lastRlExcuse}"` : message,
       outcome === 'derank' ? 'loss' : 'win'
     );
     this._checkAchievements();
@@ -2607,17 +2625,46 @@ export class GameState {
     this.money -= dish.price;
     this.markGameplayAction();
     progress.resolved = true;
-    progress.won = true;
-    progress.takeawayDish = { id: dish.id, name: dish.name, icon: dish.icon, price: dish.price };
-    this.todayFlags.dailyBonusPct += dish.bonusPct;
 
-    // 25% di possibilità che il rider ti lasci un Power-Up omaggio nel sacchetto!
-    let freebie = '';
-    if (Math.random() < 0.25) {
-      const puKeys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
-      const k = randomFrom(puKeys);
-      this.inventory[k] = (this.inventory[k] || 0) + 1;
-      freebie = ' + 1 Power-Up omaggio nel sacchetto!';
+    // 22% di probabilità che sbaglino l'ordine: mangi uguale, ma -15% sul morale giornaliero!
+    const wrongOrder = Math.random() < 0.22;
+    let quote = '';
+
+    if (wrongOrder) {
+      const wrongDetail = randomFrom(TAKEAWAY_WRONG_EXCUSES);
+      progress.won = false;
+      progress.takeawayDish = {
+        id: dish.id,
+        name: dish.name,
+        icon: dish.icon,
+        price: dish.price,
+        wrongOrder: true,
+        wrongDetail,
+      };
+      this.todayFlags.dailyBonusPct -= 15;
+      quote = `😤 ORDINE SBAGLIATO! ${wrongDetail} Te lo mangi uguale, ma morale giornaliero -15%!`;
+      this._emit('sound', 'loss');
+    } else {
+      progress.won = true;
+      progress.takeawayDish = {
+        id: dish.id,
+        name: dish.name,
+        icon: dish.icon,
+        price: dish.price,
+        wrongOrder: false,
+      };
+      this.todayFlags.dailyBonusPct += dish.bonusPct;
+
+      // 25% di possibilità che il rider ti lasci un Power-Up omaggio nel sacchetto!
+      let freebie = '';
+      if (Math.random() < 0.25) {
+        const puKeys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
+        const k = randomFrom(puKeys);
+        this.inventory[k] = (this.inventory[k] || 0) + 1;
+        freebie = ' + 1 Power-Up omaggio nel sacchetto!';
+      }
+      quote = `🛵 Rider alla porta! ${dish.icon} ${dish.name} consegnato (-${dish.price} €, +${dish.bonusPct}% morale oggi${freebie})`;
+      this._emit('sound', 'whatsapp');
     }
 
     if (mealId === 'pranzo') {
@@ -2629,14 +2676,12 @@ export class GameState {
     }
     this.advanceClock(0);
 
-    this._emit('sound', 'whatsapp');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -dish.price });
     this._emit('stateChange');
 
-    const quote = `🛵 Rider alla porta! ${dish.icon} ${dish.name} consegnato (-${dish.price} €, +${dish.bonusPct}% morale oggi${freebie})`;
-    this.notify(quote, 'win');
-    return { ok: true, dish, quote };
+    this.notify(quote, wrongOrder ? 'error' : 'win');
+    return { ok: true, dish, wrongOrder, quote };
   }
 
   usePowerUpOnMeal(mealId, powerUpId) {
