@@ -1832,6 +1832,174 @@ body {
   transform: scale(0.97);
 }
 
+.app-badge.warn {
+  background: #e84365;
+  color: #ffffff;
+}
+
+/* Money-Sinks: Carte Collezionabili, PolpoCoin, Bollette & VIP */
+.cards-pull-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cards-album-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bero-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.bero-card.rarity-common {
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.bero-card.rarity-rare {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.09);
+}
+
+.bero-card.rarity-epic {
+  border-color: rgba(192, 132, 252, 0.7);
+  background: rgba(192, 132, 252, 0.12);
+  box-shadow: 0 0 14px rgba(192, 132, 252, 0.25);
+}
+
+.bero-card.rarity-holo {
+  border-color: #f4c44e;
+  background: linear-gradient(135deg, rgba(244, 196, 78, 0.24), rgba(168, 85, 247, 0.22));
+  box-shadow: 0 0 18px rgba(244, 196, 78, 0.45);
+}
+
+.bero-card.locked {
+  opacity: 0.48;
+  border-style: dashed;
+}
+
+.card-rarity-pill {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.card-big-icon {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.card-quote {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.card-status {
+  margin-top: 2px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.card-status.new {
+  background: rgba(46, 213, 115, 0.2);
+  color: #9ff7c1;
+}
+
+.card-status.dup {
+  background: rgba(244, 196, 78, 0.18);
+  color: #ffe38f;
+}
+
+.polpo-ticker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.polpo-price {
+  font-size: 24px;
+  font-weight: 900;
+  color: #fff3c4;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.polpo-delta {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.polpo-delta.up {
+  background: rgba(46, 213, 115, 0.2);
+  color: #8df7b6;
+}
+
+.polpo-delta.down {
+  background: rgba(232, 67, 101, 0.25);
+  color: #ff99ad;
+}
+
+.polpo-chart {
+  width: 100%;
+  height: 92px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.shop-item.bill-due {
+  border-color: rgba(232, 67, 101, 0.65);
+  background: rgba(232, 67, 101, 0.12);
+}
+
+.lb-vip-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(244, 196, 78, 0.2);
+  border: 1px solid rgba(244, 196, 78, 0.55);
+  color: #ffe38f;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.wall-msg.vip-gold {
+  border-color: rgba(244, 196, 78, 0.72);
+  background: linear-gradient(135deg, rgba(244, 196, 78, 0.18), rgba(168, 85, 247, 0.12));
+  box-shadow: 0 0 14px rgba(244, 196, 78, 0.2);
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

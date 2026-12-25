@@ -1,4 +1,5 @@
 import { CONSOLES, JEEP_AVENGER, POWERUPS, ROOM_UPGRADES, TROPHIES } from '../game/ShopCatalog.js';
+import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
 
 export class ShopModal {
   /**
@@ -98,8 +99,8 @@ export class ShopModal {
           <div class="jeep-head">
             <span class="shop-icon">🚙</span>
             <div>
-              <div class="shop-item-title">Jeep Avenger — TUA AL 100%! <span class="shop-bonus">+50%</span></div>
-              <div class="shop-item-desc">Parcheggiata in esposizione VIP nella sala! Zero debiti, solo stile.</div>
+              <div class="shop-item-title">Jeep Avenger — TUA AL 100%! <span class="shop-bonus">+${JEEP_AVENGER.bonusPct}%</span></div>
+              <div class="shop-item-desc">Parcheggiata nel Garage VIP! Zero debiti, personalizzabile in 3D.</div>
             </div>
             <span class="shop-badge-owned">TUA ✓</span>
           </div>
@@ -172,6 +173,28 @@ export class ShopModal {
       `;
     }).join('');
 
+    // === SEZIONE MEGA-ACQUISTI ENDGAME ===
+    const endgameHtml = ENDGAME_UPGRADES.map((item) => {
+      const unlocked = gs.hasEndgameUpgrade(item.id);
+      const canBuy = !unlocked && money >= item.price;
+      return `
+        <div class="shop-item ${unlocked ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">${item.icon}</span>
+            <div>
+              <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%</span></div>
+              <div class="shop-item-desc">${item.description}</div>
+            </div>
+          </div>
+          ${
+            unlocked
+              ? `<span class="shop-badge-owned">INSTALLATO ✓</span>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="buy-endgame" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${item.price.toLocaleString('it-IT')} €</button>`
+          }
+        </div>
+      `;
+    }).join('');
+
     // === SEZIONE TROFEI ===
     const trophiesHtml = TROPHIES.map((trophy) => {
       const unlocked = gs.hasTrophy(trophy.id);
@@ -228,6 +251,9 @@ export class ShopModal {
 
           <div class="shop-section-title">🏆 Premi & Trofei del Berò</div>
           <div class="shop-list">${trophiesHtml}</div>
+
+          <div class="shop-section-title">👑 Mega-Acquisti Endgame (Visibili in 3D!)</div>
+          <div class="shop-list">${endgameHtml}</div>
 
           <button type="button" class="btn-primary" data-action="open-menu">
             🍝 Torna al Menù del Giorno
@@ -292,6 +318,11 @@ export class ShopModal {
         }
         if (action === 'buy-trophy') {
           this.gameState.buyTrophy(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'buy-endgame') {
+          this.gameState.buyEndgameUpgrade(btn.dataset.id);
           this.render();
           return;
         }

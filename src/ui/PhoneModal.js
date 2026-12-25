@@ -82,6 +82,8 @@ export class PhoneModal {
     const gs = this.gameState;
     const username = this.cloudSync.getUsername();
     const scratchFree = !gs.todayFlags.scratchedToday;
+    const billsDue = gs.getTotalBillsDue();
+    const cardsUnique = gs.getUniqueCardsCount();
 
     if (this.view === 'home') {
       const mealSummary = MEAL_SLOTS.map((slot) => {
@@ -164,6 +166,25 @@ export class PhoneModal {
                 <span class="phone-app-icon">🚙</span>
                 <strong>Garage</strong>
                 <small>${gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger'}</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="cards">
+                <span class="phone-app-icon">🃏</span>
+                <strong>Carte</strong>
+                <small>Album ${cardsUnique}/16</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="polpo">
+                <span class="phone-app-icon">🐙</span>
+                <strong>PolpoCoin</strong>
+                <small>${gs.polpo.price} €</small>
+              </button>
+
+              <button type="button" class="phone-app ${billsDue > 0 ? 'has-badge' : ''}" data-app="bills">
+                ${billsDue > 0 ? '<span class="app-badge warn">PAGA!</span>' : ''}
+                <span class="phone-app-icon">🧾</span>
+                <strong>Spese/VIP</strong>
+                <small>${billsDue > 0 ? `${billsDue} €` : 'Gourmet & Vac.'}</small>
               </button>
 
               <button type="button" class="phone-app" data-app="auth">

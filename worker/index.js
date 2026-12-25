@@ -99,11 +99,15 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
   const hasJeep = save.jeep?.owned ? 1 : 0;
   const dayNumber = Math.max(1, Math.round(Number(save.dayNumber) || 1));
   const achievementsCount = Array.isArray(save.achievements) ? save.achievements.length : 0;
+  const vipTitle =
+    typeof save.activeVipTitleLabel === 'string'
+      ? save.activeVipTitleLabel.trim().slice(0, 40)
+      : '';
 
   await db
     .prepare(
-      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
        ON CONFLICT(user_id) DO UPDATE SET
          username = excluded.username,
          money = excluded.money,
@@ -112,9 +116,10 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
          has_jeep = excluded.has_jeep,
          day_number = excluded.day_number,
          achievements_count = excluded.achievements_count,
+         vip_title = excluded.vip_title,
          updated_at = excluded.updated_at`
     )
-    .bind(userId, username, money, daysOff, giaguaroCount, hasJeep, dayNumber, achievementsCount, now)
+    .bind(userId, username, money, daysOff, giaguaroCount, hasJeep, dayNumber, achievementsCount, vipTitle, now)
     .run();
 }
 
@@ -358,7 +363,7 @@ export default {
 
         const { results } = await db
           .prepare(
-            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count
+            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title
              FROM leaderboard
              ORDER BY ${orderBy}
              LIMIT 25`
@@ -376,6 +381,7 @@ export default {
             hasJeep: Boolean(r.has_jeep),
             dayNumber: r.day_number,
             achievementsCount: r.achievements_count,
+            vipTitle: r.vip_title || '',
           })),
         });
       }

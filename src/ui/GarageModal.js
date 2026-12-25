@@ -1,4 +1,9 @@
 import { JEEP_PAINTS, JEEP_STICKERS } from '../game/AchievementsCatalog.js';
+import {
+  JEEP_CARWASH_PRICE,
+  JEEP_PREMIUM_PAINTS,
+  JEEP_TUNING_PARTS,
+} from '../game/MoneySinkCatalog.js';
 
 export class GarageModal {
   /**
@@ -67,7 +72,7 @@ export class GarageModal {
         (p) => `
           <button
             type="button"
-            class="paint-chip ${jeep.colorHex === p.hex ? 'active' : ''}"
+            class="paint-chip ${jeep.colorHex === p.hex && !jeep.paintId ? 'active' : ''}"
             data-action="color"
             data-hex="${p.hex}"
           >
@@ -76,6 +81,47 @@ export class GarageModal {
           </button>
         `
       ).join('');
+
+      const premiumPaintsHtml = JEEP_PREMIUM_PAINTS.map((p) => {
+        const owned = gs.hasJeepPremiumPaint(p.id);
+        const active = jeep.paintId === p.id;
+        const canBuy = owned || gs.money >= p.price;
+        return `
+          <button
+            type="button"
+            class="paint-chip ${active ? 'active' : ''}"
+            data-action="premium-paint"
+            data-id="${p.id}"
+            ${canBuy ? '' : 'disabled'}
+          >
+            <span class="paint-dot" style="background:${p.hex}"></span>
+            <span>${p.name} · ${owned ? '✓' : `${p.price.toLocaleString('it-IT')}€`}</span>
+          </button>
+        `;
+      }).join('');
+
+      const tuningHtml = JEEP_TUNING_PARTS.map((part) => {
+        const owned = gs.hasJeepTuning(part.id);
+        const canBuy = !owned && gs.money >= part.price;
+        return `
+          <div class="shop-item ${owned ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${part.icon}</span>
+              <div>
+                <div class="shop-item-title">${part.name}</div>
+                <div class="shop-item-desc">${part.description}</div>
+              </div>
+            </div>
+            ${
+              owned
+                ? `<span class="shop-badge-owned">MONTATO ✓</span>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="buy-tuning" data-id="${part.id}" ${canBuy ? '' : 'disabled'}>${part.price.toLocaleString('it-IT')} €</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      const jeepBill = gs.bills.jeepDue || 0;
 
       const stickersHtml = JEEP_STICKERS.map(
         (st) => `
@@ -102,8 +148,44 @@ export class GarageModal {
           </div>
 
           <div class="modal-body">
-            <div class="shop-section-title">🎨 Colore Carrozzeria (Gratis)</div>
+            ${
+              jeepBill > 0
+                ? `<div class="shop-item bill-due">
+                    <div class="shop-item-left">
+                      <span class="shop-icon">⚠️</span>
+                      <div>
+                        <div class="shop-item-title">Bollo & Tagliando Scaduto!</div>
+                        <div class="shop-item-desc">Bonus Jeep (+15%) in pausa finché non paghi.</div>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-jeep-bill" ${gs.money >= jeepBill ? '' : 'disabled'}>${jeepBill} €</button>
+                  </div>`
+                : ''
+            }
+
+            <div class="shop-item ${gs.todayFlags.jeepWashedToday ? 'unlocked' : ''}">
+              <div class="shop-item-left">
+                <span class="shop-icon">🧼</span>
+                <div>
+                  <div class="shop-item-title">Autolavaggio & Pieno VIP <span class="shop-bonus">+5% oggi</span></div>
+                  <div class="shop-item-desc">Jeep tirata a lucido e serbatoio pieno per girare con stile!</div>
+                </div>
+              </div>
+              ${
+                gs.todayFlags.jeepWashedToday
+                  ? `<span class="shop-badge-owned">LUCIDA ✓</span>`
+                  : `<button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= JEEP_CARWASH_PRICE ? '' : 'disabled'}>${JEEP_CARWASH_PRICE} €</button>`
+              }
+            </div>
+
+            <div class="shop-section-title">🎨 Colori Base (Gratis)</div>
             <div class="paint-grid">${colorsHtml}</div>
+
+            <div class="shop-section-title">✨ Vernici VIP Metallizzate (3D!)</div>
+            <div class="paint-grid">${premiumPaintsHtml}</div>
+
+            <div class="shop-section-title">🔧 Tuning Estremo 3D</div>
+            <div class="shop-list">${tuningHtml}</div>
 
             <div class="shop-section-title">🖤 Stile Tetto</div>
             <div class="jeep-actions">
@@ -141,6 +223,26 @@ export class GarageModal {
         if (action === 'color') {
           const hex = btn.dataset.hex;
           this.gameState.customizeJeep({ colorHex: hex });
+          this.render();
+          return;
+        }
+        if (action === 'premium-paint') {
+          this.gameState.buyJeepPremiumPaint(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'buy-tuning') {
+          this.gameState.buyJeepTuning(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'wash-jeep') {
+          this.gameState.washJeepToday();
+          this.render();
+          return;
+        }
+        if (action === 'pay-jeep-bill') {
+          this.gameState.payBill('jeep');
           this.render();
           return;
         }

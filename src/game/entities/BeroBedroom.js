@@ -108,6 +108,9 @@ export class BeroBedroom {
     this._rgbLights = [];
     this._consoleMeshes = new Map();
     this._upgradeMeshes = new Map();
+    this._endgameMeshes = new Map();
+    this._souvenirMeshes = new Map();
+    this._cardStandMesh = null;
     this._ledRugMat = null;
     this._windowSkyMat = null;
     this._alarmMat = null;
@@ -527,6 +530,63 @@ export class BeroBedroom {
 
     station.add(chair);
 
+    // === ENDGAME PC UPGRADES 3D ===
+    const vipGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd147,
+      emissive: 0x8a5a00,
+      emissiveIntensity: 0.4,
+      roughness: 0.2,
+      metalness: 0.88,
+      flatShading: true,
+    });
+
+    // 1. RTX 6090 Liquid Cooled (radiatore custom & tubi viola/oro sopra la tower)
+    const rtxGroup = new THREE.Group();
+    rtxGroup.position.set(1.0, 1.44, -0.05);
+    const rad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.46), vipGoldMat);
+    const tubeL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8), rgbMagentaMat);
+    tubeL.position.set(-0.08, -0.18, 0.1);
+    const tubeR = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8), rgbCyanMat);
+    tubeR.position.set(-0.08, -0.18, -0.08);
+    rtxGroup.add(rad, tubeL, tubeR);
+    rtxGroup.visible = false;
+    station.add(rtxGroup);
+    this._endgameMeshes.set('pc_rtx6090', rtxGroup);
+
+    // 2. 4° Monitor Olografico Verticale
+    const holoTex = createScreenTexture('4° HOLO MONITOR', 'POLPOCOIN · LIVE CHARTS', '#081b26', '#160b2e', '#2ed573');
+    const screen4Group = new THREE.Group();
+    screen4Group.position.set(-1.18, 1.32, -0.02);
+    screen4Group.rotation.y = 0.42;
+    const s4Frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.04), vipGoldMat);
+    const s4Disp = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.4, 0.72),
+      new THREE.MeshStandardMaterial({
+        map: holoTex,
+        emissive: 0xffffff,
+        emissiveMap: holoTex,
+        emissiveIntensity: 0.85,
+      })
+    );
+    s4Disp.position.z = 0.024;
+    screen4Group.add(s4Frame, s4Disp);
+    screen4Group.visible = false;
+    station.add(screen4Group);
+    this._endgameMeshes.set('pc_screen4', screen4Group);
+
+    // 3. Poltrona Massaggiante Pelle VIP (corona e finiture oro sulla sedia)
+    const chairVipGroup = new THREE.Group();
+    const vipCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.12, 6), vipGoldMat);
+    vipCrown.position.set(0, 1.42, -0.24);
+    const vipTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.76, 0.18), vipGoldMat);
+    vipTrimL.position.set(-0.3, 0.9, -0.2);
+    const vipTrimR = vipTrimL.clone();
+    vipTrimR.position.x = 0.3;
+    chairVipGroup.add(vipCrown, vipTrimL, vipTrimR);
+    chairVipGroup.visible = false;
+    chair.add(chairVipGroup);
+    this._endgameMeshes.set('pc_chair_massage', chairVipGroup);
+
     // === CONSOLE ACQUISTABILI IN 3D SULLA SCRIVANIA ===
     // 1. Nintendo Switch (Dock nero + Joy-Con Rosso & Blu)
     const switchGroup = new THREE.Group();
@@ -854,6 +914,81 @@ export class BeroBedroom {
     tvGroup.visible = false;
     this.group.add(tvGroup);
     this._upgradeMeshes.set('tv85', tvGroup);
+
+    // 5. Mensola Souvenir Vacanze & Espositore Carte sulla parete Sud (-1.3, 1.32, 14.28)
+    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.6, flatShading: true });
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.07, 0.34), shelfMat);
+    shelf.position.set(-1.3, 1.32, 14.28);
+    this.group.add(shelf);
+
+    // Souvenir Ibiza: Palma Neon 3D
+    const ibizaGroup = new THREE.Group();
+    ibizaGroup.position.set(-2.15, 1.36, 14.25);
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.045, 0.32, 6),
+      new THREE.MeshStandardMaterial({ color: 0x9c6644, flatShading: true })
+    );
+    trunk.position.y = 0.16;
+    const crownIbiza = new THREE.Mesh(
+      new THREE.ConeGeometry(0.18, 0.18, 6),
+      new THREE.MeshStandardMaterial({ color: 0x2ed573, emissive: 0x16a34a, emissiveIntensity: 0.75, flatShading: true })
+    );
+    crownIbiza.position.y = 0.36;
+    ibizaGroup.add(trunk, crownIbiza);
+    ibizaGroup.visible = false;
+    this.group.add(ibizaGroup);
+    this._souvenirMeshes.set('ibiza', ibizaGroup);
+
+    // Souvenir Giappone: Lanterna Rossa di Tokyo
+    const japanGroup = new THREE.Group();
+    japanGroup.position.set(-1.55, 1.36, 14.25);
+    const lantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xff3b5c, emissive: 0xd92638, emissiveIntensity: 1.1, flatShading: true })
+    );
+    lantern.scale.set(0.85, 1.25, 0.85);
+    lantern.position.y = 0.22;
+    const capJ = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 8), darkMat);
+    capJ.position.y = 0.39;
+    japanGroup.add(lantern, capJ);
+    japanGroup.visible = false;
+    this.group.add(japanGroup);
+    this._souvenirMeshes.set('giappone', japanGroup);
+
+    // Souvenir Maldive: Globo Isola d'Oro
+    const maldiveGroup = new THREE.Group();
+    maldiveGroup.position.set(-0.95, 1.36, 14.25);
+    const globe = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.15, 1),
+      new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x0ea5e9, emissiveIntensity: 0.85, flatShading: true })
+    );
+    globe.position.y = 0.22;
+    const ringM = new THREE.Mesh(
+      new THREE.TorusGeometry(0.2, 0.025, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffd147, metalness: 0.85, roughness: 0.2 })
+    );
+    ringM.position.y = 0.22;
+    ringM.rotation.x = 1.1;
+    maldiveGroup.add(globe, ringM);
+    maldiveGroup.visible = false;
+    this.group.add(maldiveGroup);
+    this._souvenirMeshes.set('maldive', maldiveGroup);
+
+    // Espositore Carte Olografiche 3D (visibile quando hai >= 6 carte diverse nell'album!)
+    const cardStand = new THREE.Group();
+    cardStand.position.set(-0.32, 1.36, 14.25);
+    for (const [cx, col] of [[-0.1, 0xc084fc], [0, 0xffd147], [0.1, 0x38bdf8]]) {
+      const cardMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.17, 0.015),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.2 })
+      );
+      cardMesh.position.set(cx, 0.11, 0);
+      cardMesh.rotation.y = cx * 1.4;
+      cardStand.add(cardMesh);
+    }
+    cardStand.visible = false;
+    this.group.add(cardStand);
+    this._cardStandMesh = cardStand;
   }
 
   setWindowSkyColor(color) {
@@ -869,6 +1004,15 @@ export class BeroBedroom {
     }
     for (const [id, mesh] of this._upgradeMeshes.entries()) {
       mesh.visible = gameState.hasRoomUpgrade(id);
+    }
+    for (const [id, mesh] of this._endgameMeshes.entries()) {
+      mesh.visible = gameState.hasEndgameUpgrade(id);
+    }
+    for (const [id, mesh] of this._souvenirMeshes.entries()) {
+      mesh.visible = gameState.hasVacation(id);
+    }
+    if (this._cardStandMesh) {
+      this._cardStandMesh.visible = gameState.getUniqueCardsCount() >= 6;
     }
   }
 

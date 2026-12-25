@@ -111,7 +111,10 @@ export class SocialModal {
                   <div class="lb-row ${isMe ? 'lb-me' : ''}">
                     <div class="lb-rank">${medal}</div>
                     <div class="lb-info">
-                      <div class="lb-name">@${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}</div>
+                      <div class="lb-name">
+                        @${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}
+                        ${entry.vipTitle ? `<span class="lb-vip-pill">${escapeHtml(entry.vipTitle)}</span>` : ''}
+                      </div>
                       <div class="lb-meta">Giorno ${entry.dayNumber} · 🏅 ${entry.achievementsCount} obiettivi</div>
                     </div>
                     <div class="lb-val">${statValue}</div>
@@ -148,17 +151,19 @@ export class SocialModal {
         : this.wallMessages.length === 0
           ? `<div class="morning-subcard">Nessun messaggio ancora! Scrivi il primo pronostico sulla Friggitora.</div>`
           : this.wallMessages
-              .map(
-                (m) => `
-                  <div class="wall-msg">
+              .map((m) => {
+                const isVip = typeof m.message === 'string' && m.message.startsWith('[VIP]');
+                const cleanText = isVip ? m.message.replace(/^\[VIP\]\s*/, '') : m.message;
+                return `
+                  <div class="wall-msg ${isVip ? 'vip-gold' : ''}">
                     <div class="wall-msg-head">
-                      <strong>@${escapeHtml(m.username)}</strong>
+                      <strong>${isVip ? '👑 ' : ''}@${escapeHtml(m.username)}</strong>
                       <span>${formatTimeAgo(m.createdAt)}</span>
                     </div>
-                    <div class="wall-msg-body">${escapeHtml(m.message)}</div>
+                    <div class="wall-msg-body">${escapeHtml(cleanText)}</div>
                   </div>
-                `
-              )
+                `;
+              })
               .join('');
 
       bodyHtml = `

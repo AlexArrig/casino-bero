@@ -11,6 +11,20 @@ import {
   getTrophyById,
   JEEP_AVENGER,
 } from './ShopCatalog.js';
+import {
+  BERO_CARDS,
+  CARD_PACKS,
+  CARD_RARITIES,
+  getEndgameUpgradeById,
+  getGourmetTierById,
+  getJeepPremiumPaintById,
+  getJeepTuningById,
+  getVacationById,
+  getVipTitleById,
+  JEEP_CARWASH_PRICE,
+  POLPO_NEWS,
+  ROUND_FOR_FRIENDS_PRICE,
+} from './MoneySinkCatalog.js';
 import { ACHIEVEMENTS } from './AchievementsCatalog.js';
 
 export const GameMode = Object.freeze({
@@ -86,6 +100,20 @@ function createDefaultJeepState() {
     colorHex: '#f4c430',
     roofHex: '#16161d',
     sticker: 'VITA DA SOGNO',
+    premiumPaints: [],
+    tuningParts: [],
+    paintId: null,
+  };
+}
+
+function createDefaultPolpoState() {
+  return {
+    price: 100,
+    history: [88, 96, 108, 95, 102, 100],
+    holdings: 0,
+    avgCost: 0,
+    lastNews: '🐙 Il Polpo ha appena quotato PolpoCoin sul mercato del bar!',
+    profitedOnce: false,
   };
 }
 
@@ -100,6 +128,8 @@ function createDefaultTodayFlags() {
     discordRumor: null,
     inpsTriggeredToday: false,
     scratchedToday: false,
+    gourmetTier: null,
+    jeepWashedToday: false,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
   };
 }
@@ -193,10 +223,31 @@ export class GameState {
     this.trophies = Array.isArray(saved?.trophies) ? [...saved.trophies] : [];
     this.consoles = Array.isArray(saved?.consoles) ? [...saved.consoles] : [];
     this.roomUpgrades = Array.isArray(saved?.roomUpgrades) ? [...saved.roomUpgrades] : [];
+    this.endgameUpgrades = Array.isArray(saved?.endgameUpgrades) ? [...saved.endgameUpgrades] : [];
+    this.vacations = Array.isArray(saved?.vacations) ? [...saved.vacations] : [];
+    this.vipTitles = Array.isArray(saved?.vipTitles) ? [...saved.vipTitles] : [];
+    this.activeVipTitle = typeof saved?.activeVipTitle === 'string' ? saved.activeVipTitle : null;
+    this.cardCollection =
+      saved?.cardCollection && typeof saved.cardCollection === 'object'
+        ? { ...saved.cardCollection }
+        : {};
+    this.bills = {
+      gamingDue: Math.max(0, Math.round(Number(saved?.bills?.gamingDue) || 0)),
+      jeepDue: Math.max(0, Math.round(Number(saved?.bills?.jeepDue) || 0)),
+    };
+    this.polpo = {
+      ...createDefaultPolpoState(),
+      ...(saved?.polpo || {}),
+      history: Array.isArray(saved?.polpo?.history) && saved.polpo.history.length >= 2
+        ? saved.polpo.history.slice(-14)
+        : createDefaultPolpoState().history,
+    };
     this.achievements = Array.isArray(saved?.achievements) ? [...saved.achievements] : [];
     this.jeep = {
       ...createDefaultJeepState(),
       ...(saved?.jeep || {}),
+      premiumPaints: Array.isArray(saved?.jeep?.premiumPaints) ? [...saved.jeep.premiumPaints] : [],
+      tuningParts: Array.isArray(saved?.jeep?.tuningParts) ? [...saved.jeep.tuningParts] : [],
     };
 
     this.mealProgress = {
@@ -230,7 +281,7 @@ export class GameState {
 
   exportSaveData() {
     return {
-      version: 5,
+      version: 6,
       runSeed: this.runSeed,
       dayNumber: this.dayNumber,
       currentMinutes: this.currentMinutes,
@@ -251,6 +302,14 @@ export class GameState {
       trophies: this.trophies,
       consoles: this.consoles,
       roomUpgrades: this.roomUpgrades,
+      endgameUpgrades: this.endgameUpgrades,
+      vacations: this.vacations,
+      vipTitles: this.vipTitles,
+      activeVipTitle: this.activeVipTitle,
+      activeVipTitleLabel: this.getActiveVipTitleLabel(),
+      cardCollection: this.cardCollection,
+      bills: this.bills,
+      polpo: this.polpo,
       achievements: this.achievements,
       jeep: this.jeep,
       mealProgress: this.mealProgress,
@@ -374,11 +433,22 @@ export class GameState {
       const c = getConsoleById(id);
       if (c) pct += c.bonusPct;
     }
-    for (const id of this.roomUpgrades) {
-      const u = getRoomUpgradeById(id);
-      if (u) pct += u.bonusPct;
+    // Se la Bolletta Gaming & Fibra è scaduta, i bonus della camera sono in pausa
+    if (this.bills.gamingDue <= 0) {
+      for (const id of this.roomUpgrades) {
+        const u = getRoomUpgradeById(id);
+        if (u) pct += u.bonusPct;
+      }
+      for (const id of this.endgameUpgrades) {
+        const e = getEndgameUpgradeById(id);
+        if (e && e.room3d) pct += e.bonusPct;
+      }
     }
-    if (this.jeep.owned) {
+    for (const id of this.endgameUpgrades) {
+      const e = getEndgameUpgradeById(id);
+      if (e && !e.room3d) pct += e.bonusPct;
+    }
+    if (this.jeep.owned && this.bills.jeepDue <= 0) {
       pct += JEEP_AVENGER.bonusPct;
     }
     if (this.dailyEvent?.id === 'domenica_nonna') {
@@ -401,6 +471,443 @@ export class GameState {
 
   hasRoomUpgrade(upgradeId) {
     return this.roomUpgrades.includes(upgradeId);
+  }
+
+  hasEndgameUpgrade(id) {
+    return this.endgameUpgrades.includes(id);
+  }
+
+  hasJeepPremiumPaint(id) {
+    return this.jeep.premiumPaints.includes(id);
+  }
+
+  hasJeepTuning(id) {
+    return this.jeep.tuningParts.includes(id);
+  }
+
+  hasVacation(id) {
+    return this.vacations.includes(id);
+  }
+
+  hasVipTitle(id) {
+    return this.vipTitles.includes(id);
+  }
+
+  getActiveVipTitleLabel() {
+    if (!this.activeVipTitle) return '';
+    return getVipTitleById(this.activeVipTitle)?.label || '';
+  }
+
+  getUniqueCardsCount() {
+    return Object.keys(this.cardCollection).filter((k) => (this.cardCollection[k] || 0) > 0).length;
+  }
+
+  getWeeklyGamingBill() {
+    const pcRoomCount =
+      this.roomUpgrades.length +
+      this.endgameUpgrades.filter((id) => getEndgameUpgradeById(id)?.room3d).length;
+    return 120 + pcRoomCount * 90;
+  }
+
+  getWeeklyJeepBill() {
+    if (!this.jeep.owned) return 0;
+    return 450 + this.jeep.tuningParts.length * 60;
+  }
+
+  getTotalBillsDue() {
+    return (this.bills.gamingDue || 0) + (this.bills.jeepDue || 0);
+  }
+
+  // === MONEY-SINKS: ENDGAME, TUNING, BOLLETTE, GOURMET, VACANZE, CARTE, VIP, POLPOCOIN ===
+
+  buyEndgameUpgrade(id) {
+    const item = getEndgameUpgradeById(id);
+    if (!item) return { ok: false, reason: 'Upgrade non trovato' };
+    if (this.hasEndgameUpgrade(id)) return { ok: false, reason: 'Già acquistato' };
+    if (!this.canAfford(item.price)) {
+      this.notify(`Ti servono ${item.price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    this.money -= item.price;
+    this.endgameUpgrades.push(id);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(`${item.icon} ${item.name} sbloccato! Ammiralo subito in 3D!`, 'win');
+    this._checkAchievements();
+    return { ok: true };
+  }
+
+  buyJeepPremiumPaint(paintId) {
+    if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
+    const paint = getJeepPremiumPaintById(paintId);
+    if (!paint) return { ok: false, reason: 'Vernice non trovata' };
+
+    if (!this.hasJeepPremiumPaint(paintId)) {
+      if (!this.canAfford(paint.price)) {
+        this.notify(`Servono ${paint.price.toLocaleString('it-IT')} € per vernice ${paint.name}.`, 'error');
+        return { ok: false, reason: 'Fondi insufficienti' };
+      }
+      this.money -= paint.price;
+      this.jeep.premiumPaints.push(paintId);
+      this._emit('chipsChange', { chips: this.money, delta: -paint.price });
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else {
+      this._emit('sound', 'click');
+    }
+
+    this.jeep.colorHex = paint.hex;
+    this.jeep.paintId = paintId;
+    this._saveLocal();
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    this.notify(`✨ Vernice VIP "${paint.name}" applicata alla Jeep Avenger!`, 'win');
+    return { ok: true };
+  }
+
+  buyJeepTuning(partId) {
+    if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
+    const part = getJeepTuningById(partId);
+    if (!part) return { ok: false, reason: 'Accessorio non trovato' };
+    if (this.hasJeepTuning(partId)) return { ok: false, reason: 'Già montato' };
+    if (!this.canAfford(part.price)) {
+      this.notify(`Servono ${part.price.toLocaleString('it-IT')} € per ${part.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    this.money -= part.price;
+    this.jeep.tuningParts.push(partId);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -part.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(`${part.icon} ${part.name} montato sulla Jeep 3D!`, 'win');
+    return { ok: true };
+  }
+
+  washJeepToday() {
+    if (!this.jeep.owned) return { ok: false, reason: 'Nessuna Jeep in garage.' };
+    if (this.todayFlags.jeepWashedToday) {
+      return { ok: false, reason: 'Jeep già lucidata e col pieno oggi!' };
+    }
+    if (!this.canAfford(JEEP_CARWASH_PRICE)) {
+      this.notify(`Servono ${JEEP_CARWASH_PRICE} € per Autolavaggio & Pieno VIP.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= JEEP_CARWASH_PRICE;
+    this.todayFlags.jeepWashedToday = true;
+    this.todayFlags.dailyBonusPct += 5;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -JEEP_CARWASH_PRICE });
+    this._emit('sound', 'win');
+    this._emit('stateChange');
+    this.notify('🧼 Jeep Avenger tirata a lucido + pieno fatto! (+5% morale menù oggi)', 'win');
+    return { ok: true };
+  }
+
+  payBill(billType) {
+    const key = billType === 'jeep' ? 'jeepDue' : 'gamingDue';
+    const due = this.bills[key] || 0;
+    if (due <= 0) return { ok: false, reason: 'Nessuna bolletta da pagare!' };
+    if (!this.canAfford(due)) {
+      this.notify(`Ti servono ${due.toLocaleString('it-IT')} € per saldare questa spesa.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= due;
+    this.bills[key] = 0;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -due });
+    this._emit('sound', 'win');
+    this._emit('stateChange');
+    this.notify(
+      billType === 'jeep'
+        ? `🚙 Bollo & Manutenzione Jeep saldati (${due} €)! Bonus Jeep riattivo!`
+        : `⚡ Bolletta Gaming & Fibra 10G saldata (${due} €)! Bonus Camera riattivi!`,
+      'win'
+    );
+    return { ok: true };
+  }
+
+  buyGourmetForToday(tierId) {
+    const tier = getGourmetTierById(tierId);
+    if (!tier) return { ok: false, reason: 'Pacchetto non trovato' };
+    if (this.todayFlags.gourmetTier === tierId) {
+      return { ok: false, reason: 'Già attivo per il menù di oggi!' };
+    }
+    if (this.todayFlags.gourmetTier === 'stellato') {
+      return { ok: false, reason: 'Hai già la Cesta IGP top attiva oggi!' };
+    }
+    if (!this.canAfford(tier.price)) {
+      this.notify(`Servono ${tier.price} € per ${tier.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= tier.price;
+    this.todayFlags.gourmetTier = tierId;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -tier.price });
+    this._emit('sound', 'sizzle');
+    this._emit('stateChange');
+    this.notify(`${tier.icon} ${tier.name} portata alla Friggitora! Vincite menù ×${tier.bonusMult} oggi!`, 'win');
+    return { ok: true };
+  }
+
+  bookVacation(vacationId) {
+    const vac = getVacationById(vacationId);
+    if (!vac) return { ok: false, reason: 'Vacanza non trovata' };
+    if (!this.canAfford(vac.price)) {
+      this.notify(`Ti servono ${vac.price.toLocaleString('it-IT')} € per ${vac.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    this.money -= vac.price;
+    const isNew = !this.vacations.includes(vacationId);
+    if (isNew) {
+      this.vacations.push(vacationId);
+    }
+
+    // Salta i giorni di vacanza (aggiornando eventuali ferie/mercato PolpoCoin)
+    for (let i = 0; i < vac.daysSkipped; i += 1) {
+      this.dayNumber += 1;
+      this._tickPolpoPriceInternal();
+    }
+    this.setClockMinutes(7 * 60 + 30);
+    this.dayPhase = DayPhase.MORNING;
+    this.todayFlags = createDefaultTodayFlags();
+    this.mealProgress = createEmptyMealProgress();
+    this.tripleteClaimed = false;
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+    this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -vac.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('dayChanged', { dayNumber: this.dayNumber });
+    this._emit('stateChange');
+    this.notify(
+      `${vac.icon} Che spettacolo ${vac.name}! Rientri al Giorno ${this.dayNumber}${isNew ? ` · ${vac.souvenir} sbloccata!` : '!'}`,
+      'win'
+    );
+    this._checkAchievements();
+    return { ok: true, vacation: vac, isNew };
+  }
+
+  openCardPack(packId) {
+    const pack = CARD_PACKS.find((p) => p.id === packId);
+    if (!pack) return { ok: false, reason: 'Bustina non trovata' };
+    if (!this.canAfford(pack.price)) {
+      this.notify(`Ti servono ${pack.price.toLocaleString('it-IT')} € per ${pack.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    this.money -= pack.price;
+
+    const pickByRarity = (rarity) => {
+      const pool = BERO_CARDS.filter((c) => c.rarity === rarity);
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    const rollRarity = (isVip, isFirstCard) => {
+      const r = Math.random();
+      if (isVip && isFirstCard) {
+        return r < 0.28 ? 'holo' : 'epic';
+      }
+      if (isVip) {
+        if (r < 0.14) return 'holo';
+        if (r < 0.44) return 'epic';
+        if (r < 0.82) return 'rare';
+        return 'common';
+      }
+      if (r < 0.035) return 'holo';
+      if (r < 0.14) return 'epic';
+      if (r < 0.42) return 'rare';
+      return 'common';
+    };
+
+    const pulled = [];
+    let totalRefund = 0;
+    let hasBigHit = false;
+
+    for (let i = 0; i < pack.cardsCount; i += 1) {
+      const rarity = rollRarity(pack.guaranteedEpicOrBetter, i === 0);
+      const card = pickByRarity(rarity);
+      const prevCount = this.cardCollection[card.id] || 0;
+      this.cardCollection[card.id] = prevCount + 1;
+
+      const isDuplicate = prevCount > 0;
+      const refund = isDuplicate ? CARD_RARITIES[card.rarity].duplicateRefund : 0;
+      totalRefund += refund;
+      if (rarity === 'holo' || rarity === 'epic') hasBigHit = true;
+
+      pulled.push({ card, isDuplicate, refund });
+    }
+
+    if (totalRefund > 0) {
+      this.money += totalRefund;
+    }
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: totalRefund - pack.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', hasBigHit ? 'jackpot' : 'win');
+    if (hasBigHit) this._emit('confetti');
+    this._emit('stateChange');
+    this._checkAchievements();
+    return { ok: true, pulled, totalRefund };
+  }
+
+  buyVipTitle(titleId) {
+    const item = getVipTitleById(titleId);
+    if (!item) return { ok: false, reason: 'Titolo non trovato' };
+    if (!this.hasVipTitle(titleId)) {
+      if (!this.canAfford(item.price)) {
+        this.notify(`Ti servono ${item.price.toLocaleString('it-IT')} € per ${item.label}.`, 'error');
+        return { ok: false, reason: 'Fondi insufficienti' };
+      }
+      this.money -= item.price;
+      this.vipTitles.push(titleId);
+      this._emit('chipsChange', { chips: this.money, delta: -item.price });
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else {
+      this._emit('sound', 'click');
+    }
+    this.activeVipTitle = titleId;
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(`👑 Titolo VIP attivo in Classifica: ${item.label}!`, 'win');
+    return { ok: true };
+  }
+
+  spendForFriendsRound() {
+    if (!this.canAfford(ROUND_FOR_FRIENDS_PRICE)) {
+      this.notify(`Servono ${ROUND_FOR_FRIENDS_PRICE.toLocaleString('it-IT')} € per offrire il giro al gruppo!`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= ROUND_FOR_FRIENDS_PRICE;
+    this.todayFlags.dailyBonusPct += 5;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -ROUND_FOR_FRIENDS_PRICE });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify('🍾 Hai offerto il giro a tutto il gruppo! (+5% morale oggi)', 'win');
+    return { ok: true };
+  }
+
+  _tickPolpoPriceInternal() {
+    const prev = this.polpo.price || 100;
+    const roll = Math.random();
+    let pctChange = 0;
+    let bucket = 'flat';
+
+    if (roll < 0.24) {
+      // Crollo del Polpo (-18% .. -40%)
+      pctChange = -(0.18 + Math.random() * 0.22);
+      bucket = 'dump';
+    } else if (roll < 0.48) {
+      // Pump del Polpo (+18% .. +48%)
+      pctChange = 0.18 + Math.random() * 0.3;
+      bucket = 'pump';
+    } else {
+      // Movimento moderato (-12% .. +13%)
+      pctChange = -0.12 + Math.random() * 0.25;
+      bucket = pctChange >= 0.04 ? 'pump' : pctChange <= -0.04 ? 'dump' : 'flat';
+    }
+
+    // Leggero richiamo verso fascia 40..450 per evitare overflow o zero assoluto
+    if (prev > 420 && pctChange > 0) pctChange *= 0.45;
+    if (prev < 28 && pctChange < 0) pctChange = 0.22;
+
+    const nextPrice = Math.max(12, Math.min(2500, Math.round(prev * (1 + pctChange))));
+    this.polpo.price = nextPrice;
+    this.polpo.history = [...this.polpo.history.slice(-13), nextPrice];
+    this.polpo.lastNews = randomFrom(POLPO_NEWS[bucket]);
+    return { prev, nextPrice, pctChange };
+  }
+
+  refreshPolpoMarket() {
+    if (this.isSleepyTime()) {
+      return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}! Il Polpo dorme: vai a letto!` };
+    }
+    const res = this._tickPolpoPriceInternal();
+    this.advanceClock(15);
+    this._emit('sound', res.nextPrice >= res.prev ? 'win' : 'loss');
+    return { ok: true, ...res };
+  }
+
+  buyPolpoCoin(euroAmount) {
+    const spend = Math.floor(Number(euroAmount) || 0);
+    if (spend < 50) return { ok: false, reason: 'Investimento minimo: 50 €.' };
+    if (!this.canAfford(spend)) {
+      this.notify(`Ti servono ${spend.toLocaleString('it-IT')} € per comprare PolpoCoin.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    // Commissione del Polpo: 3% (money-sink strutturale)
+    const netEuro = spend * 0.97;
+    const boughtUnits = netEuro / this.polpo.price;
+    const prevValue = this.polpo.holdings * this.polpo.avgCost;
+    const newHoldings = this.polpo.holdings + boughtUnits;
+
+    this.money -= spend;
+    this.polpo.holdings = Number(newHoldings.toFixed(4));
+    this.polpo.avgCost = Number(((prevValue + spend) / newHoldings).toFixed(2));
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -spend });
+    this._emit('sound', 'click');
+    this._emit('stateChange');
+    this.notify(
+      `🐙 Comprati ${boughtUnits.toFixed(2)} POLPO a ${this.polpo.price} € (comm. 3%)!`,
+      'info'
+    );
+    return { ok: true, boughtUnits };
+  }
+
+  sellPolpoCoin(fraction = 1) {
+    if (this.polpo.holdings <= 0.001) {
+      return { ok: false, reason: 'Non hai PolpoCoin nel wallet!' };
+    }
+    const frac = Math.max(0.1, Math.min(1, Number(fraction) || 1));
+    const unitsToSell = frac >= 0.99 ? this.polpo.holdings : this.polpo.holdings * frac;
+    const gross = unitsToSell * this.polpo.price;
+    const payout = Math.max(1, Math.floor(gross * 0.97)); // Commissione 3%
+    const costBasis = unitsToSell * this.polpo.avgCost;
+    const profit = payout - Math.round(costBasis);
+
+    this.polpo.holdings = frac >= 0.99 ? 0 : Number((this.polpo.holdings - unitsToSell).toFixed(4));
+    if (this.polpo.holdings <= 0.001) {
+      this.polpo.holdings = 0;
+      this.polpo.avgCost = 0;
+    }
+    this.money += payout;
+    if (profit > 0) {
+      this.totalWon += profit;
+      this.polpo.profitedOnce = true;
+    }
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: payout });
+    this._emit('sound', profit >= 0 ? 'jackpot' : 'loss');
+    if (profit > 0) this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      profit >= 0
+        ? `🐙 Venduti PolpoCoin per +${payout.toLocaleString('it-IT')} € (profitto +${profit.toLocaleString('it-IT')} €)!`
+        : `🐙 Venduti PolpoCoin per ${payout.toLocaleString('it-IT')} € (${profit.toLocaleString('it-IT')} €).`,
+      profit >= 0 ? 'win' : 'loss'
+    );
+    this._checkAchievements();
+    return { ok: true, payout, profit };
   }
 
   buyRoomUpgrade(upgradeId) {
@@ -519,6 +1026,10 @@ export class GameState {
       ['console_gamer', this.consoles.length >= 2],
       ['jeep_owner', this.jeep.owned],
       ['jeep_paid', this.jeep.owned && this.getJeepRemainingDebt() === 0],
+      ['card_collector', this.getUniqueCardsCount() >= 10],
+      ['polpo_trader', Boolean(this.polpo?.profitedOnce)],
+      ['world_traveler', this.vacations.length >= 2],
+      ['gold_tycoon', this.hasEndgameUpgrade('gold_statue')],
     ];
 
     let unlockedAny = false;
@@ -598,7 +1109,10 @@ export class GameState {
 
   customizeJeep({ colorHex, roofHex, sticker }) {
     if (!this.jeep.owned) return false;
-    if (colorHex) this.jeep.colorHex = colorHex;
+    if (colorHex) {
+      this.jeep.colorHex = colorHex;
+      this.jeep.paintId = null;
+    }
     if (roofHex) this.jeep.roofHex = roofHex;
     if (sticker) this.jeep.sticker = sticker;
     this._saveLocal();
@@ -929,7 +1443,10 @@ export class GameState {
       return { ok: false, message: 'Hai già fatto la tua sessione ranked di oggi!' };
     }
     this.todayFlags.nerdedPc = true;
-    const dropMoney = 20;
+    const pcExtra =
+      (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
+      (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
+    const dropMoney = 20 + pcExtra;
     this.money += dropMoney;
     this.todayFlags.dailyBonusPct += 8;
     this.advanceClock(60);
@@ -937,10 +1454,10 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: dropMoney });
     this._emit('stateChange');
-    this.notify(`🖥️ Sessione nerd sul triplo monitor (+1h)! +${dropMoney} € e +8% bonus menù oggi!`, 'win');
+    this.notify(`🖥️ Sessione nerd sul setup gaming (+1h)! +${dropMoney} € e +8% bonus menù oggi!`, 'win');
     return {
       ok: true,
-      message: `Partita epica sul setup a 3 schermi (+60 min)! Hai guadagnato +${dropMoney} € vendendo skin e +8% sulle vincite del menù.`,
+      message: `Partita epica sul setup gaming (+60 min)! Hai guadagnato +${dropMoney} € vendendo skin e +8% sulle vincite del menù.`,
     };
   }
 
@@ -998,6 +1515,22 @@ export class GameState {
       }
     }
 
+    // Ogni domenica sera (fine settimana, giorno 7, 14, 21...) arrivano le bollette settimanali!
+    let billsMsg = null;
+    if (this.dayNumber % 7 === 0) {
+      const gamingBill = this.getWeeklyGamingBill();
+      const jeepBill = this.getWeeklyJeepBill();
+      this.bills.gamingDue += gamingBill;
+      this.bills.jeepDue += jeepBill;
+      billsMsg =
+        jeepBill > 0
+          ? `🧾 Arrivate le spese settimanali: Bolletta Gaming (${gamingBill} €) + Manutenzione Jeep (${jeepBill} €)!`
+          : `🧾 Arrivata la Bolletta Gaming & Fibra settimanale: ${gamingBill} € (pagala in Spese & Borsa!).`;
+    }
+
+    // Aggiorna la quotazione giornaliera di PolpoCoin
+    this._tickPolpoPriceInternal();
+
     this.dayNumber += 1;
     this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
@@ -1015,6 +1548,8 @@ export class GameState {
 
     if (jeepRateMsg) {
       this.notify(jeepRateMsg, jeepRateMsg.startsWith('⚠️') ? 'error' : 'info');
+    } else if (billsMsg) {
+      this.notify(billsMsg, 'error');
     }
   }
 
@@ -1211,8 +1746,13 @@ export class GameState {
       const oilMult = progress.activeOil2x ? 1.5 : 1;
       const finocchiniEventMult =
         this.dailyEvent?.id === 'offerta_finocchini' && picked.isSignature ? 1.2 : 1;
+      const gourmetMult = this.todayFlags.gourmetTier
+        ? getGourmetTierById(this.todayFlags.gourmetTier)?.bonusMult || 1
+        : 1;
       const passiveMult = this.getPassiveMultiplier();
-      const payout = Math.round(cappedBet * picked.odds * oilMult * passiveMult * finocchiniEventMult);
+      const payout = Math.round(
+        cappedBet * picked.odds * oilMult * passiveMult * finocchiniEventMult * gourmetMult
+      );
 
       progress.payout = payout;
       this.money += payout;

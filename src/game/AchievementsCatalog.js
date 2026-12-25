@@ -55,6 +55,34 @@ export const ACHIEVEMENTS = [
     desc: 'Paga completamente la Jeep Avenger senza debiti residui.',
     reward: 1000,
   },
+  {
+    id: 'card_collector',
+    icon: '🃏',
+    name: 'Collezionista del Bar',
+    desc: 'Raccogli almeno 10 carte diverse nell’Album del Berò.',
+    reward: 400,
+  },
+  {
+    id: 'polpo_trader',
+    icon: '🐙',
+    name: 'Lupo di PolpoStreet',
+    desc: 'Chiudi una vendita di PolpoCoin in profitto!',
+    reward: 300,
+  },
+  {
+    id: 'world_traveler',
+    icon: '✈️',
+    name: 'Giramondo da Sogno',
+    desc: 'Completa almeno 2 Vacanze da Sogno del Berò.',
+    reward: 600,
+  },
+  {
+    id: 'gold_tycoon',
+    icon: '🗿',
+    name: 'Patrono d’Oro',
+    desc: 'Sblocca la leggendaria Statua d’Oro del Berò in Cucina!',
+    reward: 2500,
+  },
 ];
 
 export const JEEP_PAINTS = [

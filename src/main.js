@@ -26,6 +26,8 @@ import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
 import { PokerModal } from './ui/PokerModal.js';
+import { CardsModal } from './ui/CardsModal.js';
+import { LifestyleModal } from './ui/LifestyleModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -72,6 +74,8 @@ async function bootstrap() {
   let scratchModal = null;
   let phoneModal = null;
   let pokerModal = null;
+  let cardsModal = null;
+  let lifestyleModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -96,6 +100,8 @@ async function bootstrap() {
       garageModal,
       scratchModal,
       phoneModal,
+      cardsModal,
+      lifestyleModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -185,6 +191,22 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     pokerModal?.open();
+  };
+
+  const openCards = (tab = 'packs') => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    cardsModal?.open(tab);
+  };
+
+  const openLifestyle = (tab = 'polpo') => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    lifestyleModal?.open(tab);
   };
 
   const openConsoleMiniGame = (consoleId, fromMorning = false) => {
@@ -334,6 +356,21 @@ async function bootstrap() {
   });
   pokerModal.init();
 
+  cardsModal = new CardsModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+  });
+  cardsModal.init();
+
+  lifestyleModal = new LifestyleModal(modalContainer, gameState, cloudSync, {
+    onClose: () => resumeExploration(),
+    onVacationBooked: () => {
+      world.syncUnlocks(gameState);
+      player.teleportToBedroom();
+      openMorningRoutine();
+    },
+  });
+  lifestyleModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onResetProgress: () => {
@@ -361,6 +398,9 @@ async function bootstrap() {
       else if (app === 'poker') openPoker();
       else if (app === 'casino') openCasinoGame('roulette');
       else if (app === 'garage') openGarage();
+      else if (app === 'cards') openCards('packs');
+      else if (app === 'polpo') openLifestyle('polpo');
+      else if (app === 'bills') openLifestyle('bills');
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
     },
@@ -499,6 +539,8 @@ async function bootstrap() {
     if (pcModal.isOpen) pcModal.render();
     if (morningModal.isOpen) morningModal.render();
     if (garageModal.isOpen) garageModal.render();
+    if (cardsModal.isOpen) cardsModal.render();
+    if (lifestyleModal.isOpen) lifestyleModal.render();
   });
 
   gameState.on('unlocksChanged', () => {
@@ -547,6 +589,8 @@ async function bootstrap() {
       else if (garageModal.isOpen) garageModal.close();
       else if (scratchModal.isOpen) scratchModal.close();
       else if (pokerModal.isOpen) pokerModal.close();
+      else if (cardsModal.isOpen) cardsModal.close();
+      else if (lifestyleModal.isOpen) lifestyleModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -630,6 +674,8 @@ async function bootstrap() {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     phoneModal.dispose();
     pokerModal.dispose();
+    cardsModal.dispose();
+    lifestyleModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();
