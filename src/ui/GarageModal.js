@@ -1,0 +1,171 @@
+import { JEEP_PAINTS, JEEP_STICKERS } from '../game/AchievementsCatalog.js';
+
+export class GarageModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {{ onClose: () => void, onOpenShop: () => void }} callbacks
+   */
+  constructor(container, gameState, callbacks) {
+    this.container = container;
+    this.gameState = gameState;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open() {
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    this.callbacks.onClose?.();
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+
+    const gs = this.gameState;
+    const jeep = gs.jeep;
+
+    if (!jeep.owned) {
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Parcheggio Esterno</div>
+              <h2 class="modal-title">🚙 Garage di Berò</h2>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="morning-subcard">
+              Il posto auto è pronto! Compra la <strong>Jeep Avenger</strong> al Negozio (27.000 € cash oppure 45.000 € a rate da 250 €/giorno) per vederla parcheggiata qui e personalizzarla!
+            </div>
+            <button type="button" class="btn-primary" data-action="shop">🛋️ Vai in Concessionaria</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const remaining = gs.getJeepRemainingDebt();
+      const colorsHtml = JEEP_PAINTS.map(
+        (p) => `
+          <button
+            type="button"
+            class="paint-chip ${jeep.colorHex === p.hex ? 'active' : ''}"
+            data-action="color"
+            data-hex="${p.hex}"
+          >
+            <span class="paint-dot" style="background:${p.hex}"></span>
+            <span>${p.name}</span>
+          </button>
+        `
+      ).join('');
+
+      const stickersHtml = JEEP_STICKERS.map(
+        (st) => `
+          <button
+            type="button"
+            class="stake-btn ${jeep.sticker === st ? 'active' : ''}"
+            data-action="sticker"
+            data-val="${st}"
+          >${st}</button>
+        `
+      ).join('');
+
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Tuning in Tempo Reale 3D</div>
+              <h2 class="modal-title">🚙 La tua Jeep Avenger</h2>
+              <div class="modal-sub">
+                Adesivo: <strong>${jeep.sticker}</strong>${remaining > 0 ? ` · Residuo rate: <strong>${remaining.toLocaleString('it-IT')} €</strong>` : ' · 100% Pagata ✓'}
+              </div>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="shop-section-title">🎨 Colore Carrozzeria (Gratis)</div>
+            <div class="paint-grid">${colorsHtml}</div>
+
+            <div class="shop-section-title">🖤 Stile Tetto</div>
+            <div class="jeep-actions">
+              <button type="button" class="stake-btn ${jeep.roofHex === '#16161d' ? 'active' : ''}" data-action="roof" data-hex="#16161d">Bicolore Nero</button>
+              <button type="button" class="stake-btn ${jeep.roofHex === jeep.colorHex ? 'active' : ''}" data-action="roof" data-hex="${jeep.colorHex}">Tetto in Tinta</button>
+            </div>
+
+            <div class="shop-section-title">🏷️ Adesivo Paraurti</div>
+            <div class="sticker-grid">${stickersHtml}</div>
+
+            ${
+              remaining > 0
+                ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
+                : ''
+            }
+            <button type="button" class="btn-primary" data-action="close">✨ Ammira la Jeep in 3D</button>
+          </div>
+        </div>
+      `;
+    }
+
+    this.root.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'close') {
+          this.close();
+          return;
+        }
+        if (action === 'shop') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenShop?.();
+          return;
+        }
+        if (action === 'color') {
+          const hex = btn.dataset.hex;
+          this.gameState.customizeJeep({ colorHex: hex });
+          this.render();
+          return;
+        }
+        if (action === 'roof') {
+          this.gameState.customizeJeep({ roofHex: btn.dataset.hex });
+          this.render();
+          return;
+        }
+        if (action === 'sticker') {
+          this.gameState.customizeJeep({ sticker: btn.dataset.val });
+          this.render();
+          return;
+        }
+        if (action === 'pay-one') {
+          this.gameState.payJeepInstallmentNow(false);
+          this.render();
+        }
+      });
+    });
+  }
+
+  dispose() {
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

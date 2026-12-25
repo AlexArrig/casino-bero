@@ -1,8 +1,10 @@
+import * as THREE from 'three';
 import './style.css';
 import { Engine } from './core/Engine.js';
 import { InputManager } from './core/InputManager.js';
 import { AssetLoader } from './core/AssetLoader.js';
 import { CloudSync } from './core/CloudSync.js';
+import { SoundManager } from './core/SoundManager.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
@@ -14,6 +16,17 @@ import { MorningModal } from './ui/MorningModal.js';
 import { PcModal } from './ui/PcModal.js';
 import { AuthModal } from './ui/AuthModal.js';
 import { ConsoleGameModal } from './ui/ConsoleGameModal.js';
+import { SocialModal } from './ui/SocialModal.js';
+import { CasinoGamesModal } from './ui/CasinoGamesModal.js';
+import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
+import { GarageModal } from './ui/GarageModal.js';
+
+const MOM_QUOTES = [
+  'La Friggitora: "Nicola, lavati le mani che tra poco scolo!"',
+  'La Friggitora: "L’olio è già a temperatura, ma non ti dico cosa friggo!"',
+  'La Friggitora: "I finocchini gratinati sono nel forno... forse!"',
+  'La Friggitora: "Invece di stare sul divano, apparecchia la tavola!"',
+];
 
 async function bootstrap() {
   const appContainer = document.getElementById('app');
@@ -26,6 +39,9 @@ async function bootstrap() {
 
   const input = new InputManager(engine.renderer.domElement);
   input.init();
+
+  const sound = new SoundManager();
+  sound.init();
 
   const assetLoader = new AssetLoader();
   await assetLoader.loadManifest([]);
@@ -40,6 +56,11 @@ async function bootstrap() {
   let pcModal = null;
   let authModal = null;
   let consoleGameModal = null;
+  let socialModal = null;
+  let casinoGamesModal = null;
+  let workModal = null;
+  let garageModal = null;
+
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
 
@@ -53,26 +74,28 @@ async function bootstrap() {
   };
 
   const closeAllModals = () => {
-    if (bettingModal?.isOpen) {
-      bettingModal.isOpen = false;
-      bettingModal.root?.classList.add('hidden');
-    }
-    if (shopModal?.isOpen) {
-      shopModal.isOpen = false;
-      shopModal.root?.classList.add('hidden');
-    }
-    if (pcModal?.isOpen) {
-      pcModal.isOpen = false;
-      pcModal.root?.classList.add('hidden');
-    }
-    if (authModal?.isOpen) {
-      authModal.isOpen = false;
-      authModal.root?.classList.add('hidden');
+    const simpleModals = [
+      bettingModal,
+      shopModal,
+      pcModal,
+      authModal,
+      socialModal,
+      casinoGamesModal,
+      garageModal,
+    ];
+    for (const m of simpleModals) {
+      if (m?.isOpen) {
+        m.isOpen = false;
+        m.root?.classList.add('hidden');
+      }
     }
     if (consoleGameModal?.isOpen) {
       consoleGameModal._stopLoops();
       consoleGameModal.isOpen = false;
       consoleGameModal.root?.classList.add('hidden');
+    }
+    if (workModal?.isOpen) {
+      workModal.close();
     }
     if (morningModal?.isOpen) {
       morningModal.close();
@@ -84,6 +107,9 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
+    if (gameState.dayPhase === DayPhase.MORNING) {
+      sound.playAlarm();
+    }
     morningModal?.open();
   };
 
@@ -94,6 +120,30 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     authModal?.open('login');
+  };
+
+  const openSocial = (tab = 'leaderboard') => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    socialModal?.open(tab);
+  };
+
+  const openCasinoGame = (gameType = 'roulette') => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    casinoGamesModal?.open(gameType);
+  };
+
+  const openGarage = () => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    garageModal?.open();
   };
 
   const openConsoleMiniGame = (consoleId, fromMorning = false) => {
@@ -120,7 +170,12 @@ async function bootstrap() {
     }
   };
 
-  const handleSleepNextDay = () => {
+  const handleBedInteraction = () => {
+    // Se è in corso la Visita Fiscale INPS, buttarsi a letto ti salva!
+    if (gameState.inpsAlert.active) {
+      gameState.surviveInpsVisit();
+      return;
+    }
     gameState.advanceToNextDay();
     player?.teleportToBedroom();
     openMorningRoutine();
@@ -129,7 +184,16 @@ async function bootstrap() {
   const world = new World(engine.scene, {
     onOpenStation: openStation,
     onOpenPc: () => openStation('pc'),
-    onSleep: handleSleepNextDay,
+    onSleep: handleBedInteraction,
+    onOpenCasinoGame: openCasinoGame,
+    onOpenSocial: () => openSocial('leaderboard'),
+    onOpenGarage: openGarage,
+    onTalkMom: () => {
+      sound.playSizzle();
+      const extra = gameState.dailyEvent ? ` (${gameState.dailyEvent.title})` : '';
+      const quote = MOM_QUOTES[Math.floor(Math.random() * MOM_QUOTES.length)];
+      gameState.notify(`${quote}${extra}`, 'info');
+    },
   });
   world.init(gameState);
 
@@ -142,6 +206,13 @@ async function bootstrap() {
     touchControls.setRefillVisible(gameState.money < 20);
   }
 
+  workModal = new WorkMiniGameModal(modalContainer, gameState, {
+    onFinish: () => {
+      openMorningRoutine();
+    },
+  });
+  workModal.init();
+
   morningModal = new MorningModal(modalContainer, gameState, {
     onWakeInBedroom: () => {
       player.teleportToBedroom();
@@ -152,6 +223,14 @@ async function bootstrap() {
       resumeExploration();
     },
     onPlaySteamDeck: () => openConsoleMiniGame('steamdeck', true),
+    onStartWorkShift: () => {
+      gameState.setMode(GameMode.MODAL);
+      workModal.openSerraShift();
+    },
+    onStartBossCall: () => {
+      gameState.setMode(GameMode.MODAL);
+      workModal.openBossCall();
+    },
   });
   morningModal.init();
 
@@ -169,7 +248,7 @@ async function bootstrap() {
   bettingModal = new BettingModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onOpenShop: () => openStation('shop'),
-    onSleep: handleSleepNextDay,
+    onSleep: handleBedInteraction,
   });
   bettingModal.init();
 
@@ -179,6 +258,23 @@ async function bootstrap() {
     onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
   });
   shopModal.init();
+
+  socialModal = new SocialModal(modalContainer, cloudSync, gameState, {
+    onClose: () => resumeExploration(),
+    onOpenAuth: openAuth,
+  });
+  socialModal.init();
+
+  casinoGamesModal = new CasinoGamesModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+  });
+  casinoGamesModal.init();
+
+  garageModal = new GarageModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onOpenShop: () => openStation('shop'),
+  });
+  garageModal.init();
 
   authModal = new AuthModal(modalContainer, cloudSync, gameState, {
     onClose: () => {
@@ -229,20 +325,25 @@ async function bootstrap() {
         }
       },
       onQuickOpen: (stationType) => openStation(stationType),
-      onSleep: handleSleepNextDay,
+      onSleep: handleBedInteraction,
       onOpenAuth: openAuth,
+      onOpenSocial: () => openSocial('leaderboard'),
+      onToggleMute: () => {
+        const muted = sound.toggleMute();
+        hud.setMuted(muted);
+      },
     },
     { isTouchDevice: input.isTouchDevice }
   );
   hud.init(gameState);
   hud.setMode(gameState.mode);
+  hud.setMuted(sound.muted);
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
   cloudSync.onStatusChange((payload) => {
     hud.setCloudStatus(payload);
   });
 
-  // Se l'utente era già loggato, sincronizza subito il salvataggio dal cloud D1
   if (cloudSync.isLoggedIn()) {
     cloudSync.fetchCloudSave().then((res) => {
       if (res.ok && res.save) {
@@ -254,6 +355,31 @@ async function bootstrap() {
 
   gameState.on('saveDirty', (savePayload) => {
     cloudSync.scheduleSave(savePayload);
+  });
+
+  gameState.on('sound', (name) => {
+    if (name === 'win') sound.playWin();
+    else if (name === 'jackpot') sound.playJackpot();
+    else if (name === 'loss') sound.playLoss();
+    else if (name === 'whatsapp') sound.playWhatsApp();
+    else if (name === 'sizzle') sound.playSizzle();
+    else if (name === 'alarm') sound.playAlarm();
+    else if (name === 'alert') sound.playAlert();
+    else sound.playClick();
+  });
+
+  const confettiForward = new THREE.Vector3();
+  gameState.on('confetti', () => {
+    engine.camera.getWorldDirection(confettiForward);
+    const burstPos = engine.camera.position
+      .clone()
+      .addScaledVector(confettiForward, 2.2);
+    burstPos.y = Math.max(1.5, burstPos.y);
+    world.spawnConfetti(burstPos);
+  });
+
+  gameState.on('inpsChange', ({ active, timeLeft }) => {
+    hud.setInpsAlert(active, timeLeft);
   });
 
   gameState.on('modeChange', ({ mode }) => {
@@ -279,6 +405,7 @@ async function bootstrap() {
     if (shopModal.isOpen) shopModal.render();
     if (pcModal.isOpen) pcModal.render();
     if (morningModal.isOpen) morningModal.render();
+    if (garageModal.isOpen) garageModal.render();
   });
 
   gameState.on('unlocksChanged', () => {
@@ -319,20 +446,21 @@ async function bootstrap() {
   const onGlobalKeyDown = (event) => {
     if (event.repeat) return;
     if (event.code === 'Escape' && gameState.mode === GameMode.MODAL) {
-      if (morningModal.isOpen) return;
+      if (morningModal.isOpen || workModal.isOpen) return;
       if (consoleGameModal.isOpen) consoleGameModal.close();
       else if (authModal.isOpen) authModal.close();
+      else if (socialModal.isOpen) socialModal.close();
+      else if (casinoGamesModal.isOpen) casinoGamesModal.close();
+      else if (garageModal.isOpen) garageModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
       else if (pcModal.isOpen) pcModal.close();
       return;
     }
     if (gameState.mode === GameMode.PLAYING) {
-      if (event.code === 'KeyM') {
-        openStation('pranzo');
-      } else if (event.code === 'KeyB') {
-        openStation('shop');
-      }
+      if (event.code === 'KeyM') openStation('pranzo');
+      else if (event.code === 'KeyB') openStation('shop');
+      else if (event.code === 'KeyL') openSocial('leaderboard');
     }
   };
   window.addEventListener('keydown', onGlobalKeyDown);
@@ -351,6 +479,29 @@ async function bootstrap() {
     player.update(dt, isPlaying);
 
     if (isPlaying) {
+      // Logica Visita Fiscale INPS mentre sei in malattia in Cucina/Casinò!
+      if (
+        gameState.leaveType === 'sick' &&
+        !gameState.inpsAlert.active &&
+        !gameState.todayFlags.inpsTriggeredToday &&
+        player.position.z < 4.5 &&
+        Math.random() < dt * 0.08
+      ) {
+        gameState.triggerInpsVisit();
+      }
+
+      if (gameState.inpsAlert.active) {
+        gameState.inpsAlert.timeLeft -= dt;
+        hud.setInpsAlert(true, gameState.inpsAlert.timeLeft);
+
+        // Se corri vicino al letto in Camera di Berò, sei salvo!
+        if (player.position.z > 9.4 && player.position.x < -1.2) {
+          gameState.surviveInpsVisit();
+        } else if (gameState.inpsAlert.timeLeft <= 0) {
+          gameState.failInpsVisit();
+        }
+      }
+
       const target = player.focusedInteractable;
       const promptText = target ? target.getPrompt(gameState, input.isTouchDevice) : '';
       hud.setPrompt(promptText);
@@ -360,7 +511,12 @@ async function bootstrap() {
         if (target) {
           if (target.stationType === 'shop') btnLabel = 'NEGOZIO';
           else if (target.stationType === 'pc') btnLabel = 'NERDA';
-          else if (target.stationType === 'bed') btnLabel = 'DORMI';
+          else if (target.stationType === 'bed') btnLabel = gameState.inpsAlert.active ? 'SALVATI!' : 'DORMI';
+          else if (target.stationType === 'mom') btnLabel = 'PARLA';
+          else if (target.stationType === 'social') btnLabel = 'AMICI';
+          else if (target.stationType === 'roulette') btnLabel = 'ROULETTE';
+          else if (target.stationType === 'blackjack') btnLabel = '21';
+          else if (target.stationType === 'garage') btnLabel = 'GARAGE';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = `GIOCA · ${target.betAmount}€`;
         }
@@ -376,6 +532,10 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    workModal.dispose();
+    socialModal.dispose();
+    casinoGamesModal.dispose();
+    garageModal.dispose();
     consoleGameModal.dispose();
     authModal.dispose();
     morningModal.dispose();
@@ -383,6 +543,7 @@ async function bootstrap() {
     bettingModal.dispose();
     shopModal.dispose();
     cloudSync.dispose();
+    sound.dispose();
     touchControls?.dispose();
     player.dispose();
     world.dispose();

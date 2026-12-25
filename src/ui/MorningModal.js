@@ -92,7 +92,17 @@ export class MorningModal {
           </button>
         `;
 
+      const eventBanner = gs.dailyEvent
+        ? `
+          <div class="result-banner win">
+            <div class="result-title">${gs.dailyEvent.title}</div>
+            <div class="result-quote">${gs.dailyEvent.desc}</div>
+          </div>
+        `
+        : '';
+
       bodyHtml = `
+        ${eventBanner}
         ${leaveBanner}
         ${this._bedLog ? `<div class="whatsapp-hint"><div class="whatsapp-text">${this._bedLog}</div></div>` : ''}
 
@@ -187,14 +197,24 @@ export class MorningModal {
         }
 
         if (action === 'work') {
-          this.gameState.chooseGoToWork();
-          this.render();
+          if (typeof this.callbacks.onStartWorkShift === 'function') {
+            this.close();
+            this.callbacks.onStartWorkShift();
+          } else {
+            this.gameState.applyWorkShiftOutcome('worked', 0);
+            this.render();
+          }
           return;
         }
 
         if (action === 'giaguaro') {
-          this.gameState.chooseGiaguaro();
-          this.render();
+          if (typeof this.callbacks.onStartBossCall === 'function' && Math.random() < 0.5) {
+            this.close();
+            this.callbacks.onStartBossCall();
+          } else {
+            this.gameState.chooseGiaguaro();
+            this.render();
+          }
           return;
         }
 

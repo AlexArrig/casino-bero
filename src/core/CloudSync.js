@@ -170,6 +170,51 @@ export class CloudSync {
     }
   }
 
+  async fetchLeaderboard(sort = 'money') {
+    try {
+      const res = await fetch(`/api/leaderboard?sort=${encodeURIComponent(sort)}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, entries: [] };
+      return { ok: true, entries: data.entries || [] };
+    } catch {
+      return { ok: false, entries: [] };
+    }
+  }
+
+  async fetchWall() {
+    try {
+      const res = await fetch('/api/wall');
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, messages: [] };
+      return { ok: true, messages: data.messages || [] };
+    } catch {
+      return { ok: false, messages: [] };
+    }
+  }
+
+  async postWallMessage(message) {
+    if (!this.session?.token) {
+      return { ok: false, error: 'Fai login per scrivere in bacheca!' };
+    }
+    try {
+      const res = await fetch('/api/wall', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.session.token}`,
+        },
+        body: JSON.stringify({ message }),
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: 'Errore di rete' }));
+      if (!res.ok || !data.ok) {
+        return { ok: false, error: data.error || 'Impossibile inviare il messaggio' };
+      }
+      return { ok: true, entry: data.entry };
+    } catch {
+      return { ok: false, error: 'Errore di connessione' };
+    }
+  }
+
   dispose() {
     if (this._saveTimer) clearTimeout(this._saveTimer);
     this._listeners.clear();

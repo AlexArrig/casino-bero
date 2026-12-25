@@ -216,6 +216,38 @@ body {
   color: #e9d5ff;
 }
 
+.hud-quick-btn.social {
+  border-color: rgba(56, 232, 255, 0.55);
+  color: #c8f5ff;
+}
+
+.inps-banner {
+  position: absolute;
+  top: calc(74px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 480px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(205, 22, 52, 0.94);
+  border: 2px solid #ffd452;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 0 28px rgba(232, 67, 101, 0.75);
+  animation: inps-pulse 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes inps-pulse {
+  from {
+    transform: translateX(-50%) scale(1);
+  }
+  to {
+    transform: translateX(-50%) scale(1.03);
+  }
+}
+
 .hud-quick-btn.sleep {
   border-color: rgba(56, 232, 255, 0.65);
   background: rgba(18, 42, 66, 0.85);
@@ -1400,6 +1432,199 @@ body {
 .pan-cell.has-sveglia {
   border-color: var(--accent);
   box-shadow: 0 0 14px rgba(232, 67, 101, 0.45);
+}
+
+.btn-danger {
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-danger:active {
+  transform: scale(0.98);
+}
+
+/* Social: Classifica & Bacheca */
+.sort-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.lb-list,
+.wall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.lb-row.lb-me {
+  border-color: var(--gold);
+  background: rgba(244, 196, 78, 0.14);
+}
+
+.lb-rank {
+  width: 30px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.lb-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lb-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.lb-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.wall-form {
+  display: flex;
+  gap: 8px;
+}
+
+.wall-msg {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.wall-msg-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.wall-msg-head span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.wall-msg-body {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ach-locked {
+  font-size: 16px;
+  opacity: 0.55;
+}
+
+/* Blackjack */
+.bj-table {
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #104231 0%, #09271d 100%);
+  border: 1px solid rgba(244, 196, 78, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bj-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2f5eb;
+  margin-bottom: 6px;
+}
+
+.bj-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bj-card {
+  min-width: 44px;
+  height: 60px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #16161d;
+  font-size: 18px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.bj-card.red {
+  color: #d92638;
+}
+
+.bj-card.hidden-card {
+  background: linear-gradient(135deg, #431757, #220b2e);
+  color: var(--gold);
+}
+
+/* Garage Jeep Tuning */
+.paint-grid,
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.paint-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.paint-chip.active {
+  border-color: var(--gold);
+  background: rgba(244, 196, 78, 0.18);
+}
+
+.paint-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
 }
 
 /* Responsive Mobile (Portrait & Touch) */

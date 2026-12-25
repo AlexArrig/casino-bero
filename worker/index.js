@@ -91,6 +91,33 @@ function validatePassword(raw) {
   return raw;
 }
 
+async function upsertLeaderboardRow(db, userId, username, save, now) {
+  if (!save || typeof save !== 'object') return;
+  const money = Math.max(0, Math.round(Number(save.money) || 0));
+  const daysOff = Math.max(0, Math.round(Number(save.totalDaysOff) || 0));
+  const giaguaroCount = Math.max(0, Math.round(Number(save.giaguaroCount) || 0));
+  const hasJeep = save.jeep?.owned ? 1 : 0;
+  const dayNumber = Math.max(1, Math.round(Number(save.dayNumber) || 1));
+  const achievementsCount = Array.isArray(save.achievements) ? save.achievements.length : 0;
+
+  await db
+    .prepare(
+      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+       ON CONFLICT(user_id) DO UPDATE SET
+         username = excluded.username,
+         money = excluded.money,
+         days_off = excluded.days_off,
+         giaguaro_count = excluded.giaguaro_count,
+         has_jeep = excluded.has_jeep,
+         day_number = excluded.day_number,
+         achievements_count = excluded.achievements_count,
+         updated_at = excluded.updated_at`
+    )
+    .bind(userId, username, money, daysOff, giaguaroCount, hasJeep, dayNumber, achievementsCount, now)
+    .run();
+}
+
 async function getAuthenticatedUser(request, db) {
   const auth = request.headers.get('authorization') || '';
   if (!auth.startsWith('Bearer ')) return null;
@@ -182,6 +209,7 @@ export default {
             .prepare('INSERT INTO saves (user_id, save_json, updated_at) VALUES (?1, ?2, ?3)')
             .bind(userId, JSON.stringify(savedState), now)
             .run();
+          await upsertLeaderboardRow(db, userId, username, savedState, now);
         }
 
         const token = generateRandomHex(32);
@@ -316,7 +344,95 @@ export default {
           .bind(user.id, JSON.stringify(parsed.data.save), now)
           .run();
 
+        await upsertLeaderboardRow(db, user.id, user.username, parsed.data.save, now);
+
         return jsonResponse({ ok: true, updatedAt: now });
+      }
+
+      // GET /api/leaderboard?sort=money|days_off|giaguaro
+      if (pathname === '/api/leaderboard' && request.method === 'GET') {
+        const sortParam = url.searchParams.get('sort') || 'money';
+        let orderBy = 'money DESC, updated_at DESC';
+        if (sortParam === 'days_off') orderBy = 'days_off DESC, money DESC';
+        else if (sortParam === 'giaguaro') orderBy = 'giaguaro_count DESC, money DESC';
+
+        const { results } = await db
+          .prepare(
+            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count
+             FROM leaderboard
+             ORDER BY ${orderBy}
+             LIMIT 25`
+          )
+          .all();
+
+        return jsonResponse({
+          ok: true,
+          sort: sortParam,
+          entries: (results || []).map((r) => ({
+            username: r.username,
+            money: r.money,
+            daysOff: r.days_off,
+            giaguaroCount: r.giaguaro_count,
+            hasJeep: Boolean(r.has_jeep),
+            dayNumber: r.day_number,
+            achievementsCount: r.achievements_count,
+          })),
+        });
+      }
+
+      // GET /api/wall
+      if (pathname === '/api/wall' && request.method === 'GET') {
+        const { results } = await db
+          .prepare(
+            `SELECT id, username, message, created_at
+             FROM wall_messages
+             ORDER BY created_at DESC
+             LIMIT 25`
+          )
+          .all();
+
+        return jsonResponse({
+          ok: true,
+          messages: (results || []).map((r) => ({
+            id: r.id,
+            username: r.username,
+            message: r.message,
+            createdAt: r.created_at,
+          })),
+        });
+      }
+
+      // POST /api/wall
+      if (pathname === '/api/wall' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Accedi per scrivere in bacheca!' }, 401);
+        }
+
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const rawMsg = typeof parsed.data.message === 'string' ? parsed.data.message.trim() : '';
+        if (rawMsg.length < 2 || rawMsg.length > 180) {
+          return jsonResponse(
+            { ok: false, error: 'Scrivi un messaggio tra 2 e 180 caratteri.' },
+            400
+          );
+        }
+
+        const id = crypto.randomUUID();
+        const now = Date.now();
+        await db
+          .prepare(
+            'INSERT INTO wall_messages (id, user_id, username, message, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
+          )
+          .bind(id, user.id, user.username, rawMsg, now)
+          .run();
+
+        return jsonResponse(
+          { ok: true, entry: { id, username: user.username, message: rawMsg, createdAt: now } },
+          201
+        );
       }
 
       return jsonResponse({ ok: false, error: 'Endpoint API non trovato' }, 404);

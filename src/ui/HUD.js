@@ -57,18 +57,25 @@ export class HUD {
             <button type="button" class="hud-quick-btn shop hidden" data-ref="quickShopBtn" aria-label="Apri Negozio">
               🛋️ Shop
             </button>
+            <button type="button" class="hud-quick-btn social hidden" data-ref="quickSocialBtn" aria-label="Classifica e Amici">
+              🏆 Amici
+            </button>
             <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
               🌙 Dormi
             </button>
             <button type="button" class="hud-quick-btn cloud hidden" data-ref="cloudBtn" aria-label="Account Cloud">
               ☁️ Accedi
             </button>
+            <button type="button" class="hud-icon-btn hidden" data-ref="muteBtn" aria-label="Audio">🔊</button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
           <div class="hud-pill desktop-hint">WASD Muovi · E Interagisci · M Menù · B Shop</div>
         </div>
       </div>
 
+      <div class="inps-banner hidden" data-ref="inpsBanner">
+        🚨 VISITA FISCALE INPS! CORRI A LETTO IN CAMERA! (<span data-ref="inpsTimer">13s</span>)
+      </div>
       <div class="toast-container" data-ref="toasts"></div>
       <div class="crosshair hidden" data-ref="crosshair"></div>
       <div class="interact-prompt hidden" data-ref="prompt"></div>
@@ -118,6 +125,18 @@ export class HUD {
     };
     this._elements.quickShopBtn.addEventListener('click', this._onQuickShopClick);
 
+    this._onQuickSocialClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onOpenSocial?.();
+    };
+    this._elements.quickSocialBtn.addEventListener('click', this._onQuickSocialClick);
+
+    this._onMuteClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onToggleMute?.();
+    };
+    this._elements.muteBtn.addEventListener('click', this._onMuteClick);
+
     this._onQuickSleepClick = (event) => {
       event.stopPropagation();
       this.callbacks.onSleep?.();
@@ -132,6 +151,20 @@ export class HUD {
     this._elements.overlayAuthBtn.addEventListener('click', this._onCloudClick);
 
     this.syncState(gameState);
+  }
+
+  setMuted(muted) {
+    if (this._elements.muteBtn) {
+      this._elements.muteBtn.textContent = muted ? '🔇' : '🔊';
+    }
+  }
+
+  setInpsAlert(active, timeLeft = 0) {
+    if (!this._elements.inpsBanner) return;
+    this._elements.inpsBanner.classList.toggle('hidden', !active);
+    if (active && this._elements.inpsTimer) {
+      this._elements.inpsTimer.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
+    }
   }
 
   setCloudStatus({ status, session }) {
@@ -198,7 +231,9 @@ export class HUD {
     this._elements.pauseBtn.classList.toggle('hidden', !(isPlaying && this.isTouchDevice));
     this._elements.quickMenuBtn.classList.toggle('hidden', !isPlaying);
     this._elements.quickShopBtn.classList.toggle('hidden', !isPlaying);
+    this._elements.quickSocialBtn.classList.toggle('hidden', !isPlaying);
     this._elements.cloudBtn.classList.toggle('hidden', !isPlaying);
+    this._elements.muteBtn.classList.toggle('hidden', !isPlaying);
 
     if (this._elements.quickSleepBtn) {
       const showSleep = isPlaying && this._lastGameState?.areAllMealsResolved();
@@ -285,6 +320,8 @@ export class HUD {
     this._elements.pauseBtn?.removeEventListener('click', this._onPauseClick);
     this._elements.quickMenuBtn?.removeEventListener('click', this._onQuickMenuClick);
     this._elements.quickShopBtn?.removeEventListener('click', this._onQuickShopClick);
+    this._elements.quickSocialBtn?.removeEventListener('click', this._onQuickSocialClick);
+    this._elements.muteBtn?.removeEventListener('click', this._onMuteClick);
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
     this._elements.cloudBtn?.removeEventListener('click', this._onCloudClick);
     this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);

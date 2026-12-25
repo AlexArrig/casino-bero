@@ -19,7 +19,10 @@ Parodia goliardica dedicata a **Nicola ("Berò")** — 38 anni, operatore di mul
 - **Negozio Anti-Lavoro, Concessionaria & Console:**
   - **🚙 Jeep Avenger:** `27.000 €` in contanti oppure **`45.000 €` a rate** (`250 €/giorno`, anticipo `0 €`), con modello 3D esposto in sala, `+50%` vincite e `+30 €` extra in serra!
   - **🎮 Console giocabili (visibili in 3D in Camera):** **Nintendo Switch** (*Corsa col Muletto in Serra*), **PlayStation 5** (*Rigori Anti-Lavoro*), **Steam Deck** (*Riflessi della Friggitora*, giocabile anche sotto le coperte!).
-  - **☁️ Login & Salvataggio Cloud (Cloudflare D1):** registrati o accedi con Username + Password/PIN per sincronizzare automaticamente i progressi tra telefono e PC.
+  - **☁️ Login, Classifica Amici & Bacheca (Cloudflare D1):** registrati o accedi per salvare nel cloud, competere nella classifica globale (*Patrimonio*, *Giorni a Casa*, *Mosse del Giaguaro*) e lasciare messaggi sulla Bacheca Amici.
+  - **🚗 Garage Esterno & Tuning Jeep Avenger:** esci dal lato Est della cucina per vedere e personalizzare colore, tetto e adesivo della tua Jeep Avenger in 3D!
+  - **👩 La Friggitora 3D, 🎡 Roulette (`#38`) & 🃏 Blackjack del Divano:** nuovi personaggi, particelle vapore/coriandoli, audio procedurale Web Audio API (con tasto muto) e tavoli casinò giocabili.
+  - **🎲 Eventi Casuali & Obiettivi:** *Domenica dalla Nonna*, *Offerta Finocchini*, *Mini-gioco Serra con Finta Caduta*, *Chiamata del Capo della Serra*, *Visita Fiscale INPS* a tempo (corri al letto!) e 8 obiettivi con premi in `€`.
   - **⚡ Power-Up & Trofei 3D:** *Annusa il Corridoio*, *WhatsApp a Berò*, *Olio Bollente 2x*, *Polizza Divano* e Premi sul piedistallo 3D.
 
 ## Comandi di Sviluppo

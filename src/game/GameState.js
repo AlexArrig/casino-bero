@@ -10,6 +10,7 @@ import {
   getTrophyById,
   JEEP_AVENGER,
 } from './ShopCatalog.js';
+import { ACHIEVEMENTS } from './AchievementsCatalog.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -57,6 +58,9 @@ function createDefaultJeepState() {
     totalCost: 0,
     dailyRate: JEEP_AVENGER.dailyRate,
     missedPayments: 0,
+    colorHex: '#f4c430',
+    roofHex: '#16161d',
+    sticker: 'ANTI-LAVORO',
   };
 }
 
@@ -69,8 +73,30 @@ function createDefaultTodayFlags() {
     dailyBonusPct: 0,
     morningOutcome: null,
     discordRumor: null,
+    inpsTriggeredToday: false,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
   };
+}
+
+function computeDailyEvent(dayNumber, runSeed) {
+  if (getWeekdayIndex(dayNumber) === 6) {
+    return {
+      id: 'domenica_nonna',
+      title: '👵 Domenica dalla Nonna!',
+      desc: 'Tavola imbandita speciale: +40% su tutte le vincite del menù oggi!',
+      bonusPct: 40,
+    };
+  }
+  const hash = (dayNumber * 37 + runSeed * 13) % 10;
+  if (hash < 3) {
+    return {
+      id: 'offerta_finocchini',
+      title: '🥬 Offerta Finocchini & Patate!',
+      desc: 'La Friggitora ha fatto scorta al mercato: +35% extra se vinci con Finocchini o Patate Novelle!',
+      bonusPct: 35,
+    };
+  }
+  return null;
 }
 
 function randomFrom(list) {
@@ -81,6 +107,9 @@ export class GameState {
   constructor() {
     this.mode = GameMode.MENU;
     this._listeners = new Map();
+
+    // Evento live temporaneo (Visita Fiscale INPS)
+    this.inpsAlert = { active: false, timeLeft: 0 };
 
     const saved = this._loadLocalSave();
     this._applySaveObject(saved, false);
@@ -108,6 +137,10 @@ export class GameState {
     this.leaveDaysLeft = saved?.leaveDaysLeft ?? 0;
     this.daysWorked = saved?.daysWorked ?? 0;
     this.giaguaroCount = saved?.giaguaroCount ?? 0;
+    this.totalDaysOff = saved?.totalDaysOff ?? 0;
+    this.totalMealWins = saved?.totalMealWins ?? 0;
+    this.finocchiniWins = saved?.finocchiniWins ?? 0;
+    this.inpsSurvived = saved?.inpsSurvived ?? 0;
 
     this.todayFlags = {
       ...createDefaultTodayFlags(),
@@ -130,6 +163,7 @@ export class GameState {
 
     this.trophies = Array.isArray(saved?.trophies) ? [...saved.trophies] : [];
     this.consoles = Array.isArray(saved?.consoles) ? [...saved.consoles] : [];
+    this.achievements = Array.isArray(saved?.achievements) ? [...saved.achievements] : [];
     this.jeep = {
       ...createDefaultJeepState(),
       ...(saved?.jeep || {}),
@@ -141,6 +175,8 @@ export class GameState {
     };
     this.tripleteClaimed = Boolean(saved?.tripleteClaimed);
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+    this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.inpsAlert = { active: false, timeLeft: 0 };
 
     if (emitEvents) {
       this._saveLocal();
@@ -152,7 +188,7 @@ export class GameState {
 
   exportSaveData() {
     return {
-      version: 4,
+      version: 5,
       runSeed: this.runSeed,
       dayNumber: this.dayNumber,
       clockText: this.clockText,
@@ -163,10 +199,15 @@ export class GameState {
       leaveDaysLeft: this.leaveDaysLeft,
       daysWorked: this.daysWorked,
       giaguaroCount: this.giaguaroCount,
+      totalDaysOff: this.totalDaysOff,
+      totalMealWins: this.totalMealWins,
+      finocchiniWins: this.finocchiniWins,
+      inpsSurvived: this.inpsSurvived,
       todayFlags: this.todayFlags,
       inventory: this.inventory,
       trophies: this.trophies,
       consoles: this.consoles,
+      achievements: this.achievements,
       jeep: this.jeep,
       mealProgress: this.mealProgress,
       tripleteClaimed: this.tripleteClaimed,
@@ -241,6 +282,9 @@ export class GameState {
     if (this.jeep.owned) {
       pct += JEEP_AVENGER.bonusPct;
     }
+    if (this.dailyEvent?.id === 'domenica_nonna') {
+      pct += this.dailyEvent.bonusPct;
+    }
     return pct + (this.todayFlags.dailyBonusPct || 0);
   }
 
@@ -256,6 +300,10 @@ export class GameState {
     return this.consoles.includes(consoleId);
   }
 
+  hasAchievement(achId) {
+    return this.achievements.includes(achId);
+  }
+
   getConsolePlaysLeft(consoleId) {
     const used = this.todayFlags.consolePlays?.[consoleId] || 0;
     return Math.max(0, MAX_PLAYS_PER_CONSOLE_DAY - used);
@@ -266,7 +314,42 @@ export class GameState {
     return Math.max(0, this.jeep.totalCost - this.jeep.paidAmount);
   }
 
-  // === ACQUISTI JEEP AVENGER & CONSOLE ===
+  _checkAchievements() {
+    const checks = [
+      ['first_win', this.totalMealWins >= 1],
+      ['finocchini_king', this.finocchiniWins >= 1],
+      ['giaguaro_3', this.giaguaroCount >= 3],
+      ['sick_week', this.totalDaysOff >= 7],
+      ['inps_survivor', this.inpsSurvived >= 1],
+      ['console_gamer', this.consoles.length >= 2],
+      ['jeep_owner', this.jeep.owned],
+      ['jeep_paid', this.jeep.owned && this.getJeepRemainingDebt() === 0],
+    ];
+
+    let unlockedAny = false;
+    for (const [id, met] of checks) {
+      if (met && !this.achievements.includes(id)) {
+        this.achievements.push(id);
+        const meta = ACHIEVEMENTS.find((a) => a.id === id);
+        if (meta) {
+          this.money += meta.reward;
+          this.totalWon += meta.reward;
+          this.notify(`🏅 Obiettivo: ${meta.icon} ${meta.name} (+${meta.reward} €)!`, 'win');
+          this._emit('sound', 'jackpot');
+          this._emit('confetti');
+        }
+        unlockedAny = true;
+      }
+    }
+
+    if (unlockedAny) {
+      this._saveLocal();
+      this._emit('chipsChange', { chips: this.money, delta: 0 });
+      this._emit('stateChange');
+    }
+  }
+
+  // === JEEP AVENGER & CONSOLE ===
 
   buyJeepCash() {
     if (this.jeep.owned) return { ok: false, reason: 'Hai già la Jeep Avenger!' };
@@ -277,39 +360,58 @@ export class GameState {
 
     this.money -= JEEP_AVENGER.cashPrice;
     this.jeep = {
+      ...createDefaultJeepState(),
       owned: true,
       financed: false,
       paidAmount: JEEP_AVENGER.cashPrice,
       totalCost: JEEP_AVENGER.cashPrice,
       dailyRate: 0,
-      missedPayments: 0,
     };
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -JEEP_AVENGER.cashPrice });
     this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
     this._emit('stateChange');
-    this.notify('🚙 JEEP AVENGER PRESA IN CONTANTI (27.000 €)! +50% vincite e +30 € in serra!', 'win');
+    this.notify('🚙 JEEP AVENGER PRESA IN CONTANTI (27.000 €)! Vai a vederla nel Garage!', 'win');
+    this._checkAchievements();
     return { ok: true };
   }
 
   buyJeepFinanced() {
     if (this.jeep.owned) return { ok: false, reason: 'Hai già la Jeep Avenger!' };
     this.jeep = {
+      ...createDefaultJeepState(),
       owned: true,
       financed: true,
       paidAmount: 0,
       totalCost: JEEP_AVENGER.financeTotal,
       dailyRate: JEEP_AVENGER.dailyRate,
-      missedPayments: 0,
     };
     this._saveLocal();
     this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
     this._emit('stateChange');
     this.notify(
-      `🚙 JEEP AVENGER PRESA A RATE! Totale 45.000 € (${JEEP_AVENGER.dailyRate} €/giorno). Che stile!`,
+      `🚙 JEEP AVENGER PRESA A RATE! Totale 45.000 € (${JEEP_AVENGER.dailyRate} €/g). È già nel Garage!`,
       'win'
     );
+    this._checkAchievements();
     return { ok: true };
+  }
+
+  customizeJeep({ colorHex, roofHex, sticker }) {
+    if (!this.jeep.owned) return false;
+    if (colorHex) this.jeep.colorHex = colorHex;
+    if (roofHex) this.jeep.roofHex = roofHex;
+    if (sticker) this.jeep.sticker = sticker;
+    this._saveLocal();
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    this._emit('sound', 'click');
+    this.notify(`🚙 Jeep Avenger personalizzata (${this.jeep.sticker})!`, 'win');
+    return true;
   }
 
   payJeepInstallmentNow(payFull = false) {
@@ -333,16 +435,20 @@ export class GameState {
       this.jeep.financed = false;
       this.jeep.missedPayments = 0;
       this.notify('🎉 JEEP AVENGER ESTINTA AL 100%! Zero debiti, tutta tua!', 'win');
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
     } else {
       this.notify(
         `🚙 Pagati ${amount.toLocaleString('it-IT')} € di rata Jeep (residuo: ${left.toLocaleString('it-IT')} €)`,
         'info'
       );
+      this._emit('sound', 'click');
     }
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -amount });
     this._emit('stateChange');
+    this._checkAchievements();
     return { ok: true };
   }
 
@@ -360,11 +466,13 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -consoleItem.price });
     this._emit('unlocksChanged');
+    this._emit('sound', 'win');
     this._emit('stateChange');
     this.notify(
       `${consoleItem.icon} ${consoleItem.name} acquistata! Mini-gioco "${consoleItem.gameTitle}" sbloccato!`,
       'win'
     );
+    this._checkAchievements();
     return { ok: true };
   }
 
@@ -379,6 +487,7 @@ export class GameState {
     if (reward > 0) {
       this.money += reward;
       this.totalWon += reward;
+      this._emit('sound', 'win');
     }
 
     this._saveLocal();
@@ -392,7 +501,7 @@ export class GameState {
     return { ok: true, reward };
   }
 
-  // === AZIONI MATTUTINE A LETTO (07:30) ===
+  // === MATTINA, LAVORO IN SERRA & CHIAMATA DEL CAPO ===
 
   doScrollInstagram() {
     if (this.todayFlags.scrolledInsta) {
@@ -401,6 +510,7 @@ export class GameState {
     this.todayFlags.scrolledInsta = true;
     this.clockText = '07:50';
     this.todayFlags.dailyBonusPct += 5;
+    this._emit('sound', 'click');
     this._saveLocal();
     this._emit('stateChange');
     const quotes = [
@@ -418,6 +528,7 @@ export class GameState {
     this.todayFlags.watchedDonnine = true;
     this.clockText = '08:05';
     this.todayFlags.dailyBonusPct += 15;
+    this._emit('sound', 'whatsapp');
     this._saveLocal();
     this._emit('stateChange');
     return {
@@ -426,32 +537,50 @@ export class GameState {
     };
   }
 
-  chooseGiaguaro() {
+  chooseGiaguaro(excuseResult = null) {
     this.giaguaroCount += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.clockText = '12:30';
+
+    let extraText = '';
+    if (excuseResult) {
+      if (excuseResult.delta > 0) {
+        this.money += excuseResult.delta;
+        this.totalWon += excuseResult.delta;
+        extraText = ` ${excuseResult.message}`;
+        this._emit('chipsChange', { chips: this.money, delta: excuseResult.delta });
+      } else if (excuseResult.delta < 0) {
+        const fine = Math.min(this.money, Math.abs(excuseResult.delta));
+        this.money -= fine;
+        extraText = ` ${excuseResult.message}`;
+        this._emit('chipsChange', { chips: this.money, delta: -fine });
+      } else {
+        extraText = ` ${excuseResult.message}`;
+      }
+    }
+
     this.todayFlags.morningOutcome = {
       type: 'giaguaro',
       title: '🐆 MOSSA DEL GIAGUARO RIUSCITA!',
-      description:
-        'Hai ignorato 7 sveglie di fila e finto di non sentire nulla. Zero lavoro oggi: ti svegli alle 12:30 pronto per il Pranzo della Friggitora!',
+      description: `Hai ignorato 7 sveglie di fila saltando il lavoro! Ti svegli alle 12:30 pronto per il Pranzo della Friggitora.${extraText}`,
     };
+    this._emit('sound', 'win');
     this._saveLocal();
     this._emit('stateChange');
     this.notify('🐆 Mossa del Giaguaro! Ti svegli alle 12:30, Pranzo salvo!', 'win');
+    this._checkAchievements();
     return this.todayFlags.morningOutcome;
   }
 
-  chooseGoToWork() {
-    if (this.leaveType) {
-      return this.chooseStayHomeOnLeave();
-    }
-
-    const roll = Math.random();
-
-    if (roll < 0.12) {
+  /**
+   * Applica l'esito del mini-gioco lampo in Serra di Fiori.
+   * outcome: 'worked' | 'sick' | 'injury' | 'fake_caught'
+   */
+  applyWorkShiftOutcome(outcome, bonusFromDrive = 0) {
+    if (outcome === 'injury') {
       this.leaveType = 'injury';
       this.leaveDaysLeft = 14;
+      this.totalDaysOff += 1;
       const inail = 45;
       this.money += inail;
       this.dayPhase = DayPhase.HOME_LUNCH;
@@ -459,20 +588,23 @@ export class GameState {
       this.todayFlags.morningOutcome = {
         type: 'injury',
         title: '🩹 INFORTUNIO COL MULETTO! (14 GIORNI A CASA)',
-        description: `Retromarcia eroica tra i vasi di ficus nella serra! Sei in infortunio per 2 settimane intere (+${inail} € INAIL oggi). Tornato a casa in tempo anche per il Pranzo!`,
+        description: `Capriola memorabile tra i vasi di ficus! Sei in infortunio per 2 settimane (+${inail} € INAIL oggi). Tornato a casa in tempo per il Pranzo!`,
       };
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
       this._saveLocal();
       this._emit('chipsChange', { chips: this.money, delta: inail });
       this._emit('stateChange');
-      this.notify(`🩹 Infortunio in serra! 14 giorni a casa +${inail} € INAIL!`, 'win');
+      this._checkAchievements();
       return this.todayFlags.morningOutcome;
     }
 
-    if (roll < 0.32) {
+    if (outcome === 'sick') {
       const weekdayIdx = getWeekdayIndex(this.dayNumber);
       const daysUntilSunday = 7 - weekdayIdx;
       this.leaveType = 'sick';
       this.leaveDaysLeft = daysUntilSunday;
+      this.totalDaysOff += 1;
       const mutua = 35;
       this.money += mutua;
       this.dayPhase = DayPhase.HOME_LUNCH;
@@ -480,17 +612,20 @@ export class GameState {
       this.todayFlags.morningOutcome = {
         type: 'sick',
         title: `🤒 MALATTIA PER IL RESTO DELLA SETTIMANA! (${daysUntilSunday}g)`,
-        description: `Colpo d'aria tra i gerani della serra! Il medico ti manda a casa fino a Domenica (+${mutua} € di mutua oggi). Pranzo della Friggitora salvo!`,
+        description: `Colpo d'aria tra i gerani! Riposo fino a Domenica (+${mutua} € mutua oggi). Attento alla Visita Fiscale INPS mentre giri in cucina!`,
       };
+      this._emit('sound', 'win');
       this._saveLocal();
       this._emit('chipsChange', { chips: this.money, delta: mutua });
       this._emit('stateChange');
-      this.notify(`🤒 Malattia fino a Domenica! +${mutua} € mutua`, 'win');
+      this._checkAchievements();
       return this.todayFlags.morningOutcome;
     }
 
+    // Turno completato (o finta caduta scoperta dal capo -> paga ridotta)
     const jeepExtra = this.jeep.owned ? JEEP_AVENGER.workBonusEuro : 0;
-    const pay = 80 + jeepExtra;
+    const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
+    const pay = basePay + jeepExtra;
     this.daysWorked += 1;
     this.money += pay;
     this.dayPhase = DayPhase.AFTER_WORK;
@@ -501,15 +636,19 @@ export class GameState {
 
     this.todayFlags.morningOutcome = {
       type: 'worked',
-      title: `🚜 TURNO IN SERRA COMPLETATO (+${pay} €)`,
-      description: `Hai scaricato bancali di fiori sul muletto tutto il giorno${
-        jeepExtra > 0 ? ` (inclusi +${jeepExtra} € arrivando con la Jeep Avenger!)` : ''
-      }. Il pranzo te l'ha dato il lavoro (Pranzo saltato). Ora sei tornato a casa alle 16:30!`,
+      title:
+        outcome === 'fake_caught'
+          ? `🤨 FINTA SCOPERTA DAL CAPO! (+${pay} €)`
+          : `🚜 TURNO IN SERRA COMPLETATO (+${pay} €)`,
+      description:
+        outcome === 'fake_caught'
+          ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Pranzo saltato (dato dal lavoro), torni alle 16:30.`
+          : `Ottima guida sul muletto${jeepExtra > 0 ? ` (+${jeepExtra} € arrivando con la Jeep Avenger!)` : ''}. Il pranzo te l'ha dato il lavoro (Pranzo saltato). Sei a casa alle 16:30!`,
     };
+    this._emit('sound', outcome === 'fake_caught' ? 'loss' : 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: pay });
     this._emit('stateChange');
-    this.notify(`🚜 Paga della serra: +${pay} €! (Pranzo saltato)`, 'win');
     return this.todayFlags.morningOutcome;
   }
 
@@ -517,6 +656,7 @@ export class GameState {
     const isInjury = this.leaveType === 'injury';
     const allowance = isInjury ? 45 : 35;
     this.money += allowance;
+    this.totalDaysOff += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.clockText = '12:30';
     this.todayFlags.morningOutcome = {
@@ -525,17 +665,57 @@ export class GameState {
         ? `🩹 INFORTUNIO IN CORSO (${this.leaveDaysLeft}g rimasti)`
         : `🤒 MALATTIA IN CORSO (${this.leaveDaysLeft}g rimasti)`,
       description: isInjury
-        ? `Niente muletto oggi! Indennità INAIL +${allowance} € accreditata. Hai tutta la giornata libera tra PC, Console e Cucina!`
-        : `Riposo assoluto sul divano fino a Domenica! Mutua +${allowance} € accreditata. Pronto per il Pranzo della Friggitora!`,
+        ? `Niente muletto oggi! Indennità INAIL +${allowance} € accreditata. Tutta la giornata libera tra PC, Console e Cucina!`
+        : `Riposo fino a Domenica! Mutua +${allowance} € accreditata. Occhio a eventuali Visite Fiscali INPS!`,
     };
+    this._emit('sound', 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: allowance });
     this._emit('stateChange');
-    this.notify(
-      isInjury ? `🩹 Indennità infortunio: +${allowance} €!` : `🤒 Indennità malattia: +${allowance} €!`,
-      'win'
-    );
+    this._checkAchievements();
     return this.todayFlags.morningOutcome;
+  }
+
+  // === VISITA FISCALE INPS (EVENTO 3D A TEMPO!) ===
+
+  triggerInpsVisit() {
+    if (this.inpsAlert.active || this.todayFlags.inpsTriggeredToday) return false;
+    this.todayFlags.inpsTriggeredToday = true;
+    this.inpsAlert = { active: true, timeLeft: 13 };
+    this._emit('sound', 'alert');
+    this._emit('inpsChange', this.inpsAlert);
+    this.notify('🚨 VISITA FISCALE INPS! Corri al LETTO in Camera di Berò entro 13s!', 'error');
+    return true;
+  }
+
+  surviveInpsVisit() {
+    if (!this.inpsAlert.active) return;
+    this.inpsAlert = { active: false, timeLeft: 0 };
+    this.inpsSurvived += 1;
+    const bonus = 100;
+    this.money += bonus;
+    this.totalWon += bonus;
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('inpsChange', this.inpsAlert);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: bonus });
+    this._emit('stateChange');
+    this.notify(`🛏️ MEDICO INPS FREGATO! Ti ha trovato sotto le coperte (+${bonus} €)!`, 'win');
+    this._checkAchievements();
+  }
+
+  failInpsVisit() {
+    if (!this.inpsAlert.active) return;
+    this.inpsAlert = { active: false, timeLeft: 0 };
+    const fine = Math.min(this.money, 60);
+    this.money -= fine;
+    this._emit('sound', 'loss');
+    this._emit('inpsChange', this.inpsAlert);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -fine });
+    this._emit('stateChange');
+    this.notify(`🚨 BECCATO FUORI DAL LETTO! Multa INPS -${fine} €!`, 'error');
   }
 
   // === PC GAMING ===
@@ -550,6 +730,7 @@ export class GameState {
     this.todayFlags.dailyBonusPct += 15;
     if (this.clockText === '12:30') this.clockText = '15:30';
     else if (this.clockText === '16:30') this.clockText = '19:15';
+    this._emit('sound', 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: dropMoney });
     this._emit('stateChange');
@@ -572,15 +753,19 @@ export class GameState {
     const meal = this.dayMenu.meals[openSlot.id];
     const rumor = `Gli amici su Discord scommettono che a ${openSlot.label} ci sarà qualcosa di tipo "${meal.winner.tag}"... (${meal.winner.hint})`;
     this.todayFlags.discordRumor = rumor;
+    this._emit('sound', 'whatsapp');
     this._saveLocal();
     this._emit('stateChange');
     this.notify(`💬 Indizio da Discord su ${openSlot.label}!`, 'info');
     return { ok: true, message: rumor };
   }
 
-  // === PASSAGGIO AL GIORNO SUCCESSIVO (CON RATA JEEP AVENGER!) ===
+  // === PASSAGGIO AL GIORNO SUCCESSIVO ===
 
   advanceToNextDay() {
+    this.inpsAlert = { active: false, timeLeft: 0 };
+    this._emit('inpsChange', this.inpsAlert);
+
     if (this.leaveType && this.leaveDaysLeft > 0) {
       this.leaveDaysLeft -= 1;
       if (this.leaveDaysLeft <= 0) {
@@ -589,7 +774,6 @@ export class GameState {
       }
     }
 
-    // Addebito rata giornaliera della Jeep Avenger se finanziata
     let jeepRateMsg = null;
     const remaining = this.getJeepRemainingDebt();
     if (remaining > 0) {
@@ -603,11 +787,11 @@ export class GameState {
           this.jeep.missedPayments = 0;
           jeepRateMsg = '🎉 Ultima rata della Jeep Avenger pagata! Ora è 100% tua!';
         } else {
-          jeepRateMsg = `🚙 Rata Jeep Avenger addebitata: -${due} € (residuo: ${leftAfter.toLocaleString('it-IT')} €)`;
+          jeepRateMsg = `🚙 Rata Jeep Avenger: -${due} € (residuo: ${leftAfter.toLocaleString('it-IT')} €)`;
         }
       } else {
         this.jeep.missedPayments += 1;
-        jeepRateMsg = `⚠️ Rata Jeep (${due} €) non pagata! La finanziaria telefona a Berò (rate saltate: ${this.jeep.missedPayments})`;
+        jeepRateMsg = `⚠️ Rata Jeep (${due} €) saltata! Finanziaria furiosa (arretrati: ${this.jeep.missedPayments})`;
       }
     }
 
@@ -618,11 +802,13 @@ export class GameState {
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed);
+    this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: 0 });
     this._emit('dayChanged', { dayNumber: this.dayNumber });
     this._emit('stateChange');
+    this._checkAchievements();
 
     if (jeepRateMsg) {
       this.notify(jeepRateMsg, jeepRateMsg.startsWith('⚠️') ? 'error' : 'info');
@@ -656,6 +842,7 @@ export class GameState {
     }
     const bonus = 50;
     this.money += bonus;
+    this._emit('sound', 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: bonus });
     this._emit('stateChange');
@@ -673,6 +860,7 @@ export class GameState {
 
     this.money -= item.price;
     this.inventory[powerUpId] = (this.inventory[powerUpId] || 0) + 1;
+    this._emit('sound', 'click');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -item.price });
     this._emit('stateChange');
@@ -691,6 +879,8 @@ export class GameState {
 
     this.money -= trophy.price;
     this.trophies.push(trophyId);
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -trophy.price });
     this._emit('unlocksChanged');
@@ -727,6 +917,7 @@ export class GameState {
       }
       progress.eliminatedIds = [...progress.eliminatedIds, ...removable.slice(0, 2).map((c) => c.id)];
       this.inventory.sniff -= 1;
+      this._emit('sound', 'sizzle');
       this._saveLocal();
       this._emit('stateChange');
       this.notify('👃 Annusato il corridoio: 2 piatti sbagliati eliminati!', 'win');
@@ -739,6 +930,7 @@ export class GameState {
       }
       progress.hintRevealed = true;
       this.inventory.whatsapp -= 1;
+      this._emit('sound', 'whatsapp');
       this._saveLocal();
       this._emit('stateChange');
       this.notify('📱 Berò ha risposto su WhatsApp! Leggi l’indizio.', 'win');
@@ -751,6 +943,7 @@ export class GameState {
       }
       progress.activeOil2x = true;
       this.inventory.oil2x -= 1;
+      this._emit('sound', 'sizzle');
       this._saveLocal();
       this._emit('stateChange');
       this.notify('🍳 Olio Bollente attivo: vincita raddoppiata (2x)!', 'win');
@@ -763,6 +956,7 @@ export class GameState {
       }
       progress.activeShield = true;
       this.inventory.sofaShield -= 1;
+      this._emit('sound', 'click');
       this._saveLocal();
       this._emit('stateChange');
       this.notify('🛋️ Polizza Divano attiva: rimborso garantito se sbagli!', 'win');
@@ -805,12 +999,16 @@ export class GameState {
 
     if (won) {
       const oilMult = progress.activeOil2x ? 2 : 1;
+      const finocchiniEventMult =
+        this.dailyEvent?.id === 'offerta_finocchini' && picked.isSignature ? 1.35 : 1;
       const passiveMult = this.getPassiveMultiplier();
-      const payout = Math.round(betAmount * picked.odds * oilMult * passiveMult);
+      const payout = Math.round(betAmount * picked.odds * oilMult * passiveMult * finocchiniEventMult);
 
       progress.payout = payout;
       this.money += payout;
       this.totalWon += payout;
+      this.totalMealWins += 1;
+      if (picked.isSignature) this.finocchiniWins += 1;
       quote = randomFrom(BERO_QUOTES.win);
 
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
@@ -820,6 +1018,9 @@ export class GameState {
         this.money += tripleteBonus;
         this.totalWon += tripleteBonus;
       }
+
+      this._emit('sound', tripleteBonus > 0 ? 'jackpot' : 'win');
+      this._emit('confetti');
 
       this.notify(
         tripleteBonus > 0
@@ -832,6 +1033,7 @@ export class GameState {
       progress.payout = betAmount;
       this.money += betAmount;
       quote = randomFrom(BERO_QUOTES.refund);
+      this._emit('sound', 'click');
       this.notify(
         `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${betAmount} €!`,
         'info'
@@ -839,12 +1041,14 @@ export class GameState {
     } else {
       progress.payout = 0;
       quote = randomFrom(BERO_QUOTES.loss);
+      this._emit('sound', 'loss');
       this.notify(`Era ${meal.winner.icon} ${meal.winner.name}!`, 'loss');
     }
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: won ? progress.payout - betAmount : -betAmount });
     this._emit('stateChange');
+    this._checkAchievements();
 
     return {
       ok: true,
@@ -863,6 +1067,14 @@ export class GameState {
 
   notify(message, tone = 'info') {
     this._emit('notification', { message, tone });
+  }
+
+  emitSound(name) {
+    this._emit('sound', name);
+  }
+
+  emitConfetti() {
+    this._emit('confetti');
   }
 
   dispose() {

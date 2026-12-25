@@ -1,0 +1,280 @@
+import { ACHIEVEMENTS } from '../game/AchievementsCatalog.js';
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatTimeAgo(ts) {
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return 'ora';
+  if (diffMin < 60) return `${diffMin}m fa`;
+  const h = Math.floor(diffMin / 60);
+  if (h < 24) return `${h}h fa`;
+  return `${Math.floor(h / 24)}g fa`;
+}
+
+export class SocialModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../core/CloudSync.js').CloudSync} cloudSync
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {{ onClose: () => void, onOpenAuth: () => void }} callbacks
+   */
+  constructor(container, cloudSync, gameState, callbacks) {
+    this.container = container;
+    this.cloudSync = cloudSync;
+    this.gameState = gameState;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+    this.tab = 'leaderboard'; // 'leaderboard' | 'wall' | 'achievements'
+    this.sort = 'money';
+    this.entries = [];
+    this.wallMessages = [];
+    this.loading = false;
+    this.wallError = '';
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open(defaultTab = 'leaderboard') {
+    this.tab = defaultTab;
+    this.wallError = '';
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+    this._refreshData();
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    this.callbacks.onClose?.();
+  }
+
+  async _refreshData() {
+    if (!this.isOpen) return;
+    if (this.tab === 'leaderboard') {
+      this.loading = true;
+      this.render();
+      const res = await this.cloudSync.fetchLeaderboard(this.sort);
+      this.entries = res.entries || [];
+      this.loading = false;
+      this.render();
+    } else if (this.tab === 'wall') {
+      this.loading = true;
+      this.render();
+      const res = await this.cloudSync.fetchWall();
+      this.wallMessages = res.messages || [];
+      this.loading = false;
+      this.render();
+    }
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+
+    const myUser = this.cloudSync.getUsername();
+    const gs = this.gameState;
+
+    let bodyHtml = '';
+
+    if (this.tab === 'leaderboard') {
+      const rowsHtml = this.loading
+        ? `<div class="morning-subcard">Caricamento classifica amici...</div>`
+        : this.entries.length === 0
+          ? `<div class="morning-subcard">Nessun giocatore ancora in classifica! Fai login e gioca per salire sul podio.</div>`
+          : this.entries
+              .map((entry, idx) => {
+                const isMe = myUser && entry.username.toLowerCase() === myUser.toLowerCase();
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                const statValue =
+                  this.sort === 'days_off'
+                    ? `🩹 ${entry.daysOff}g a casa`
+                    : this.sort === 'giaguaro'
+                      ? `🐆 ${entry.giaguaroCount} giaguari`
+                      : `${entry.money.toLocaleString('it-IT')} €`;
+                return `
+                  <div class="lb-row ${isMe ? 'lb-me' : ''}">
+                    <div class="lb-rank">${medal}</div>
+                    <div class="lb-info">
+                      <div class="lb-name">@${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}</div>
+                      <div class="lb-meta">Giorno ${entry.dayNumber} · 🏅 ${entry.achievementsCount} obiettivi</div>
+                    </div>
+                    <div class="lb-val">${statValue}</div>
+                  </div>
+                `;
+              })
+              .join('');
+
+      bodyHtml = `
+        <div class="sort-row">
+          <button type="button" class="stake-btn ${this.sort === 'money' ? 'active' : ''}" data-action="sort" data-sort="money">💶 Patrimonio</button>
+          <button type="button" class="stake-btn ${this.sort === 'days_off' ? 'active' : ''}" data-action="sort" data-sort="days_off">🩹 Giorni a Casa</button>
+          <button type="button" class="stake-btn ${this.sort === 'giaguaro' ? 'active' : ''}" data-action="sort" data-sort="giaguaro">🐆 Giaguari</button>
+        </div>
+        ${
+          !myUser
+            ? `<button type="button" class="btn-secondary" data-action="open-auth">☁️ Accedi per apparire in classifica!</button>`
+            : ''
+        }
+        <div class="lb-list">${rowsHtml}</div>
+      `;
+    } else if (this.tab === 'wall') {
+      const formHtml = myUser
+        ? `
+          <form class="wall-form" data-ref="wallForm">
+            <input type="text" name="msg" class="auth-input" placeholder="Lascia uno sfottò o un pronostico su Berò..." maxlength="180" required />
+            <button type="submit" class="shop-buy-btn">Invia</button>
+          </form>
+        `
+        : `<button type="button" class="btn-secondary" data-action="open-auth">☁️ Accedi per scrivere sulla Bacheca Amici</button>`;
+
+      const msgsHtml = this.loading
+        ? `<div class="morning-subcard">Caricamento bacheca...</div>`
+        : this.wallMessages.length === 0
+          ? `<div class="morning-subcard">Nessun messaggio ancora! Scrivi il primo pronostico sulla Friggitora.</div>`
+          : this.wallMessages
+              .map(
+                (m) => `
+                  <div class="wall-msg">
+                    <div class="wall-msg-head">
+                      <strong>@${escapeHtml(m.username)}</strong>
+                      <span>${formatTimeAgo(m.createdAt)}</span>
+                    </div>
+                    <div class="wall-msg-body">${escapeHtml(m.message)}</div>
+                  </div>
+                `
+              )
+              .join('');
+
+      bodyHtml = `
+        ${this.wallError ? `<div class="result-banner loss"><div class="result-quote">${escapeHtml(this.wallError)}</div></div>` : ''}
+        ${formHtml}
+        <div class="wall-list">${msgsHtml}</div>
+      `;
+    } else {
+      const statsHtml = `
+        <div class="morning-summary">
+          <div>🚜 Lavoro: <strong>${gs.daysWorked}g</strong></div>
+          <div>🩹 A casa: <strong>${gs.totalDaysOff}g</strong></div>
+          <div>🐆 Giaguari: <strong>${gs.giaguaroCount}</strong></div>
+        </div>
+      `;
+
+      const achHtml = ACHIEVEMENTS.map((a) => {
+        const unlocked = gs.hasAchievement(a.id);
+        return `
+          <div class="shop-item ${unlocked ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${a.icon}</span>
+              <div>
+                <div class="shop-item-title">${a.name} <span class="shop-bonus">+${a.reward} €</span></div>
+                <div class="shop-item-desc">${a.desc}</div>
+              </div>
+            </div>
+            <span class="${unlocked ? 'shop-badge-owned' : 'ach-locked'}">${unlocked ? 'PRESO ✓' : '🔒'}</span>
+          </div>
+        `;
+      }).join('');
+
+      bodyHtml = `
+        ${statsHtml}
+        <div class="shop-section-title">🏅 Obiettivi (${gs.achievements.length}/${ACHIEVEMENTS.length})</div>
+        <div class="shop-list">${achHtml}</div>
+      `;
+    }
+
+    this.root.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">Community Casinò Berò</div>
+            <h2 class="modal-title">🏆 Amici, Bacheca & Obiettivi</h2>
+          </div>
+          <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
+        </div>
+
+        <div class="meal-tabs">
+          <button type="button" class="meal-tab ${this.tab === 'leaderboard' ? 'active' : ''}" data-action="tab" data-tab="leaderboard"><span>🏆 Classifica</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'wall' ? 'active' : ''}" data-action="tab" data-tab="wall"><span>💬 Bacheca</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'achievements' ? 'active' : ''}" data-action="tab" data-tab="achievements"><span>🏅 Obiettivi</span></button>
+        </div>
+
+        <div class="modal-body">
+          ${bodyHtml}
+        </div>
+      </div>
+    `;
+
+    this._bindEvents();
+  }
+
+  _bindEvents() {
+    this.root.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'close') {
+          this.close();
+          return;
+        }
+        if (action === 'tab') {
+          this.tab = btn.dataset.tab;
+          this.wallError = '';
+          this.render();
+          this._refreshData();
+          return;
+        }
+        if (action === 'sort') {
+          this.sort = btn.dataset.sort;
+          this._refreshData();
+          return;
+        }
+        if (action === 'open-auth') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenAuth?.();
+        }
+      });
+    });
+
+    const form = this.root.querySelector('[data-ref="wallForm"]');
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const msg = String(fd.get('msg') || '').trim();
+        if (!msg) return;
+        const res = await this.cloudSync.postWallMessage(msg);
+        if (!res.ok) {
+          this.wallError = res.error;
+          this.render();
+          return;
+        }
+        this.wallError = '';
+        this.gameState.emitSound('whatsapp');
+        this._refreshData();
+      });
+    }
+  }
+
+  dispose() {
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

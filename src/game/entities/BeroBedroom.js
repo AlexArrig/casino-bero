@@ -168,6 +168,40 @@ export class BeroBedroom {
     southWall.receiveShadow = true;
     this.group.add(southWall);
 
+    // Poster Iconico & Specchio di Berò sulla parete Sud della Camera
+    const posterTex = createDoorSignTexture(
+      'NICOLA "BERÒ" · 38 ANNI',
+      'ANTI-LAVORO ASSOLUTO · ZERO CV INVIATI',
+      '#e84365'
+    );
+    const poster = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 1.05, 0.06),
+      new THREE.MeshStandardMaterial({
+        map: posterTex,
+        emissive: 0xffffff,
+        emissiveMap: posterTex,
+        emissiveIntensity: 0.4,
+      })
+    );
+    poster.position.set(-1.3, 2.25, 14.42);
+    poster.rotation.y = Math.PI;
+    this.group.add(poster);
+
+    const mirrorFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 1.75, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0xf4c44e, metalness: 0.75, roughness: 0.25 })
+    );
+    mirrorFrame.position.set(1.5, 1.85, 14.42);
+    this.group.add(mirrorFrame);
+
+    const mirrorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.98, 1.58),
+      new THREE.MeshStandardMaterial({ color: 0x99d9f2, metalness: 0.92, roughness: 0.08 })
+    );
+    mirrorGlass.position.set(1.5, 1.85, 14.38);
+    mirrorGlass.rotation.y = Math.PI;
+    this.group.add(mirrorGlass);
+
     // Parete Ovest (x = -5.5)
     const westWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
     westWall.position.set(-5.5, roomH / 2, centerZ);
