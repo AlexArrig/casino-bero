@@ -54,6 +54,19 @@ export class Engine {
 
     this._onResize = this._handleResize.bind(this);
     this._onTick = this._tick.bind(this);
+    this._isMobile = Boolean(
+      window.matchMedia?.('(pointer: coarse)').matches ||
+        navigator.maxTouchPoints > 0 ||
+        'ontouchstart' in window
+    );
+  }
+
+  _getMaxPixelRatio() {
+    return this._isMobile ? 1.5 : 2;
+  }
+
+  _getResponsiveFov(width, height) {
+    return height > width ? 78 : 70;
   }
 
   init() {
@@ -64,14 +77,19 @@ export class Engine {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(70, width / height, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(
+      this._getResponsiveFov(width, height),
+      width / height,
+      0.1,
+      100
+    );
     this.camera.rotation.order = 'YXZ';
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._getMaxPixelRatio()));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -81,6 +99,7 @@ export class Engine {
 
     this.container.appendChild(this.renderer.domElement);
     window.addEventListener('resize', this._onResize);
+    window.addEventListener('orientationchange', this._onResize);
   }
 
   /**
@@ -137,15 +156,17 @@ export class Engine {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
 
+    this.camera.fov = this._getResponsiveFov(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._getMaxPixelRatio()));
     this.renderer.setSize(width, height);
   }
 
   dispose() {
     this.stop();
     window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('orientationchange', this._onResize);
     this._updateCallbacks.clear();
 
     if (this.scene) {

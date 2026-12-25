@@ -1,14 +1,25 @@
+export function detectTouchDevice() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.matchMedia?.('(pointer: coarse)').matches ||
+      navigator.maxTouchPoints > 0 ||
+      'ontouchstart' in window
+  );
+}
+
 export class InputManager {
   /**
    * @param {HTMLElement} targetElement Elemento su cui attivare PointerLock (es. canvas)
    */
   constructor(targetElement) {
     this.targetElement = targetElement;
+    this.isTouchDevice = detectTouchDevice();
     this.keys = new Set();
     this.isPointerLocked = false;
 
     this._lookDeltaX = 0;
     this._lookDeltaY = 0;
+    this._virtualMove = { x: 0, z: 0, sprint: false };
     this._listeners = new Map();
 
     this._onKeyDown = this._handleKeyDown.bind(this);
@@ -50,22 +61,61 @@ export class InputManager {
     }
   }
 
+  supportsPointerLock() {
+    return Boolean(this.targetElement && typeof this.targetElement.requestPointerLock === 'function');
+  }
+
   requestPointerLock() {
-    if (!this.targetElement || this.isPointerLocked) return;
-    if (typeof this.targetElement.requestPointerLock === 'function') {
-      const promise = this.targetElement.requestPointerLock();
-      if (promise && typeof promise.catch === 'function') {
-        promise.catch(() => {
-          // Ignora errori transitori di pointer lock rifiutato dal browser
-        });
-      }
+    if (!this.supportsPointerLock() || this.isPointerLocked) return false;
+    const promise = this.targetElement.requestPointerLock();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(() => {
+        // Ignora errori transitori di pointer lock rifiutato dal browser
+      });
     }
+    return true;
   }
 
   exitPointerLock() {
     if (document.pointerLockElement && typeof document.exitPointerLock === 'function') {
       document.exitPointerLock();
     }
+  }
+
+  /**
+   * Imposta il vettore di movimento dal joystick virtuale mobile.
+   * @param {number} x [-1, 1] destra/sinistra
+   * @param {number} z [-1, 1] avanti/indietro
+   * @param {boolean} [sprint]
+   */
+  setVirtualMove(x, z, sprint = false) {
+    this._virtualMove.x = Math.max(-1, Math.min(1, x));
+    this._virtualMove.z = Math.max(-1, Math.min(1, z));
+    this._virtualMove.sprint = Boolean(sprint);
+  }
+
+  /**
+   * Aggiunge un delta di rotazione camera (usato dal touch-look mobile).
+   */
+  addLookDelta(dx, dy) {
+    this._lookDeltaX += Math.max(-140, Math.min(140, dx));
+    this._lookDeltaY += Math.max(-140, Math.min(140, dy));
+  }
+
+  /**
+   * Invia un'azione disaccoppiata (usata dai pulsanti touch).
+   */
+  triggerAction(action) {
+    this._emit(action);
+  }
+
+  resetInputs() {
+    this.keys.clear();
+    this._lookDeltaX = 0;
+    this._lookDeltaY = 0;
+    this._virtualMove.x = 0;
+    this._virtualMove.z = 0;
+    this._virtualMove.sprint = false;
   }
 
   /**
@@ -80,6 +130,11 @@ export class InputManager {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
 
+    if (x === 0 && z === 0) {
+      x = this._virtualMove.x;
+      z = this._virtualMove.z;
+    }
+
     const length = Math.hypot(x, z);
     if (length > 1) {
       x /= length;
@@ -89,7 +144,11 @@ export class InputManager {
   }
 
   isSprinting() {
-    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    return (
+      this.keys.has('ShiftLeft') ||
+      this.keys.has('ShiftRight') ||
+      this._virtualMove.sprint
+    );
   }
 
   consumeLookDelta() {
@@ -141,17 +200,13 @@ export class InputManager {
     const locked = document.pointerLockElement === this.targetElement;
     this.isPointerLocked = locked;
     if (!locked) {
-      this.keys.clear();
-      this._lookDeltaX = 0;
-      this._lookDeltaY = 0;
+      this.resetInputs();
     }
     this._emit('pointerLockChange', locked);
   }
 
   _handleWindowBlur() {
-    this.keys.clear();
-    this._lookDeltaX = 0;
-    this._lookDeltaY = 0;
+    this.resetInputs();
   }
 
   dispose() {
@@ -161,7 +216,7 @@ export class InputManager {
     window.removeEventListener('mousedown', this._onMouseDown);
     window.removeEventListener('blur', this._onWindowBlur);
     document.removeEventListener('pointerlockchange', this._onPointerLockChange);
-    this.keys.clear();
+    this.resetInputs();
     this._listeners.clear();
   }
 }

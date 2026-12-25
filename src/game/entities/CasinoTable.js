@@ -256,8 +256,10 @@ export class CasinoTable {
     return signGroup;
   }
 
-  getPrompt() {
-    return `[E] ${this.name} (Mini-gioco predisposto — in arrivo)`;
+  getPrompt(_gameState, isTouch = false) {
+    return isTouch
+      ? `${this.name} (in arrivo)`
+      : `[E] ${this.name} (Mini-gioco predisposto — in arrivo)`;
   }
 
   interact(gameState) {

@@ -273,14 +273,18 @@ export class SlotMachine {
     return index * FACE_ANGLE + FACE_ANGLE * 0.5;
   }
 
-  getPrompt(gameState) {
+  getPrompt(gameState, isTouch = false) {
     if (this._isSpinning) {
       return `${this.name} — Rulli in movimento...`;
     }
     if (!gameState.canAfford(this.betAmount)) {
-      return `${this.name} (${this.betAmount} fiches) — Fiches insufficienti! Premi [R]`;
+      return isTouch
+        ? `${this.name} (${this.betAmount} fiches) — Fiches insufficienti`
+        : `${this.name} (${this.betAmount} fiches) — Fiches insufficienti! Premi [R]`;
     }
-    return `[E] o [Click] Gioca — ${this.name} (${this.betAmount} fiches)`;
+    return isTouch
+      ? `${this.name} · ${this.betAmount} fiches`
+      : `[E] o [Click] Gioca — ${this.name} (${this.betAmount} fiches)`;
   }
 
   interact(gameState) {

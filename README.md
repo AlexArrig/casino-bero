@@ -27,6 +27,7 @@ npm run deploy
 
 ## Controlli
 
+### Desktop
 | Tasto | Azione |
 | --- | --- |
 | `W` `A` `S` `D` / Frecce | Movimento nella sala |
@@ -36,6 +37,15 @@ npm run deploy
 | `R` | Ricarica fiches di emergenza (quando a 0) |
 | `F` | Mostra/nascondi contatore FPS |
 | `Esc` | Menu di pausa |
+
+### Mobile / Touch
+| Controllo | Azione |
+| --- | --- |
+| Joystick virtuale (in basso a sinistra) | Cammina (a fondo corsa attiva la corsa) |
+| Trascinamento su schermo | Ruota la visuale in prima persona |
+| Pulsante `GIOCA` o Tap rapido | Interagisci con la postazione inquadrata |
+| Pulsante `+500 Fiches` | Appare automaticamente sotto le 100 fiches |
+| Pulsante `⏸` (in alto a destra) | Menu di pausa |
 
 ## Struttura del Progetto
 

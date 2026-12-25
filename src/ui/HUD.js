@@ -3,11 +3,13 @@ import { GameMode } from '../game/GameState.js';
 export class HUD {
   /**
    * @param {HTMLElement} container
-   * @param {{ onStartOrResume: () => void }} callbacks
+   * @param {{ onStartOrResume: () => void, onPause?: () => void }} callbacks
+   * @param {{ isTouchDevice?: boolean }} [options]
    */
-  constructor(container, callbacks) {
+  constructor(container, callbacks, options = {}) {
     this.container = container;
     this.callbacks = callbacks;
+    this.isTouchDevice = Boolean(options.isTouchDevice);
 
     this._fpsVisible = false;
     this._pulseTimeout = null;
@@ -15,18 +17,35 @@ export class HUD {
   }
 
   init(initialChips) {
+    const controlsMarkup = this.isTouchDevice
+      ? `
+          <div class="control-item"><strong>Joystick SX</strong>Cammina (a fondo = corri)</div>
+          <div class="control-item"><strong>Trascina DX</strong>Guardati intorno</div>
+          <div class="control-item"><strong>Tap / GIOCA</strong>Usa Slot o Tavolo</div>
+          <div class="control-item"><strong>Pausa (⏸)</strong>Menu / Controlli</div>
+        `
+      : `
+          <div class="control-item"><strong>WASD / Frecce</strong>Cammina nella sala</div>
+          <div class="control-item"><strong>Mouse</strong>Guardati intorno</div>
+          <div class="control-item"><strong>E / Click</strong>Gioca alla postazione</div>
+          <div class="control-item"><strong>Shift / R / F</strong>Corri · Bonus · FPS</div>
+        `;
+
     this.container.innerHTML = `
       <div class="hud-topbar">
         <div class="chips-card">
           <div class="chips-icon">★</div>
           <div>
             <div class="chips-label">Fiches</div>
-            <div class="chips-value" data-ref="chips">${initialChips}</div>
+            <div class="chips-value" data-ref="chips">${initialChips.toLocaleString('it-IT')}</div>
           </div>
         </div>
         <div class="hud-right">
-          <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
-          <div class="hud-pill">WASD Muovi · E / Click Interagisci · Esc Pausa</div>
+          <div class="hud-right-row">
+            <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
+            <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
+          </div>
+          <div class="hud-pill desktop-hint">WASD Muovi · E / Click Interagisci · Esc Pausa</div>
         </div>
       </div>
 
@@ -36,17 +55,12 @@ export class HUD {
 
       <div class="overlay-backdrop" data-ref="overlay">
         <div class="overlay-card">
-          <div class="overlay-badge">Low-Poly 3D Salon</div>
+          <div class="overlay-badge">${this.isTouchDevice ? 'Mobile 3D Salon' : 'Low-Poly 3D Salon'}</div>
           <h1 class="overlay-title" data-ref="overlayTitle">CASINO BERO</h1>
           <p class="overlay-subtitle" data-ref="overlaySubtitle">
             Esplora la sala del casinò in prima persona e prova la fortuna alle Slot Machine 3D.
           </p>
-          <div class="controls-grid">
-            <div class="control-item"><strong>WASD / Frecce</strong>Cammina nella sala</div>
-            <div class="control-item"><strong>Mouse</strong>Guardati intorno</div>
-            <div class="control-item"><strong>E / Click</strong>Gioca alla postazione</div>
-            <div class="control-item"><strong>Shift / R / F</strong>Corri · Bonus · FPS</div>
-          </div>
+          <div class="controls-grid">${controlsMarkup}</div>
           <button type="button" class="btn-primary" data-ref="playBtn">Entra nel Casinò</button>
         </div>
       </div>
@@ -63,12 +77,21 @@ export class HUD {
       }
     };
     this._elements.playBtn.addEventListener('click', this._onPlayClick);
+
+    this._onPauseClick = (event) => {
+      event.stopPropagation();
+      if (typeof this.callbacks.onPause === 'function') {
+        this.callbacks.onPause();
+      }
+    };
+    this._elements.pauseBtn.addEventListener('click', this._onPauseClick);
   }
 
   setMode(mode) {
     const isPlaying = mode === GameMode.PLAYING;
     this._elements.overlay.classList.toggle('hidden', isPlaying);
     this._elements.crosshair.classList.toggle('hidden', !isPlaying);
+    this._elements.pauseBtn.classList.toggle('hidden', !(isPlaying && this.isTouchDevice));
 
     if (!isPlaying) {
       this.setPrompt('');
@@ -149,6 +172,9 @@ export class HUD {
     }
     if (this._elements.playBtn && this._onPlayClick) {
       this._elements.playBtn.removeEventListener('click', this._onPlayClick);
+    }
+    if (this._elements.pauseBtn && this._onPauseClick) {
+      this._elements.pauseBtn.removeEventListener('click', this._onPauseClick);
     }
     this.container.innerHTML = '';
     this._elements = {};
