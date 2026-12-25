@@ -336,6 +336,15 @@ async function bootstrap() {
 
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
+    onResetProgress: () => {
+      gameState.resetProgress();
+      if (cloudSync.isLoggedIn()) {
+        cloudSync.pushSaveNow(gameState.exportSaveData());
+      }
+      world.syncUnlocks(gameState);
+      player.teleportToBedroom();
+      openMorningRoutine();
+    },
     onDishesUpdated: (dishes) => {
       registerCustomDishes(dishes);
       gameState.refreshDayMenu();

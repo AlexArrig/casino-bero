@@ -1798,6 +1798,40 @@ body {
   accent-color: var(--gold);
 }
 
+.settings-danger-box {
+  border-color: rgba(232, 67, 101, 0.42);
+  background: rgba(232, 67, 101, 0.08);
+}
+
+.danger-warn-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffb3c1;
+}
+
+.btn-danger {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 67, 101, 0.65);
+  background: rgba(232, 67, 101, 0.2);
+  color: #ffd6df;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-danger.strong {
+  background: linear-gradient(135deg, #e84365, #b81d3d);
+  color: #ffffff;
+  border-color: #ff7a95;
+}
+
+.btn-danger:active {
+  transform: scale(0.97);
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

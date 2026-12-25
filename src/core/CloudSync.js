@@ -144,6 +144,10 @@ export class CloudSync {
 
   async pushSaveNow(savePayload) {
     if (!this.session?.token) return false;
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
     try {
       const res = await fetch('/api/save', {
         method: 'PUT',

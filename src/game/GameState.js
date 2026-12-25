@@ -210,10 +210,22 @@ export class GameState {
 
     if (emitEvents) {
       this._saveLocal();
+      this._emit('inpsChange', { active: false, timeLeft: 0 });
       this._emit('chipsChange', { chips: this.money, delta: 0 });
       this._emit('unlocksChanged');
       this._emit('stateChange');
     }
+  }
+
+  resetProgress() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignora errori storage
+    }
+    this._applySaveObject(null, true);
+    this._emit('sound', 'click');
+    this.notify('🔄 Partita resettata! Si riparte dal Giorno 1 con 150 €!', 'info');
   }
 
   exportSaveData() {

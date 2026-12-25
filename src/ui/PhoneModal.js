@@ -34,6 +34,7 @@ export class PhoneModal {
     this.dishesLoading = false;
     this.dishMsg = '';
     this.dishError = '';
+    this.confirmReset = false;
   }
 
   init() {
@@ -49,6 +50,7 @@ export class PhoneModal {
     this.view = view;
     this.dishMsg = '';
     this.dishError = '';
+    this.confirmReset = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -60,6 +62,7 @@ export class PhoneModal {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.confirmReset = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
   }
@@ -172,7 +175,7 @@ export class PhoneModal {
               <button type="button" class="phone-app" data-app="settings">
                 <span class="phone-app-icon">⚙️</span>
                 <strong>Opzioni</strong>
-                <small>Audio & FPS</small>
+                <small>Audio, FPS & Reset</small>
               </button>
 
               <button type="button" class="phone-app" data-app="sleep">
@@ -313,6 +316,24 @@ export class PhoneModal {
               </div>
             </div>
 
+            <div class="settings-box settings-danger-box">
+              <div class="shop-item-title">🗑️ Ricomincia da Capo</div>
+              <div class="shop-item-desc">
+                Azzera saldo, giorno, Jeep, console, trofei e obiettivi per ripartire dal Giorno 1 con 150 €${username ? ` (aggiorna anche il salvataggio cloud @${escapeHtml(username)})` : ''}.
+              </div>
+              ${
+                this.confirmReset
+                  ? `
+                    <div class="danger-warn-text">⚠️ Sei sicuro? Tutti i progressi attuali verranno azzerati!</div>
+                    <div class="jeep-actions">
+                      <button type="button" class="stake-btn" data-action="cancel-reset">Annulla</button>
+                      <button type="button" class="btn-danger strong" data-action="confirm-reset">🗑️ Sì, resetta tutto</button>
+                    </div>
+                  `
+                  : `<button type="button" class="btn-danger" data-action="ask-reset">🔄 Resetta e Ricomincia</button>`
+              }
+            </div>
+
             <button type="button" class="btn-primary" data-action="close">Fatto</button>
           </div>
         </div>
@@ -326,6 +347,7 @@ export class PhoneModal {
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
     this.root.querySelector('[data-action="back"]')?.addEventListener('click', () => {
       this.view = 'home';
+      this.confirmReset = false;
       this.render();
     });
 
@@ -352,6 +374,25 @@ export class PhoneModal {
     this.root.querySelector('[data-action="toggle-mute"]')?.addEventListener('click', () => {
       this.sound.toggleMute();
       this.render();
+    });
+
+    this.root.querySelector('[data-action="ask-reset"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.confirmReset = true;
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="cancel-reset"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.confirmReset = false;
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="confirm-reset"]')?.addEventListener('click', () => {
+      this.isOpen = false;
+      this.confirmReset = false;
+      this.root.classList.add('hidden');
+      this.callbacks.onResetProgress?.();
     });
 
     this.root.querySelectorAll('[data-action="quality"]').forEach((btn) => {
