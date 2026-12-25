@@ -75,10 +75,11 @@ export class ShopModal {
           <div class="jeep-head">
             <span class="shop-icon">🚙</span>
             <div>
-              <div class="shop-item-title">Jeep Avenger (Finanziamento in corso)</div>
+              <div class="shop-item-title">Jeep Avenger (Finanziamento in corso)${gs.isJeepAtMechanic() ? ` <span class="shop-owned">🔧 Meccanico ${gs.jeep.mechanicDaysLeft}g</span>` : ''}</div>
               <div class="shop-item-desc">
                 Pagati <strong>${gs.jeep.paidAmount.toLocaleString('it-IT')} €</strong> / 45.000 € (${pctPaid}%) · Residuo: <strong>${remaining.toLocaleString('it-IT')} €</strong>
                 ${gs.jeep.missedPayments > 0 ? ` · ⚠️ Rate saltate: ${gs.jeep.missedPayments}` : ''}
+                ${gs.isJeepAtMechanic() ? ` · 🔧 Dal meccanico (${gs.jeep.mechanicDaysLeft}g)` : ''}
               </div>
             </div>
           </div>
@@ -100,9 +101,9 @@ export class ShopModal {
             <span class="shop-icon">🚙</span>
             <div>
               <div class="shop-item-title">Jeep Avenger — TUA AL 100%! <span class="shop-bonus">+${JEEP_AVENGER.bonusPct}%</span></div>
-              <div class="shop-item-desc">Parcheggiata nel Garage VIP! Zero debiti, personalizzabile in 3D.</div>
+              <div class="shop-item-desc">${gs.isJeepAtMechanic() ? `🔧 Attualmente dal meccanico (${gs.jeep.mechanicDaysLeft}g rimasti): ${gs.jeep.mechanicReason}` : 'Parcheggiata nel Garage VIP! Zero debiti, personalizzabile in 3D.'}</div>
             </div>
-            <span class="shop-badge-owned">TUA ✓</span>
+            <span class="shop-badge-owned">${gs.isJeepAtMechanic() ? `🔧 ${gs.jeep.mechanicDaysLeft}G` : 'TUA ✓'}</span>
           </div>
         </div>
       `;

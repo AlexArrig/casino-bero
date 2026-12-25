@@ -89,6 +89,14 @@ function createEmptyMealProgress() {
   return out;
 }
 
+const JEEP_BREAKDOWN_REASONS = [
+  'Spia avaria motore accesa sul cruscotto!',
+  'Sensore AdBlue impazzito dopo il semaforo!',
+  'Batteria a terra davanti alla serra!',
+  'Centralina in protezione: tocca portarla in officina!',
+  'Rumore sospetto all’avantreno sulla rotonda!',
+];
+
 function createDefaultJeepState() {
   return {
     owned: false,
@@ -103,6 +111,10 @@ function createDefaultJeepState() {
     premiumPaints: [],
     tuningParts: [],
     paintId: null,
+    mechanicDaysLeft: 0,
+    mechanicReason: '',
+    daysSinceLastBreakdown: 0,
+    totalBreakdowns: 0,
   };
 }
 
@@ -200,6 +212,8 @@ export class GameState {
     this.totalMealWins = saved?.totalMealWins ?? 0;
     this.finocchiniWins = saved?.finocchiniWins ?? 0;
     this.inpsSurvived = saved?.inpsSurvived ?? 0;
+    this.lastWowRaidWeek = saved?.lastWowRaidWeek ?? 0;
+    this.wowRaidsCompleted = saved?.wowRaidsCompleted ?? 0;
 
     this.todayFlags = {
       ...createDefaultTodayFlags(),
@@ -297,6 +311,8 @@ export class GameState {
       totalMealWins: this.totalMealWins,
       finocchiniWins: this.finocchiniWins,
       inpsSurvived: this.inpsSurvived,
+      lastWowRaidWeek: this.lastWowRaidWeek,
+      wowRaidsCompleted: this.wowRaidsCompleted,
       todayFlags: this.todayFlags,
       inventory: this.inventory,
       trophies: this.trophies,
@@ -448,7 +464,7 @@ export class GameState {
       const e = getEndgameUpgradeById(id);
       if (e && !e.room3d) pct += e.bonusPct;
     }
-    if (this.jeep.owned && this.bills.jeepDue <= 0) {
+    if (this.jeep.owned && this.bills.jeepDue <= 0 && !this.isJeepAtMechanic()) {
       pct += JEEP_AVENGER.bonusPct;
     }
     if (this.dailyEvent?.id === 'domenica_nonna') {
@@ -483,6 +499,31 @@ export class GameState {
 
   hasJeepTuning(id) {
     return this.jeep.tuningParts.includes(id);
+  }
+
+  isJeepAtMechanic() {
+    return Boolean(this.jeep.owned && (this.jeep.mechanicDaysLeft || 0) > 0);
+  }
+
+  getWeekNumber() {
+    return Math.floor((Math.max(1, this.dayNumber) - 1) / 7) + 1;
+  }
+
+  hasDoneWowRaidThisWeek() {
+    return this.lastWowRaidWeek >= this.getWeekNumber();
+  }
+
+  isPostDinnerEvening() {
+    return Boolean(this.mealProgress.cena?.resolved) || this.currentMinutes >= 20 * 60;
+  }
+
+  canStartWowRaid() {
+    return (
+      this.dayPhase !== DayPhase.MORNING &&
+      !this.isSleepyTime() &&
+      !this.hasDoneWowRaidThisWeek() &&
+      this.isPostDinnerEvening()
+    );
   }
 
   hasVacation(id) {
@@ -594,6 +635,9 @@ export class GameState {
 
   washJeepToday() {
     if (!this.jeep.owned) return { ok: false, reason: 'Nessuna Jeep in garage.' };
+    if (this.isJeepAtMechanic()) {
+      return { ok: false, reason: `La Jeep è dal meccanico (${this.jeep.mechanicDaysLeft}g rimasti)!` };
+    }
     if (this.todayFlags.jeepWashedToday) {
       return { ok: false, reason: 'Jeep già lucidata e col pieno oggi!' };
     }
@@ -672,9 +716,16 @@ export class GameState {
       this.vacations.push(vacationId);
     }
 
-    // Salta i giorni di vacanza (aggiornando eventuali ferie/mercato PolpoCoin)
+    // Salta i giorni di vacanza (aggiornando eventuali ferie/meccanico/mercato PolpoCoin)
     for (let i = 0; i < vac.daysSkipped; i += 1) {
       this.dayNumber += 1;
+      if (this.jeep.owned && this.jeep.mechanicDaysLeft > 0) {
+        this.jeep.mechanicDaysLeft = Math.max(0, this.jeep.mechanicDaysLeft - 1);
+        if (this.jeep.mechanicDaysLeft === 0) {
+          this.jeep.mechanicReason = '';
+          this.jeep.daysSinceLastBreakdown = 0;
+        }
+      }
       this._tickPolpoPriceInternal();
     }
     this.setClockMinutes(7 * 60 + 30);
@@ -1030,6 +1081,7 @@ export class GameState {
       ['polpo_trader', Boolean(this.polpo?.profitedOnce)],
       ['world_traveler', this.vacations.length >= 2],
       ['gold_tycoon', this.hasEndgameUpgrade('gold_statue')],
+      ['wow_spettri', this.wowRaidsCompleted >= 1],
     ];
 
     let unlockedAny = false;
@@ -1338,7 +1390,7 @@ export class GameState {
     }
 
     // Turno completato (o finta caduta scoperta dal capo -> paga ridotta)
-    const jeepExtra = this.jeep.owned ? JEEP_AVENGER.workBonusEuro : 0;
+    const jeepExtra = this.jeep.owned && !this.isJeepAtMechanic() ? JEEP_AVENGER.workBonusEuro : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
     const pay = basePay + jeepExtra;
     this.daysWorked += 1;
@@ -1480,6 +1532,81 @@ export class GameState {
     return { ok: true, message: rumor };
   }
 
+  /**
+   * Raid settimanale su World of Warcraft con la gilda "GLI SPETTRI":
+   * disponibile 1 volta a settimana dopo Cena, porta via tutta la sera fino all'ora di dormire!
+   */
+  doWowRaid() {
+    if (this.hasDoneWowRaidThisWeek()) {
+      return {
+        ok: false,
+        message: 'Hai già fatto il Raid settimanale con GLI SPETTRI! Prossimo reset lunedì.',
+      };
+    }
+    if (this.isSleepyTime()) {
+      return {
+        ok: false,
+        message: `Sono già le ${this.getBedtimeLabel()}! Troppo sonno per pullare il boss, vai a letto.`,
+      };
+    }
+    if (!this.isPostDinnerEvening()) {
+      return {
+        ok: false,
+        message: 'Il Raid con GLI SPETTRI inizia dopo Cena (o dalle 20:00 in poi)! Prima pensa alla pancia!',
+      };
+    }
+
+    this.lastWowRaidWeek = this.getWeekNumber();
+    this.wowRaidsCompleted += 1;
+
+    const bedtime = this.getBedtimeMinutes();
+    this.setClockMinutes(bedtime);
+    this.dayPhase = DayPhase.EVENING;
+
+    const clearSuccess = Math.random() < 0.72;
+    let rewardEuro = 0;
+    let bonusItemMsg = '';
+    let message = '';
+
+    if (clearSuccess) {
+      rewardEuro = 130 + Math.floor(Math.random() * 70);
+      this.money += rewardEuro;
+      this.totalWon += rewardEuro;
+
+      // Piccolo drop bonus (power-up gratis)
+      const puKeys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
+      const dropKey = randomFrom(puKeys);
+      this.inventory[dropKey] = (this.inventory[dropKey] || 0) + 1;
+      const dropLabels = {
+        sniff: '👃 Annusa il Corridoio',
+        whatsapp: '📱 WhatsApp a Berò',
+        oil2x: '🍳 Olio Bollente 1.5x',
+        sofaShield: '🛋️ Polizza Divano',
+      };
+      bonusItemMsg = ` + 1× ${dropLabels[dropKey]}`;
+
+      message = `⚔️ BOSS ABBATTUTO CON GLI SPETTRI! Che serata epica su Discord fino alle ${this.getBedtimeLabel()}! Hai venduto il loot BoE all'Asta (+${rewardEuro} €${bonusItemMsg}). Ora crolli dal sonno: vai a letto!`;
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else {
+      rewardEuro = 60;
+      this.money += rewardEuro;
+      this.totalWon += rewardEuro;
+      message = `💀 WIPE ALL'1% CON GLI SPETTRI! Urla su Discord fino alle ${this.getBedtimeLabel()}, ma hai rivenduto le flask rimaste (+${rewardEuro} €). La serata è volata: ora vai a letto!`;
+      this._emit('sound', 'win');
+    }
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: rewardEuro });
+    this._emit('stateChange');
+    this.notify(
+      `⚔️ Raid WoW con GLI SPETTRI concluso alle ${this.getBedtimeLabel()} (+${rewardEuro} €)! Vai a dormire!`,
+      'win'
+    );
+    this._checkAchievements();
+    return { ok: true, cleared: clearSuccess, rewardEuro, message };
+  }
+
   // === PASSAGGIO AL GIORNO SUCCESSIVO ===
 
   advanceToNextDay() {
@@ -1528,6 +1655,39 @@ export class GameState {
           : `🧾 Arrivata la Bolletta Gaming & Fibra settimanale: ${gamingBill} € (pagala in Spese & Borsa!).`;
     }
 
+    // Gestione guasti periodici Jeep Avenger dal Meccanico (2-7 giorni)
+    let mechanicMsg = null;
+    let unlocksDirty = false;
+    if (this.jeep.owned) {
+      if ((this.jeep.mechanicDaysLeft || 0) > 0) {
+        this.jeep.mechanicDaysLeft -= 1;
+        if (this.jeep.mechanicDaysLeft <= 0) {
+          this.jeep.mechanicDaysLeft = 0;
+          this.jeep.mechanicReason = '';
+          this.jeep.daysSinceLastBreakdown = 0;
+          unlocksDirty = true;
+          mechanicMsg = '🚙 La Jeep Avenger è tornata dal meccanico! È di nuovo parcheggiata nel Garage!';
+        }
+      } else {
+        this.jeep.daysSinceLastBreakdown = (this.jeep.daysSinceLastBreakdown || 0) + 1;
+        const shouldBreak =
+          (this.jeep.daysSinceLastBreakdown >= 4 && Math.random() < 0.22) ||
+          this.jeep.daysSinceLastBreakdown >= 10;
+        if (shouldBreak) {
+          const repairDays = 2 + Math.floor(Math.random() * 6); // da 2 a 7 giorni
+          const reason = randomFrom(JEEP_BREAKDOWN_REASONS);
+          const repairBill = 150 + repairDays * 45;
+          this.jeep.mechanicDaysLeft = repairDays;
+          this.jeep.mechanicReason = reason;
+          this.jeep.daysSinceLastBreakdown = 0;
+          this.jeep.totalBreakdowns = (this.jeep.totalBreakdowns || 0) + 1;
+          this.bills.jeepDue += repairBill;
+          unlocksDirty = true;
+          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} giorni (fattura officina: ${repairBill} €).`;
+        }
+      }
+    }
+
     // Aggiorna la quotazione giornaliera di PolpoCoin
     this._tickPolpoPriceInternal();
 
@@ -1542,11 +1702,16 @@ export class GameState {
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: 0 });
+    if (unlocksDirty) {
+      this._emit('unlocksChanged');
+    }
     this._emit('dayChanged', { dayNumber: this.dayNumber });
     this._emit('stateChange');
     this._checkAchievements();
 
-    if (jeepRateMsg) {
+    if (mechanicMsg) {
+      this.notify(mechanicMsg, mechanicMsg.startsWith('🔧') ? 'error' : 'win');
+    } else if (jeepRateMsg) {
       this.notify(jeepRateMsg, jeepRateMsg.startsWith('⚠️') ? 'error' : 'info');
     } else if (billsMsg) {
       this.notify(billsMsg, 'error');

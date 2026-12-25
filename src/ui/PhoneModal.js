@@ -165,7 +165,7 @@ export class PhoneModal {
               <button type="button" class="phone-app" data-app="garage">
                 <span class="phone-app-icon">🚙</span>
                 <strong>Garage</strong>
-                <small>${gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger'}</small>
+                <small>${gs.isJeepAtMechanic() ? `🔧 Officina ${gs.jeep.mechanicDaysLeft}g` : gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger'}</small>
               </button>
 
               <button type="button" class="phone-app" data-app="cards">

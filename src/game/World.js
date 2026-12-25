@@ -138,6 +138,7 @@ export class World {
     this._jeepRoofMat = null;
     this._jeepHeadlightMat = null;
     this._jeepPlaceholder = null;
+    this._jeepMechanicSign = null;
     this._jeepTuningMeshes = new Map();
     this._jeepNeonMat = null;
     this._goldStatueGroup = null;
@@ -577,21 +578,52 @@ export class World {
     this._jeepPlaceholder.rotation.y = Math.PI;
     this.root.add(this._jeepPlaceholder);
 
+    // Cartello & coni 3D quando la Jeep Avenger è dal meccanico (2-7 giorni)
+    const mechGroup = new THREE.Group();
+    mechGroup.position.set(16.0, 0, -2.3);
+    const mechTex = createSignTexture('🔧 JEEP DAL MECCANICO', 'TORNA PRESTO IN GARAGE!', '#ff7a33');
+    const mechBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.95, 2.85),
+      new THREE.MeshStandardMaterial({
+        map: mechTex,
+        emissive: 0xffffff,
+        emissiveMap: mechTex,
+        emissiveIntensity: 0.55,
+      })
+    );
+    mechBoard.position.y = 1.35;
+    mechBoard.rotation.y = Math.PI;
+    mechGroup.add(mechBoard);
+
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xff6b1a, roughness: 0.5, flatShading: true });
+    for (const cz of [-1.0, 1.0]) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 8), coneMat);
+      cone.position.set(-0.7, 0.28, cz);
+      mechGroup.add(cone);
+    }
+    mechGroup.visible = false;
+    this.root.add(mechGroup);
+    this._jeepMechanicSign = mechGroup;
+
     const garageInteractable = {
       stationType: 'garage',
       name: 'Jeep Avenger',
       getPrompt: (gs, isTouch = false) =>
-        gs.jeep?.owned
+        gs.isJeepAtMechanic()
           ? isTouch
-            ? 'Personalizza Jeep Avenger'
-            : '[E] o [Click] Personalizza la tua Jeep Avenger (Colore & Adesivo)'
-          : isTouch
-            ? 'Compra Jeep Avenger (Shop)'
-            : '[E] o [Click] Apri Concessionaria (27.000 € cash / 45.000 € a rate)',
+            ? `Jeep dal Meccanico (${gs.jeep.mechanicDaysLeft}g)`
+            : `[E] o [Click] Jeep Avenger dal Meccanico (${gs.jeep.mechanicDaysLeft}g rimasti)`
+          : gs.jeep?.owned
+            ? isTouch
+              ? 'Personalizza Jeep Avenger'
+              : '[E] o [Click] Personalizza la tua Jeep Avenger (Colore & Tuning 3D)'
+            : isTouch
+              ? 'Compra Jeep Avenger (Shop)'
+              : '[E] o [Click] Apri Concessionaria (27.000 € cash / 45.000 € a rate)',
       interact: () => this.callbacks.onOpenGarage?.(),
     };
 
-    for (const m of [body, cabin, roof, this._jeepPlaceholder]) {
+    for (const m of [body, cabin, roof, this._jeepPlaceholder, mechBoard]) {
       m.userData.interactable = garageInteractable;
       this.interactableMeshes.push(m);
     }
@@ -806,9 +838,10 @@ export class World {
       mesh.visible = gameState.hasTrophy(id);
     }
     const ownsJeep = Boolean(gameState.jeep?.owned);
+    const atMechanic = gameState.isJeepAtMechanic();
     if (this._jeepGroup) {
-      this._jeepGroup.visible = ownsJeep;
-      if (ownsJeep && this._jeepBodyMat && gameState.jeep.colorHex) {
+      this._jeepGroup.visible = ownsJeep && !atMechanic;
+      if (ownsJeep && !atMechanic && this._jeepBodyMat && gameState.jeep.colorHex) {
         this._jeepBodyMat.color.set(gameState.jeep.colorHex);
         const premium = gameState.jeep.paintId
           ? getJeepPremiumPaintById(gameState.jeep.paintId)
@@ -816,12 +849,15 @@ export class World {
         this._jeepBodyMat.metalness = premium ? premium.metalness : 0.45;
         this._jeepBodyMat.roughness = premium ? premium.roughness : 0.28;
       }
-      if (ownsJeep && this._jeepRoofMat && gameState.jeep.roofHex) {
+      if (ownsJeep && !atMechanic && this._jeepRoofMat && gameState.jeep.roofHex) {
         this._jeepRoofMat.color.set(gameState.jeep.roofHex);
       }
       for (const [partId, mesh] of this._jeepTuningMeshes.entries()) {
-        mesh.visible = ownsJeep && gameState.hasJeepTuning(partId);
+        mesh.visible = ownsJeep && !atMechanic && gameState.hasJeepTuning(partId);
       }
+    }
+    if (this._jeepMechanicSign) {
+      this._jeepMechanicSign.visible = ownsJeep && atMechanic;
     }
     if (this._jeepPlaceholder) {
       this._jeepPlaceholder.visible = !ownsJeep;

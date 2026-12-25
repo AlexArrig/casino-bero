@@ -7,7 +7,7 @@ const TIER_WEIGHTS = [30, 25, 20, 15, 10];
 // Piatti iconici sempre presenti nel menù giornaliero della Friggitora
 const SIGNATURE_DISH_IDS = {
   pranzo: ['pollo-patate-p', 'finocchini-p'],
-  merenda: [],
+  merenda: ['merenda-q8-marika'],
   cena: ['pollo-patate-c', 'finocchini-c'],
 };
 

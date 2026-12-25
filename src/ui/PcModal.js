@@ -47,6 +47,15 @@ export class PcModal {
     const nerdDone = Boolean(gs.todayFlags.nerdedPc) || sleepy;
     const discordDone = Boolean(gs.todayFlags.checkedDiscord);
     const rumor = gs.todayFlags.discordRumor;
+    const raidDoneWeek = gs.hasDoneWowRaidThisWeek();
+    const raidReady = gs.canStartWowRaid();
+    const raidTag = raidDoneWeek
+      ? 'FATTO SETT. ✓'
+      : sleepy
+        ? 'SONNO 😴'
+        : !gs.isPostDinnerEvening()
+          ? 'DOPO CENA'
+          : 'TUTTA LA SERA';
 
     const consolesHtml = CONSOLES.map((c) => {
       const owned = gs.hasConsole(c.id);
@@ -113,6 +122,22 @@ export class PcModal {
               </div>
             </button>
 
+            <button type="button" class="decision-card raid" data-action="wow-raid" ${raidReady ? '' : 'disabled'}>
+              <div class="decision-head">
+                <span>⚔️ Raid WoW — Gilda GLI SPETTRI (1/sett.)</span>
+                <span class="decision-tag">${raidTag}</span>
+              </div>
+              <div class="decision-desc">
+                ${
+                  raidDoneWeek
+                    ? `Raid settimanale completato con GLI SPETTRI (Settimana ${gs.getWeekNumber()})! Reset lunedì.`
+                    : !gs.isPostDinnerEvening()
+                      ? `Disponibile solo post Cena (o dalle 20:00): ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()}!`
+                      : `Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()} con loot BoE e drop!`
+                }
+              </div>
+            </button>
+
             <button type="button" class="decision-card giaguaro" data-action="discord" ${discordDone ? 'disabled' : ''}>
               <div class="decision-head">
                 <span>💬 Apri Discord degli Amici</span>
@@ -128,9 +153,11 @@ export class PcModal {
           <div class="shop-list">${consolesHtml}</div>
 
           <div class="result-actions">
-            <button type="button" class="btn-primary" data-action="kitchen">
-              🍳 Vai in Cucina / Casinò a Scommettere
-            </button>
+            ${
+              sleepy
+                ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire (Giorno ${gs.dayNumber + 1})</button>`
+                : `<button type="button" class="btn-primary" data-action="kitchen">🍳 Vai in Cucina / Casinò a Scommettere</button>`
+            }
             <button type="button" class="btn-secondary" data-action="close">
               Torna in Camera di Berò
             </button>
@@ -150,6 +177,18 @@ export class PcModal {
           const res = this.gameState.doNerdAtPc();
           this._log = res.message;
           this.render();
+          return;
+        }
+        if (action === 'wow-raid') {
+          const res = this.gameState.doWowRaid();
+          this._log = res.message;
+          this.render();
+          return;
+        }
+        if (action === 'sleep') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onSleep?.();
           return;
         }
         if (action === 'discord') {

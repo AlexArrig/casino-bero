@@ -311,6 +311,7 @@ async function bootstrap() {
     },
     onOpenShop: () => openStation('shop'),
     onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+    onSleep: handleBedInteraction,
   });
   pcModal.init();
 

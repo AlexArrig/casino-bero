@@ -66,6 +66,51 @@ export class GarageModal {
           </div>
         </div>
       `;
+    } else if (gs.isJeepAtMechanic()) {
+      const remaining = gs.getJeepRemainingDebt();
+      const jeepBill = gs.bills.jeepDue || 0;
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Officina & Riparazione</div>
+              <h2 class="modal-title">🔧 Jeep Avenger dal Meccanico</h2>
+              <div class="modal-sub">
+                Rientro previsto tra <strong>${jeep.mechanicDaysLeft} ${jeep.mechanicDaysLeft === 1 ? 'giorno' : 'giorni'}</strong>
+              </div>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="result-banner loss">
+              <div class="result-title">⚠️ ${jeep.mechanicReason || 'Guasto improvviso alla Jeep Avenger!'}</div>
+              <div class="result-quote">
+                La tua Jeep Avenger è sul ponte dal meccanico per ancora <strong>${jeep.mechanicDaysLeft} ${jeep.mechanicDaysLeft === 1 ? 'giorno' : 'giorni'}</strong>. Finché non rientra, i bonus Jeep (+15% e +30 € serra) e il tuning 3D sono sospesi!
+              </div>
+            </div>
+            ${
+              jeepBill > 0
+                ? `<div class="shop-item bill-due">
+                    <div class="shop-item-left">
+                      <span class="shop-icon">🧾</span>
+                      <div>
+                        <div class="shop-item-title">Fattura Officina & Spese Jeep</div>
+                        <div class="shop-item-desc">Salda ora per riavere subito il bonus appena torna dal meccanico.</div>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-jeep-bill" ${gs.money >= jeepBill ? '' : 'disabled'}>${jeepBill} €</button>
+                  </div>`
+                : ''
+            }
+            ${
+              remaining > 0
+                ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
+                : ''
+            }
+            <button type="button" class="btn-primary" data-action="close">Torna al Garage</button>
+          </div>
+        </div>
+      `;
     } else {
       const remaining = gs.getJeepRemainingDebt();
       const colorsHtml = JEEP_PAINTS.map(

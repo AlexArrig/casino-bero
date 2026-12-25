@@ -2000,6 +2000,11 @@ body {
   box-shadow: 0 0 14px rgba(244, 196, 78, 0.2);
 }
 
+.decision-card.raid {
+  border-color: rgba(168, 85, 247, 0.65);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(30, 12, 48, 0.72));
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

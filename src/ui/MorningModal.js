@@ -101,8 +101,18 @@ export class MorningModal {
         `
         : '';
 
+      const mechanicBanner = gs.isJeepAtMechanic()
+        ? `
+          <div class="result-banner loss">
+            <div class="result-title">🔧 Jeep Avenger dal Meccanico (${gs.jeep.mechanicDaysLeft}g rimasti)</div>
+            <div class="result-quote">${gs.jeep.mechanicReason} Oggi si va senza Jeep!</div>
+          </div>
+        `
+        : '';
+
       bodyHtml = `
         ${eventBanner}
+        ${mechanicBanner}
         ${leaveBanner}
         ${this._bedLog ? `<div class="whatsapp-hint"><div class="whatsapp-text">${this._bedLog}</div></div>` : ''}
 

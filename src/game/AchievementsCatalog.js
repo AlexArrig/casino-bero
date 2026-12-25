@@ -83,6 +83,13 @@ export const ACHIEVEMENTS = [
     desc: 'Sblocca la leggendaria Statua d’Oro del Berò in Cucina!',
     reward: 2500,
   },
+  {
+    id: 'wow_spettri',
+    icon: '⚔️',
+    name: 'Veterano degli Spettri',
+    desc: 'Partecipa a un Raid settimanale su World of Warcraft con la gilda GLI SPETTRI.',
+    reward: 200,
+  },
 ];
 
 export const JEEP_PAINTS = [

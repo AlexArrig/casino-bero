@@ -145,6 +145,13 @@ export const DISH_CATALOG = {
   ],
   merenda: [
     {
+      id: 'merenda-q8-marika',
+      name: 'Merenda alla Q8 da Marika',
+      icon: '⛽',
+      tag: 'Bar Q8',
+      hint: 'Tappa sacra alla stazione Q8 da Marika tra caffè, brioche e chiacchiere!',
+    },
+    {
       id: 'schiacciata-finocchiona',
       name: 'Schiacciata con la finocchiona',
       icon: '🥪',
