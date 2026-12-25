@@ -13,7 +13,7 @@ export const POWERUPS = [
     icon: '📱',
     price: 70,
     shortDesc: 'Indizio diretto sul piatto',
-    description: 'Scrivi a Nicola sul divano: ti risponde con un indizio preciso sul piatto vincente.',
+    description: 'Scrivi dal divano: scopri un indizio preciso sul piatto vincente della Friggitora.',
   },
   {
     id: 'oil2x',
@@ -29,7 +29,7 @@ export const POWERUPS = [
     icon: '🛋️',
     price: 60,
     shortDesc: 'Rimborso 100% se perdi',
-    description: 'Zero rischi, stile anti-lavoro: se sbagli piatto, ti rimborsa l’intera puntata.',
+    description: 'Zero rischi, pura vita da sogno: se sbagli piatto, ti rimborsa l’intera puntata.',
   },
 ];
 
@@ -51,7 +51,7 @@ export const CONSOLES = [
     price: 550,
     bonusPct: 15,
     gameId: 'rigori',
-    gameTitle: 'Rigori Anti-Lavoro',
+    gameTitle: 'Rigori del Berò',
     description: 'Sblocca il mini-gioco "Rigori contro il Capo della Serra" per vincere euro extra +15% vincite!',
   },
   {
@@ -107,11 +107,11 @@ export const TROPHIES = [
   },
   {
     id: 'diploma',
-    name: 'Diploma Anti-Lavoro',
+    name: 'Trofeo Vita da Sogno',
     icon: '👑',
     price: 2500,
     bonusPct: 100,
-    description: '38 anni e zero CV inviati. Bonus +100% alle vincite + Trofeo d’Oro 3D al centro sala!',
+    description: 'Il traguardo definitivo del Berò: gaming, buona cucina e zero pensieri! +100% vincite + Trofeo d’Oro 3D al centro sala!',
   },
 ];
 

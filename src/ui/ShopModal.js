@@ -176,7 +176,7 @@ export class ShopModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Anti-Lavoro Official Store</div>
+            <div class="modal-kicker">Il Sogno di Vita del Berò</div>
             <h2 class="modal-title">🛋️ Negozio & Concessionaria</h2>
             <div class="modal-sub">
               Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong>
@@ -201,7 +201,7 @@ export class ShopModal {
           <div class="shop-section-title">⚡ Power-Up (usabili sulle scommesse)</div>
           <div class="shop-list">${powerupsHtml}</div>
 
-          <div class="shop-section-title">🏆 Premi & Trofei Anti-Lavoro</div>
+          <div class="shop-section-title">🏆 Premi & Trofei del Berò</div>
           <div class="shop-list">${trophiesHtml}</div>
 
           <button type="button" class="btn-primary" data-action="open-menu">

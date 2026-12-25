@@ -231,7 +231,7 @@ export class WorkMiniGameModal {
           <div>
             <div class="modal-kicker">📞 Chiamata in Arrivo · 08:40</div>
             <h2 class="modal-title">😡 Il Capo della Serra!</h2>
-            <div class="modal-sub">"NICOLA! Dove sei?! I fiori non si scaricano da soli!"</div>
+            <div class="modal-sub">"BERÒ! Dove sei?! I fiori non si scaricano da soli!"</div>
           </div>
         </div>
         <div class="modal-body">

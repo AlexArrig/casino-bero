@@ -263,7 +263,7 @@ export class KitchenExtras {
     this._rouletteRotor.add(disc, turret);
     g.add(this._rouletteRotor);
 
-    const tex = createBoardTexture('🎡 ROULETTE', 'PUNTA SUL 38 DI BERÒ (15x)', '#e84365');
+    const tex = createBoardTexture('🎡 ROULETTE', 'SOGNO DEL BERÒ · JACKPOT 15x', '#e84365');
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 0.48, 0.08),
       new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.45 })
@@ -277,7 +277,7 @@ export class KitchenExtras {
       stationType: 'roulette',
       name: 'Roulette della Friggitora',
       getPrompt: (_gs, isTouch = false) =>
-        isTouch ? 'Gioca alla Roulette (#38)' : '[E] o [Click] Gioca alla Roulette della Friggitora',
+        isTouch ? 'Gioca alla Roulette del Berò' : '[E] o [Click] Gioca alla Roulette della Friggitora',
       interact: () => this.callbacks.onOpenRoulette?.(),
     };
     for (const m of [base, top, felt, sign]) {

@@ -60,7 +60,7 @@ function createDefaultJeepState() {
     missedPayments: 0,
     colorHex: '#f4c430',
     roofHex: '#16161d',
-    sticker: 'ANTI-LAVORO',
+    sticker: 'VITA DA SOGNO',
   };
 }
 

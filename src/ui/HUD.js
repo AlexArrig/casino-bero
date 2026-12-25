@@ -82,14 +82,14 @@ export class HUD {
 
       <div class="overlay-backdrop" data-ref="overlay">
         <div class="overlay-card">
-          <div class="overlay-badge">Giorno ${gameState.dayNumber} · Camera & Cucina 3D</div>
+          <div class="overlay-badge">Giorno ${gameState.dayNumber} · Il Sogno di Vita del Berò</div>
           <h1 class="overlay-title" data-ref="overlayTitle">CASINÒ BERÒ</h1>
           <p class="overlay-subtitle" data-ref="overlaySubtitle">
-            Svegliati in camera di Nicola (Berò), scegli tra il <strong>muletto in serra</strong> o la <strong>Mossa del Giaguaro</strong>, nerda sul PC a 3 schermi e scommetti in cucina sul menù della <strong>Friggitora</strong>!
+            Vivi il sogno di vita del <strong>Berò</strong>: svegliati nella tua camera da gaming a 3 schermi, gestisci la giornata tra serra e <strong>Mossa del Giaguaro</strong>, scommetti sui piatti della <strong>Friggitora</strong> e conquista console e Jeep Avenger!
           </p>
           <div class="controls-grid">${controlsMarkup}</div>
           <div class="overlay-actions">
-            <button type="button" class="btn-primary" data-ref="playBtn">Svegliati in Camera</button>
+            <button type="button" class="btn-primary" data-ref="playBtn">Vivi la Giornata del Berò</button>
             <button type="button" class="btn-secondary" data-ref="overlayAuthBtn">☁️ Accedi / Salva nel Cloud</button>
           </div>
         </div>
@@ -252,8 +252,8 @@ export class HUD {
     } else if (mode === GameMode.MENU) {
       this._elements.overlayTitle.textContent = 'CASINÒ BERÒ';
       this._elements.overlaySubtitle.innerHTML =
-        'Svegliati in camera di Nicola (Berò), scegli tra il <strong>muletto in serra</strong> o la <strong>Mossa del Giaguaro</strong>, nerda sul PC a 3 schermi e scommetti in cucina sul menù della <strong>Friggitora</strong>!';
-      this._elements.playBtn.textContent = 'Svegliati in Camera';
+        'Vivi il sogno di vita del <strong>Berò</strong>: svegliati nella tua camera da gaming a 3 schermi, gestisci la giornata tra serra e <strong>Mossa del Giaguaro</strong>, scommetti sui piatti della <strong>Friggitora</strong> e conquista console e Jeep Avenger!';
+      this._elements.playBtn.textContent = 'Vivi la Giornata del Berò';
     }
   }
 

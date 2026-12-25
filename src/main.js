@@ -22,7 +22,7 @@ import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
 import { GarageModal } from './ui/GarageModal.js';
 
 const MOM_QUOTES = [
-  'La Friggitora: "Nicola, lavati le mani che tra poco scolo!"',
+  'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
   'La Friggitora: "L’olio è già a temperatura, ma non ti dico cosa friggo!"',
   'La Friggitora: "I finocchini gratinati sono nel forno... forse!"',
   'La Friggitora: "Invece di stare sul divano, apparecchia la tavola!"',

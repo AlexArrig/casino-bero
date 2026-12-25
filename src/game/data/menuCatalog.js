@@ -321,7 +321,7 @@ export const BERO_QUOTES = {
   win: [
     'Berò su WhatsApp: "Esatto bro, mamma ha appena impiattato!"',
     'La Friggitora approva: "Te sì che te ne intendi di cucina!"',
-    'Berò dal divano: "Preso in pieno! E nemmeno oggi si lavora!"',
+    'Berò dal divano: "Preso in pieno! Questa sì che è vita da sogno!"',
     'Profumo di vittoria (e di olio di semi) in tutta la casa!',
   ],
   loss: [

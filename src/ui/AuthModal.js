@@ -120,7 +120,7 @@ export class AuthModal {
                 type="text"
                 name="username"
                 class="auth-input"
-                placeholder="es. bero_38"
+                placeholder="es. il_bero"
                 autocomplete="username"
                 required
                 minlength="3"

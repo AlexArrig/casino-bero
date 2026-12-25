@@ -67,8 +67,8 @@ export const JEEP_PAINTS = [
 ];
 
 export const JEEP_STICKERS = [
-  'ANTI-LAVORO',
+  'VITA DA SOGNO',
   'FINOCCHINI DOC',
   'MOSSA GIAGUARO',
-  '38 ANNI ZERO CV',
+  'IL SOGNO DEL BERÒ',
 ];

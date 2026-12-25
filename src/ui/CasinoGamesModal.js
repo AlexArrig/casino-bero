@@ -5,7 +5,7 @@ const ROULETTE_SECTORS = [
   { id: 'secondo', label: '🍗 Secondo', mult: 3.5, weight: 23 },
   { id: 'fritto', label: '🍳 Fritto', mult: 3.5, weight: 23 },
   { id: 'forno', label: '🧀 Al Forno', mult: 3.5, weight: 23 },
-  { id: '38', label: '⭐ N° 38 (Età Berò!)', mult: 15, weight: 8 },
+  { id: 'bero', label: '⭐ Sogno del Berò (Jackpot!)', mult: 15, weight: 8 },
 ];
 
 function drawCard() {
@@ -61,7 +61,7 @@ export class CasinoGamesModal {
     this.stake = 25;
 
     // Roulette state
-    this._pickedSector = '38';
+    this._pickedSector = 'bero';
     this._rouletteResult = null;
 
     // Blackjack state
@@ -192,14 +192,14 @@ export class CasinoGamesModal {
       if (won) {
         const payout = Math.round(bet * landed.mult * gs.getPassiveMultiplier());
         gs.addChips(payout);
-        gs.emitSound(landed.id === '38' ? 'jackpot' : 'win');
+        gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
         gs.emitConfetti();
         this._rouletteResult = {
           won: true,
           landed,
           text:
-            landed.id === '38'
-              ? `COLPACCIO SUL 38 DI BERÒ! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+            landed.id === 'bero'
+              ? `COLPACCIO DA SOGNO DEL BERÒ! Hai vinto +${payout.toLocaleString('it-IT')} €!`
               : `Preso! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
         };
       } else {

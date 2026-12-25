@@ -352,7 +352,7 @@ export class BettingStation {
     if (this.stationType === 'shop') {
       return isTouch
         ? 'Negozio di Berò · Power-Up & Premi'
-        : '[E] o [Click] Apri Negozio Anti-Lavoro di Berò';
+        : '[E] o [Click] Apri Negozio dei Sogni del Berò';
     }
 
     const progress = gameState.mealProgress?.[this.stationType];

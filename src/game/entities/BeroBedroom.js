@@ -170,8 +170,8 @@ export class BeroBedroom {
 
     // Poster Iconico & Specchio di Berò sulla parete Sud della Camera
     const posterTex = createDoorSignTexture(
-      'NICOLA "BERÒ" · 38 ANNI',
-      'ANTI-LAVORO ASSOLUTO · ZERO CV INVIATI',
+      'LA VITA DEL BERÒ',
+      'GAMING · CUCINA · VITA DA SOGNO',
       '#e84365'
     );
     const poster = new THREE.Mesh(
@@ -298,7 +298,7 @@ export class BeroBedroom {
     // === 2 SCHERMI ORIZZONTALI SOTTO ===
     const leftScreenTex = createScreenTexture(
       'RANKED 240 FPS',
-      'BERO_ANTI_LAVORO · LIVE',
+      'BERO_DREAM_LIFE · LIVE',
       '#0b132b',
       '#1c2541',
       '#38f2ff'

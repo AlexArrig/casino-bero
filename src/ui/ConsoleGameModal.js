@@ -232,7 +232,7 @@ export class ConsoleGameModal {
   }
 
   // =========================================================================
-  // 2) PLAYSTATION 5: Rigori Anti-Lavoro (5 tiri contro il Capo della Serra)
+  // 2) PLAYSTATION 5: Rigori del Berò (5 tiri contro il Capo della Serra)
   // =========================================================================
   _startRigoriGame() {
     let shot = 1;
@@ -252,7 +252,7 @@ export class ConsoleGameModal {
           <div class="modal-header">
             <div>
               <div class="modal-kicker">🎮 PlayStation 5</div>
-              <h2 class="modal-title">⚽ Rigori Anti-Lavoro</h2>
+              <h2 class="modal-title">⚽ Rigori del Berò</h2>
               <div class="modal-sub">Ogni gol vale +25 € (+40 € bonus se fai 5/5!)</div>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
@@ -302,7 +302,7 @@ export class ConsoleGameModal {
             const total = Math.max(10, goals * 25 + perfectBonus);
             this._finishGame(
               total,
-              'Rigori Anti-Lavoro terminati!',
+              'Rigori del Berò terminati!',
               `Hai segnato ${goals} gol su 5${perfectBonus ? ' (+40 € Bonus En Plein!)' : ''}!`
             );
             return;
