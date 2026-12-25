@@ -6,36 +6,98 @@ function midiToHz(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// Melodia originale allegra in stile marcetta & canzone leggera italiana anni '30 (64 crome = 16 battute in 2/4)
-// 0 = pausa
-const MELODY_STEPS = [
-  // Sezione A: Marcetta allegra di varietà (Do Maggiore)
+// === BRANO PRINCIPALE IN LA MAGGIORE / FA# MINORE (Fa#, Do#, Sol# alterati) ===
+// Mappa ottave: Mi=64, Fa#=66, Sol#=68, La=69, Si=71, Do#'=73, Re'=74, Mi'=76, Sol#'=80, Re"=86
+const SONG_A_MELODY = [
+  // Strofa - Prima frase: La La La Sol# | Fa# · Mi · | Re' Re' Re' Do#' | Si · La ·
+  69, 69, 69, 68,
+  66, 0, 64, 0,
+  74, 74, 74, 73,
+  71, 0, 69, 0,
+  // Strofa - Seconda frase: Mi' Mi' Mi' Mi' | Do#' Do#' La La | Si La Sol# Fa# | Mi · · ·
+  76, 76, 76, 76,
+  73, 73, 69, 69,
+  71, 69, 68, 66,
+  64, 0, 0, 0,
+  // Ritornello - Prima frase: Mi · Sol# Si | Re' · Re' · | Mi' · Re' Do#' | Si · · ·
+  64, 0, 68, 71,
+  74, 0, 74, 0,
+  76, 0, 74, 73,
+  71, 0, 0, 0,
+  // Ritornello - Seconda frase: Mi Sol#' Si Re' | Si · Do#' Re" | Mi' Re" Do#' Si | La · · ·
+  64, 80, 71, 74,
+  71, 0, 73, 86,
+  76, 86, 73, 71,
+  69, 0, 0, 0,
+];
+
+// Basso "um-pa" in La Maggiore / Fa# Minore (16 battute in 2/4)
+const SONG_A_BASS = [
+  [45, 52], [42, 49], [50, 45], [45, 52],
+  [45, 52], [42, 49], [40, 47], [40, 47],
+  [40, 47], [40, 47], [40, 47], [40, 47],
+  [40, 47], [45, 52], [40, 47], [45, 52],
+];
+
+// Accordi leggeri sul levare in La Maggiore / Fa# Minore (Do#, Fa#, Sol#!)
+const SONG_A_CHORDS = [
+  [57, 61], [54, 57], [57, 62], [57, 61],
+  [57, 61], [54, 57], [56, 59], [56, 59],
+  [56, 62], [56, 62], [56, 59], [56, 59],
+  [56, 62], [57, 61], [56, 62], [57, 61],
+];
+
+// Seconda voce morbida (usata nella variazione orchestrale per non risultare ripetitiva)
+const SONG_A_HARMONY = [
+  61, 0, 61, 0,
+  57, 0, 56, 0,
+  66, 0, 66, 0,
+  64, 0, 61, 0,
+  69, 0, 69, 0,
+  66, 0, 61, 0,
+  64, 0, 59, 0,
+  56, 0, 0, 0,
+  59, 0, 62, 0,
+  68, 0, 68, 0,
+  68, 0, 64, 0,
+  64, 0, 0, 0,
+  59, 0, 64, 0,
+  64, 0, 69, 0,
+  68, 0, 64, 0,
+  61, 0, 0, 0,
+];
+
+// === INTERMEZZO VARIETÀ ANNI '30 IN DO MAGGIORE (per variare il giro radiofonico) ===
+const INTERMEZZO_MELODY = [
   67, 0, 72, 74, 76, 0, 72, 0,
   74, 76, 77, 74, 72, 0, 67, 0,
   69, 0, 72, 76, 79, 0, 76, 74,
   72, 0, 74, 0, 71, 0, 67, 0,
-  // Sezione B: Ritornello leggero da radio anni '30 (Fa - Do - Sol7 - Do)
   77, 0, 77, 76, 74, 0, 72, 0,
   76, 0, 76, 74, 72, 0, 69, 0,
   74, 76, 77, 74, 71, 74, 79, 76,
   72, 0, 76, 0, 72, 0, 0, 0,
 ];
 
-// Basso "um-pa" leggero sul battere (ogni 4 crome = 1 battuta in 2/4)
-const BASS_BARS = [
+const INTERMEZZO_BASS = [
   [48, 43], [50, 43], [48, 43], [47, 43],
   [45, 48], [48, 43], [47, 43], [48, 43],
   [41, 45], [41, 45], [48, 43], [45, 48],
   [43, 47], [43, 47], [48, 43], [48, 43],
 ];
 
-// Accordi leggeri sul levare (2 note calde stile chitarra/fisarmonica)
-const CHORD_BARS = [
+const INTERMEZZO_CHORDS = [
   [60, 64], [59, 62], [60, 64], [59, 62],
   [57, 60], [60, 64], [59, 62], [60, 64],
   [57, 60], [57, 60], [60, 64], [57, 60],
   [59, 62], [59, 65], [60, 64], [60, 64],
 ];
+
+// Suite radiofonica completa (3 sezioni x 64 step = 192 step, ~50s di varietà prima di ricominciare!)
+// 0: Brano A (Strofa + Ritornello classico)
+// 1: Brano A (Variazione morbida con armonia)
+// 2: Intermezzo Varietà Anni '30
+const TOTAL_SUITE_STEPS = 192;
 
 export class SoundManager {
   constructor() {
@@ -80,15 +142,15 @@ export class SoundManager {
     // Filtro caldo tipo radio italiana anni '30, volume morbido e non invasivo
     const hp = this.ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = 115;
+    hp.frequency.value = 110;
 
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 1700;
-    lp.Q.value = 0.7;
+    lp.frequency.value = 2100;
+    lp.Q.value = 0.65;
 
     const master = this.ctx.createGain();
-    master.gain.value = 0.16;
+    master.gain.value = 0.15;
 
     hp.connect(lp);
     lp.connect(master);
@@ -128,13 +190,13 @@ export class SoundManager {
   _startBgmLoop() {
     if (this._bgmTimer || this.muted || !this.musicEnabled || !this.ctx) return;
     this._ensureBgmBus();
-    const stepMs = 262; // ~114 BPM allegro leggero da marcetta / varietà
+    const stepMs = 258; // ~116 BPM brillante ma leggero
     this._bgmTimer = window.setInterval(() => {
       if (this.muted || !this.musicEnabled || document.hidden || !this.ctx || this.ctx.state !== 'running') {
         return;
       }
       this._playBgmStep(this._bgmStep);
-      this._bgmStep = (this._bgmStep + 1) % MELODY_STEPS.length;
+      this._bgmStep = (this._bgmStep + 1) % TOTAL_SUITE_STEPS;
     }, stepMs);
   }
 
@@ -153,7 +215,7 @@ export class SoundManager {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.016);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(this._bgmBus);
@@ -168,49 +230,69 @@ export class SoundManager {
     src.buffer = this._noiseBuffer;
     const bp = this.ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = 1800;
+    bp.frequency.value = 1850;
     bp.Q.value = 1.1;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(peakGain, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
     src.connect(bp);
     bp.connect(g);
     g.connect(this._bgmBus);
     src.start(now);
   }
 
-  _playBgmStep(step) {
+  _playBgmStep(suiteStep) {
+    const section = Math.floor(suiteStep / 64); // 0 = Canzone A, 1 = Canzone A + Armonia, 2 = Varietà Anni '30
+    const step = suiteStep % 64;
     const bar = Math.floor(step / 4);
-    const beatInBar = step % 4; // 0 = battere 1, 1 = levare 1, 2 = battere 2, 3 = levare 2
+    const beatInBar = step % 4;
 
-    // 1. Melodia leggera stile varietà / marcetta anni '30
-    const melMidi = MELODY_STEPS[step];
+    const isIntermezzo = section === 2;
+    const melodyArr = isIntermezzo ? INTERMEZZO_MELODY : SONG_A_MELODY;
+    const bassArr = isIntermezzo ? INTERMEZZO_BASS : SONG_A_BASS;
+    const chordsArr = isIntermezzo ? INTERMEZZO_CHORDS : SONG_A_CHORDS;
+
+    // 1. Melodia principale (ammorbidita sulle note molto acute come Re" = 86)
+    const melMidi = melodyArr[step];
     if (melMidi > 0) {
       const freq = midiToHz(melMidi);
-      this._bgmNote(freq, 0.22, 'triangle', 0.12);
-      this._bgmNote(freq * 1.002, 0.2, 'sine', 0.05);
+      const isVeryHigh = melMidi >= 80;
+      const isLong = melodyArr[(step + 1) % 64] === 0;
+      const dur = isLong ? 0.38 : 0.21;
+      const mainGain = isVeryHigh ? 0.075 : 0.115;
+      const mainType = section === 1 ? 'sine' : 'triangle';
+      this._bgmNote(freq, dur, mainType, mainGain);
+      this._bgmNote(freq * 1.0025, dur * 0.9, 'sine', mainGain * 0.42);
     }
 
-    // 2. Basso "um-pa" morbido sui tempi forti (0 e 2)
-    const bassPair = BASS_BARS[bar];
+    // 1b. Seconda voce di armonia nella sezione 1 per arricchire la canzone
+    if (section === 1) {
+      const harmMidi = SONG_A_HARMONY[step];
+      if (harmMidi > 0) {
+        this._bgmNote(midiToHz(harmMidi), 0.3, 'triangle', 0.055);
+      }
+    }
+
+    // 2. Basso "um-pa" leggero sui tempi forti (0 e 2)
+    const bassPair = bassArr[bar];
     if (beatInBar === 0) {
-      this._bgmNote(midiToHz(bassPair[0]), 0.19, 'sine', 0.16);
+      this._bgmNote(midiToHz(bassPair[0]), 0.19, 'sine', 0.15);
     } else if (beatInBar === 2) {
-      this._bgmNote(midiToHz(bassPair[1]), 0.19, 'sine', 0.13);
+      this._bgmNote(midiToHz(bassPair[1]), 0.19, 'sine', 0.12);
     }
 
-    // 3. Accordi morbidi sul levare (1 e 3) + spazzolina leggera da marcetta
+    // 3. Accordi sul levare (1 e 3) + spazzolina leggera da marcetta
     if (beatInBar === 1 || beatInBar === 3) {
-      const chord = CHORD_BARS[bar];
-      this._bgmNote(midiToHz(chord[0]), 0.11, 'triangle', 0.055);
-      this._bgmNote(midiToHz(chord[1]), 0.11, 'triangle', 0.045);
-      this._bgmBrush(0.045);
+      const chord = chordsArr[bar];
+      this._bgmNote(midiToHz(chord[0]), 0.11, 'triangle', 0.05);
+      this._bgmNote(midiToHz(chord[1]), 0.11, 'triangle', 0.042);
+      this._bgmBrush(section === 1 ? 0.032 : 0.044);
     }
 
-    // 4. Piccola rullata delicata da marcetta alla fine di ogni 4 battute
+    // 4. Rullatina delicata di chiusura ogni 4 battute
     if ((bar === 3 || bar === 7 || bar === 11 || bar === 15) && beatInBar === 3) {
-      this._bgmBrush(0.038, 0.08);
-      this._bgmBrush(0.048, 0.16);
+      this._bgmBrush(0.036, 0.08);
+      this._bgmBrush(0.046, 0.16);
     }
   }
 
