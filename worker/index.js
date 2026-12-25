@@ -1,0 +1,328 @@
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni
+const MAX_BODY_BYTES = 64 * 1024;
+const PBKDF2_ITERATIONS = 100000;
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function hashPassword(password, saltHex) {
+  const encoder = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const derivedBits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: hexToBytes(saltHex),
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    256
+  );
+  return bytesToHex(new Uint8Array(derivedBits));
+}
+
+function generateRandomHex(numBytes = 24) {
+  const bytes = new Uint8Array(numBytes);
+  crypto.getRandomValues(bytes);
+  return bytesToHex(bytes);
+}
+
+async function readBoundedJson(request) {
+  const contentLength = Number.parseInt(request.headers.get('content-length') || '0', 10);
+  if (contentLength > MAX_BODY_BYTES) {
+    return { error: 'Payload troppo grande', status: 413 };
+  }
+  const text = await request.text();
+  if (text.length > MAX_BODY_BYTES) {
+    return { error: 'Payload troppo grande', status: 413 };
+  }
+  try {
+    return { data: JSON.parse(text || '{}') };
+  } catch {
+    return { error: 'JSON non valido', status: 400 };
+  }
+}
+
+function validateUsername(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (trimmed.length < 3 || trimmed.length > 20) return null;
+  if (!/^[a-zA-Z0-9._-]+$/.test(trimmed)) return null;
+  return trimmed;
+}
+
+function validatePassword(raw) {
+  if (typeof raw !== 'string') return null;
+  if (raw.length < 4 || raw.length > 64) return null;
+  return raw;
+}
+
+async function getAuthenticatedUser(request, db) {
+  const auth = request.headers.get('authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  if (!token || token.length > 128) return null;
+
+  const now = Date.now();
+  const row = await db
+    .prepare(
+      `SELECT u.id, u.username, s.expires_at
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token = ?1`
+    )
+    .bind(token)
+    .first();
+
+  if (!row) return null;
+  if (row.expires_at < now) {
+    await db.prepare('DELETE FROM sessions WHERE token = ?1').bind(token).run();
+    return null;
+  }
+
+  return { id: row.id, username: row.username, token };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+
+    if (!pathname.startsWith('/api/')) {
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
+      return new Response('Not Found', { status: 404 });
+    }
+
+    const db = env.DB;
+    if (!db) {
+      return jsonResponse({ ok: false, error: 'Database non configurato' }, 500);
+    }
+
+    try {
+      // POST /api/auth/register
+      if (pathname === '/api/auth/register' && request.method === 'POST') {
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const username = validateUsername(parsed.data.username);
+        const password = validatePassword(parsed.data.password);
+        if (!username) {
+          return jsonResponse(
+            { ok: false, error: 'Username non valido (3-20 caratteri: lettere, numeri, . _ -)' },
+            400
+          );
+        }
+        if (!password) {
+          return jsonResponse(
+            { ok: false, error: 'Password/PIN troppo corta (almeno 4 caratteri)' },
+            400
+          );
+        }
+
+        const existing = await db
+          .prepare('SELECT id FROM users WHERE username = ?1')
+          .bind(username)
+          .first();
+        if (existing) {
+          return jsonResponse({ ok: false, error: 'Questo username è già registrato!' }, 409);
+        }
+
+        const userId = crypto.randomUUID();
+        const salt = generateRandomHex(16);
+        const passwordHash = await hashPassword(password, salt);
+        const now = Date.now();
+
+        await db
+          .prepare(
+            'INSERT INTO users (id, username, password_hash, salt, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
+          )
+          .bind(userId, username, passwordHash, salt, now)
+          .run();
+
+        let savedState = null;
+        if (parsed.data.initialSave && typeof parsed.data.initialSave === 'object') {
+          savedState = parsed.data.initialSave;
+          await db
+            .prepare('INSERT INTO saves (user_id, save_json, updated_at) VALUES (?1, ?2, ?3)')
+            .bind(userId, JSON.stringify(savedState), now)
+            .run();
+        }
+
+        const token = generateRandomHex(32);
+        await db
+          .prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?1, ?2, ?3)')
+          .bind(token, userId, now + SESSION_TTL_MS)
+          .run();
+
+        return jsonResponse({ ok: true, token, username, save: savedState }, 201);
+      }
+
+      // POST /api/auth/login
+      if (pathname === '/api/auth/login' && request.method === 'POST') {
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const username = validateUsername(parsed.data.username);
+        const password = validatePassword(parsed.data.password);
+        if (!username || !password) {
+          return jsonResponse({ ok: false, error: 'Credenziali non valide' }, 400);
+        }
+
+        const user = await db
+          .prepare('SELECT id, username, password_hash, salt FROM users WHERE username = ?1')
+          .bind(username)
+          .first();
+
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Username o password errati' }, 401);
+        }
+
+        const candidateHash = await hashPassword(password, user.salt);
+        const valid = constantTimeEqual(
+          hexToBytes(candidateHash),
+          hexToBytes(user.password_hash)
+        );
+        if (!valid) {
+          return jsonResponse({ ok: false, error: 'Username o password errati' }, 401);
+        }
+
+        const now = Date.now();
+        const token = generateRandomHex(32);
+        await db
+          .prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?1, ?2, ?3)')
+          .bind(token, user.id, now + SESSION_TTL_MS)
+          .run();
+
+        const saveRow = await db
+          .prepare('SELECT save_json, updated_at FROM saves WHERE user_id = ?1')
+          .bind(user.id)
+          .first();
+
+        let save = null;
+        if (saveRow?.save_json) {
+          try {
+            save = JSON.parse(saveRow.save_json);
+          } catch {
+            save = null;
+          }
+        }
+
+        return jsonResponse({
+          ok: true,
+          token,
+          username: user.username,
+          save,
+          updatedAt: saveRow?.updated_at ?? null,
+        });
+      }
+
+      // POST /api/auth/logout
+      if (pathname === '/api/auth/logout' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (user) {
+          await db.prepare('DELETE FROM sessions WHERE token = ?1').bind(user.token).run();
+        }
+        return jsonResponse({ ok: true });
+      }
+
+      // GET /api/save
+      if (pathname === '/api/save' && request.method === 'GET') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        }
+
+        const saveRow = await db
+          .prepare('SELECT save_json, updated_at FROM saves WHERE user_id = ?1')
+          .bind(user.id)
+          .first();
+
+        let save = null;
+        if (saveRow?.save_json) {
+          try {
+            save = JSON.parse(saveRow.save_json);
+          } catch {
+            save = null;
+          }
+        }
+
+        return jsonResponse({
+          ok: true,
+          username: user.username,
+          save,
+          updatedAt: saveRow?.updated_at ?? null,
+        });
+      }
+
+      // PUT /api/save
+      if (pathname === '/api/save' && request.method === 'PUT') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        }
+
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        if (!parsed.data.save || typeof parsed.data.save !== 'object') {
+          return jsonResponse({ ok: false, error: 'Dati di salvataggio mancanti' }, 400);
+        }
+
+        const now = Date.now();
+        await db
+          .prepare(
+            `INSERT INTO saves (user_id, save_json, updated_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(user_id) DO UPDATE SET
+               save_json = excluded.save_json,
+               updated_at = excluded.updated_at`
+          )
+          .bind(user.id, JSON.stringify(parsed.data.save), now)
+          .run();
+
+        return jsonResponse({ ok: true, updatedAt: now });
+      }
+
+      return jsonResponse({ ok: false, error: 'Endpoint API non trovato' }, 404);
+    } catch (err) {
+      console.error(JSON.stringify({ event: 'api_error', pathname, message: err?.message }));
+      return jsonResponse({ ok: false, error: 'Errore interno del server' }, 500);
+    }
+  },
+};

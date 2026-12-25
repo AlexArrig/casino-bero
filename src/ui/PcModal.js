@@ -1,8 +1,10 @@
+import { CONSOLES } from '../game/ShopCatalog.js';
+
 export class PcModal {
   /**
    * @param {HTMLElement} container
    * @param {import('../game/GameState.js').GameState} gameState
-   * @param {{ onClose: () => void, onGoToKitchen: () => void }} callbacks
+   * @param {{ onClose: () => void, onGoToKitchen: () => void, onOpenShop: () => void, onPlayConsole: (id: string) => void }} callbacks
    */
   constructor(container, gameState, callbacks) {
     this.container = container;
@@ -45,14 +47,47 @@ export class PcModal {
     const discordDone = Boolean(gs.todayFlags.checkedDiscord);
     const rumor = gs.todayFlags.discordRumor;
 
+    const consolesHtml = CONSOLES.map((c) => {
+      const owned = gs.hasConsole(c.id);
+      const playsLeft = gs.getConsolePlaysLeft(c.id);
+      if (owned) {
+        return `
+          <div class="shop-item unlocked">
+            <div class="shop-item-left">
+              <span class="shop-icon">${c.icon}</span>
+              <div>
+                <div class="shop-item-title">${c.name}</div>
+                <div class="shop-item-desc">${c.gameTitle} · Partite oggi: ${playsLeft}/3</div>
+              </div>
+            </div>
+            <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 ? '' : 'disabled'}>
+              ▶ Gioca
+            </button>
+          </div>
+        `;
+      }
+      return `
+        <div class="shop-item">
+          <div class="shop-item-left">
+            <span class="shop-icon">${c.icon}</span>
+            <div>
+              <div class="shop-item-title">${c.name} <span class="shop-owned">${c.price} €</span></div>
+              <div class="shop-item-desc">Comprala al Negozio per giocare a "${c.gameTitle}"</div>
+            </div>
+          </div>
+          <button type="button" class="shop-buy-btn" data-action="shop">Shop</button>
+        </div>
+      `;
+    }).join('');
+
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">2 Monitor Orizzontali + 1 Curvo Sopra · PC High-End</div>
-            <h2 class="modal-title">🖥️ Postazione Gaming di Berò</h2>
+            <h2 class="modal-title">🖥️ Postazione & Console</h2>
             <div class="modal-sub">
-              Giorno ${gs.dayNumber} (${gs.clockText}) · Saldo: <strong>${gs.money} €</strong>
+              Giorno ${gs.dayNumber} (${gs.clockText}) · Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
@@ -88,6 +123,9 @@ export class PcModal {
             </button>
           </div>
 
+          <div class="shop-section-title">🕹️ Console di Berò (Mini-Giochi giocabili!)</div>
+          <div class="shop-list">${consolesHtml}</div>
+
           <div class="result-actions">
             <button type="button" class="btn-primary" data-action="kitchen">
               🍳 Vai in Cucina / Casinò a Scommettere
@@ -100,8 +138,7 @@ export class PcModal {
       </div>
     `;
 
-    const buttons = this.root.querySelectorAll('[data-action]');
-    for (const btn of buttons) {
+    this.root.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
         if (action === 'close') {
@@ -120,13 +157,26 @@ export class PcModal {
           this.render();
           return;
         }
+        if (action === 'play-console') {
+          const consoleId = btn.dataset.id;
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onPlayConsole?.(consoleId);
+          return;
+        }
+        if (action === 'shop') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenShop?.();
+          return;
+        }
         if (action === 'kitchen') {
           this.isOpen = false;
           this.root.classList.add('hidden');
           this.callbacks.onGoToKitchen?.();
         }
       });
-    }
+    });
   }
 
   dispose() {

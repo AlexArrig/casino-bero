@@ -1,10 +1,10 @@
-import { POWERUPS, TROPHIES } from '../game/ShopCatalog.js';
+import { CONSOLES, JEEP_AVENGER, POWERUPS, TROPHIES } from '../game/ShopCatalog.js';
 
 export class ShopModal {
   /**
    * @param {HTMLElement} container
    * @param {import('../game/GameState.js').GameState} gameState
-   * @param {{ onClose: () => void, onOpenMenu: () => void }} callbacks
+   * @param {{ onClose: () => void, onOpenMenu: () => void, onPlayConsole: (id: string) => void }} callbacks
    */
   constructor(container, gameState, callbacks) {
     this.container = container;
@@ -19,9 +19,7 @@ export class ShopModal {
     this.root = document.createElement('div');
     this.root.className = 'modal-backdrop hidden';
     this.root.addEventListener('click', (e) => {
-      if (e.target === this.root) {
-        this.close();
-      }
+      if (e.target === this.root) this.close();
     });
     this.container.appendChild(this.root);
   }
@@ -36,19 +34,105 @@ export class ShopModal {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.root.classList.add('hidden');
-    if (typeof this.callbacks.onClose === 'function') {
-      this.callbacks.onClose();
-    }
+    this.callbacks.onClose?.();
   }
 
   render() {
     if (!this.isOpen || !this.root) return;
 
-    const money = this.gameState.money;
-    const passivePct = this.gameState.getPassiveBonusPct();
+    const gs = this.gameState;
+    const money = gs.money;
+    const passivePct = gs.getPassiveBonusPct();
 
+    // === SEZIONE JEEP AVENGER ===
+    let jeepHtml = '';
+    if (!gs.jeep.owned) {
+      jeepHtml = `
+        <div class="jeep-card">
+          <div class="jeep-head">
+            <span class="shop-icon">🚙</span>
+            <div>
+              <div class="shop-item-title">${JEEP_AVENGER.name} <span class="shop-bonus">+${JEEP_AVENGER.bonusPct}% · +${JEEP_AVENGER.workBonusEuro}€ serra</span></div>
+              <div class="shop-item-desc">${JEEP_AVENGER.description}</div>
+            </div>
+          </div>
+          <div class="jeep-actions">
+            <button type="button" class="shop-buy-btn" data-action="jeep-cash" ${money >= JEEP_AVENGER.cashPrice ? '' : 'disabled'}>
+              💵 Cash: 27.000 €
+            </button>
+            <button type="button" class="shop-buy-btn finance" data-action="jeep-finance">
+              📄 A Rate: 45.000 € (250 €/g)
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (gs.jeep.financed && gs.getJeepRemainingDebt() > 0) {
+      const remaining = gs.getJeepRemainingDebt();
+      const pctPaid = Math.min(100, Math.round((gs.jeep.paidAmount / gs.jeep.totalCost) * 100));
+      jeepHtml = `
+        <div class="jeep-card owned">
+          <div class="jeep-head">
+            <span class="shop-icon">🚙</span>
+            <div>
+              <div class="shop-item-title">Jeep Avenger (Finanziamento in corso)</div>
+              <div class="shop-item-desc">
+                Pagati <strong>${gs.jeep.paidAmount.toLocaleString('it-IT')} €</strong> / 45.000 € (${pctPaid}%) · Residuo: <strong>${remaining.toLocaleString('it-IT')} €</strong>
+                ${gs.jeep.missedPayments > 0 ? ` · ⚠️ Rate saltate: ${gs.jeep.missedPayments}` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pctPaid}%"></div></div>
+          <div class="jeep-actions">
+            <button type="button" class="shop-buy-btn" data-action="jeep-pay-one" ${money >= Math.min(gs.jeep.dailyRate, remaining) ? '' : 'disabled'}>
+              Paga 1 rata (${Math.min(gs.jeep.dailyRate, remaining)} €)
+            </button>
+            <button type="button" class="shop-buy-btn trophy" data-action="jeep-pay-all" ${money >= remaining ? '' : 'disabled'}>
+              Estingui (${remaining.toLocaleString('it-IT')} €)
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      jeepHtml = `
+        <div class="jeep-card owned">
+          <div class="jeep-head">
+            <span class="shop-icon">🚙</span>
+            <div>
+              <div class="shop-item-title">Jeep Avenger — TUA AL 100%! <span class="shop-bonus">+50%</span></div>
+              <div class="shop-item-desc">Parcheggiata in esposizione VIP nella sala! Zero debiti, solo stile.</div>
+            </div>
+            <span class="shop-badge-owned">TUA ✓</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // === SEZIONE CONSOLE ===
+    const consolesHtml = CONSOLES.map((c) => {
+      const owned = gs.hasConsole(c.id);
+      const playsLeft = gs.getConsolePlaysLeft(c.id);
+      const canBuy = !owned && money >= c.price;
+      return `
+        <div class="shop-item ${owned ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">${c.icon}</span>
+            <div>
+              <div class="shop-item-title">${c.name} <span class="shop-bonus">+${c.bonusPct}%</span></div>
+              <div class="shop-item-desc">${c.description}</div>
+            </div>
+          </div>
+          ${
+            owned
+              ? `<button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 ? '' : 'disabled'}>▶ ${playsLeft}/3</button>`
+              : `<button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${c.price} €</button>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    // === SEZIONE POWER-UP ===
     const powerupsHtml = POWERUPS.map((pu) => {
-      const owned = this.gameState.inventory[pu.id] || 0;
+      const owned = gs.inventory[pu.id] || 0;
       const canBuy = money >= pu.price;
       return `
         <div class="shop-item">
@@ -66,8 +150,9 @@ export class ShopModal {
       `;
     }).join('');
 
+    // === SEZIONE TROFEI ===
     const trophiesHtml = TROPHIES.map((trophy) => {
-      const unlocked = this.gameState.hasTrophy(trophy.id);
+      const unlocked = gs.hasTrophy(trophy.id);
       const canBuy = !unlocked && money >= trophy.price;
       return `
         <div class="shop-item ${unlocked ? 'unlocked' : ''}">
@@ -92,9 +177,9 @@ export class ShopModal {
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Anti-Lavoro Official Store</div>
-            <h2 class="modal-title">🛋️ Negozio di Berò</h2>
+            <h2 class="modal-title">🛋️ Negozio & Concessionaria</h2>
             <div class="modal-sub">
-              Saldo: <strong>${money} €</strong> · Bonus Premi: <strong>+${passivePct}%</strong>
+              Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong>
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
@@ -107,10 +192,16 @@ export class ShopModal {
               : ''
           }
 
+          <div class="shop-section-title">🚙 Concessionaria di Berò</div>
+          ${jeepHtml}
+
+          <div class="shop-section-title">🎮 Console & Mini-Giochi (visibili in 3D in Camera!)</div>
+          <div class="shop-list">${consolesHtml}</div>
+
           <div class="shop-section-title">⚡ Power-Up (usabili sulle scommesse)</div>
           <div class="shop-list">${powerupsHtml}</div>
 
-          <div class="shop-section-title">🏆 Premi & Trofei Anti-Lavoro (esposti in 3D!)</div>
+          <div class="shop-section-title">🏆 Premi & Trofei Anti-Lavoro</div>
           <div class="shop-list">${trophiesHtml}</div>
 
           <button type="button" class="btn-primary" data-action="open-menu">
@@ -124,8 +215,7 @@ export class ShopModal {
   }
 
   _bindEvents() {
-    const buttons = this.root.querySelectorAll('[data-action]');
-    for (const btn of buttons) {
+    this.root.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
 
@@ -133,32 +223,60 @@ export class ShopModal {
           this.close();
           return;
         }
-
+        if (action === 'jeep-cash') {
+          this.gameState.buyJeepCash();
+          this.render();
+          return;
+        }
+        if (action === 'jeep-finance') {
+          this.gameState.buyJeepFinanced();
+          this.render();
+          return;
+        }
+        if (action === 'jeep-pay-one') {
+          this.gameState.payJeepInstallmentNow(false);
+          this.render();
+          return;
+        }
+        if (action === 'jeep-pay-all') {
+          this.gameState.payJeepInstallmentNow(true);
+          this.render();
+          return;
+        }
+        if (action === 'buy-console') {
+          this.gameState.buyConsole(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'play-console') {
+          const consoleId = btn.dataset.id;
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onPlayConsole?.(consoleId);
+          return;
+        }
         if (action === 'buy-pu') {
           this.gameState.buyPowerUp(btn.dataset.id);
           this.render();
           return;
         }
-
         if (action === 'buy-trophy') {
           this.gameState.buyTrophy(btn.dataset.id);
           this.render();
           return;
         }
-
         if (action === 'allowance') {
           this.gameState.refillEmergencyChips();
           this.render();
           return;
         }
-
         if (action === 'open-menu') {
           this.isOpen = false;
           this.root.classList.add('hidden');
           this.callbacks.onOpenMenu?.();
         }
       });
-    }
+    });
   }
 
   dispose() {

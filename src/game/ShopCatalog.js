@@ -33,6 +33,53 @@ export const POWERUPS = [
   },
 ];
 
+export const CONSOLES = [
+  {
+    id: 'switch',
+    name: 'Nintendo Switch',
+    icon: '🕹️',
+    price: 350,
+    bonusPct: 10,
+    gameId: 'muletto',
+    gameTitle: 'Corsa col Muletto in Serra',
+    description: 'Sblocca il mini-gioco "Corsa col Muletto" (schiva i vasi e prendi soldi) +10% vincite!',
+  },
+  {
+    id: 'ps5',
+    name: 'PlayStation 5',
+    icon: '🎮',
+    price: 550,
+    bonusPct: 15,
+    gameId: 'rigori',
+    gameTitle: 'Rigori Anti-Lavoro',
+    description: 'Sblocca il mini-gioco "Rigori contro il Capo della Serra" per vincere euro extra +15% vincite!',
+  },
+  {
+    id: 'steamdeck',
+    name: 'Steam Deck',
+    icon: '📟',
+    price: 700,
+    bonusPct: 20,
+    gameId: 'friggitora',
+    gameTitle: 'Riflessi della Friggitora',
+    description: 'Sblocca "Riflessi della Friggitora" (acchiappa finocchini & patate novelle) — giocabile anche da letto! +20% vincite!',
+  },
+];
+
+export const JEEP_AVENGER = {
+  id: 'jeep-avenger',
+  name: 'Jeep Avenger',
+  icon: '🚙',
+  cashPrice: 27000,
+  financeTotal: 45000,
+  downPayment: 0,
+  dailyRate: 250,
+  bonusPct: 50,
+  workBonusEuro: 30,
+  description:
+    'Il sogno assoluto di Berò! +50% su tutte le vincite, +30 € extra quando vai in serra e Jeep Avenger 3D parcheggiata in sala!',
+};
+
 export const TROPHIES = [
   {
     id: 'ciabatte',
@@ -43,12 +90,12 @@ export const TROPHIES = [
     description: 'Mai tolte dal 2019. Bonus permanente +15% su tutte le vincite.',
   },
   {
-    id: 'console',
-    name: 'Console del Salotto',
-    icon: '🎮',
+    id: 'sedia-oro',
+    name: 'Cuscino Ergonomico Pro',
+    icon: '🪑',
     price: 600,
     bonusPct: 25,
-    description: 'Maratone fino alle 4 di notte. Bonus permanente +25% su tutte le vincite.',
+    description: 'Supporto lombare livello leggenda. Bonus permanente +25% su tutte le vincite.',
   },
   {
     id: 'padella',
@@ -70,6 +117,10 @@ export const TROPHIES = [
 
 export function getPowerUpById(id) {
   return POWERUPS.find((item) => item.id === id) || null;
+}
+
+export function getConsoleById(id) {
+  return CONSOLES.find((item) => item.id === id) || null;
 }
 
 export function getTrophyById(id) {

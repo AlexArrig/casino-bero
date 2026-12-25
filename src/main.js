@@ -2,6 +2,7 @@ import './style.css';
 import { Engine } from './core/Engine.js';
 import { InputManager } from './core/InputManager.js';
 import { AssetLoader } from './core/AssetLoader.js';
+import { CloudSync } from './core/CloudSync.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
@@ -11,6 +12,8 @@ import { BettingModal } from './ui/BettingModal.js';
 import { ShopModal } from './ui/ShopModal.js';
 import { MorningModal } from './ui/MorningModal.js';
 import { PcModal } from './ui/PcModal.js';
+import { AuthModal } from './ui/AuthModal.js';
+import { ConsoleGameModal } from './ui/ConsoleGameModal.js';
 
 async function bootstrap() {
   const appContainer = document.getElementById('app');
@@ -27,6 +30,7 @@ async function bootstrap() {
   const assetLoader = new AssetLoader();
   await assetLoader.loadManifest([]);
 
+  const cloudSync = new CloudSync();
   const gameState = new GameState();
 
   let player = null;
@@ -34,6 +38,10 @@ async function bootstrap() {
   let shopModal = null;
   let morningModal = null;
   let pcModal = null;
+  let authModal = null;
+  let consoleGameModal = null;
+  let returnToMorningAfterMiniGame = false;
+  let modeBeforeAuth = GameMode.MENU;
 
   const resumeExploration = () => {
     if (input.isTouchDevice || !input.supportsPointerLock()) {
@@ -57,6 +65,15 @@ async function bootstrap() {
       pcModal.isOpen = false;
       pcModal.root?.classList.add('hidden');
     }
+    if (authModal?.isOpen) {
+      authModal.isOpen = false;
+      authModal.root?.classList.add('hidden');
+    }
+    if (consoleGameModal?.isOpen) {
+      consoleGameModal._stopLoops();
+      consoleGameModal.isOpen = false;
+      consoleGameModal.root?.classList.add('hidden');
+    }
     if (morningModal?.isOpen) {
       morningModal.close();
     }
@@ -68,6 +85,24 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     morningModal?.open();
+  };
+
+  const openAuth = () => {
+    modeBeforeAuth = gameState.mode === GameMode.PLAYING ? GameMode.PLAYING : GameMode.MENU;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    authModal?.open('login');
+  };
+
+  const openConsoleMiniGame = (consoleId, fromMorning = false) => {
+    returnToMorningAfterMiniGame = fromMorning;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    consoleGameModal?.open(consoleId);
   };
 
   const openStation = (stationType) => {
@@ -116,6 +151,7 @@ async function bootstrap() {
       player.teleportToKitchen();
       resumeExploration();
     },
+    onPlaySteamDeck: () => openConsoleMiniGame('steamdeck', true),
   });
   morningModal.init();
 
@@ -125,6 +161,8 @@ async function bootstrap() {
       player.teleportToKitchen();
       resumeExploration();
     },
+    onOpenShop: () => openStation('shop'),
+    onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
   });
   pcModal.init();
 
@@ -138,8 +176,40 @@ async function bootstrap() {
   shopModal = new ShopModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onOpenMenu: () => openStation('pranzo'),
+    onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
   });
   shopModal.init();
+
+  authModal = new AuthModal(modalContainer, cloudSync, gameState, {
+    onClose: () => {
+      if (modeBeforeAuth === GameMode.PLAYING) {
+        resumeExploration();
+      } else {
+        gameState.setMode(GameMode.MENU);
+      }
+    },
+    onAuthSuccess: () => {
+      world.syncUnlocks(gameState);
+      if (modeBeforeAuth === GameMode.PLAYING) {
+        resumeExploration();
+      } else {
+        gameState.setMode(GameMode.MENU);
+      }
+    },
+  });
+  authModal.init();
+
+  consoleGameModal = new ConsoleGameModal(modalContainer, gameState, {
+    onClose: () => {
+      if (returnToMorningAfterMiniGame) {
+        returnToMorningAfterMiniGame = false;
+        openMorningRoutine();
+      } else {
+        resumeExploration();
+      }
+    },
+  });
+  consoleGameModal.init();
 
   const hud = new HUD(
     hudContainer,
@@ -160,13 +230,32 @@ async function bootstrap() {
       },
       onQuickOpen: (stationType) => openStation(stationType),
       onSleep: handleSleepNextDay,
+      onOpenAuth: openAuth,
     },
     { isTouchDevice: input.isTouchDevice }
   );
   hud.init(gameState);
   hud.setMode(gameState.mode);
+  hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
-  // Collegamento eventi stato <-> HUD <-> Input <-> TouchControls <-> World
+  cloudSync.onStatusChange((payload) => {
+    hud.setCloudStatus(payload);
+  });
+
+  // Se l'utente era già loggato, sincronizza subito il salvataggio dal cloud D1
+  if (cloudSync.isLoggedIn()) {
+    cloudSync.fetchCloudSave().then((res) => {
+      if (res.ok && res.save) {
+        gameState.importCloudSave(res.save);
+        world.syncUnlocks(gameState);
+      }
+    });
+  }
+
+  gameState.on('saveDirty', (savePayload) => {
+    cloudSync.scheduleSave(savePayload);
+  });
+
   gameState.on('modeChange', ({ mode }) => {
     hud.setMode(mode);
     if (touchControls) {
@@ -192,8 +281,8 @@ async function bootstrap() {
     if (morningModal.isOpen) morningModal.render();
   });
 
-  gameState.on('trophyUnlocked', () => {
-    world.syncTrophies(gameState);
+  gameState.on('unlocksChanged', () => {
+    world.syncUnlocks(gameState);
   });
 
   gameState.on('notification', ({ message, tone }) => {
@@ -230,9 +319,10 @@ async function bootstrap() {
   const onGlobalKeyDown = (event) => {
     if (event.repeat) return;
     if (event.code === 'Escape' && gameState.mode === GameMode.MODAL) {
-      // La schermata mattutina richiede una scelta prima di alzarsi
       if (morningModal.isOpen) return;
-      if (bettingModal.isOpen) bettingModal.close();
+      if (consoleGameModal.isOpen) consoleGameModal.close();
+      else if (authModal.isOpen) authModal.close();
+      else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
       else if (pcModal.isOpen) pcModal.close();
       return;
@@ -286,10 +376,13 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    consoleGameModal.dispose();
+    authModal.dispose();
     morningModal.dispose();
     pcModal.dispose();
     bettingModal.dispose();
     shopModal.dispose();
+    cloudSync.dispose();
     touchControls?.dispose();
     player.dispose();
     world.dispose();

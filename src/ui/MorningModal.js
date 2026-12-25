@@ -109,6 +109,11 @@ export class MorningModal {
             <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : '+15% morale oggi'}</small>
           </button>
         </div>
+        ${
+          gs.hasConsole('steamdeck') && gs.getConsolePlaysLeft('steamdeck') > 0
+            ? `<button type="button" class="btn-secondary" data-action="steamdeck-bed">📟 Gioca alla Steam Deck sotto le coperte (${gs.getConsolePlaysLeft('steamdeck')}/3)</button>`
+            : ''
+        }
 
         <div class="shop-section-title">⏰ Cosa fai oggi?</div>
         <div class="decision-stack">
@@ -208,6 +213,12 @@ export class MorningModal {
         if (action === 'go-kitchen') {
           this.close();
           this.callbacks.onGoToKitchen?.();
+          return;
+        }
+
+        if (action === 'steamdeck-bed') {
+          this.close();
+          this.callbacks.onPlaySteamDeck?.();
         }
       });
     }

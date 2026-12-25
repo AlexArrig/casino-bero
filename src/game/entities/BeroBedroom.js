@@ -106,6 +106,7 @@ export class BeroBedroom {
 
     this._pcFans = [];
     this._rgbLights = [];
+    this._consoleMeshes = new Map();
     this._alarmMat = null;
     this._time = 0;
   }
@@ -475,6 +476,73 @@ export class BeroBedroom {
     chair.add(headrest);
 
     station.add(chair);
+
+    // === CONSOLE ACQUISTABILI IN 3D SULLA SCRIVANIA ===
+    // 1. Nintendo Switch (Dock nero + Joy-Con Rosso & Blu)
+    const switchGroup = new THREE.Group();
+    switchGroup.position.set(-1.05, 0.87, -0.15);
+    const swDock = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.12, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x1e222b, flatShading: true })
+    );
+    const joyL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.13, 0.045),
+      new THREE.MeshStandardMaterial({ color: 0x00b4ff, emissive: 0x004466, flatShading: true })
+    );
+    joyL.position.set(-0.125, 0.01, 0);
+    const joyR = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.13, 0.045),
+      new THREE.MeshStandardMaterial({ color: 0xff3b5c, emissive: 0x660015, flatShading: true })
+    );
+    joyR.position.set(0.125, 0.01, 0);
+    switchGroup.add(swDock, joyL, joyR);
+    switchGroup.visible = false;
+    station.add(switchGroup);
+    this._consoleMeshes.set('switch', switchGroup);
+
+    // 2. PlayStation 5 (Torre bianca + nucleo nero + LED blu)
+    const ps5Group = new THREE.Group();
+    ps5Group.position.set(-1.08, 0.98, 0.18);
+    const ps5Core = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, 0.36, 0.24),
+      new THREE.MeshStandardMaterial({ color: 0x11131a, flatShading: true })
+    );
+    const ps5PlateL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.025, 0.38, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0xf4f6fa, flatShading: true })
+    );
+    ps5PlateL.position.x = -0.055;
+    const ps5PlateR = ps5PlateL.clone();
+    ps5PlateR.position.x = 0.055;
+    const ps5Led = new THREE.Mesh(
+      new THREE.BoxGeometry(0.02, 0.32, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x2563eb, emissiveIntensity: 1.5 })
+    );
+    ps5Led.position.set(0, 0, 0.125);
+    ps5Group.add(ps5Core, ps5PlateL, ps5PlateR, ps5Led);
+    ps5Group.visible = false;
+    station.add(ps5Group);
+    this._consoleMeshes.set('ps5', ps5Group);
+
+    // 3. Steam Deck (Console portatile con schermo acceso appoggiata sul lato destro)
+    const deckGroup = new THREE.Group();
+    deckGroup.position.set(0.62, 0.85, 0.24);
+    deckGroup.rotation.y = -0.35;
+    deckGroup.rotation.x = -0.25;
+    const deckBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.13, 0.045),
+      new THREE.MeshStandardMaterial({ color: 0x1b1d26, flatShading: true })
+    );
+    const deckScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.18, 0.1),
+      new THREE.MeshStandardMaterial({ color: 0x38f2ff, emissive: 0x0ea5e9, emissiveIntensity: 1.1 })
+    );
+    deckScreen.position.z = 0.024;
+    deckGroup.add(deckBody, deckScreen);
+    deckGroup.visible = false;
+    station.add(deckGroup);
+    this._consoleMeshes.set('steamdeck', deckGroup);
+
     this.group.add(station);
 
     // Contratto interattivo della postazione PC
@@ -654,6 +722,13 @@ export class BeroBedroom {
     toBedroomSign.position.set(0, 3.85, 6.32);
     toBedroomSign.rotation.y = Math.PI;
     this.group.add(toBedroomSign);
+  }
+
+  syncConsoles(gameState) {
+    if (!gameState) return;
+    for (const [id, mesh] of this._consoleMeshes.entries()) {
+      mesh.visible = gameState.hasConsole(id);
+    }
   }
 
   update(dt) {

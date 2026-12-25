@@ -60,6 +60,9 @@ export class HUD {
             <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
               🌙 Dormi
             </button>
+            <button type="button" class="hud-quick-btn cloud hidden" data-ref="cloudBtn" aria-label="Account Cloud">
+              ☁️ Accedi
+            </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
           <div class="hud-pill desktop-hint">WASD Muovi · E Interagisci · M Menù · B Shop</div>
@@ -78,7 +81,10 @@ export class HUD {
             Svegliati in camera di Nicola (Berò), scegli tra il <strong>muletto in serra</strong> o la <strong>Mossa del Giaguaro</strong>, nerda sul PC a 3 schermi e scommetti in cucina sul menù della <strong>Friggitora</strong>!
           </p>
           <div class="controls-grid">${controlsMarkup}</div>
-          <button type="button" class="btn-primary" data-ref="playBtn">Svegliati in Camera</button>
+          <div class="overlay-actions">
+            <button type="button" class="btn-primary" data-ref="playBtn">Svegliati in Camera</button>
+            <button type="button" class="btn-secondary" data-ref="overlayAuthBtn">☁️ Accedi / Salva nel Cloud</button>
+          </div>
         </div>
       </div>
     `;
@@ -118,7 +124,32 @@ export class HUD {
     };
     this._elements.quickSleepBtn.addEventListener('click', this._onQuickSleepClick);
 
+    this._onCloudClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onOpenAuth?.();
+    };
+    this._elements.cloudBtn.addEventListener('click', this._onCloudClick);
+    this._elements.overlayAuthBtn.addEventListener('click', this._onCloudClick);
+
     this.syncState(gameState);
+  }
+
+  setCloudStatus({ status, session }) {
+    const label = session?.username
+      ? status === 'syncing'
+        ? `☁️ @${session.username}…`
+        : `☁️ @${session.username}`
+      : '☁️ Accedi';
+
+    if (this._elements.cloudBtn) {
+      this._elements.cloudBtn.textContent = label;
+      this._elements.cloudBtn.classList.toggle('connected', Boolean(session?.username));
+    }
+    if (this._elements.overlayAuthBtn) {
+      this._elements.overlayAuthBtn.textContent = session?.username
+        ? `☁️ Account: @${session.username} (Cloud Attivo)`
+        : '☁️ Accedi / Salva Progressi nel Cloud';
+    }
   }
 
   syncState(gameState) {
@@ -167,6 +198,7 @@ export class HUD {
     this._elements.pauseBtn.classList.toggle('hidden', !(isPlaying && this.isTouchDevice));
     this._elements.quickMenuBtn.classList.toggle('hidden', !isPlaying);
     this._elements.quickShopBtn.classList.toggle('hidden', !isPlaying);
+    this._elements.cloudBtn.classList.toggle('hidden', !isPlaying);
 
     if (this._elements.quickSleepBtn) {
       const showSleep = isPlaying && this._lastGameState?.areAllMealsResolved();
@@ -254,6 +286,8 @@ export class HUD {
     this._elements.quickMenuBtn?.removeEventListener('click', this._onQuickMenuClick);
     this._elements.quickShopBtn?.removeEventListener('click', this._onQuickShopClick);
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
+    this._elements.cloudBtn?.removeEventListener('click', this._onCloudClick);
+    this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);
     this.container.innerHTML = '';
     this._elements = {};
   }

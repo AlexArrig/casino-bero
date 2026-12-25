@@ -16,7 +16,11 @@ Parodia goliardica dedicata a **Nicola ("Berò")** — 38 anni, operatore di mul
   - **🐆 Mossa del Giaguaro:** fai finta di non sentire le sveglie, salti il lavoro, ti svegli alle `12:30` e non perdi il Pranzo della Friggitora!
 - **Camera di Berò 3D:** collegata via porta alla Cucina/Casinò, include la **postazione gaming ad alto livello** (2 schermi orizzontali sotto + 1 schermo curvo sopra puntato verso la sedia ergonomica + PC tower RGB con ventole rotanti) per **Nerdare / aprire Discord** e il **Letto** per passare al giorno successivo.
 - **Cucina / Casinò della Friggitora:** scommetti su **Pranzo**, **Merenda** e **Cena** — con **Finocchini gratinati** e **Pollo alla griglia e patate novelle** sempre presenti tra i piatti del giorno!
-- **Negozio Anti-Lavoro & Trofei 3D:** compra Power-Up (*Annusa il Corridoio*, *WhatsApp a Berò*, *Olio Bollente 2x*, *Polizza Divano*) e Premi permanenti che compaiono sul piedistallo 3D al centro della sala.
+- **Negozio Anti-Lavoro, Concessionaria & Console:**
+  - **🚙 Jeep Avenger:** `27.000 €` in contanti oppure **`45.000 €` a rate** (`250 €/giorno`, anticipo `0 €`), con modello 3D esposto in sala, `+50%` vincite e `+30 €` extra in serra!
+  - **🎮 Console giocabili (visibili in 3D in Camera):** **Nintendo Switch** (*Corsa col Muletto in Serra*), **PlayStation 5** (*Rigori Anti-Lavoro*), **Steam Deck** (*Riflessi della Friggitora*, giocabile anche sotto le coperte!).
+  - **☁️ Login & Salvataggio Cloud (Cloudflare D1):** registrati o accedi con Username + Password/PIN per sincronizzare automaticamente i progressi tra telefono e PC.
+  - **⚡ Power-Up & Trofei 3D:** *Annusa il Corridoio*, *WhatsApp a Berò*, *Olio Bollente 2x*, *Polizza Divano* e Premi sul piedistallo 3D.
 
 ## Comandi di Sviluppo
 

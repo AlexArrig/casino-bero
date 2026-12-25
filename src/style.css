@@ -222,6 +222,22 @@ body {
   color: #d0f4ff;
 }
 
+.hud-quick-btn.cloud {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e4ddf0;
+}
+
+.hud-quick-btn.cloud.connected {
+  border-color: rgba(46, 213, 115, 0.6);
+  color: #9ff7c1;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .hud-quick-btn:active {
   transform: scale(0.95);
 }
@@ -1167,6 +1183,223 @@ body {
   font-size: 10px;
   font-weight: 800;
   vertical-align: middle;
+}
+
+/* Auth Cloud Modal */
+.auth-tabs {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.auth-form {
+  gap: 12px;
+}
+
+.auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.auth-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+/* Jeep Avenger Dealership Card */
+.jeep-card {
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(244, 196, 48, 0.55);
+  background: linear-gradient(135deg, rgba(244, 196, 48, 0.14), rgba(20, 10, 28, 0.55));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jeep-card.owned {
+  border-color: rgba(46, 213, 115, 0.6);
+  background: linear-gradient(135deg, rgba(46, 213, 115, 0.14), rgba(20, 10, 28, 0.55));
+}
+
+.jeep-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.jeep-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shop-buy-btn.finance {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  color: #ffffff;
+}
+
+.shop-buy-btn.play {
+  background: linear-gradient(135deg, #2ed573, #179444);
+  color: #06210f;
+}
+
+.jeep-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.jeep-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #f4c44e, #2ed573);
+}
+
+/* Mini-Giochi Console */
+.minigame-hud {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.minigame-hud strong {
+  color: var(--gold);
+}
+
+.muletto-track {
+  position: relative;
+  height: 270px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1b2d24 0%, #101b16 100%);
+  border: 2px solid rgba(46, 213, 115, 0.35);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.muletto-lane {
+  border-right: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.muletto-lane:last-child {
+  border-right: none;
+}
+
+.muletto-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.muletto-entity,
+.muletto-player {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 30px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.muletto-player {
+  top: 86%;
+  font-size: 36px;
+  transition: left 0.08s ease-out;
+}
+
+.muletto-controls {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.penalty-goal {
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #123c24 0%, #0b2416 100%);
+  border: 3px solid #f4f4f6;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.penalty-keeper {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffe28a;
+}
+
+.penalty-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.penalty-spot {
+  padding: 14px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.penalty-spot:active {
+  background: rgba(244, 196, 78, 0.35);
+}
+
+.pan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.pan-cell {
+  height: 82px;
+  border-radius: 50%;
+  border: 3px solid #3f384e;
+  background: radial-gradient(circle, #2a2235 0%, #15101d 100%);
+  font-size: 34px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pan-cell.has-finocchino,
+.pan-cell.has-patate {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(244, 196, 78, 0.4);
+}
+
+.pan-cell.has-sveglia {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(232, 67, 101, 0.45);
 }
 
 /* Responsive Mobile (Portrait & Touch) */

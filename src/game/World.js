@@ -98,6 +98,7 @@ export class World {
     this._chandeliers = [];
     this._trophyMeshes = new Map();
     this._trophyPivot = null;
+    this._jeepDisplay = null;
     this._bedroom = null;
   }
 
@@ -108,8 +109,9 @@ export class World {
     this._buildPillarsAndDecor();
     this._buildChandeliers();
     this._buildTrophyPedestal();
+    this._buildJeepShowroom();
     this._spawnGameStations();
-    this.syncTrophies(gameState);
+    this.syncUnlocks(gameState);
 
     this.scene.add(this.root);
   }
@@ -398,12 +400,12 @@ export class World {
     this._trophyMeshes.set('ciabatte', ciabatta);
 
     const consoleMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.1, 0.28),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, flatShading: true })
+      new THREE.BoxGeometry(0.28, 0.12, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true })
     );
     consoleMesh.position.set(0.34, 0, 0.22);
     this._trophyPivot.add(consoleMesh);
-    this._trophyMeshes.set('console', consoleMesh);
+    this._trophyMeshes.set('sedia-oro', consoleMesh);
 
     const padella = new THREE.Group();
     const panBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.07, 10), goldMat);
@@ -428,11 +430,115 @@ export class World {
     });
   }
 
-  syncTrophies(gameState) {
+  _buildJeepShowroom() {
+    // Jeep Avenger Gialla Low-Poly con tetto nero in esposizione VIP sul lato Est!
+    const showroom = new THREE.Group();
+    showroom.position.set(8.6, 0, -2.0);
+
+    const yellowMat = new THREE.MeshStandardMaterial({
+      color: 0xf4c430,
+      roughness: 0.28,
+      metalness: 0.45,
+      flatShading: true,
+    });
+    const blackMat = new THREE.MeshStandardMaterial({
+      color: 0x16161d,
+      roughness: 0.45,
+      metalness: 0.35,
+      flatShading: true,
+    });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x22384c,
+      roughness: 0.15,
+      metalness: 0.7,
+    });
+    const headlightMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xfff3c4,
+      emissiveIntensity: 1.6,
+    });
+
+    // Pedana circolare VIP
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.25, 0.18, 12),
+      new THREE.MeshStandardMaterial({ color: 0x231530, roughness: 0.4, flatShading: true })
+    );
+    platform.position.y = 0.09;
+    platform.receiveShadow = true;
+    showroom.add(platform);
+
+    const jeep = new THREE.Group();
+    jeep.position.y = 0.18;
+
+    // Scocca inferiore gialla Avenger
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 3.1), yellowMat);
+    body.position.y = 0.56;
+    body.castShadow = true;
+    jeep.add(body);
+
+    // Abitacolo + Tetto bicolore nero
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.52, 1.65), glassMat);
+    cabin.position.set(0, 1.08, -0.15);
+    cabin.castShadow = true;
+    jeep.add(cabin);
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.09, 1.7), blackMat);
+    roof.position.set(0, 1.36, -0.15);
+    jeep.add(roof);
+
+    // Griglia frontale iconica Jeep (7 feritoie stilizzate) + fari LED
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.24, 0.08), blackMat);
+    grille.position.set(0, 0.64, 1.56);
+    jeep.add(grille);
+
+    for (const hx of [-0.56, 0.56]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.08), headlightMat);
+      lamp.position.set(hx, 0.66, 1.56);
+      jeep.add(lamp);
+    }
+
+    // 4 Ruote SUV con passaruota neri
+    const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 10);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelPositions = [
+      [-0.8, 0.32, 0.96],
+      [0.8, 0.32, 0.96],
+      [-0.8, 0.32, -0.96],
+      [0.8, 0.32, -0.96],
+    ];
+    for (const [wx, wy, wz] of wheelPositions) {
+      const wheel = new THREE.Mesh(wheelGeo, blackMat);
+      wheel.position.set(wx, wy, wz);
+      wheel.castShadow = true;
+      jeep.add(wheel);
+    }
+
+    showroom.add(jeep);
+    showroom.visible = false;
+    this._jeepDisplay = showroom;
+    this.root.add(showroom);
+
+    this.colliders.push({
+      minX: 8.6 - 2.2,
+      maxX: 8.6 + 2.2,
+      minZ: -2.0 - 2.2,
+      maxZ: -2.0 + 2.2,
+    });
+  }
+
+  syncUnlocks(gameState) {
     if (!gameState) return;
     for (const [id, mesh] of this._trophyMeshes.entries()) {
       mesh.visible = gameState.hasTrophy(id);
     }
+    if (this._jeepDisplay) {
+      this._jeepDisplay.visible = Boolean(gameState.jeep?.owned);
+    }
+    this._bedroom?.syncConsoles(gameState);
+  }
+
+  syncTrophies(gameState) {
+    this.syncUnlocks(gameState);
   }
 
   _spawnGameStations() {
@@ -571,6 +677,10 @@ export class World {
 
     if (this._trophyPivot) {
       this._trophyPivot.rotation.y += dt * 0.7;
+    }
+
+    if (this._jeepDisplay && this._jeepDisplay.visible) {
+      this._jeepDisplay.rotation.y += dt * 0.35;
     }
   }
 
