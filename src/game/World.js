@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../core/Engine.js';
 import { SlotMachine } from './entities/SlotMachine.js';
-import { CasinoTable } from './entities/CasinoTable.js';
+import { BettingStation } from './entities/BettingStation.js';
 
 function createCarpetTexture() {
   const canvas = document.createElement('canvas');
@@ -9,11 +9,9 @@ function createCarpetTexture() {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
-  // Sfondo bordeaux scuro elegante
   ctx.fillStyle = '#4e1222';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Motivo geometrico a rombi oro low-poly
   ctx.strokeStyle = '#9c6f2e';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -61,14 +59,14 @@ function createCasinoBannerTexture() {
   ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
 
   ctx.fillStyle = '#ffe082';
-  ctx.font = 'bold 104px "Segoe UI", system-ui, sans-serif';
+  ctx.font = 'bold 96px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('★ CASINO BERO ★', canvas.width / 2, 110);
+  ctx.fillText('★ CASINÒ BERÒ ★', canvas.width / 2, 104);
 
-  ctx.fillStyle = '#ff6b8b';
-  ctx.font = '600 36px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('GRAND SALON LOW-POLY', canvas.width / 2, 192);
+  ctx.fillStyle = '#ff7b93';
+  ctx.font = '700 36px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('SCOMMESSE SUL MENÙ DELLA FRIGGITORA', canvas.width / 2, 192);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -78,9 +76,11 @@ function createCasinoBannerTexture() {
 export class World {
   /**
    * @param {THREE.Scene} scene
+   * @param {{ onOpenStation?: (stationType: string) => void }} [callbacks]
    */
-  constructor(scene) {
+  constructor(scene, callbacks = {}) {
     this.scene = scene;
+    this.callbacks = callbacks;
     this.root = new THREE.Group();
 
     this.roomHalfWidth = 11.5;
@@ -91,23 +91,27 @@ export class World {
     this.entities = [];
     this.interactableMeshes = [];
     this._chandeliers = [];
+    this._trophyMeshes = new Map();
+    this._trophyPivot = null;
   }
 
-  init() {
+  init(gameState) {
     this._setupLights();
     this._buildRoom();
     this._buildPillarsAndDecor();
     this._buildChandeliers();
+    this._buildTrophyPedestal();
     this._spawnGameStations();
+    this.syncTrophies(gameState);
 
     this.scene.add(this.root);
   }
 
   _setupLights() {
-    const hemi = new THREE.HemisphereLight(0xffebd6, 0x26122c, 0.85);
+    const hemi = new THREE.HemisphereLight(0xffebd6, 0x26122c, 0.9);
     this.root.add(hemi);
 
-    const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.9);
+    const dirLight = new THREE.DirectionalLight(0xfff1d6, 0.92);
     dirLight.position.set(5, 11, 6);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(1024, 1024);
@@ -120,8 +124,7 @@ export class World {
     dirLight.shadow.bias = -0.0005;
     this.root.add(dirLight);
 
-    // Luci calde principali della sala
-    const warmLightNorth = new THREE.PointLight(0xffca7a, 34, 20, 1.5);
+    const warmLightNorth = new THREE.PointLight(0xffca7a, 36, 20, 1.5);
     warmLightNorth.position.set(0, 4.8, -3.2);
     this.root.add(warmLightNorth);
 
@@ -129,14 +132,13 @@ export class World {
     warmLightSouth.position.set(0, 4.8, 3.6);
     this.root.add(warmLightSouth);
 
-    // Accenti neon discreti sulle file di slot machine
     const slotAccentWest = new THREE.PointLight(0xff4d88, 14, 11, 1.6);
     slotAccentWest.position.set(-8.2, 3.2, -0.5);
     this.root.add(slotAccentWest);
 
-    const slotAccentEast = new THREE.PointLight(0x38c9ff, 14, 11, 1.6);
-    slotAccentEast.position.set(8.2, 3.2, -0.5);
-    this.root.add(slotAccentEast);
+    const shopAccentEast = new THREE.PointLight(0x9b51e0, 16, 11, 1.6);
+    shopAccentEast.position.set(6.5, 3.2, 3.0);
+    this.root.add(shopAccentEast);
   }
 
   _buildRoom() {
@@ -144,7 +146,6 @@ export class World {
     const depth = this.roomHalfDepth * 2;
     const height = this.roomHeight;
 
-    // Pavimento moquette
     const carpetTex = createCarpetTexture();
     const floorMat = new THREE.MeshStandardMaterial({
       map: carpetTex,
@@ -156,7 +157,6 @@ export class World {
     floor.receiveShadow = true;
     this.root.add(floor);
 
-    // Tappeto guida centrale verso i tavoli
     const runnerMat = new THREE.MeshStandardMaterial({
       color: 0x8f1833,
       roughness: 0.85,
@@ -167,7 +167,6 @@ export class World {
     runner.receiveShadow = true;
     this.root.add(runner);
 
-    // Soffitto
     const ceilingMat = new THREE.MeshStandardMaterial({
       color: 0x1a1024,
       roughness: 0.85,
@@ -177,7 +176,6 @@ export class World {
     ceiling.position.y = height;
     this.root.add(ceiling);
 
-    // Pareti perimetrali
     const wallMat = new THREE.MeshStandardMaterial({
       color: 0x2a1530,
       roughness: 0.78,
@@ -204,14 +202,12 @@ export class World {
       wall.receiveShadow = true;
       this.root.add(wall);
 
-      // Battiscopa e fascia dorata a mezza altezza
       const trim = new THREE.Mesh(new THREE.BoxGeometry(spec.w, 0.14, 0.14), trimMat);
       trim.position.set(spec.x, 1.2, spec.z);
       trim.rotation.y = spec.ry;
       this.root.add(trim);
     }
 
-    // Insegna principale luminosa "CASINO BERO" sulla parete nord
     const bannerTex = createCasinoBannerTexture();
     const bannerMat = new THREE.MeshStandardMaterial({
       map: bannerTex,
@@ -220,8 +216,8 @@ export class World {
       emissiveIntensity: 0.55,
       roughness: 0.3,
     });
-    const banner = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.7, 0.18), bannerMat);
-    banner.position.set(0, 4.3, -this.roomHalfDepth + 0.12);
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(7.8, 1.9, 0.18), bannerMat);
+    banner.position.set(0, 4.35, -this.roomHalfDepth + 0.12);
     this.root.add(banner);
   }
 
@@ -288,8 +284,7 @@ export class World {
       flatShading: true,
     });
 
-    const zPositions = [-3.2, 3.6];
-    for (const z of zPositions) {
+    for (const z of [-3.2, 3.6]) {
       const ch = new THREE.Group();
       ch.position.set(0, this.roomHeight - 1.15, z);
 
@@ -313,48 +308,152 @@ export class World {
     }
   }
 
+  _buildTrophyPedestal() {
+    // Piedistallo centrale dove appaiono fisicamente i Premi Anti-Lavoro sbloccati!
+    const marbleMat = new THREE.MeshStandardMaterial({
+      color: 0x291738,
+      roughness: 0.35,
+      metalness: 0.25,
+      flatShading: true,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffcf4d,
+      emissive: 0x6b4700,
+      emissiveIntensity: 0.35,
+      roughness: 0.2,
+      metalness: 0.88,
+      flatShading: true,
+    });
+
+    const pedestal = new THREE.Group();
+    pedestal.position.set(0, 0, 1.45);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.76, 0.92, 8), marbleMat);
+    base.position.y = 0.46;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    pedestal.add(base);
+
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.08, 8), goldMat);
+    ring.position.y = 0.94;
+    pedestal.add(ring);
+
+    this._trophyPivot = new THREE.Group();
+    this._trophyPivot.position.y = 1.38;
+    pedestal.add(this._trophyPivot);
+
+    // 4 trofei 3D low-poly che compaiono quando sbloccati
+    const ciabatta = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true }));
+    ciabatta.position.set(-0.34, 0, 0.22);
+    this._trophyPivot.add(ciabatta);
+    this._trophyMeshes.set('ciabatte', ciabatta);
+
+    const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.28), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, flatShading: true }));
+    consoleMesh.position.set(0.34, 0, 0.22);
+    this._trophyPivot.add(consoleMesh);
+    this._trophyMeshes.set('console', consoleMesh);
+
+    const padella = new THREE.Group();
+    const panBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.07, 10), goldMat);
+    const panHandle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.32), goldMat);
+    panHandle.position.z = 0.26;
+    padella.add(panBody, panHandle);
+    padella.position.set(0, 0.14, -0.24);
+    this._trophyPivot.add(padella);
+    this._trophyMeshes.set('padella', padella);
+
+    const diploma = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), goldMat);
+    diploma.position.set(0, 0.48, 0);
+    this._trophyPivot.add(diploma);
+    this._trophyMeshes.set('diploma', diploma);
+
+    this.root.add(pedestal);
+    this.colliders.push({
+      minX: -0.78,
+      maxX: 0.78,
+      minZ: 1.45 - 0.78,
+      maxZ: 1.45 + 0.78,
+    });
+  }
+
+  syncTrophies(gameState) {
+    if (!gameState) return;
+    for (const [id, mesh] of this._trophyMeshes.entries()) {
+      mesh.visible = gameState.hasTrophy(id);
+    }
+  }
+
   _spawnGameStations() {
-    // Fila di Slot Machine giocabili sul lato Ovest (3 macchinette) e lato Est (2 macchinette)
+    const openStation = (stationType) => {
+      if (typeof this.callbacks.onOpenStation === 'function') {
+        this.callbacks.onOpenStation(stationType);
+      }
+    };
+
+    const stations = [
+      new BettingStation({
+        stationType: 'pranzo',
+        name: 'Pranzo',
+        subtitle: 'SCOMMETTI 13:30',
+        accentColor: 0xd9384a,
+        position: new THREE.Vector3(-4.2, 0, -2.0),
+        rotationY: 0.28,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'merenda',
+        name: 'Merenda',
+        subtitle: 'SPUNTINO 17:00',
+        accentColor: 0xf4a236,
+        position: new THREE.Vector3(0, 0, -4.4),
+        rotationY: 0,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'cena',
+        name: 'Cena',
+        subtitle: 'SCOMMETTI 20:30',
+        accentColor: 0x2a9d6f,
+        position: new THREE.Vector3(4.2, 0, -2.0),
+        rotationY: -0.28,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'shop',
+        name: 'Negozio di Berò',
+        subtitle: 'POWER-UP & PREMI',
+        accentColor: 0x9b51e0,
+        position: new THREE.Vector3(5.6, 0, 3.2),
+        rotationY: -0.9,
+        onOpen: openStation,
+      }),
+    ];
+
+    for (const station of stations) {
+      station.init();
+      this.root.add(station.group);
+      this.entities.push(station);
+      this.interactableMeshes.push(...station.interactableMeshes);
+      this.colliders.push(station.getColliderBounds());
+    }
+
+    // 2 Slot Machine "della Friggitora" sul lato sinistro come mini-gioco extra veloce
     const slotConfigs = [
       {
-        id: 'slot-classic',
-        name: 'Slot Classica',
-        betAmount: 25,
+        id: 'slot-friggitora',
+        name: 'Slot Friggitora',
+        betAmount: 10,
         accentColor: 0xe84365,
-        position: new THREE.Vector3(-9.4, 0, -4.4),
+        position: new THREE.Vector3(-9.2, 0, -1.6),
         rotationY: Math.PI / 2,
       },
       {
-        id: 'slot-emerald',
-        name: 'Slot Smeraldo',
-        betAmount: 50,
-        accentColor: 0x20b26c,
-        position: new THREE.Vector3(-9.4, 0, -2.2),
-        rotationY: Math.PI / 2,
-      },
-      {
-        id: 'slot-royal',
-        name: 'Slot Reale',
-        betAmount: 100,
-        accentColor: 0x3b82f6,
-        position: new THREE.Vector3(-9.4, 0, 2.4),
-        rotationY: Math.PI / 2,
-      },
-      {
-        id: 'slot-vip',
-        name: 'Slot VIP Oro',
-        betAmount: 200,
+        id: 'slot-divano-vip',
+        name: 'Slot Divano VIP',
+        betAmount: 25,
         accentColor: 0xd99b26,
-        position: new THREE.Vector3(9.4, 0, -3.2),
-        rotationY: -Math.PI / 2,
-      },
-      {
-        id: 'slot-neon',
-        name: 'Slot Neon',
-        betAmount: 50,
-        accentColor: 0x9b51e0,
-        position: new THREE.Vector3(9.4, 0, 2.6),
-        rotationY: -Math.PI / 2,
+        position: new THREE.Vector3(-9.2, 0, 1.8),
+        rotationY: Math.PI / 2,
       },
     ];
 
@@ -366,39 +465,17 @@ export class World {
       this.interactableMeshes.push(...slot.interactableMeshes);
       this.colliders.push(slot.getColliderBounds());
     }
-
-    // Tavoli centrali (Roulette e Blackjack) predisposti per la Fase 2
-    const roulette = new CasinoTable({
-      type: 'roulette',
-      name: 'Tavolo Roulette',
-      position: new THREE.Vector3(-2.8, 0, -2.6),
-      rotationY: 0,
-    });
-    roulette.init();
-    this.root.add(roulette.group);
-    this.entities.push(roulette);
-    this.interactableMeshes.push(...roulette.interactableMeshes);
-    this.colliders.push(roulette.getColliderBounds());
-
-    const blackjack = new CasinoTable({
-      type: 'blackjack',
-      name: 'Tavolo Blackjack',
-      position: new THREE.Vector3(3.4, 0, -2.4),
-      rotationY: 0,
-    });
-    blackjack.init();
-    this.root.add(blackjack.group);
-    this.entities.push(blackjack);
-    this.interactableMeshes.push(...blackjack.interactableMeshes);
-    this.colliders.push(blackjack.getColliderBounds());
   }
 
-  /**
-   * Risolve le collisioni di un cerchio 2D contro i muri della stanza e gli ostacoli AABB.
-   */
   resolveCollisions(x, z, radius) {
-    let nextX = Math.max(-this.roomHalfWidth + radius + 0.15, Math.min(this.roomHalfWidth - radius - 0.15, x));
-    let nextZ = Math.max(-this.roomHalfDepth + radius + 0.15, Math.min(this.roomHalfDepth - radius - 0.15, z));
+    let nextX = Math.max(
+      -this.roomHalfWidth + radius + 0.15,
+      Math.min(this.roomHalfWidth - radius - 0.15, x)
+    );
+    let nextZ = Math.max(
+      -this.roomHalfDepth + radius + 0.15,
+      Math.min(this.roomHalfDepth - radius - 0.15, z)
+    );
 
     for (const box of this.colliders) {
       const closestX = Math.max(box.minX, Math.min(nextX, box.maxX));
@@ -415,7 +492,6 @@ export class World {
           nextX += (dx / dist) * overlap;
           nextZ += (dz / dist) * overlap;
         } else {
-          // Centro esattamente dentro l'AABB: spingi fuori sull'asse più vicino
           const penLeft = Math.abs(nextX - box.minX);
           const penRight = Math.abs(box.maxX - nextX);
           const penTop = Math.abs(nextZ - box.minZ);
@@ -433,16 +509,19 @@ export class World {
     return { x: nextX, z: nextZ };
   }
 
-  update(dt) {
+  update(dt, gameState) {
     for (const entity of this.entities) {
       if (typeof entity.update === 'function') {
-        entity.update(dt);
+        entity.update(dt, gameState);
       }
     }
 
-    // Rotazione lentissima dei lampadari per un tocco vivo
     for (const ch of this._chandeliers) {
       ch.rotation.y += dt * 0.12;
+    }
+
+    if (this._trophyPivot) {
+      this._trophyPivot.rotation.y += dt * 0.7;
     }
   }
 
@@ -456,6 +535,7 @@ export class World {
     this.interactableMeshes.length = 0;
     this.colliders.length = 0;
     this._chandeliers.length = 0;
+    this._trophyMeshes.clear();
 
     disposeObject3D(this.root);
     this.scene.remove(this.root);

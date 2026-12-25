@@ -40,7 +40,7 @@ export class TouchControls {
       </div>
       <div class="touch-actions">
         <button type="button" class="touch-btn touch-btn-refill hidden" data-ref="refillBtn">
-          +500 Fiches
+          +50 € Mamma
         </button>
         <button type="button" class="touch-btn touch-btn-interact" data-ref="interactBtn">
           <span class="touch-btn-title" data-ref="interactLabel">GIOCA</span>

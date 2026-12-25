@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 
 const SYMBOLS = [
-  { id: '7', label: '7', color: '#ff3b5c', bg: '#fff5e4', payout3: 20 },
-  { id: 'DIAMOND', label: '♦', color: '#36d1ff', bg: '#eefaff', payout3: 12 },
-  { id: 'STAR', label: '★', color: '#f5a623', bg: '#fff9e6', payout3: 8 },
-  { id: 'BELL', label: '🔔', color: '#d48b00', bg: '#fff6de', payout3: 6 },
-  { id: 'CLOVER', label: '♣', color: '#20a857', bg: '#edfff2', payout3: 5 },
-  { id: 'CHERRY', label: '🍒', color: '#d91e41', bg: '#fff0f3', payout3: 4 },
+  { id: 'PAN', label: '🍳', color: '#f59e0b', bg: '#fff8e1', payout3: 20 },
+  { id: 'CHICKEN', label: '🍗', color: '#d97706', bg: '#fff4e6', payout3: 12 },
+  { id: 'TORTELLI', label: '🥟', color: '#dc2626', bg: '#fff1f2', payout3: 8 },
+  { id: 'SOFA', label: '🛋️', color: '#7c3aed', bg: '#f5f3ff', payout3: 6 },
+  { id: 'SANDWICH', label: '🥪', color: '#16a34a', bg: '#f0fdf4', payout3: 5 },
+  { id: 'WINE', label: '🍷', color: '#be123c', bg: '#fff0f3', payout3: 4 },
 ];
 
 const FACES = SYMBOLS.length;
@@ -72,7 +72,7 @@ function createMarqueeTexture(title, betAmount, accentHex) {
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '600 32px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(`PUNTATA: ${betAmount} FICHES`, canvas.width / 2, 114);
+  ctx.fillText(`PUNTATA: ${betAmount} €`, canvas.width / 2, 114);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -275,23 +275,23 @@ export class SlotMachine {
 
   getPrompt(gameState, isTouch = false) {
     if (this._isSpinning) {
-      return `${this.name} — Rulli in movimento...`;
+      return `${this.name} — Frittura in corso...`;
     }
     if (!gameState.canAfford(this.betAmount)) {
       return isTouch
-        ? `${this.name} (${this.betAmount} fiches) — Fiches insufficienti`
-        : `${this.name} (${this.betAmount} fiches) — Fiches insufficienti! Premi [R]`;
+        ? `${this.name} (${this.betAmount} €) — Soldi insufficienti`
+        : `${this.name} (${this.betAmount} €) — Soldi insufficienti! Premi [R]`;
     }
     return isTouch
-      ? `${this.name} · ${this.betAmount} fiches`
-      : `[E] o [Click] Gioca — ${this.name} (${this.betAmount} fiches)`;
+      ? `${this.name} · ${this.betAmount} €`
+      : `[E] o [Click] Gioca — ${this.name} (${this.betAmount} €)`;
   }
 
   interact(gameState) {
     if (this._isSpinning) return;
 
     if (!gameState.spendChips(this.betAmount)) {
-      gameState.notify('Fiches insufficienti! Premi R per ricevere un bonus casa.', 'error');
+      gameState.notify('Soldi insufficienti! Chiedi la Paghetta della Mamma.', 'error');
       return;
     }
 
@@ -328,19 +328,21 @@ export class SlotMachine {
     const [a, b, c] = this._reels.map((r) => SYMBOLS[r.targetIndex]);
     const comboText = `${a.label} ${b.label} ${c.label}`;
 
+    const passiveMult = typeof gs.getPassiveMultiplier === 'function' ? gs.getPassiveMultiplier() : 1;
+
     if (a.id === b.id && b.id === c.id) {
-      const payout = this.betAmount * a.payout3;
+      const payout = Math.round(this.betAmount * a.payout3 * passiveMult);
       gs.addChips(payout);
       this._winFlashTime = 2.6;
-      const prefix = a.id === '7' ? 'JACKPOT!' : 'TRIS!';
-      gs.notify(`${prefix} ${comboText} — Hai vinto +${payout} fiches!`, 'win');
+      const prefix = a.id === 'PAN' ? 'FRITTURA JACKPOT!' : 'TRIS!';
+      gs.notify(`${prefix} ${comboText} — Hai vinto +${payout} €!`, 'win');
     } else if (a.id === b.id || b.id === c.id || a.id === c.id) {
-      const payout = this.betAmount * 2;
+      const payout = Math.round(this.betAmount * 2 * passiveMult);
       gs.addChips(payout);
       this._winFlashTime = 1.4;
-      gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} fiches!`, 'win');
+      gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} €!`, 'win');
     } else {
-      gs.notify(`${comboText} — Ritenta la fortuna!`, 'loss');
+      gs.notify(`${comboText} — La Friggitora incassa!`, 'loss');
     }
   }
 

@@ -1,0 +1,370 @@
+import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
+import { POWERUPS } from '../game/ShopCatalog.js';
+
+const STAKE_PRESETS = [10, 25, 50, 100];
+
+export class BettingModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {{ onClose: () => void, onOpenShop: () => void }} callbacks
+   */
+  constructor(container, gameState, callbacks) {
+    this.container = container;
+    this.gameState = gameState;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+    this.activeMealId = 'pranzo';
+    this.selectedDishId = null;
+    this.stake = 25;
+    this.lastResult = null;
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) {
+        this.close();
+      }
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open(mealId = 'pranzo') {
+    this.activeMealId = MEAL_SLOTS.some((s) => s.id === mealId) ? mealId : 'pranzo';
+    this.selectedDishId = null;
+    this.lastResult = null;
+    this.stake = Math.min(25, Math.max(10, this.gameState.money));
+    if (this.gameState.money > 0 && this.stake > this.gameState.money) {
+      this.stake = this.gameState.money;
+    }
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    if (typeof this.callbacks.onClose === 'function') {
+      this.callbacks.onClose();
+    }
+  }
+
+  _getValidStake() {
+    if (this.gameState.money <= 0) return 0;
+    return Math.max(1, Math.min(this.stake, this.gameState.money));
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+
+    const { menu, progress } = this.gameState.getMealData(this.activeMealId);
+    const slotMeta = MEAL_SLOTS.find((s) => s.id === this.activeMealId) || MEAL_SLOTS[0];
+    const dayMenu = this.gameState.dayMenu;
+    const validStake = this._getValidStake();
+    this.stake = validStake;
+
+    // Se il piatto selezionato è stato eliminato dal power-up, deselezionalo
+    if (this.selectedDishId && progress.eliminatedIds.includes(this.selectedDishId)) {
+      this.selectedDishId = null;
+    }
+
+    const selectedDish = menu.candidates.find((c) => c.id === this.selectedDishId) || null;
+    const passivePct = this.gameState.getPassiveBonusPct();
+    const dailyMult = dayMenu.isOfficialDaily ? 1.25 : 1;
+    const oilMult = progress.activeOil2x ? 2 : 1;
+    const potentialWin = selectedDish
+      ? Math.round(
+          validStake *
+            selectedDish.odds *
+            oilMult *
+            this.gameState.getPassiveMultiplier() *
+            dailyMult
+        )
+      : 0;
+
+    const tabsHtml = MEAL_SLOTS.map((slot) => {
+      const mp = this.gameState.mealProgress[slot.id];
+      const statusIcon = mp.resolved ? (mp.won ? '✓' : mp.refunded ? '↺' : '✗') : '•';
+      const statusClass = mp.resolved ? (mp.won ? 'tab-won' : 'tab-done') : '';
+      const activeClass = slot.id === this.activeMealId ? 'active' : '';
+      return `
+        <button type="button" class="meal-tab ${activeClass} ${statusClass}" data-action="tab" data-meal="${slot.id}">
+          <span>${slot.icon} ${slot.shortLabel}</span>
+          <span class="tab-status">${statusIcon}</span>
+        </button>
+      `;
+    }).join('');
+
+    const hintHtml = progress.hintRevealed
+      ? `
+        <div class="whatsapp-hint">
+          <div class="whatsapp-title">📱 Berò su WhatsApp:</div>
+          <div class="whatsapp-text">"${menu.winner.hint}" <span class="hint-tag">${menu.winner.tag}</span></div>
+        </div>
+      `
+      : '';
+
+    const powerupsHtml = !progress.resolved
+      ? `
+        <div class="powerup-strip">
+          ${POWERUPS.map((pu) => {
+            const count = this.gameState.inventory[pu.id] || 0;
+            const isActive =
+              (pu.id === 'oil2x' && progress.activeOil2x) ||
+              (pu.id === 'sofaShield' && progress.activeShield) ||
+              (pu.id === 'whatsapp' && progress.hintRevealed);
+            return `
+              <button
+                type="button"
+                class="pu-chip ${isActive ? 'pu-active' : ''} ${count === 0 ? 'pu-empty' : ''}"
+                data-action="powerup"
+                data-id="${pu.id}"
+                title="${pu.description}"
+              >
+                <span>${pu.icon}</span>
+                <span class="pu-name">${pu.shortDesc}</span>
+                <span class="pu-qty">${isActive ? 'ATTIVO' : `x${count}`}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `
+      : '';
+
+    const dishesHtml = menu.candidates
+      .map((dish) => {
+        const isEliminated = progress.eliminatedIds.includes(dish.id);
+        const isSelected = !progress.resolved && dish.id === this.selectedDishId;
+        const isWinner = progress.resolved && dish.id === menu.winnerId;
+        const isPicked = progress.resolved && dish.id === progress.pickedId;
+
+        let cls = 'dish-card';
+        if (isEliminated) cls += ' eliminated';
+        if (isSelected) cls += ' selected';
+        if (isWinner) cls += ' winner';
+        if (isPicked && !isWinner) cls += ' wrong-pick';
+
+        return `
+          <button
+            type="button"
+            class="${cls}"
+            data-action="pick"
+            data-dish="${dish.id}"
+            ${progress.resolved || isEliminated ? 'disabled' : ''}
+          >
+            <div class="dish-main">
+              <span class="dish-icon">${dish.icon}</span>
+              <div class="dish-info">
+                <div class="dish-name">${dish.name}</div>
+                <div class="dish-meta">
+                  ${dish.tag}${isEliminated ? ' · Scartato' : ''}${isWinner ? ' · PIATTO DEL GIORNO!' : ''}${isPicked && !isWinner ? ' · Tua scelta' : ''}
+                </div>
+              </div>
+            </div>
+            <div class="dish-odds">${dish.odds.toFixed(1)}x</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    let footerHtml = '';
+    if (!progress.resolved) {
+      const presetsHtml = STAKE_PRESETS.map((amount) => {
+        const active = validStake === amount ? 'active' : '';
+        const disabled = this.gameState.money < amount ? 'disabled' : '';
+        return `<button type="button" class="stake-btn ${active}" data-action="stake" data-amount="${amount}" ${disabled}>${amount} €</button>`;
+      }).join('');
+
+      const canBet = Boolean(selectedDish) && validStake > 0;
+      footerHtml = `
+        <div class="stake-section">
+          <div class="stake-header">
+            <span>Puntata: <strong>${validStake} €</strong></span>
+            <span class="potential-win">
+              ${selectedDish ? `Vincita: <strong>+${potentialWin} €</strong>` : 'Scegli un piatto'}
+            </span>
+          </div>
+          <div class="stake-row">
+            ${presetsHtml}
+            <button type="button" class="stake-btn ${validStake === this.gameState.money && validStake > 0 ? 'active' : ''}" data-action="stake" data-amount="all" ${this.gameState.money <= 0 ? 'disabled' : ''}>ALL-IN</button>
+          </div>
+          ${
+            this.gameState.money < 20
+              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Chiedi la Paghetta della Mamma (+50 €)</button>`
+              : ''
+          }
+          <button type="button" class="btn-primary" data-action="confirm" ${canBet ? '' : 'disabled'}>
+            🔔 Scommetti e Chiedi a Berò!
+          </button>
+        </div>
+      `;
+    } else {
+      const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
+      const allResolved = this.gameState.areAllMealsResolved();
+      const resultTone = progress.won ? 'win' : progress.refunded ? 'info' : 'loss';
+      const resultHeading = progress.won
+        ? `🎉 PRESO! Hai vinto +${progress.payout} €`
+        : progress.refunded
+          ? `🛋️ Polizza Divano: rimborsati ${progress.payout} €`
+          : `😅 La Friggitora ha fatto altro!`;
+
+      const quoteText =
+        this.lastResult?.mealId === this.activeMealId
+          ? this.lastResult.quote
+          : `Piatto servito: ${menu.winner.icon} ${menu.winner.name}`;
+
+      footerHtml = `
+        <div class="result-banner ${resultTone}">
+          <div class="result-title">${resultHeading}</div>
+          <div class="result-quote">${quoteText}</div>
+          ${
+            this.lastResult?.tripleteBonus
+              ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${this.lastResult.tripleteBonus} € extra!</div>`
+              : ''
+          }
+        </div>
+        <div class="result-actions">
+          ${
+            nextUnresolved
+              ? `<button type="button" class="btn-primary" data-action="tab" data-meal="${nextUnresolved.id}">Passa a ${nextUnresolved.icon} ${nextUnresolved.label} →</button>`
+              : ''
+          }
+          ${
+            allResolved
+              ? `<button type="button" class="btn-primary" data-action="next-day">🍽️ Nuova Giornata Extra (Gioca ancora)</button>`
+              : ''
+          }
+          <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
+        </div>
+      `;
+    }
+
+    this.root.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">
+              ${dayMenu.title}${dayMenu.isOfficialDaily ? ' · +25% Bonus Reale' : ''}
+            </div>
+            <h2 class="modal-title">${slotMeta.icon} ${slotMeta.label} della Friggitora</h2>
+            <div class="modal-sub">${slotMeta.timeLabel} · Saldo: <strong>${this.gameState.money} €</strong>${passivePct > 0 ? ` · Trofei +${passivePct}%` : ''}</div>
+          </div>
+          <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
+        </div>
+
+        <div class="meal-tabs">${tabsHtml}</div>
+
+        <div class="modal-body">
+          ${hintHtml}
+          ${powerupsHtml}
+          <div class="dish-list">${dishesHtml}</div>
+          ${footerHtml}
+        </div>
+      </div>
+    `;
+
+    this._bindEvents();
+  }
+
+  _bindEvents() {
+    const buttons = this.root.querySelectorAll('[data-action]');
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+
+        if (action === 'close') {
+          this.close();
+          return;
+        }
+
+        if (action === 'tab') {
+          this.activeMealId = btn.dataset.meal;
+          this.selectedDishId = null;
+          this.render();
+          return;
+        }
+
+        if (action === 'pick') {
+          this.selectedDishId = btn.dataset.dish;
+          this.render();
+          return;
+        }
+
+        if (action === 'stake') {
+          const val = btn.dataset.amount;
+          this.stake = val === 'all' ? this.gameState.money : Number.parseInt(val, 10);
+          this.render();
+          return;
+        }
+
+        if (action === 'powerup') {
+          const puId = btn.dataset.id;
+          const owned = this.gameState.inventory[puId] || 0;
+          if (owned <= 0) {
+            this.isOpen = false;
+            this.root.classList.add('hidden');
+            this.callbacks.onOpenShop?.();
+            return;
+          }
+          const res = this.gameState.usePowerUpOnMeal(this.activeMealId, puId);
+          if (!res.ok && res.message) {
+            this.gameState.notify(res.message, 'info');
+          }
+          this.render();
+          return;
+        }
+
+        if (action === 'confirm') {
+          if (!this.selectedDishId) return;
+          const res = this.gameState.placeMealBet(
+            this.activeMealId,
+            this.selectedDishId,
+            this._getValidStake()
+          );
+          if (res.ok) {
+            this.lastResult = { ...res, mealId: this.activeMealId };
+          } else if (res.message) {
+            this.gameState.notify(res.message, 'error');
+          }
+          this.render();
+          return;
+        }
+
+        if (action === 'allowance') {
+          this.gameState.refillEmergencyChips();
+          this.stake = Math.min(25, this.gameState.money);
+          this.render();
+          return;
+        }
+
+        if (action === 'next-day') {
+          this.gameState.startNextExtraRound();
+          this.activeMealId = 'pranzo';
+          this.selectedDishId = null;
+          this.lastResult = null;
+          this.render();
+          return;
+        }
+
+        if (action === 'shop') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenShop?.();
+        }
+      });
+    }
+  }
+
+  dispose() {
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

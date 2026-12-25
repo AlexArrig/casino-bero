@@ -66,6 +66,13 @@ body {
   z-index: 10;
 }
 
+#modal-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
 /* Barra superiore */
 .hud-topbar {
   position: absolute;
@@ -164,6 +171,34 @@ body {
 
 .hud-icon-btn:active {
   transform: scale(0.94);
+}
+
+.hud-quick-btn {
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-soft);
+  background: var(--bg-glass);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.hud-quick-btn.shop {
+  border-color: rgba(155, 81, 224, 0.55);
+  color: #e9d5ff;
+}
+
+.hud-quick-btn:active {
+  transform: scale(0.95);
 }
 
 .fps-badge {
@@ -472,6 +507,500 @@ body {
   transform: translateY(0);
 }
 
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--gold-soft);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+/* Modali Scommesse & Negozio (Mobile-First) */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(9, 4, 15, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right))
+    calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+
+.modal-sheet {
+  width: min(520px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #21102e 0%, #150a20 100%);
+  border: 1px solid var(--gold-soft);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.modal-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 3px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff7df;
+}
+
+.modal-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.modal-sub strong {
+  color: var(--gold);
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.meal-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.meal-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.meal-tab.active {
+  background: rgba(244, 196, 78, 0.16);
+  border-color: var(--gold);
+  color: #fff7df;
+}
+
+.meal-tab.tab-won .tab-status {
+  color: var(--emerald);
+}
+
+.modal-body {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.whatsapp-hint {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(37, 211, 102, 0.14);
+  border: 1px solid rgba(37, 211, 102, 0.45);
+}
+
+.whatsapp-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: #7bf0a5;
+  margin-bottom: 3px;
+}
+
+.whatsapp-text {
+  font-size: 13px;
+  color: #eefcf3;
+  line-height: 1.4;
+}
+
+.hint-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.powerup-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pu-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pu-chip.pu-empty {
+  opacity: 0.65;
+}
+
+.pu-chip.pu-active {
+  border-color: var(--emerald);
+  background: rgba(46, 213, 115, 0.16);
+}
+
+.pu-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pu-qty {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.dish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dish-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.dish-card.selected {
+  border-color: var(--gold);
+  background: rgba(244, 196, 78, 0.16);
+}
+
+.dish-card.eliminated {
+  opacity: 0.38;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.dish-card.winner {
+  border-color: var(--emerald);
+  background: rgba(46, 213, 115, 0.18);
+}
+
+.dish-card.wrong-pick {
+  border-color: var(--accent);
+  background: rgba(232, 67, 101, 0.16);
+}
+
+.dish-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dish-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.dish-info {
+  min-width: 0;
+}
+
+.dish-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.dish-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.dish-odds {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(244, 196, 78, 0.16);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.stake-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stake-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.stake-header strong {
+  color: var(--gold);
+}
+
+.stake-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.stake-btn {
+  padding: 9px 4px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stake-btn.active {
+  border-color: var(--gold);
+  background: rgba(244, 196, 78, 0.22);
+  color: #fff7df;
+}
+
+.stake-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.result-banner {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.result-banner.win {
+  border-color: var(--emerald);
+  background: rgba(46, 213, 115, 0.14);
+}
+
+.result-banner.loss {
+  border-color: var(--accent);
+  background: rgba(232, 67, 101, 0.12);
+}
+
+.result-banner.info {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.result-title {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.result-quote {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.result-triplete {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(244, 196, 78, 0.2);
+  color: #ffe38f;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Negozio di Berò */
+.shop-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-top: 4px;
+}
+
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.shop-item.unlocked {
+  border-color: rgba(46, 213, 115, 0.5);
+  background: rgba(46, 213, 115, 0.1);
+}
+
+.shop-item-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.shop-icon {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.shop-item-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.shop-owned,
+.shop-bonus {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.shop-item-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.shop-buy-btn {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #f6c953, #d98c24);
+  color: #261200;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.shop-buy-btn.trophy {
+  background: linear-gradient(135deg, #c084fc, #7e22ce);
+  color: #ffffff;
+}
+
+.shop-buy-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.shop-badge-owned {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(46, 213, 115, 0.2);
+  color: var(--emerald);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
 /* Responsive Mobile (Portrait & Touch) */
 @media (pointer: coarse), (max-width: 768px) {
   .desktop-hint {
@@ -490,7 +1019,19 @@ body {
   }
 
   .chips-value {
-    font-size: 18px;
+    font-size: 17px;
+  }
+
+  .hud-quick-btn {
+    height: 36px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .hud-icon-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
   }
 }
 

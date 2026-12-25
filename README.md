@@ -1,10 +1,16 @@
-# Casino Bero
+# Casinò Berò — Il Menù della Friggitora
 
-Browser game 3D in stile **low-poly** sviluppato con **Three.js** e **Vite**, interamente lato client (zero server backend).
+Browser game 3D in stile **low-poly** sviluppato con **Three.js** e **Vite**, interamente lato client (zero server backend) e giocabile sia da **desktop** che da **mobile**.
 
 **Gioca online:** https://casino-bero.alexarrig.workers.dev
 
-Esplora la sala del casinò in prima persona e prova le postazioni di gioco (Slot Machine 3D già giocabile nel prototipo iniziale; tavoli di Roulette e Blackjack predisposti per le prossime iterazioni).
+## Concept & Gameplay
+Parodia goliardica dedicata a **Nicola ("Berò")** — 38 anni, anti-lavoro assoluto — e ai piatti preparati ogni giorno da sua madre, **La Friggitora**:
+
+- **Menù del Giorno Reale (deterministico):** ogni giorno reale (`Europe/Rome`) genera i 3 piatti vincenti della Friggitora (**Pranzo**, **Merenda** e **Cena**) scelti tra classici toscani e italiani (*Pollo alla griglia e patate novelle*, *Finocchini gratinati*, *Tortelli al ragù*, *Pasta al pesto*, *Ribollita*, *Schiacciata con la finocchiona*, *Fritto misto della Friggitora*, ecc.).
+- **Giornate Extra:** completato il menù reale di oggi (+25% bonus + Streak giornaliero), puoi avviare giornate simulate infinite per continuare a scommettere e accumulare soldi.
+- **Power-Up & Premi Anti-Lavoro:** al **Negozio di Berò** puoi comprare power-up consumabili (*Annusa il Corridoio*, *WhatsApp a Berò*, *Olio Bollente 2x*, *Polizza Divano*) e trofei collezionabili (*Ciabatte Deluxe*, *Console del Salotto*, *Padella d'Oro*, *Diploma Anti-Lavoro*) che aumentano le vincite e compaiono fisicamente in 3D al centro della sala.
+- **Slot della Friggitora:** 2 slot machine 3D a tema sul lato della sala per fare qualche giro extra.
 
 ## Comandi di Sviluppo
 
@@ -18,9 +24,6 @@ npm run dev
 # Genera la build statica di produzione in dist/
 npm run build
 
-# Anteprima locale della build di produzione
-npm run preview
-
 # Compila e pubblica su Cloudflare Workers Static Assets
 npm run deploy
 ```
@@ -30,49 +33,24 @@ npm run deploy
 ### Desktop
 | Tasto | Azione |
 | --- | --- |
-| `W` `A` `S` `D` / Frecce | Movimento nella sala |
+| `W` `A` `S` `D` / Frecce | Movimento nella sala 3D |
 | `Shift` | Camminata veloce |
 | `Mouse` | Visuale in prima persona (PointerLock) |
-| `E` o `Click sinistro` | Interagisci con la postazione inquadrata |
-| `R` | Ricarica fiches di emergenza (quando a 0) |
+| `E` o `Click sinistro` | Interagisci con il tavolo / postazione |
+| `M` / `B` | Apri subito il Menù del Giorno / Negozio di Berò |
+| `R` | Chiedi la Paghetta della Mamma (`+50 €` sotto `20 €`) |
 | `F` | Mostra/nascondi contatore FPS |
-| `Esc` | Menu di pausa |
+| `Esc` | Chiudi modale o apri pausa |
 
 ### Mobile / Touch
 | Controllo | Azione |
 | --- | --- |
 | Joystick virtuale (in basso a sinistra) | Cammina (a fondo corsa attiva la corsa) |
 | Trascinamento su schermo | Ruota la visuale in prima persona |
-| Pulsante `GIOCA` o Tap rapido | Interagisci con la postazione inquadrata |
-| Pulsante `+500 Fiches` | Appare automaticamente sotto le 100 fiches |
-| Pulsante `⏸` (in alto a destra) | Menu di pausa |
-
-## Struttura del Progetto
-
-```text
-/
-├── public/                 # Asset statici (.glb, texture, suoni)
-├── src/
-│   ├── main.js             # Bootstrap del gioco
-│   ├── core/
-│   │   ├── Engine.js       # Renderer, Scene, Camera, Resize, Game Loop
-│   │   ├── InputManager.js # Tastiera, Mouse e PointerLock
-│   │   └── AssetLoader.js  # Caricamento asincrono con progress bar
-│   ├── game/
-│   │   ├── GameState.js    # Stati globali e saldo fiches
-│   │   ├── World.js        # Sala casinò low-poly, luci, collisioni
-│   │   └── entities/
-│   │       ├── Player.js       # Controller FPS e raycast interazioni
-│   │       ├── SlotMachine.js  # Slot Machine 3D interattiva
-│   │       └── CasinoTable.js  # Tavoli low-poly (Roulette, Blackjack)
-│   ├── ui/
-│   │   └── HUD.js          # Overlay menu, mirino, fiches, toast, pausa
-│   └── style.css           # Stili canvas full-screen e HUD
-├── index.html
-├── package.json
-├── vite.config.js
-└── GEMINI.md
-```
+| Pulsante `SCOMMETTI` / `NEGOZIO` / `GIOCA` | Interagisci con la postazione inquadrata |
+| Barra rapida in alto (`🍝 🥪 🍗` / `🛋️ Shop`) | Apri subito il Menù del Giorno o il Negozio |
+| Pulsante `+50 € Mamma` | Appare automaticamente sotto i `20 €` |
+| Pulsante `⏸` | Menu di pausa |
 
 ## Deploy Gratuito su Cloudflare
 
