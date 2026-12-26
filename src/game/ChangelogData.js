@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.3.0';
+export const APP_VERSION = '2.3.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.3.1',
+    title: 'Targhetta 3D Supersonic Legend (SSL) ad Alta Definizione',
+    tag: 'ATTUALE',
+    changes: [
+      '🌟 Rifatta la targhetta 3D Supersonic Legend (SSL) sul muro sopra il PC con il vero emblema SSL ufficiale ad alto contrasto (1024×768) e testi nitidi su fondo scuro senza riflessi bruciati.',
+    ],
+  },
+  {
     version: '2.3.0',
     title: 'Malattia/Infortunio fino alle 02:00 & Modalità "Fai Nottata" fino alle 05:00!',
-    tag: 'ATTUALE',
     changes: [
       '🩹 Quando sei in Malattia o Infortunio la giornata conta come Weekend: stai sveglio fino alle 02:00 invece delle 23:00!',
       '🦉 Alle 02:00 puoi scegliere "Fai Nottata" per sbloccare +3 ore bonus fino alle 05:00!',
