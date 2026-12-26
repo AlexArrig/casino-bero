@@ -183,7 +183,7 @@ export class PhoneModal {
                 ${gs.canPlayPolpoInvitational() ? '<span class="app-badge">TORNEO!</span>' : ''}
                 <span class="phone-app-icon">🗺️</span>
                 <strong>Versilia</strong>
-                <small>Q8 · Officina · VIP</small>
+                <small>IP · Officina · VIP</small>
               </button>
 
               <button type="button" class="phone-app" data-app="tv">

@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.11.2';
+export const APP_VERSION = '2.11.3';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.11.3',
+    title: "Correzione Ufficiale del Vero Berò: Marika è all'IP (non Q8)!",
+    tag: 'ATTUALE',
+    changes: [
+      "⛽ Corretto ovunque il distributore di Marika su segnalazione del vero Berò: ora è ufficialmente Stazione IP da Marika (Menù Merenda, Versilia, Grattino d’Oro, Promo, Carta del Maffucci e Affinità NPC)!",
+    ],
+  },
+  {
     version: '2.11.2',
     title: 'Rework Prestigio: Reset NPC & Premi Ricettario Riscattabili di Nuovo!',
-    tag: 'ATTUALE',
     changes: [
       '⭐ Attivando il Prestigio, i livelli di affinità degli NPC (La Friggitora, Il Polpo, Marika) ora si resettano a Lv.1 per riscoprire la progressione nella nuova run.',
       '📖 Il Ricettario dei piatti scoperti resta intatto, ma i traguardi premio (10 / 25 / 45 / 71 piatti) si resettano così puoi riscattarli di nuovo come spinta iniziale!',

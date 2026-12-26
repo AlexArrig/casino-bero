@@ -62,7 +62,7 @@ export class VersiliaModal {
       const goldCost = marikaProg.level >= 3 ? 80 : 100;
       bodyHtml = `
         <div class="morning-subcard">
-          ⛽ <strong>Stazione Q8 da Marika</strong> · Affinità Marika: <strong>Lv.${marikaProg.level}</strong> (${marikaProg.pct}%)
+          ⛽ <strong>Stazione IP da Marika</strong> · Affinità Marika: <strong>Lv.${marikaProg.level}</strong> (${marikaProg.pct}%)
           <br/><small>${marikaProg.level >= 2 ? '☕ Caffè gratis sbloccato!' : 'Sali a Lv.2 per avere il caffè gratis ogni giorno!'}${marikaProg.level >= 3 ? ' · 🎟️ Grattino d’Oro scontato 80 €!' : ''}</small>
         </div>
 
@@ -87,7 +87,7 @@ export class VersiliaModal {
               <span class="shop-icon">🎟️</span>
               <div>
                 <div class="shop-item-title">Grattino d’Oro VIP <span class="shop-bonus">fino a 2.500 €!</span></div>
-                <div class="shop-item-desc">${cap2 ? '1 biglietto d’oro al giorno alla cassa della Q8 (+15m).' : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
+                <div class="shop-item-desc">${cap2 ? "1 biglietto d’oro al giorno alla cassa dell'IP (+15m)." : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
               </div>
             </div>
             ${
@@ -103,7 +103,7 @@ export class VersiliaModal {
                     <span class="shop-icon">💳</span>
                     <div>
                       <div class="shop-item-title">Pieno di Benzina — Carta del Maffucci <span class="shop-bonus">0 €</span></div>
-                      <div class="shop-item-desc">Fai il pieno alla Q8 strisciando la Carta del Maffucci... sperando che il Babbo non guardi l’estratto conto!</div>
+                      <div class="shop-item-desc">Fai il pieno all'IP strisciando la Carta del Maffucci... sperando che il Babbo non guardi l’estratto conto!</div>
                     </div>
                   </div>
                   ${
@@ -220,7 +220,7 @@ export class VersiliaModal {
         </div>
 
         <div class="meal-tabs">
-          <button type="button" class="meal-tab ${this.tab === 'q8' ? 'active' : ''}" data-action="tab" data-tab="q8"><span>⛽ Q8 Marika</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'q8' ? 'active' : ''}" data-action="tab" data-tab="q8"><span>⛽ IP Marika</span></button>
           <button type="button" class="meal-tab ${this.tab === 'mechanic' ? 'active' : ''}" data-action="tab" data-tab="mechanic"><span>🔧 Officina${gs.isJeepAtMechanic() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'vip' ? 'active' : ''}" data-action="tab" data-tab="vip"><span>🎰 Sala VIP</span></button>
         </div>

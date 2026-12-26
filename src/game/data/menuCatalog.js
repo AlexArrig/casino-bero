@@ -242,11 +242,11 @@ export const DISH_CATALOG = {
   merenda: [
     {
       id: 'merenda-q8-marika',
-      name: 'Merenda alla Q8 da Marika',
-      altNames: ['Merendina alla Q8 da Marika', 'Caffeino e brioscina alla Q8 da Marika'],
+      name: "Merenda all'IP da Marika",
+      altNames: ["Merendina all'IP da Marika", "Caffeino e brioscina all'IP da Marika"],
       icon: '⛽',
-      tag: 'Bar Q8',
-      hint: 'Tappa sacra alla stazione Q8 da Marika tra caffè, brioche e chiacchiere!',
+      tag: 'Bar IP',
+      hint: "Tappa sacra alla stazione IP da Marika tra caffè, brioche e chiacchiere!",
     },
     {
       id: 'schiacciata-finocchiona',

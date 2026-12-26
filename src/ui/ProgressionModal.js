@@ -114,7 +114,7 @@ export class ProgressionModal {
           ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))} (+${gs.prestigeStars * 10}% permanente!)` : ''}
           ${
             gs.hasMaffucciCard()
-              ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o Q8 · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`
+              ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o IP · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`
               : ''
           }
         </div>

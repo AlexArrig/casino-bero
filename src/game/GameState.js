@@ -390,8 +390,8 @@ function computeDailyEvent(dayNumber, runSeed) {
   if (hash === 6) {
     return {
       id: 'promo_q8_marika',
-      title: '⛽ Promo Q8 da Marika!',
-      desc: 'Se indovini la Merenda di oggi (specie alla Q8 da Marika!), buono extra +50 € subito!',
+      title: '⛽ Promo IP da Marika!',
+      desc: "Se indovini la Merenda di oggi (specie all'IP da Marika!), buono extra +50 € subito!",
       bonusPct: 0,
     };
   }
@@ -1484,7 +1484,7 @@ export class GameState {
         return { ok: false, message: `La Jeep è dal meccanico (${this.jeep.mechanicDaysLeft}g rimasti)!` };
       }
     } else if (this.isSleepyTime()) {
-      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! La Q8 è chiusa, vai a letto!` };
+      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! L'IP è chiusa, vai a letto!` };
     }
     if (this.todayFlags.jeepWashedToday) {
       return { ok: false, message: 'Hai già fatto il pieno oggi!' };
@@ -1817,7 +1817,7 @@ export class GameState {
   visitQ8Coffee() {
     const check = this.canGoOutToVersilia();
     if (!check.ok) return { ok: false, message: check.reason };
-    if (this.todayFlags.q8CoffeeToday) return { ok: false, message: 'Hai già fatto colazione/caffè alla Q8 oggi!' };
+    if (this.todayFlags.q8CoffeeToday) return { ok: false, message: "Hai già fatto colazione/caffè all'IP oggi!" };
     const marikaLv = this.getNpcLevel('marika');
     const cost = marikaLv >= 2 ? 0 : 15;
     if (cost > 0 && !this.canAfford(cost)) return { ok: false, message: 'Ti servono 15 € per caffè e brioche!' };
@@ -1836,7 +1836,7 @@ export class GameState {
     const msg =
       cost === 0
         ? `⛽ Caffè & brioche offerti da Marika (Lv.${marikaLv} GRATIS)! +${marikaLv >= 5 ? 12 : 8}% morale oggi!`
-        : `⛽ Caffè e brioche alla Q8 da Marika (-15 €)! +8% morale oggi!`;
+        : "⛽ Caffè e brioche all'IP da Marika (-15 €)! +8% morale oggi!";
     this.notify(msg, 'win');
     return { ok: true, message: msg };
   }
@@ -1848,7 +1848,7 @@ export class GameState {
       return { ok: false, message: 'Sblocca prima il Capitolo 2 (Re del Mercoldì) per il Grattino d’Oro!' };
     }
     if (this.todayFlags.q8GoldScratchToday) {
-      return { ok: false, message: 'Hai già grattato il Grattino d’Oro di oggi alla Q8!' };
+      return { ok: false, message: "Hai già grattato il Grattino d’Oro di oggi all'IP!" };
     }
     const marikaLv = this.getNpcLevel('marika');
     const cost = marikaLv >= 3 ? 80 : 100;
@@ -1867,13 +1867,13 @@ export class GameState {
     let label = '';
     if (r < 0.025) {
       rawWin = 2500;
-      label = '🌟 SUPER JACKPOT D’ORO ALLA Q8!';
+      label = "🌟 SUPER JACKPOT D’ORO ALL'IP!";
     } else if (r < 0.1) {
       rawWin = 750;
       label = '💎 COLPACCIO AL GRATTINO D’ORO!';
     } else if (r < 0.28) {
       rawWin = 260;
-      label = '🎉 OTTIMA VINCITA ALLA Q8!';
+      label = "🎉 OTTIMA VINCITA ALL'IP!";
     } else if (r < 0.56) {
       rawWin = 120;
       label = '✨ Recuperato con interesse!';
@@ -3832,7 +3832,7 @@ export class GameState {
         this.todayFlags.dailyBonusPct += 5;
         this._emit('sound', 'whatsapp');
         this._emit('chipsChange', { chips: this.money, delta: 25 });
-        this.notify('⛽ Messaggio da Marika alla Q8: buono caffè & brioche (+25 € e +5% oggi)!', 'win');
+        this.notify("⛽ Messaggio da Marika all'IP: buono caffè & brioche (+25 € e +5% oggi)!", 'win');
       },
       () => {
         this.advanceClock(15);

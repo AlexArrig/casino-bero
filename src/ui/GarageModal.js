@@ -61,7 +61,7 @@ export class GarageModal {
           <div class="modal-body">
             ${
               gs.scooterOwned
-                ? `<button type="button" class="btn-primary" data-action="versilia" data-tab="q8">🗺️ Esci in Versilia col Liberty 150S (Q8 Marika · Sala VIP)</button>`
+                ? `<button type="button" class="btn-primary" data-action="versilia" data-tab="q8">🗺️ Esci in Versilia col Liberty 150S (IP Marika · Sala VIP)</button>`
                 : ''
             }
             <div class="morning-subcard">
@@ -208,7 +208,7 @@ export class GarageModal {
 
           <div class="modal-body">
             <button type="button" class="btn-primary" data-action="versilia" data-tab="q8">
-              🗺️ Esci in Versilia con la Jeep (Q8 Marika · Sala VIP · Torneo Polpo)
+              🗺️ Esci in Versilia con la Jeep (IP Marika · Sala VIP · Torneo Polpo)
             </button>
             ${
               jeepBill > 0

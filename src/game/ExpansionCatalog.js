@@ -16,7 +16,7 @@ export const LIFE_CHAPTERS = [
     name: 'Re del Mercoldì',
     icon: '🛵',
     rewardEuro: 500,
-    unlockText: 'Sblocca il Grattino d’Oro VIP alla Q8 da Marika!',
+    unlockText: "Sblocca il Grattino d’Oro VIP all'IP da Marika!",
     reqs: [
       { key: 'scooter', label: 'Possiedi il Liberty 150S', check: (gs) => Boolean(gs.scooterOwned) },
       {
@@ -139,12 +139,12 @@ export const NPC_PROFILES = [
   },
   {
     id: 'marika',
-    name: 'Marika (Q8)',
+    name: 'Marika (IP)',
     icon: '⛽',
-    role: 'Barista della Stazione Q8',
+    role: 'Barista della Stazione IP',
     xpPerLevel: 85,
     perks: [
-      { lv: 2, text: 'Caffè & Brioche alla Q8 GRATIS ogni giorno!' },
+      { lv: 2, text: "Caffè & Brioche all'IP GRATIS ogni giorno!" },
       { lv: 3, text: 'Sconto -20% sul Grattino d’Oro VIP (80 € invece di 100 €)!' },
       { lv: 5, text: '+8% bonus fortuna permanente su Grattini e Merenda!' },
     ],
