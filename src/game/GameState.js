@@ -32,6 +32,13 @@ import {
 } from './MoneySinkCatalog.js';
 import { ACHIEVEMENTS } from './AchievementsCatalog.js';
 import {
+  getJuveExactScoreOdds,
+  JUVE_1X2_ODDS,
+  JUVE_COACH,
+  pickJuveLossBlame,
+  pickJuveScorers,
+} from './data/juveSquad2026.js';
+import {
   generateWeekendSchedinaFixtures,
   getIsoWeekId,
   getIsoWeekSeed,
@@ -64,6 +71,7 @@ export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
 export const MAX_BLACKJACK_BET = 200;
 export const MAX_SLOT_BET = 250;
+export const MAX_JUVE_BET = 1000;
 export const MAFFUCCI_COOLDOWN_DAYS = 3;
 export const MAFFUCCI_DAD_SUSPICION_DELTA = 22;
 export const MONTY_COOLDOWN_DAYS = 5;
@@ -903,69 +911,184 @@ export class GameState {
     return { ok: false, message: JUVE_BLOCK_MSG, reason: JUVE_BLOCK_MSG };
   }
 
-  watchJuventusMatch() {
+  watchJuventusMatch(betOptions = null) {
     if (!this.isJuventusMatchActive()) {
       return { ok: false, message: 'Nessuna partita della Juventus in corso in questo momento.' };
     }
+
+    const mode =
+      betOptions?.mode === 'exact'
+        ? 'exact'
+        : betOptions?.mode === '1x2'
+          ? '1x2'
+          : 'none';
+    const rawStake = mode === 'none' ? 0 : Math.floor(Number(betOptions?.stake) || 0);
+    const betStake = mode === 'none' ? 0 : Math.max(0, Math.min(rawStake, MAX_JUVE_BET));
+
+    if (mode !== 'none') {
+      if (betStake <= 0) {
+        return { ok: false, message: 'Inserisci una puntata valida oppure scegli "Solo Tifo (0 €)"!' };
+      }
+      if (!this.canAfford(betStake)) {
+        return { ok: false, message: `Fondi insufficienti per puntare ${betStake.toLocaleString('it-IT')} €!` };
+      }
+      this.money -= betStake;
+    }
+
+    const pick1x2 = ['1', 'X', '2'].includes(betOptions?.pick1x2) ? betOptions.pick1x2 : '1';
+    const exactJuve = Math.max(0, Math.min(4, Math.floor(Number(betOptions?.exactJuve) || 0)));
+    const exactOpp = Math.max(0, Math.min(4, Math.floor(Number(betOptions?.exactOpp) || 0)));
 
     const opp = this.juveMatch.opponent;
     this.todayFlags.juveWatched = true;
     this.juveMatchesWatched += 1;
     if (this.weekly) this.weekly.specialEvents += 1;
     this.markGameplayAction();
-    this._emit('sound', 'whistle');
+    this.recordActivityCategory('tv');
 
+    // Simula punteggio realistico: 48% Vittoria Juve, 22% Pareggio, 30% Sconfitta Juve
     const roll = Math.random();
     let juveGoals = 0;
     let oppGoals = 0;
     let outcome = 'draw';
-    let reward = 0;
-    let summary = '';
 
-    if (roll < 0.56) {
+    if (roll < 0.48) {
       outcome = 'win';
-      juveGoals = 1 + Math.floor(Math.random() * 3); // 1..3
-      oppGoals = Math.floor(Math.random() * juveGoals);
-      reward = Math.round(55 * this.getEffortMultiplier());
-      this.money += reward;
-      this.totalWon += reward;
-      this.todayFlags.dailyBonusPct += 10;
-      summary = `VITTORIA BIANCONERA! Juventus ${juveGoals} - ${oppGoals} ${opp}! Berò esulta sul divano (+${reward} € e +10% morale oggi)!`;
-      this._emit('sound', 'jackpot');
-      this._emit('confetti');
-    } else if (roll < 0.8) {
+      const winScores = [
+        [1, 0], [2, 0], [2, 1], [2, 1], [1, 0],
+        [3, 1], [3, 0], [3, 2], [4, 1],
+      ];
+      [juveGoals, oppGoals] = randomFrom(winScores);
+    } else if (roll < 0.7) {
       outcome = 'draw';
-      juveGoals = Math.floor(Math.random() * 3);
-      oppGoals = juveGoals;
-      reward = Math.round(15 * this.getEffortMultiplier());
-      this.money += reward;
-      this.totalWon += reward;
-      summary = `PAREGGIO TIRATO! Juventus ${juveGoals} - ${oppGoals} ${opp}. Un punto portato a casa (+${reward} € di bolletta sul pareggio!).`;
-      this._emit('sound', 'win');
+      const drawScores = [[0, 0], [1, 1], [1, 1], [2, 2]];
+      [juveGoals, oppGoals] = randomFrom(drawScores);
     } else {
       outcome = 'loss';
-      oppGoals = 1 + Math.floor(Math.random() * 2);
-      juveGoals = Math.floor(Math.random() * oppGoals);
-      summary = `SERATA AMARA: Juventus ${juveGoals} - ${oppGoals} ${opp}. Berò lancia il telecomando sul cuscino, ma almeno la partita è finita!`;
+      const lossScores = [
+        [0, 1], [1, 2], [1, 2], [0, 2], [1, 3], [2, 3],
+      ];
+      [juveGoals, oppGoals] = randomFrom(lossScores);
+    }
+
+    const actual1x2 = juveGoals > oppGoals ? '1' : juveGoals < oppGoals ? '2' : 'X';
+    const scorers = pickJuveScorers(juveGoals);
+    let blame = null;
+    let moraleDelta = 0;
+
+    if (outcome === 'win') {
+      moraleDelta = 15;
+      this.todayFlags.dailyBonusPct += 15;
+    } else if (outcome === 'loss') {
+      moraleDelta = -15;
+      this.todayFlags.dailyBonusPct -= 15;
+      blame = pickJuveLossBlame();
+    }
+
+    // Calcolo scommessa (1X2 base o Risultato Esatto alto!)
+    let betWon = false;
+    let betOdds = 0;
+    let betLabel = 'Solo Tifo';
+    let payout = 0;
+    const mercMult = this.getMercoldiMultiplier();
+    const effortMult = this.getEffortMultiplier();
+
+    if (mode === '1x2' && betStake > 0) {
+      betOdds = JUVE_1X2_ODDS[pick1x2] || 2.1;
+      betLabel = pick1x2 === '1' ? '1 (Vittoria Juve)' : pick1x2 === 'X' ? 'X (Pareggio)' : `2 (Vittoria ${opp})`;
+      betWon = actual1x2 === pick1x2;
+      if (betWon) {
+        payout = Math.round(betStake * betOdds * mercMult * effortMult);
+      }
+    } else if (mode === 'exact' && betStake > 0) {
+      betOdds = getJuveExactScoreOdds(exactJuve, exactOpp);
+      betLabel = `Risultato Esatto ${exactJuve}-${exactOpp}`;
+      betWon = juveGoals === exactJuve && oppGoals === exactOpp;
+      if (betWon) {
+        payout = Math.round(betStake * betOdds * mercMult * effortMult);
+      }
+    }
+
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += payout;
+      this._recordIsoWeekProfit(payout);
+      if (this.isMercoldi()) this.mercoldiWins += 1;
+    }
+
+    // Audio & Confetti: se la Juve vince parte SEMPRE l'inno "THE CHAMPIOOONS!"
+    if (outcome === 'win') {
+      this._emit('sound', 'champions');
+      this._emit('confetti');
+    } else if (betWon) {
+      this._emit('sound', 'win');
+      this._emit('confetti');
+    } else if (outcome === 'loss') {
       this._emit('sound', 'loss');
+    } else {
+      this._emit('sound', 'whistle');
+    }
+
+    let summary = '';
+    if (outcome === 'win') {
+      const betPart =
+        mode === 'none'
+          ? 'Hai tifato sul divano!'
+          : betWon
+            ? `BOLLETTA PRESA (${betLabel} · ${betOdds}x): incassi +${payout.toLocaleString('it-IT')} €!`
+            : `Bolletta persa (-${betStake.toLocaleString('it-IT')} € su ${betLabel}), ma conta solo la vittoria!`;
+      summary = `🎶 THE CHAMPIOOONS! La Juventus di ${JUVE_COACH} batte ${opp} ${juveGoals}-${oppGoals}! Morale +15% oggi! ${betPart}`;
+    } else if (outcome === 'draw') {
+      const betPart =
+        mode === 'none'
+          ? 'Un punticino tirato al 90°.'
+          : betWon
+            ? `BOLLETTA PRESA (${betLabel} · ${betOdds}x): incassi +${payout.toLocaleString('it-IT')} €!`
+            : `Bolletta saltata (-${betStake.toLocaleString('it-IT')} € su ${betLabel}).`;
+      summary = `🤝 PAREGGIO! Juventus ${juveGoals} - ${oppGoals} ${opp}. ${betPart}`;
+    } else {
+      const betPart =
+        mode === 'none'
+          ? ''
+          : betWon
+            ? ` Almeno hai azzeccato la giocata cinica (${betLabel} · ${betOdds}x): +${payout.toLocaleString('it-IT')} €!`
+            : ` E ci hai pure rimesso -${betStake.toLocaleString('it-IT')} € su ${betLabel}!`;
+      summary = `😤 SCONFITTA! Juventus ${juveGoals} - ${oppGoals} ${opp} (-15% morale oggi). ${blame.headline}${betPart}`;
     }
 
     // La partita dura 105 minuti (2 tempi + intervallo)
     this.advanceClock(105);
     this._saveLocal();
-    if (reward > 0) {
-      this._emit('chipsChange', { chips: this.money, delta: reward });
+    const netDelta = payout - betStake;
+    if (netDelta !== 0) {
+      this._emit('chipsChange', { chips: this.money, delta: netDelta });
     }
     this._emit('stateChange');
-    this.notify(`⚫⚪ Finale: Juventus ${juveGoals}-${oppGoals} ${opp}!`, outcome === 'loss' ? 'loss' : 'win');
+    this.notify(
+      outcome === 'win'
+        ? `🎶 THE CHAMPIOOONS! Juve ${juveGoals}-${oppGoals} ${opp} (+15% morale${payout > 0 ? `, +${payout.toLocaleString('it-IT')} €` : ''})!`
+        : outcome === 'loss'
+          ? `😤 Juve ${juveGoals}-${oppGoals} ${opp} (-15% morale): colpa di ${blame.player.name} (#${blame.player.number})!`
+          : `⚫⚪ Finale: Juventus ${juveGoals}-${oppGoals} ${opp}${payout > 0 ? ` (+${payout.toLocaleString('it-IT')} €)` : ''}!`,
+      outcome === 'loss' && !betWon ? 'loss' : 'win'
+    );
     this._checkAchievements();
     return {
       ok: true,
       opponent: opp,
+      coach: JUVE_COACH,
       juveGoals,
       oppGoals,
       outcome,
-      reward,
+      moraleDelta,
+      betMode: mode,
+      betLabel,
+      betStake,
+      betWon,
+      betOdds,
+      payout,
+      scorers,
+      blame,
       summary,
     };
   }

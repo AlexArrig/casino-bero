@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.6.1';
+export const APP_VERSION = '2.7.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.7.0',
+    title: 'Scommesse Partita Juventus (1X2 & Risultato Esatto), Inno "THE CHAMPIOOONS!" & Rosa 2026-27 di Spalletti!',
+    tag: 'ATTUALE',
+    changes: [
+      '⚽ Scommesse Live sulla Juventus: prima del fischio d’inizio puoi puntare fino a 1.000 € su 1X2 (2.1x / 3.2x / 3.4x) oppure sul Risultato Esatto con moltiplicatore alto (9x / 12x / 16x), oppure guardare gratis in modalità Solo Tifo!',
+      '🎶 Se la Juventus VINCE: ottieni +15% morale per il giorno, incassi la bolletta vincente e parte l’inno sinfonico-corale "THE CHAMPIOOONS!" (adattato da Zadok the Priest di Handel / Tony Britten) con tasto replay!',
+      '😤 Se la Juventus PERDE: morale -15% e viene indicato il titolare colpevole della Juventus 2026-27 di Luciano Spalletti (Vicario, Kalulu, Bremer, Lucumí, Çelik, Cambiaso, Koopmeiners, Douglas Luiz, Sarr, McKennie, Locatelli, Yıldız, Conceição, Kolo Muani, Woltemade) con sfogo sui cambi dalla panchina!',
+    ],
+  },
+  {
     version: '2.6.1',
     title: 'Bilanciamento Debuff Monty: Molto Meno Frequente!',
-    tag: 'ATTUALE',
     changes: [
       '🎙️ Ridotta drasticamente la frequenza del Debuff Monty su Discord (7% su Nerda al PC, 3% per partita a Rocket League, 6% al Raid WoW) + aggiunto cooldown minimo di 5 giorni tra un’apparizione e la successiva!',
     ],

@@ -769,6 +769,7 @@ async function bootstrap() {
     else if (name === 'missionPassed') sound.playMissionPassed();
     else if (name === 'honk') sound.playHonk();
     else if (name === 'whistle') sound.playWhistle();
+    else if (name === 'champions') sound.playChampionsAnthem();
     else if (name === 'rankUp') sound.playRankUp();
     else if (name === 'rankDown') sound.playRankDown();
     else if (name === 'rouletteTick') sound.playRouletteTick();

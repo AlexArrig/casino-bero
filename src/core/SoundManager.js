@@ -648,6 +648,140 @@ export class SoundManager {
     this._tone(261.63, 0.31, 0.3, 'sawtooth', 0.085);
   }
 
+  /**
+   * Fanfara corale-sinfonica "THE CHAMPIOOONS!"
+   * Ispirata a Zadok the Priest (Handel 1727) / UEFA Champions League Anthem (Tony Britten 1992)
+   * in Re Maggiore con arpeggio d'archi barocco, coro a 4 voci, ottoni e timpani.
+   */
+  playChampionsAnthem() {
+    if (!this._ready()) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime + 0.04;
+
+    // Abbassa temporaneamente la BGM per far risaltare l'inno da stadio
+    if (this._bgmBus) {
+      const targetVol = this.musicEnabled ? 0.13 : 0.0001;
+      this._bgmBus.gain.cancelScheduledValues(now);
+      this._bgmBus.gain.setValueAtTime(this._bgmBus.gain.value, now);
+      this._bgmBus.gain.linearRampToValueAtTime(0.015, now + 0.18);
+      this._bgmBus.gain.setValueAtTime(0.015, now + 5.7);
+      this._bgmBus.gain.linearRampToValueAtTime(targetVol, now + 6.4);
+    }
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.75, now);
+    master.connect(ctx.destination);
+
+    // 1) Preludio barocco d'archi in Re Maggiore (Zadok the Priest)
+    const arpeggio = [
+      62, 66, 69, 74, 66, 69, 74, 78,
+      69, 74, 78, 81, 74, 78, 81, 86,
+    ];
+    arpeggio.forEach((midi, idx) => {
+      const t = now + idx * 0.085;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(midiToHz(midi), t);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1600 + idx * 90, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.032 + idx * 0.0025, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(master);
+      osc.start(t);
+      osc.stop(t + 0.26);
+    });
+
+    // Helper per accordi corali + ottoni ("THE CHAMPIOOONS!")
+    const playChoirChord = (midis, startOff, dur, peak = 0.095, bright = 1450) => {
+      const t0 = now + startOff;
+      const chordBus = ctx.createGain();
+      const lp = ctx.createBiquadFilter();
+      const formant = ctx.createBiquadFilter();
+
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(bright, t0);
+      lp.frequency.linearRampToValueAtTime(bright * 1.25, t0 + dur * 0.6);
+      lp.Q.value = 1.2;
+
+      // Formante vocale stile coro ("AAAH / OOOH")
+      formant.type = 'peaking';
+      formant.frequency.setValueAtTime(860, t0);
+      formant.Q.value = 2.4;
+      formant.gain.value = 5.5;
+
+      chordBus.gain.setValueAtTime(0.0001, t0);
+      chordBus.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.11, dur * 0.25));
+      chordBus.gain.setValueAtTime(peak * 0.92, t0 + dur * 0.78);
+      chordBus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      chordBus.connect(lp);
+      lp.connect(formant);
+      formant.connect(master);
+
+      midis.forEach((m, i) => {
+        const baseFreq = midiToHz(m);
+        // Due voci leggermente detunate per effetto coro sinfonico
+        for (const detune of [-5, 5]) {
+          const osc = ctx.createOscillator();
+          osc.type = i === 0 ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(baseFreq, t0);
+          osc.detune.setValueAtTime(detune, t0);
+          osc.connect(chordBus);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.04);
+        }
+      });
+    };
+
+    // Helper timpani orchestrali
+    const playTimpani = (midi, startOff, dur = 0.45, vol = 0.22) => {
+      const t0 = now + startOff;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const f = midiToHz(midi);
+      osc.frequency.setValueAtTime(f * 1.18, t0);
+      osc.frequency.exponentialRampToValueAtTime(f, t0 + 0.06);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    };
+
+    // 2) Climax corale "Die Meister... Die Besten... THE CHAMPIOOONS!"
+    // "THE..." (A4 -> B4 -> C#5)
+    playChoirChord([45, 57, 64, 69], 1.42, 0.34, 0.075, 1300); // A major
+    playTimpani(45, 1.42, 0.28, 0.16);
+    playChoirChord([47, 59, 66, 71], 1.76, 0.34, 0.082, 1450); // B minor
+    playChoirChord([45, 57, 64, 73], 2.1, 0.36, 0.09, 1600);   // A/C#
+
+    // "CHAM-" (D5 pieno maestoso!)
+    playChoirChord([38, 50, 57, 62, 66, 74], 2.48, 0.72, 0.11, 1850); // D major
+    playTimpani(38, 2.48, 0.5, 0.24);
+
+    // "-PI-" (E5 -> F#5)
+    playChoirChord([45, 57, 64, 69, 76], 3.22, 0.44, 0.105, 1950); // A major
+    playChoirChord([47, 54, 62, 66, 78], 3.68, 0.46, 0.11, 2100);  // Bm / D
+
+    // "-OOO-" (G5 trionfale)
+    playChoirChord([43, 55, 59, 67, 71, 79], 4.16, 0.56, 0.115, 2200); // G major
+    playTimpani(43, 4.16, 0.45, 0.22);
+
+    // "-OOONS!!!" (A5 -> D major finale con ottoni e timpani!)
+    playChoirChord([38, 50, 57, 62, 66, 69, 74, 81], 4.74, 1.45, 0.125, 2600);
+    playTimpani(38, 4.74, 0.7, 0.28);
+    playTimpani(45, 5.12, 0.35, 0.18);
+    playTimpani(38, 5.45, 0.85, 0.26);
+  }
+
   playSizzle() {
     if (!this._ready()) return;
     const duration = 0.42;
