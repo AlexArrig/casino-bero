@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.8.0';
+export const APP_VERSION = '2.9.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.9.0',
+    title: 'Salto in Mappa (Spazio / Touch), Scarpe da Corsa Turbo & Ricettario Facilitato!',
+    tag: 'ATTUALE',
+    changes: [
+      '🦘 Ora puoi saltare in giro per tutta la mappa! Premi Barra Spaziatrice su PC oppure il nuovo pulsante ⬆️ SALTA su mobile.',
+      '👟 Nuovo Power-Up nello Shop — Scarpe da Corsa Turbo (380 €): +45% velocità di movimento (camminata e corsa) in tutta la casa e stamina più resistente!',
+      '📖 Ricettario molto più veloce da completare: i piatti non ancora scoperti ora ricevono un peso molto più alto (5x tra i candidati e 4.5x come piatto del giorno) così escono molto più spesso nel menù!',
+    ],
+  },
+  {
     version: '2.8.0',
     title: 'Pulizia Testi UI: Zero Percentuali sulle Chance & Zero Spoiler!',
-    tag: 'ATTUALE',
     changes: [
       '🎭 Nascoste tutte le percentuali di probabilità/riuscita dalla UI (Roulette, Compleanno, Chiamata del Capo, Perk Pietà, ecc.) e rimossi i contatori pity / avvisi meccanici interni dalle Slot e dalla Roulette.',
       '✨ Testi meno guidati e senza spoiler anticipati su Veicoli, Serra, Nottata, Juventus, PC, PolpoCoin/TG, Officina e Carta del Maffucci: le sorprese si scoprono giocando!',

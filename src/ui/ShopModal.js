@@ -6,6 +6,7 @@ import {
   LIBERTY_150S,
   POWERUPS,
   ROOM_UPGRADES,
+  SPEED_SHOES_POWERUP,
   TROPHIES,
 } from '../game/ShopCatalog.js';
 import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
@@ -171,6 +172,20 @@ export class ShopModal {
           gs.hasCyclistStance
             ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
             : `<button type="button" class="shop-buy-btn trophy" data-action="buy-cyclist" ${money >= gs.getTechPrice(CYCLIST_STANCE_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(CYCLIST_STANCE_POWERUP.price)} €</button>`
+        }
+      </div>
+      <div class="shop-item ${gs.hasSpeedShoes ? 'unlocked' : ''}">
+        <div class="shop-item-left">
+          <span class="shop-icon">${SPEED_SHOES_POWERUP.icon}</span>
+          <div>
+            <div class="shop-item-title">${SPEED_SHOES_POWERUP.name} <span class="shop-bonus">+45% Velocità</span></div>
+            <div class="shop-item-desc">${SPEED_SHOES_POWERUP.description}</div>
+          </div>
+        </div>
+        ${
+          gs.hasSpeedShoes
+            ? `<span class="shop-badge-owned">AI PIEDI ✓</span>`
+            : `<button type="button" class="shop-buy-btn trophy" data-action="buy-speed-shoes" ${money >= gs.getTechPrice(SPEED_SHOES_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(SPEED_SHOES_POWERUP.price)} €</button>`
         }
       </div>
     `;
@@ -382,6 +397,11 @@ export class ShopModal {
         }
         if (action === 'buy-cyclist') {
           this.gameState.buyCyclistStance();
+          this.render();
+          return;
+        }
+        if (action === 'buy-speed-shoes') {
+          this.gameState.buySpeedShoes();
           this.render();
           return;
         }

@@ -19,6 +19,10 @@ export class Player {
     this.radius = 0.45;
     this.walkSpeed = 4.5;
     this.sprintSpeed = 8.3;
+    this.jumpSpeed = 6.2;
+    this.gravity = 18.0;
+    this.verticalVelocity = 0;
+    this.isGrounded = true;
     this.stamina = 100;
     this.maxStamina = 100;
     this.staminaExhausted = false;
@@ -44,6 +48,8 @@ export class Player {
 
   teleportToBedroom() {
     this.position.set(-0.3, 0, 12.2);
+    this.verticalVelocity = 0;
+    this.isGrounded = true;
     this.yaw = -0.18;
     this.pitch = -0.04;
     this._bobTimer = 0;
@@ -52,13 +58,15 @@ export class Player {
 
   teleportToKitchen() {
     this.position.set(0, 0, 4.6);
+    this.verticalVelocity = 0;
+    this.isGrounded = true;
     this.yaw = 0;
     this.pitch = -0.04;
     this._bobTimer = 0;
     this._syncCamera(0);
   }
 
-  update(dt, isPlaying) {
+  update(dt, isPlaying, speedMultiplier = 1) {
     if (!isPlaying) {
       this.focusedInteractable = null;
       return;
@@ -70,27 +78,46 @@ export class Player {
     this.pitch -= look.y * this.lookSensitivity;
     this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch));
 
+    // Salto con Space o pulsante touch
+    if (this.input.consumeJump() && this.isGrounded) {
+      this.verticalVelocity = this.jumpSpeed;
+      this.isGrounded = false;
+    }
+
+    if (!this.isGrounded || this.position.y > 0) {
+      this.verticalVelocity -= this.gravity * dt;
+      this.position.y += this.verticalVelocity * dt;
+      if (this.position.y <= 0) {
+        this.position.y = 0;
+        this.verticalVelocity = 0;
+        this.isGrounded = true;
+      }
+    }
+
     // Movimento WASD sul piano XZ + Stamina del Berò
     const move = this.input.getMoveVector();
     const isMoving = move.x !== 0 || move.z !== 0;
     const wantsSprint = this.input.isSprinting() && isMoving;
+    const hasSpeedBoost = speedMultiplier > 1.01;
 
     if (wantsSprint && !this.staminaExhausted && this.stamina > 0) {
       this.isActuallySprinting = true;
-      this.stamina = Math.max(0, this.stamina - dt * 34);
+      this.stamina = Math.max(0, this.stamina - dt * (hasSpeedBoost ? 24 : 34));
       if (this.stamina <= 0) {
         this.staminaExhausted = true;
         this.isActuallySprinting = false;
       }
     } else {
       this.isActuallySprinting = false;
-      this.stamina = Math.min(this.maxStamina, this.stamina + dt * (isMoving ? 18 : 28));
+      const regenRate = hasSpeedBoost ? (isMoving ? 24 : 36) : isMoving ? 18 : 28;
+      this.stamina = Math.min(this.maxStamina, this.stamina + dt * regenRate);
       if (this.staminaExhausted && this.stamina >= 25) {
         this.staminaExhausted = false;
       }
     }
 
-    const speed = this.isActuallySprinting ? this.sprintSpeed : this.walkSpeed;
+    const baseSpeed = this.isActuallySprinting ? this.sprintSpeed : this.walkSpeed;
+    const speed = baseSpeed * Math.max(0.5, Number(speedMultiplier) || 1);
 
     this._forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this._right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -106,19 +133,25 @@ export class Player {
       );
       this.position.x = resolved.x;
       this.position.z = resolved.z;
-      this._bobTimer += dt * (this.isActuallySprinting ? 14 : 9);
+      if (this.isGrounded) {
+        this._bobTimer += dt * (this.isActuallySprinting ? 14 : 9);
+      }
     } else {
       // Riporta dolcemente il bobbing verso 0
       this._bobTimer = 0;
     }
 
-    const bobOffset = dx !== 0 || dz !== 0 ? Math.sin(this._bobTimer) * 0.032 : 0;
+    const bobOffset = this.isGrounded && (dx !== 0 || dz !== 0) ? Math.sin(this._bobTimer) * 0.032 : 0;
     this._syncCamera(bobOffset);
     this._updateFocusedInteractable();
   }
 
   _syncCamera(bobOffset) {
-    this.camera.position.set(this.position.x, this.eyeHeight + bobOffset, this.position.z);
+    this.camera.position.set(
+      this.position.x,
+      this.eyeHeight + this.position.y + bobOffset,
+      this.position.z
+    );
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
   }

@@ -21,6 +21,7 @@ export class InputManager {
     this._lookDeltaY = 0;
     this._virtualMove = { x: 0, z: 0, sprint: false };
     this._touchSprintBtn = false;
+    this._jumpQueued = false;
     this._listeners = new Map();
 
     this._onKeyDown = this._handleKeyDown.bind(this);
@@ -106,6 +107,16 @@ export class InputManager {
     this._touchSprintBtn = Boolean(active);
   }
 
+  queueJump() {
+    this._jumpQueued = true;
+  }
+
+  consumeJump() {
+    const queued = this._jumpQueued;
+    this._jumpQueued = false;
+    return queued;
+  }
+
   /**
    * Aggiunge un delta di rotazione camera (usato dal touch-look mobile).
    */
@@ -129,6 +140,7 @@ export class InputManager {
     this._virtualMove.z = 0;
     this._virtualMove.sprint = false;
     this._touchSprintBtn = false;
+    this._jumpQueued = false;
   }
 
   /**
@@ -177,7 +189,12 @@ export class InputManager {
 
     this.keys.add(event.code);
 
-    if (event.code === 'KeyE') {
+    if (event.code === 'Space') {
+      if (this.isPointerLocked) {
+        event.preventDefault();
+      }
+      this._jumpQueued = true;
+    } else if (event.code === 'KeyE') {
       this._emit('interact');
     } else if (event.code === 'KeyR') {
       this._emit('reloadChips');

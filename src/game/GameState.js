@@ -14,6 +14,7 @@ import {
   JEEP_AVENGER,
   LIBERTY_150S,
   ROCKET_LEAGUE_RANKS,
+  SPEED_SHOES_POWERUP,
 } from './ShopCatalog.js';
 import {
   BERO_CARDS,
@@ -466,6 +467,7 @@ export class GameState {
     this.scooterOwned = Boolean(saved?.scooterOwned);
     this.hasPityPerk = Boolean(saved?.hasPityPerk);
     this.hasCyclistStance = Boolean(saved?.hasCyclistStance);
+    this.hasSpeedShoes = Boolean(saved?.hasSpeedShoes);
     this.vacationDays = Math.max(
       0,
       Math.round((Number(saved?.vacationDays) || 0) * 100) / 100
@@ -580,7 +582,7 @@ export class GameState {
       ...(saved?.mealProgress || {}),
     };
     this.tripleteClaimed = Boolean(saved?.tripleteClaimed);
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
+    this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
@@ -643,6 +645,7 @@ export class GameState {
       scooterOwned: this.scooterOwned,
       hasPityPerk: this.hasPityPerk,
       hasCyclistStance: this.hasCyclistStance,
+      hasSpeedShoes: this.hasSpeedShoes,
       vacationDays: this.vacationDays,
       gamblingLossStreak: this.gamblingLossStreak,
       rouletteLossStreak: this.rouletteLossStreak,
@@ -2097,7 +2100,7 @@ export class GameState {
     this.runSeed = getIsoWeekSeed(curIso);
     this.isoWeekId = curIso;
     this.isSameSeedMode = true;
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
+    this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
@@ -2153,6 +2156,38 @@ export class GameState {
     this._emit('confetti');
     this._emit('stateChange');
     this.notify('🍀 Perk attivo! Dopo 5 sconfitte di fila ai giochi d’azzardo, la prossima la vinci PER FORZA!', 'win');
+    return { ok: true };
+  }
+
+  _buildCurrentDayMenu() {
+    return generateGameDayMenu(
+      this.dayNumber,
+      this.runSeed,
+      this.momAwayDaysLeft > 0,
+      this.isSameSeedMode ? null : this.discoveredDishes
+    );
+  }
+
+  getMoveSpeedMultiplier() {
+    return this.hasSpeedShoes ? SPEED_SHOES_POWERUP.speedMult : 1;
+  }
+
+  buySpeedShoes() {
+    if (this.hasSpeedShoes) return { ok: false, reason: 'Hai già le Scarpe da Corsa Turbo!' };
+    const price = this.getTechPrice(SPEED_SHOES_POWERUP.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price} € per ${SPEED_SHOES_POWERUP.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.hasSpeedShoes = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify('👟 Scarpe da Corsa Turbo indossate! Ora sfrecci per tutta la casa (+45% velocità)!', 'win');
     return { ok: true };
   }
 
@@ -2666,7 +2701,7 @@ export class GameState {
     }
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
+    this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
@@ -3136,7 +3171,7 @@ export class GameState {
     // Rigenera il menù solo se nessun pasto è stato ancora giocato oggi
     const anyPlayed = MEAL_SLOTS.some((s) => this.mealProgress[s.id]?.resolved);
     if (!anyPlayed) {
-      this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
+      this.dayMenu = this._buildCurrentDayMenu();
       this._emit('stateChange');
     }
   }
@@ -4159,7 +4194,7 @@ export class GameState {
     }
     this.mealProgress = createEmptyMealProgress();
     this.tripleteClaimed = false;
-    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
+    this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);

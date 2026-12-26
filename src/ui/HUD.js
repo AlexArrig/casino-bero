@@ -69,7 +69,7 @@ export class HUD {
             </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
-          <div class="hud-pill desktop-hint">WASD Muovi · Shift Corri · E Interagisci · P Telefono · Esc Pausa</div>
+          <div class="hud-pill desktop-hint">WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · P Telefono · Esc Pausa</div>
           <div class="gta-radar-wrap hidden" data-ref="radarWrap">
             <canvas width="128" height="128" class="gta-radar-canvas" data-ref="radarCanvas"></canvas>
             <div class="gta-radar-n">N</div>

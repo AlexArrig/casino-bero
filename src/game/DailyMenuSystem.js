@@ -102,15 +102,40 @@ function normalizeDishName(name) {
   return String(name || '').trim().toLowerCase();
 }
 
+function pickWeightedWithoutReplacement(items, weights, count, rng) {
+  const pool = items.map((item, idx) => ({ item, weight: Math.max(0.01, weights[idx] ?? 1) }));
+  const picked = [];
+  const limit = Math.min(count, pool.length);
+  for (let n = 0; n < limit; n += 1) {
+    const total = pool.reduce((acc, entry) => acc + entry.weight, 0);
+    let roll = rng() * total;
+    let chosenIdx = pool.length - 1;
+    for (let i = 0; i < pool.length; i += 1) {
+      roll -= pool[i].weight;
+      if (roll <= 0) {
+        chosenIdx = i;
+        break;
+      }
+    }
+    picked.push(pool[chosenIdx].item);
+    pool.splice(chosenIdx, 1);
+  }
+  return picked;
+}
+
 /**
  * Genera il menù di Pranzo, Merenda e Cena per il Giorno in-game `dayNumber` + `runSeed`.
  * - Se `momAway` è false: menù della Friggitora (sempre con Finocchini & Pollo con patate novelle).
  * - Se `momAway` è true: Berò cucina da solo — tutto Cibo Spazzatura!
+ * - Se `discoveredDishes` è passato (e non siamo in SameSeed): i piatti non ancora scoperti
+ *   nel Ricettario ricevono peso molto più alto sia come candidati (5x) sia come piatto del giorno (4.5x)!
  * Garantisce che lo stesso piatto NON venga mai mangiato due volte nello stesso giorno!
  */
-export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false) {
+export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, discoveredDishes = null) {
   const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}-${momAway ? 'JUNK' : 'MOM'}`;
   const rng = mulberry32(hashSeed(seedString)());
+  const discoveredSet =
+    !momAway && Array.isArray(discoveredDishes) ? new Set(discoveredDishes) : null;
   const meals = {};
   const usedWinnerNames = new Set();
 
@@ -124,7 +149,13 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false) {
     const optionalDishes = pool.filter((d) => !mandatoryIds.includes(d.id));
 
     const remainingSlots = Math.max(0, CANDIDATES_PER_MEAL - mandatoryDishes.length);
-    const pickedOptional = shuffleWithRng(optionalDishes, rng).slice(0, remainingSlots);
+    let pickedOptional;
+    if (discoveredSet) {
+      const optWeights = optionalDishes.map((d) => (discoveredSet.has(d.id) ? 1 : 5));
+      pickedOptional = pickWeightedWithoutReplacement(optionalDishes, optWeights, remainingSlots, rng);
+    } else {
+      pickedOptional = shuffleWithRng(optionalDishes, rng).slice(0, remainingSlots);
+    }
     const picked = shuffleWithRng([...mandatoryDishes, ...pickedOptional], rng);
 
     const orderedOdds = shuffleWithRng(ODDS_TIERS, rng);
@@ -149,7 +180,14 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false) {
       (c) => !usedWinnerNames.has(normalizeDishName(c.canonicalName || c.name))
     );
     const winPool = eligibleForWin.length > 0 ? eligibleForWin : sortedForWeight;
-    const winIdx = pickWeightedIndex(TIER_WEIGHTS.slice(0, winPool.length), rng);
+    const winWeights = winPool.map((c, idx) => {
+      const baseW = TIER_WEIGHTS[idx] ?? 10;
+      if (discoveredSet && !discoveredSet.has(c.id)) {
+        return baseW * 4.5;
+      }
+      return baseW;
+    });
+    const winIdx = pickWeightedIndex(winWeights, rng);
     const winner = winPool[winIdx];
     usedWinnerNames.add(normalizeDishName(winner.canonicalName || winner.name));
 

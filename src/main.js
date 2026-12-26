@@ -953,7 +953,7 @@ async function bootstrap() {
   engine.onUpdate((dt) => {
     const isPlaying = gameState.mode === GameMode.PLAYING;
     world.update(dt, gameState, player.position);
-    player.update(dt, isPlaying);
+    player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
 
     if (isPlaying) {
       engine.camera.getWorldDirection(waypointForward);

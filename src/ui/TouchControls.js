@@ -15,6 +15,7 @@ export class TouchControls {
     this._interactLabel = null;
     this._refillBtn = null;
     this._sprintBtn = null;
+    this._jumpBtn = null;
 
     this._visible = false;
     this._joystickPointerId = null;
@@ -48,6 +49,9 @@ export class TouchControls {
         <button type="button" class="touch-btn touch-btn-refill hidden" data-ref="refillBtn">
           +50 € Mamma
         </button>
+        <button type="button" class="touch-btn touch-btn-jump" data-ref="jumpBtn">
+          ⬆️ SALTA
+        </button>
         <button type="button" class="touch-btn touch-btn-sprint" data-ref="sprintBtn">
           ⚡ CORRI
         </button>
@@ -66,6 +70,7 @@ export class TouchControls {
     this._interactLabel = this.root.querySelector('[data-ref="interactLabel"]');
     this._refillBtn = this.root.querySelector('[data-ref="refillBtn"]');
     this._sprintBtn = this.root.querySelector('[data-ref="sprintBtn"]');
+    this._jumpBtn = this.root.querySelector('[data-ref="jumpBtn"]');
 
     this._bind(this._joystickBase, 'pointerdown', (e) => this._onJoystickDown(e));
     this._bind(this._joystickBase, 'pointermove', (e) => this._onJoystickMove(e));
@@ -89,6 +94,14 @@ export class TouchControls {
       e.preventDefault();
       e.stopPropagation();
       this.input.triggerAction('reloadChips');
+    });
+
+    this._bind(this._jumpBtn, 'pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this._jumpBtn?.classList.add('active');
+      this.input.queueJump();
+      setTimeout(() => this._jumpBtn?.classList.remove('active'), 140);
     });
 
     const endSprint = () => {

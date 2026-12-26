@@ -97,6 +97,16 @@ export const CYCLIST_STANCE_POWERUP = {
     'Ti pieghi in posizione da ciclista aerodinamica davanti ai 3 schermi giocando a Rocket League: +15% permanente su tutte le vincite di Rocket League!',
 };
 
+export const SPEED_SHOES_POWERUP = {
+  id: 'speed_shoes',
+  name: 'Power-Up: Scarpe da Corsa Turbo',
+  icon: '👟',
+  price: 380,
+  speedMult: 1.45,
+  description:
+    'Scarpe ultraleggere per sfrecciare tra Camera, Cucina e Garage: +45% velocità di movimento e meno fatica nello scatto!',
+};
+
 export const ROCKET_LEAGUE_RANKS = [
   { id: 'g1', name: 'Gold I', icon: '🥇', color: '#f4c430', winPay: 35 },
   { id: 'g2', name: 'Gold II', icon: '🥇', color: '#f4c430', winPay: 38 },
