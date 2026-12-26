@@ -69,7 +69,7 @@ export class HUD {
             </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
-          <div class="hud-pill desktop-hint">WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · P Telefono · Esc Pausa</div>
+          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · P Telefono · Esc Pausa</div>
           <div class="gta-radar-wrap hidden" data-ref="radarWrap">
             <canvas width="128" height="128" class="gta-radar-canvas" data-ref="radarCanvas"></canvas>
             <div class="gta-radar-n">N</div>
@@ -188,6 +188,15 @@ export class HUD {
   setPointerLockHint(visible) {
     if (!this._elements.pointerLockHint) return;
     this._elements.pointerLockHint.classList.toggle('hidden', !visible);
+  }
+
+  setGamepadConnected(connected) {
+    const el = this._elements.controlsHint;
+    if (!el) return;
+    el.classList.toggle('gamepad-connected', Boolean(connected));
+    el.textContent = connected
+      ? '🎮 Pad: Stick Muovi/Guarda · A/✕ Salta · X/▢ Interagisci · Y/△ Telefono · B/○ Indietro · Start Pausa'
+      : 'WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · P Telefono · Esc Pausa';
   }
 
   setInpsAlert(active, timeLeft = 0) {

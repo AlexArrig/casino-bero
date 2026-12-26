@@ -7,6 +7,7 @@ import { CloudSync } from './core/CloudSync.js';
 import { SoundManager } from './core/SoundManager.js';
 import { SettingsManager } from './core/SettingsManager.js';
 import { VersionWatcher } from './core/VersionWatcher.js';
+import { GamepadController } from './core/GamepadController.js';
 import { registerCustomDishes } from './game/DailyMenuSystem.js';
 import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
@@ -437,9 +438,12 @@ async function bootstrap() {
     touchControls.setRefillVisible(gameState.money < 20);
   }
 
+  let gamepad = null;
+
   settingsManager.onChange((cfg) => {
     engine.setGraphicsQuality(cfg.graphicsQuality);
     touchControls?.setSensitivity(cfg.touchSensitivity);
+    gamepad?.setSensitivity(cfg.touchSensitivity);
     document.documentElement.style.setProperty('--ui-scale', String(cfg.uiScale));
     hud?.setRadarEnabled(cfg.showRadar);
   });
@@ -760,20 +764,38 @@ async function bootstrap() {
   });
 
   gameState.on('sound', (name) => {
-    if (name === 'win') sound.playWin();
-    else if (name === 'jackpot') sound.playJackpot();
-    else if (name === 'loss') sound.playLoss();
-    else if (name === 'whatsapp') sound.playWhatsApp();
+    if (name === 'win') {
+      sound.playWin();
+      gamepad?.rumble(120, 0.35, 0.2);
+    } else if (name === 'jackpot') {
+      sound.playJackpot();
+      gamepad?.rumble(280, 0.7, 0.65);
+    } else if (name === 'loss') {
+      sound.playLoss();
+      gamepad?.rumble(140, 0.15, 0.45);
+    } else if (name === 'whatsapp') sound.playWhatsApp();
     else if (name === 'sizzle') sound.playSizzle();
-    else if (name === 'alarm') sound.playAlarm();
-    else if (name === 'alert') sound.playAlert();
-    else if (name === 'missionPassed') sound.playMissionPassed();
-    else if (name === 'honk') sound.playHonk();
+    else if (name === 'alarm') {
+      sound.playAlarm();
+      gamepad?.rumble(180, 0.4, 0.5);
+    } else if (name === 'alert') {
+      sound.playAlert();
+      gamepad?.rumble(240, 0.6, 0.75);
+    } else if (name === 'missionPassed') {
+      sound.playMissionPassed();
+      gamepad?.rumble(180, 0.45, 0.35);
+    } else if (name === 'honk') sound.playHonk();
     else if (name === 'whistle') sound.playWhistle();
-    else if (name === 'champions') sound.playChampionsAnthem();
-    else if (name === 'rankUp') sound.playRankUp();
-    else if (name === 'rankDown') sound.playRankDown();
-    else if (name === 'rouletteTick') sound.playRouletteTick();
+    else if (name === 'champions') {
+      sound.playChampionsAnthem();
+      gamepad?.rumble(360, 0.65, 0.6);
+    } else if (name === 'rankUp') {
+      sound.playRankUp();
+      gamepad?.rumble(160, 0.4, 0.3);
+    } else if (name === 'rankDown') {
+      sound.playRankDown();
+      gamepad?.rumble(140, 0.2, 0.4);
+    } else if (name === 'rouletteTick') sound.playRouletteTick();
     else sound.playClick();
   });
 
@@ -897,31 +919,89 @@ async function bootstrap() {
     hud.toggleFps();
   });
 
+  const closeActiveModal = () => {
+    if (gameState.mode !== GameMode.MODAL) return;
+    if (morningModal.isOpen || workModal.isOpen || birthdayModal.isOpen) return;
+    if (consoleGameModal.isOpen) consoleGameModal.close();
+    else if (authModal.isOpen) authModal.close();
+    else if (socialModal.isOpen) socialModal.close();
+    else if (casinoGamesModal.isOpen) casinoGamesModal.close();
+    else if (garageModal.isOpen) garageModal.close();
+    else if (scratchModal.isOpen) scratchModal.close();
+    else if (pokerModal.isOpen) pokerModal.close();
+    else if (cardsModal.isOpen) cardsModal.close();
+    else if (lifestyleModal.isOpen) lifestyleModal.close();
+    else if (juveModal.isOpen) juveModal.close();
+    else if (daySummaryModal.isOpen) daySummaryModal.close();
+    else if (changelogModal.isOpen) changelogModal.close();
+    else if (versiliaModal.isOpen) versiliaModal.close();
+    else if (tvHubModal.isOpen) tvHubModal.close();
+    else if (progressionModal.isOpen) progressionModal.close();
+    else if (slotModal.isOpen) slotModal.close();
+    else if (phoneModal.isOpen) phoneModal.close();
+    else if (bettingModal.isOpen) bettingModal.close();
+    else if (shopModal.isOpen) shopModal.close();
+    else if (pcModal.isOpen) pcModal.close();
+    else resumeExploration();
+  };
+
+  gamepad = new GamepadController(input, {
+    onConnectionChange: (connected, name) => {
+      hud.setGamepadConnected(connected);
+      if (connected) {
+        const shortName = String(name || 'Controller').split('(')[0].trim().slice(0, 28) || 'Controller';
+        gameState.notify(
+          `🎮 Controller collegato (${shortName})! Stick: Muovi/Guarda · A/✕ Salta · X/▢ Interagisci · Y/△ Telefono`,
+          'win'
+        );
+        gamepad?.rumble(120, 0.35, 0.25);
+      } else {
+        gameState.notify('🎮 Controller scollegato.', 'info');
+      }
+    },
+    onAction: (action) => {
+      if (action === 'back') {
+        if (gameState.mode === GameMode.MODAL) {
+          closeActiveModal();
+        } else if (gameState.mode === GameMode.PAUSED) {
+          resumeExploration();
+        }
+        return;
+      }
+      if (action === 'startOrResume') {
+        if (gameState.dayPhase === DayPhase.MORNING) openMorningRoutine();
+        else resumeExploration();
+        return;
+      }
+      if (gameState.mode !== GameMode.PLAYING) return;
+      if (action === 'pause') {
+        input.exitPointerLock();
+        input.resetInputs();
+        gameState.setMode(GameMode.PAUSED);
+      } else if (action === 'phone') {
+        openPhone('home');
+      } else if (action === 'career') {
+        openProgression('chapters');
+      } else if (action === 'menu') {
+        const firstOpen =
+          MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
+        openStation(firstOpen);
+      } else if (action === 'shop') {
+        openStation('shop');
+      } else if (action === 'pc') {
+        openStation('pc');
+      } else if (action === 'versilia') {
+        openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
+      }
+    },
+  });
+  gamepad.init();
+  gamepad.setSensitivity(settingsManager.settings.touchSensitivity);
+
   const onGlobalKeyDown = (event) => {
     if (event.repeat) return;
     if (event.code === 'Escape' && gameState.mode === GameMode.MODAL) {
-      if (morningModal.isOpen || workModal.isOpen || birthdayModal.isOpen) return;
-      if (consoleGameModal.isOpen) consoleGameModal.close();
-      else if (authModal.isOpen) authModal.close();
-      else if (socialModal.isOpen) socialModal.close();
-      else if (casinoGamesModal.isOpen) casinoGamesModal.close();
-      else if (garageModal.isOpen) garageModal.close();
-      else if (scratchModal.isOpen) scratchModal.close();
-      else if (pokerModal.isOpen) pokerModal.close();
-      else if (cardsModal.isOpen) cardsModal.close();
-      else if (lifestyleModal.isOpen) lifestyleModal.close();
-      else if (juveModal.isOpen) juveModal.close();
-      else if (daySummaryModal.isOpen) daySummaryModal.close();
-      else if (changelogModal.isOpen) changelogModal.close();
-      else if (versiliaModal.isOpen) versiliaModal.close();
-      else if (tvHubModal.isOpen) tvHubModal.close();
-      else if (progressionModal.isOpen) progressionModal.close();
-      else if (slotModal.isOpen) slotModal.close();
-      else if (phoneModal.isOpen) phoneModal.close();
-      else if (bettingModal.isOpen) bettingModal.close();
-      else if (shopModal.isOpen) shopModal.close();
-      else if (pcModal.isOpen) pcModal.close();
-      else resumeExploration();
+      closeActiveModal();
       return;
     }
     if (gameState.mode === GameMode.PLAYING) {
@@ -952,6 +1032,7 @@ async function bootstrap() {
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   engine.onUpdate((dt) => {
+    gamepad?.update(dt, gameState.mode);
     const isPlaying = gameState.mode === GameMode.PLAYING;
     world.update(dt, gameState, player.position);
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
@@ -1131,6 +1212,7 @@ async function bootstrap() {
   window.addEventListener('beforeunload', () => {
     if (updateReloadTimer) clearInterval(updateReloadTimer);
     versionWatcher.dispose();
+    gamepad?.dispose();
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     phoneModal.dispose();

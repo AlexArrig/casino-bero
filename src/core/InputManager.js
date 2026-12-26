@@ -20,6 +20,7 @@ export class InputManager {
     this._lookDeltaX = 0;
     this._lookDeltaY = 0;
     this._virtualMove = { x: 0, z: 0, sprint: false };
+    this._gamepadMove = { x: 0, z: 0, sprint: false };
     this._touchSprintBtn = false;
     this._jumpQueued = false;
     this._listeners = new Map();
@@ -103,6 +104,12 @@ export class InputManager {
     this._virtualMove.sprint = Boolean(sprint);
   }
 
+  setGamepadMove(x, z, sprint = false) {
+    this._gamepadMove.x = Math.max(-1, Math.min(1, x));
+    this._gamepadMove.z = Math.max(-1, Math.min(1, z));
+    this._gamepadMove.sprint = Boolean(sprint);
+  }
+
   setTouchSprint(active) {
     this._touchSprintBtn = Boolean(active);
   }
@@ -139,6 +146,9 @@ export class InputManager {
     this._virtualMove.x = 0;
     this._virtualMove.z = 0;
     this._virtualMove.sprint = false;
+    this._gamepadMove.x = 0;
+    this._gamepadMove.z = 0;
+    this._gamepadMove.sprint = false;
     this._touchSprintBtn = false;
     this._jumpQueued = false;
   }
@@ -156,8 +166,8 @@ export class InputManager {
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
 
     if (x === 0 && z === 0) {
-      x = this._virtualMove.x;
-      z = this._virtualMove.z;
+      x = this._gamepadMove.x || this._virtualMove.x;
+      z = this._gamepadMove.z || this._virtualMove.z;
     }
 
     const length = Math.hypot(x, z);
@@ -173,6 +183,7 @@ export class InputManager {
       this.keys.has('ShiftLeft') ||
       this.keys.has('ShiftRight') ||
       this._virtualMove.sprint ||
+      this._gamepadMove.sprint ||
       this._touchSprintBtn
     );
   }

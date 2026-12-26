@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.12.0';
+export const APP_VERSION = '2.13.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.13.0',
+    title: '🎮 Supporto Completo Controller / Gamepad (Xbox, PlayStation, Switch Pro & Bluetooth)!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎮 Aggiunto supporto nativo per controller: in 3D usi Stick SX per muoverti, Stick DX per guardarti intorno, L1/L2/L3 per correre, A/✕ per saltare, X/▢ o R2 per interagire, Y/△ per lo Smartphone, D-Pad per le scorciatoie rapide (Menù, Shop, PC, Versilia) e Start per la Pausa!',
+      '🧭 Navigazione completa di tutti i Menu e Modali con il controller (D-Pad / Stick SX per muovere il focus, Stick DX per scrollare, L1/R1 per cambiare tab, A/✕ per cliccare anche nei minigiochi, B/○ per chiudere)!',
+      '📳 Feedback vibrazione (dual-rumble) su vincite, jackpot, gol della Juventus ed eventi di emergenza!',
+    ],
+  },
+  {
     version: '2.12.0',
     title: '✈️ Vero Aviator fino a 50x, Pasti da 10–15 min & PolpoCoin ≥ ±10% Giornaliero!',
-    tag: 'ATTUALE',
     changes: [
       '✈️ Steam Deck rinnovata in Aviator del Berò: vero canvas animato con curva rossa e aereoplanino che decolla e vola via, salita molto più graduale e controllabile, moltiplicatore fino a 50.00x e premi molto più alti (cap alzato a 8.000 €)!',
       '⏱️ Scommesse su Pranzo (+15m), Merenda (+10m) e Cena (+15m) molto più veloci: non fanno più saltare ore intere della giornata!',
