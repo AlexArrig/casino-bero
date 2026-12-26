@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.13.2';
+export const APP_VERSION = '2.14.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.14.0',
+    title: '🛋️ Negozio Ripulito: Perk Casinò in Cima, Via gli Oggetti Comprati & Scroll Fisso!',
+    tag: 'ATTUALE',
+    changes: [
+      '📌 Posizione fissa allo scroll nel Negozio: quando compri un oggetto o un power-up la finestra resta esattamente dov’eri senza tornare in cima!',
+      '🍀 La sezione Perk Casinò & Power-Up è ora sempre la prima in alto nel Negozio.',
+      '🧹 Tutti gli oggetti permanenti già acquistati (Perk, Veicoli saldati, Console, Upgrade Camera, Trofei ed Endgame) spariscono automaticamente dal Negozio per lasciarlo sempre pulito!',
+    ],
+  },
+  {
     version: '2.13.2',
     title: 'Avviso Aggiornamento Smart: Mai Durante Minigiochi o Menu!',
-    tag: 'ATTUALE',
     changes: [
       '🚀 Il popup "Aggiorna alla nuova versione." ora non interrompe mai minigiochi, tavoli, scommesse o menu aperti: aspetta in silenzio e compare solo appena torni libero in esplorazione senza alcun menu aperto!',
     ],
