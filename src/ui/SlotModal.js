@@ -1,4 +1,5 @@
 import { MAX_SLOT_BET, SLOT_SYMBOLS } from '../game/GameState.js';
+import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
 const SLOT_STAKES = [10, 25, 50, 100, 250];
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v1';
@@ -25,6 +26,7 @@ export class SlotModal {
     this._spinTimeout = null;
     this._pendingRes = null;
     this._lastResult = null;
+    this._viewMode = 'play';
   }
 
   _loadSavedStake() {
@@ -175,7 +177,16 @@ export class SlotModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
 
+        <div class="meal-tabs">
+          <button type="button" class="meal-tab ${this._viewMode === 'play' ? 'active' : ''}" data-action="slot-view" data-mode="play" ${this._spinning ? 'disabled' : ''}><span>🎰 Gioca</span></button>
+          <button type="button" class="meal-tab ${this._viewMode === 'records' ? 'active' : ''}" data-action="slot-view" data-mode="records" ${this._spinning ? 'disabled' : ''}><span>🏆 Record del Gruppo</span></button>
+        </div>
+
         <div class="modal-body">
+          ${
+            this._viewMode === 'records'
+              ? '<div data-ref="slotRecordsMount"></div>'
+              : `
           <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${this._lastResult && this._lastResult.outcome !== 'loss' && !this._spinning ? 'won' : ''}">
             <div class="slot-reels-row">
               <div class="slot-reel-cell" data-ref="r0">${this._reels[0]}</div>
@@ -218,9 +229,23 @@ export class SlotModal {
                 </div>
               `
           }
+          `
+          }
         </div>
       </div>
     `;
+
+    this.root.querySelectorAll('[data-action="slot-view"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (this._spinning) return;
+        this._viewMode = b.dataset.mode === 'records' ? 'records' : 'play';
+        this.render();
+      })
+    );
+    if (this._viewMode === 'records') {
+      const mount = this.root.querySelector('[data-ref="slotRecordsMount"]');
+      if (mount) mountGameRecordsCard(mount, 'slots', this.gameState);
+    }
 
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
     this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {

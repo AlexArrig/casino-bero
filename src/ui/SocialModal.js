@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS } from '../game/AchievementsCatalog.js';
 import { getIsoWeekId } from '../game/ExpansionCatalog.js';
+import { formatRecordScore, RECORD_GAMES } from '../game/RecordsCatalog.js';
 
 function escapeHtml(text) {
   return String(text)
@@ -33,9 +34,11 @@ export class SocialModal {
 
     this.root = null;
     this.isOpen = false;
-    this.tab = 'leaderboard'; // 'leaderboard' | 'wall' | 'achievements'
+    this.tab = 'leaderboard'; // 'leaderboard' | 'records' | 'wall' | 'challenges' | 'achievements'
     this.sort = 'money';
     this.entries = [];
+    this.recordsByGame = {};
+    this.selectedRecordGame = 'plinko';
     this.wallMessages = [];
     this.loading = false;
     this.wallError = '';
@@ -78,6 +81,13 @@ export class SocialModal {
         const res = await this.cloudSync.fetchLeaderboard(this.sort);
         this.entries = res.entries || [];
       }
+      this.loading = false;
+      this.render();
+    } else if (this.tab === 'records') {
+      this.loading = true;
+      this.render();
+      const res = await this.cloudSync.fetchAllGameRecords();
+      this.recordsByGame = res.byGame || {};
       this.loading = false;
       this.render();
     } else if (this.tab === 'wall') {
@@ -235,6 +245,61 @@ export class SocialModal {
         </div>
         <div class="shop-list">${chHtml}</div>
       `;
+    } else if (this.tab === 'records') {
+      const selMeta = RECORD_GAMES.find((g) => g.id === this.selectedRecordGame) || RECORD_GAMES[0];
+      const serverRows = [...(this.recordsByGame[selMeta.id] || [])];
+      const myLocal = gs.personalRecords?.[selMeta.id];
+      if (myLocal && myLocal.score > 0) {
+        const myLabel = myUser || 'Tu (Locale)';
+        const ex = serverRows.find((r) => r.username.toLowerCase() === myLabel.toLowerCase());
+        if (!ex) {
+          serverRows.push({ username: myLabel, score: myLocal.score, detail: myLocal.detail || '', localOnly: !myUser });
+        } else if (myLocal.score > ex.score) {
+          ex.score = myLocal.score;
+          ex.detail = myLocal.detail || ex.detail;
+        }
+        serverRows.sort((a, b) => b.score - a.score);
+      }
+
+      const pillsHtml = RECORD_GAMES.map((g) => {
+        const hasAny = (this.recordsByGame[g.id]?.length || 0) > 0 || Boolean(gs.personalRecords?.[g.id]);
+        return `<button type="button" class="stake-btn ${selMeta.id === g.id ? 'active' : ''}" data-action="rec-game" data-game="${g.id}">${g.icon} ${g.name}${hasAny ? '' : ''}</button>`;
+      }).join('');
+
+      const rowsHtml = this.loading
+        ? `<div class="morning-subcard">Caricamento Hall of Fame del gruppo...</div>`
+        : serverRows.length === 0
+          ? `<div class="morning-subcard">Nessun record registrato per <strong>${selMeta.icon} ${selMeta.name}</strong>! Gioca e piazza il primo punteggio sul podio 🏆</div>`
+          : serverRows
+              .map((r, i) => {
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+                const isMe = (myUser && r.username.toLowerCase() === myUser.toLowerCase()) || r.localOnly;
+                return `
+                  <div class="lb-row ${isMe ? 'lb-me' : ''}">
+                    <div class="lb-rank">${medal}</div>
+                    <div class="lb-info">
+                      <div class="lb-name">${r.localOnly ? escapeHtml(r.username) : `@${escapeHtml(r.username)}`}</div>
+                      ${r.detail ? `<div class="lb-meta">${escapeHtml(r.detail)}</div>` : ''}
+                    </div>
+                    <div class="lb-score">${formatRecordScore(selMeta.id, r.score)}</div>
+                  </div>
+                `;
+              })
+              .join('');
+
+      bodyHtml = `
+        <div class="morning-subcard">
+          🏆 <strong>Hall of Fame del Gruppo</strong> — Seleziona un gioco per vedere il miglior punteggio/vincita di ogni giocatore!
+        </div>
+        <div class="records-game-pills">${pillsHtml}</div>
+        <div class="records-card">
+          <div class="records-card-head">
+            <strong>${selMeta.icon} ${selMeta.name}</strong>
+            <small>${selMeta.metric}</small>
+          </div>
+          <div class="lb-list">${rowsHtml}</div>
+        </div>
+      `;
     } else {
       const statsHtml = `
         <div class="morning-summary">
@@ -279,6 +344,7 @@ export class SocialModal {
 
         <div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'leaderboard' ? 'active' : ''}" data-action="tab" data-tab="leaderboard"><span>🏆 Classifica</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'records' ? 'active' : ''}" data-action="tab" data-tab="records"><span>🥇 Record</span></button>
           <button type="button" class="meal-tab ${this.tab === 'wall' ? 'active' : ''}" data-action="tab" data-tab="wall"><span>💬 Bacheca</span></button>
           <button type="button" class="meal-tab ${this.tab === 'challenges' ? 'active' : ''}" data-action="tab" data-tab="challenges"><span>🎯 Sfide${gs.hasClaimableWeeklyChallenge() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'achievements' ? 'active' : ''}" data-action="tab" data-tab="achievements"><span>🏅 Obiettivi</span></button>
@@ -313,6 +379,11 @@ export class SocialModal {
           this._refreshData();
           return;
         }
+        if (action === 'rec-game') {
+          this.selectedRecordGame = btn.dataset.game;
+          this.render();
+          return;
+        }
         if (action === 'open-auth') {
           this.isOpen = false;
           this.root.classList.add('hidden');
@@ -328,7 +399,62 @@ export class SocialModal {
           this.gameState.activateSameSeedWeek();
           if (this.cloudSync.isLoggedIn()) {
             this.cloudSync.pushSaveNow(this.gameState.exportSaveData()).then(() => this._refreshData());
-          } else {
+          } else if (this.tab === 'records') {
+      const selMeta = RECORD_GAMES.find((g) => g.id === this.selectedRecordGame) || RECORD_GAMES[0];
+      const serverRows = [...(this.recordsByGame[selMeta.id] || [])];
+      const myLocal = gs.personalRecords?.[selMeta.id];
+      if (myLocal && myLocal.score > 0) {
+        const myLabel = myUser || 'Tu (Locale)';
+        const ex = serverRows.find((r) => r.username.toLowerCase() === myLabel.toLowerCase());
+        if (!ex) {
+          serverRows.push({ username: myLabel, score: myLocal.score, detail: myLocal.detail || '', localOnly: !myUser });
+        } else if (myLocal.score > ex.score) {
+          ex.score = myLocal.score;
+          ex.detail = myLocal.detail || ex.detail;
+        }
+        serverRows.sort((a, b) => b.score - a.score);
+      }
+
+      const pillsHtml = RECORD_GAMES.map((g) => {
+        const hasAny = (this.recordsByGame[g.id]?.length || 0) > 0 || Boolean(gs.personalRecords?.[g.id]);
+        return `<button type="button" class="stake-btn ${selMeta.id === g.id ? 'active' : ''}" data-action="rec-game" data-game="${g.id}">${g.icon} ${g.name}${hasAny ? '' : ''}</button>`;
+      }).join('');
+
+      const rowsHtml = this.loading
+        ? `<div class="morning-subcard">Caricamento Hall of Fame del gruppo...</div>`
+        : serverRows.length === 0
+          ? `<div class="morning-subcard">Nessun record registrato per <strong>${selMeta.icon} ${selMeta.name}</strong>! Gioca e piazza il primo punteggio sul podio 🏆</div>`
+          : serverRows
+              .map((r, i) => {
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+                const isMe = (myUser && r.username.toLowerCase() === myUser.toLowerCase()) || r.localOnly;
+                return `
+                  <div class="lb-row ${isMe ? 'lb-me' : ''}">
+                    <div class="lb-rank">${medal}</div>
+                    <div class="lb-info">
+                      <div class="lb-name">${r.localOnly ? escapeHtml(r.username) : `@${escapeHtml(r.username)}`}</div>
+                      ${r.detail ? `<div class="lb-meta">${escapeHtml(r.detail)}</div>` : ''}
+                    </div>
+                    <div class="lb-score">${formatRecordScore(selMeta.id, r.score)}</div>
+                  </div>
+                `;
+              })
+              .join('');
+
+      bodyHtml = `
+        <div class="morning-subcard">
+          🏆 <strong>Hall of Fame del Gruppo</strong> — Seleziona un gioco per vedere il miglior punteggio/vincita di ogni giocatore!
+        </div>
+        <div class="records-game-pills">${pillsHtml}</div>
+        <div class="records-card">
+          <div class="records-card-head">
+            <strong>${selMeta.icon} ${selMeta.name}</strong>
+            <small>${selMeta.metric}</small>
+          </div>
+          <div class="lb-list">${rowsHtml}</div>
+        </div>
+      `;
+    } else {
             this.render();
           }
         }

@@ -589,6 +589,19 @@ export class GameState {
       this.jeep.colorHex = '#c5b6a3';
     }
 
+    this.personalRecords =
+      saved?.personalRecords && typeof saved.personalRecords === 'object'
+        ? { ...saved.personalRecords }
+        : {};
+    this.ledger =
+      saved?.ledger && typeof saved.ledger === 'object'
+        ? JSON.parse(JSON.stringify(saved.ledger))
+        : {};
+    this.netWorthHistory =
+      Array.isArray(saved?.netWorthHistory) && saved.netWorthHistory.length > 0
+        ? saved.netWorthHistory.slice(-30)
+        : [{ day: this.dayNumber, money: this.money }];
+
     this.mealProgress = {
       ...createEmptyMealProgress(),
       ...(saved?.mealProgress || {}),
@@ -698,6 +711,9 @@ export class GameState {
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       isSameSeedMode: this.isSameSeedMode,
+      personalRecords: this.personalRecords,
+      ledger: this.ledger,
+      netWorthHistory: this.netWorthHistory,
     };
   }
 
@@ -1645,6 +1661,7 @@ export class GameState {
       achievements: [...this.achievements],
       vipTitles: [...this.vipTitles],
       activeVipTitle: this.activeVipTitle,
+      personalRecords: { ...this.personalRecords },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
@@ -1849,6 +1866,38 @@ export class GameState {
     return { ok: true, won: allHit, payout: activeTicket.payout, fixtures };
   }
 
+  // === ESTRATTO CONTO & RECORD DI GRUPPO (HALL OF FAME) ===
+
+  recordLedger(category, { spent = 0, won = 0, play = true } = {}) {
+    if (!category) return;
+    if (!this.ledger || typeof this.ledger !== 'object') this.ledger = {};
+    const cur = this.ledger[category] || { spent: 0, won: 0, plays: 0 };
+    cur.spent = Math.max(0, Math.round((cur.spent || 0) + (Number(spent) || 0)));
+    cur.won = Math.max(0, Math.round((cur.won || 0) + (Number(won) || 0)));
+    if (play) cur.plays = (cur.plays || 0) + 1;
+    this.ledger[category] = cur;
+  }
+
+  submitRecord(gameId, score, detail = '') {
+    const num = Math.round(Number(score) || 0);
+    if (!gameId || num <= 0) return false;
+    if (!this.personalRecords || typeof this.personalRecords !== 'object') {
+      this.personalRecords = {};
+    }
+    const prev = this.personalRecords[gameId];
+    const improved = !prev || num > (Number(prev.score) || 0);
+    if (improved) {
+      this.personalRecords[gameId] = {
+        score: num,
+        detail: String(detail || '').slice(0, 60),
+        day: this.dayNumber,
+      };
+      this._saveLocal();
+      this._emit('gameRecord', { gameId, score: num, detail: this.personalRecords[gameId].detail });
+    }
+    return improved;
+  }
+
   // === ESCI IN VERSILIA (Q8 DA MARIKA, OFFICINA MECCANICO, SALA VIP & TORNEO POLPO) ===
 
   canGoOutToVersilia() {
@@ -1893,18 +1942,20 @@ export class GameState {
     return { ok: true, message: msg };
   }
 
-  playQ8GoldScratch() {
+  buyIpScratchTicket() {
     const check = this.canGoOutToVersilia();
     if (!check.ok) return { ok: false, message: check.reason };
     if (!this.claimedChapters.includes('cap2')) {
-      return { ok: false, message: 'Sblocca prima il Capitolo 2 (Re del Mercoldì) per il Grattino d’Oro!' };
+      return { ok: false, message: 'Sblocca prima il Capitolo 2 (Re del Mercoldì) per il Gratta e Vinci VIP!' };
     }
     if (this.todayFlags.q8GoldScratchToday) {
-      return { ok: false, message: "Hai già grattato il Grattino d’Oro di oggi all'IP!" };
+      return { ok: false, message: "Hai già grattato il Gratta e Vinci d’Oro di oggi all'IP!" };
     }
     const marikaLv = this.getNpcLevel('marika');
     const cost = marikaLv >= 3 ? 80 : 100;
-    if (!this.canAfford(cost)) return { ok: false, message: `Ti servono ${cost} € per il Grattino d’Oro VIP!` };
+    if (!this.canAfford(cost)) {
+      return { ok: false, message: `Ti servono ${cost} € per il Gratta e Vinci d’Oro dell'IP!` };
+    }
 
     this.money -= cost;
     this.todayFlags.q8GoldScratchToday = true;
@@ -1915,44 +1966,101 @@ export class GameState {
 
     const luckBoost = marikaLv >= 5 ? 0.05 : 0;
     const r = Math.random() - luckBoost;
-    let rawWin = 0;
-    let label = '';
-    if (r < 0.025) {
-      rawWin = 2500;
-      label = "🌟 SUPER JACKPOT D’ORO ALL'IP!";
-    } else if (r < 0.1) {
-      rawWin = 750;
-      label = '💎 COLPACCIO AL GRATTINO D’ORO!';
-    } else if (r < 0.28) {
-      rawWin = 260;
-      label = "🎉 OTTIMA VINCITA ALL'IP!";
-    } else if (r < 0.56) {
-      rawWin = 120;
-      label = '✨ Recuperato con interesse!';
+    const symbols = [
+      { id: 'finocchini', icon: '🥔', name: 'Finocchini d’Oro', rawWin: 2500, label: "🌟 SUPER JACKPOT D’ORO ALL'IP!" },
+      { id: 'jeep', icon: '🚙', name: 'Jeep Avenger', rawWin: 750, label: '💎 COLPACCIO AL GRATTA E VINCI IP!' },
+      { id: 'polpo', icon: '🐙', name: 'Il Polpo', rawWin: 260, label: "🎉 OTTIMA VINCITA ALL'IP!" },
+      { id: 'fuel', icon: '⛽', name: 'Pieno IP', rawWin: 130, label: '✨ Recuperato con interesse!' },
+      { id: 'pizza', icon: '🍕', name: 'Focaccia', rawWin: 0, label: '' },
+      { id: 'lemon', icon: '🍋', name: 'Limone', rawWin: 0, label: '' },
+    ];
+
+    let winSym = null;
+    if (r < 0.028) winSym = symbols[0];
+    else if (r < 0.105) winSym = symbols[1];
+    else if (r < 0.29) winSym = symbols[2];
+    else if (r < 0.58) winSym = symbols[3];
+
+    const cells = [];
+    if (winSym) {
+      cells.push(winSym, winSym, winSym);
+      const others = symbols.filter((s) => s.id !== winSym.id);
+      const usedCount = new Map();
+      while (cells.length < 6) {
+        const pick = randomFrom(others);
+        if ((usedCount.get(pick.id) || 0) < 2) {
+          usedCount.set(pick.id, (usedCount.get(pick.id) || 0) + 1);
+          cells.push(pick);
+        }
+      }
     } else {
-      rawWin = 0;
-      label = '😅 Biglietto sfortunato stavolta!';
+      const usedCount = new Map();
+      while (cells.length < 6) {
+        const pick = randomFrom(symbols);
+        if ((usedCount.get(pick.id) || 0) < 2) {
+          usedCount.set(pick.id, (usedCount.get(pick.id) || 0) + 1);
+          cells.push(pick);
+        }
+      }
+    }
+    for (let i = cells.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
     }
 
-    const payout = rawWin > 0 ? Math.round(rawWin * this.getMercoldiMultiplier() * this.getEffortMultiplier()) : 0;
+    const payout = winSym
+      ? Math.round(winSym.rawWin * this.getMercoldiMultiplier() * this.getEffortMultiplier())
+      : 0;
+    const ticket = {
+      cost,
+      cells,
+      winSym,
+      payout,
+      label: winSym ? winSym.label : '😅 Biglietto sfortunato stavolta!',
+      claimed: false,
+    };
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -cost });
+    this._emit('sound', 'click');
+    this._emit('stateChange');
+    return { ok: true, ticket };
+  }
+
+  claimIpScratchTicket(ticket) {
+    if (!ticket || ticket.claimed) return { ok: false };
+    ticket.claimed = true;
+    const payout = ticket.payout || 0;
+    this.recordLedger('scratch', { spent: ticket.cost || 0, won: payout, play: true });
     if (payout > 0) {
       this.money += payout;
       this.totalWon += payout;
       this._recordIsoWeekProfit(payout);
+      this.submitRecord(
+        'scratch',
+        payout,
+        ticket.winSym ? `3× ${ticket.winSym.icon} ${ticket.winSym.name}` : 'IP Marika'
+      );
       this._emit('sound', payout >= 500 ? 'jackpot' : 'win');
       if (payout >= 500) this._emit('confetti');
     } else {
       this._emit('sound', 'loss');
     }
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: payout - cost });
+    this._emit('chipsChange', { chips: this.money, delta: payout });
     this._emit('stateChange');
     const msg =
       payout > 0
-        ? `${label} Hai vinto +${payout.toLocaleString('it-IT')} €!`
-        : `${label} Marika ti offre un sorriso di consolazione.`;
+        ? `${ticket.label} Hai vinto +${payout.toLocaleString('it-IT')} €!`
+        : `${ticket.label} Marika ti offre un sorriso di consolazione.`;
     this.notify(msg, payout > 0 ? 'win' : 'loss');
-    return { ok: true, won: payout > 0, payout, cost, message: msg };
+    return { ok: true, won: payout > 0, payout, cost: ticket.cost, message: msg };
+  }
+
+  playQ8GoldScratch() {
+    const bought = this.buyIpScratchTicket();
+    if (!bought.ok) return bought;
+    return this.claimIpScratchTicket(bought.ticket);
   }
 
   haggleMechanicRepair(successHits = 3) {
@@ -2748,7 +2856,14 @@ export class GameState {
 
     // Salta i giorni di vacanza (aggiornando eventuali ferie/meccanico/assenza Friggitora/mercato PolpoCoin)
     for (let i = 0; i < vac.daysSkipped; i += 1) {
-      this.dayNumber += 1;
+      // Registra saldo di fine giornata nell'Estratto Conto del Berò
+    if (!Array.isArray(this.netWorthHistory)) this.netWorthHistory = [];
+    this.netWorthHistory.push({ day: this.dayNumber, money: this.money });
+    if (this.netWorthHistory.length > 30) {
+      this.netWorthHistory = this.netWorthHistory.slice(-30);
+    }
+
+    this.dayNumber += 1;
       if (this.jeep.owned && this.jeep.mechanicDaysLeft > 0) {
         this.jeep.mechanicDaysLeft = Math.max(0, this.jeep.mechanicDaysLeft - 1);
         if (this.jeep.mechanicDaysLeft === 0) {
@@ -3099,6 +3214,10 @@ export class GameState {
       message = `${comboTxt} — La Friggitora incassa stavolta!`;
     }
 
+    this.recordLedger('slots', { spent: bet, won: payout, play: true });
+    if (payout > 0) {
+      this.submitRecord('slots', payout, `${comboTxt} (puntata ${bet}€)`);
+    }
     this.advanceClock(10);
     return {
       ok: true,
@@ -3129,6 +3248,7 @@ export class GameState {
     const newHoldings = this.polpo.holdings + boughtUnits;
 
     this.money -= spend;
+    this.recordLedger('polpocoin', { spent: spend, won: 0, play: false });
     this.polpo.holdings = Number(newHoldings.toFixed(4));
     this.polpo.avgCost = Number(((prevValue + spend) / newHoldings).toFixed(2));
     this.addNpcXp('polpo', 12);
@@ -3162,9 +3282,11 @@ export class GameState {
       this.polpo.avgCost = 0;
     }
     this.money += payout;
+    this.recordLedger('polpocoin', { spent: 0, won: payout, play: true });
     if (profit > 0) {
       this.totalWon += profit;
       this.polpo.profitedOnce = true;
+      this.submitRecord('polpocoin', profit, `Vendita a ${this.polpo.price} €/POLPO`);
     }
 
     this._saveLocal();
@@ -3703,6 +3825,7 @@ export class GameState {
     this.adjustDadSuspicion(-22);
     this.recordActivityCategory('work');
     this.money += pay;
+    this.recordLedger('work', { spent: 0, won: pay, play: true });
     this._recordIsoWeekProfit(pay);
     this.dayPhase = DayPhase.AFTER_WORK;
     this.setClockMinutes(16 * 60 + 30);
@@ -4292,6 +4415,13 @@ export class GameState {
     // Aggiorna la quotazione giornaliera di PolpoCoin
     this._tickPolpoPriceInternal();
 
+    // Registra saldo di fine giornata nell'Estratto Conto del Berò
+    if (!Array.isArray(this.netWorthHistory)) this.netWorthHistory = [];
+    this.netWorthHistory.push({ day: this.dayNumber, money: this.money });
+    if (this.netWorthHistory.length > 30) {
+      this.netWorthHistory = this.netWorthHistory.slice(-30);
+    }
+
     this.dayNumber += 1;
     this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
@@ -4724,6 +4854,8 @@ export class GameState {
       progress.payout = payout;
       this.money += payout;
       this.totalWon += payout;
+      this.recordLedger('meals', { spent: cappedBet, won: payout, play: true });
+      this.submitRecord('meals', payout, `${picked.icon} ${picked.name}`);
       this._recordIsoWeekProfit(payout);
       this.totalMealWins += 1;
       this.addNpcXp('friggitora', 18);
@@ -4763,6 +4895,7 @@ export class GameState {
       );
     } else {
       progress.payout = 0;
+      this.recordLedger('meals', { spent: cappedBet, won: 0, play: true });
       quote = randomFrom(BERO_QUOTES.loss);
       this._emit('sound', 'loss');
       this.notify(`Era ${meal.winner.icon} ${meal.winner.name}!`, 'loss');

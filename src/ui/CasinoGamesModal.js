@@ -152,6 +152,8 @@ function scoreHand(cards) {
   return total;
 }
 
+import { mountGameRecordsCard } from './GameRecordsHelper.js';
+
 export class CasinoGamesModal {
   /**
    * @param {HTMLElement} container
@@ -171,6 +173,7 @@ export class CasinoGamesModal {
     this._pickedSector = 'caldi';
     this._rouletteResult = null;
     this._bj = null;
+    this._showRecords = false;
 
     // Stato ruota & pallina Roulette
     this._wheelAngle = -Math.PI / 2;
@@ -200,6 +203,7 @@ export class CasinoGamesModal {
     this.gameType = gameType;
     this._rouletteResult = null;
     this._bj = null;
+    this._showRecords = false;
     this._spinState = null;
     this._ballVisible = false;
     this._ballTrail = [];
@@ -375,6 +379,10 @@ export class CasinoGamesModal {
                 </div>
               `
           }
+          <button type="button" class="btn-secondary" data-action="toggle-casino-records" ${isSpinning ? 'disabled' : ''}>
+            ${this._showRecords ? '✕ Nascondi Record Roulette' : '🏆 Record del Gruppo — Roulette'}
+          </button>
+          ${this._showRecords ? '<div data-ref="casinoRecordsMount"></div>' : ''}
         </div>
       </div>
     `;
@@ -529,6 +537,8 @@ export class CasinoGamesModal {
       const effortMult = gs.getEffortMultiplier();
       const payout = Math.round(bet * betSpec.mult * mercMult * effortMult);
       gs.addChips(payout);
+      gs.recordLedger('roulette', { spent: bet, won: payout, play: true });
+      gs.submitRecord('roulette', payout, `${betSpec.label} (${betSpec.mult}x)`);
       gs.recordRouletteOutcome(true);
       gs.recordMercoldiWinIfActive();
       const isJackpot = pickedSector === 'bero' && landed.id === 'bero';
@@ -542,6 +552,7 @@ export class CasinoGamesModal {
           : `Preso con ${betSpec.label} (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Incassi +${payout.toLocaleString('it-IT')} €!`,
       };
     } else {
+      gs.recordLedger('roulette', { spent: bet, won: 0, play: true });
       gs.recordRouletteOutcome(false);
       gs.emitSound('loss');
       this._rouletteResult = {
@@ -961,7 +972,12 @@ export class CasinoGamesModal {
           <button type="button" class="meal-tab active" data-action="switch" data-game="blackjack"><span>🃏 Blackjack</span></button>
         </div>
 
-        <div class="modal-body">${debuffBannerHtml}${bjBody}</div>
+        <div class="modal-body">${debuffBannerHtml}${bjBody}
+          <button type="button" class="btn-secondary" data-action="toggle-casino-records">
+            ${this._showRecords ? '✕ Nascondi Record Blackjack' : '🏆 Record del Gruppo — Blackjack'}
+          </button>
+          ${this._showRecords ? '<div data-ref="casinoRecordsMount"></div>' : ''}
+        </div>
       </div>
     `;
 
@@ -1055,6 +1071,7 @@ export class CasinoGamesModal {
       bj.tone = 'loss';
       bj.resultTitle = '💥 SBALLATO!';
       bj.resultMsg = `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!`;
+      gs.recordLedger('blackjack', { spent: bj.bet, won: 0, play: true });
       gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
       gs.advanceClock(15);
@@ -1073,6 +1090,8 @@ export class CasinoGamesModal {
     if (isNatural && dScore !== 21) {
       const payout = Math.round(bj.bet * 2.5 * mercMult * effortMult);
       gs.addChips(payout);
+      gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
+      gs.submitRecord('blackjack', payout, `Blackjack 21 (puntata ${bj.bet}€)`);
       gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
@@ -1083,6 +1102,8 @@ export class CasinoGamesModal {
     } else if (dScore > 21 || pScore > dScore) {
       const payout = Math.round(bj.bet * 2 * mercMult * effortMult);
       gs.addChips(payout);
+      gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
+      gs.submitRecord('blackjack', payout, `${pScore} vs ${dScore}`);
       gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
@@ -1105,6 +1126,7 @@ export class CasinoGamesModal {
       bj.tone = 'loss';
       bj.resultTitle = '👩 Vince La Friggitora!';
       bj.resultMsg = `La Friggitora fa ${dScore} contro il tuo ${pScore}.`;
+      gs.recordLedger('blackjack', { spent: bj.bet, won: 0, play: true });
       gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
     }
@@ -1136,6 +1158,15 @@ export class CasinoGamesModal {
         this.render();
       })
     );
+    this.root.querySelector('[data-action="toggle-casino-records"]')?.addEventListener('click', () => {
+      if (this._spinState) return;
+      this._showRecords = !this._showRecords;
+      this.render();
+    });
+    if (this._showRecords) {
+      const mount = this.root.querySelector('[data-ref="casinoRecordsMount"]');
+      if (mount) mountGameRecordsCard(mount, this.gameType === 'blackjack' ? 'blackjack' : 'roulette', this.gameState);
+    }
     this.root.querySelectorAll('[data-action="stake"]').forEach((b) =>
       b.addEventListener('click', () => {
         if (this._spinState) return;

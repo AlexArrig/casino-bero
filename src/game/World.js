@@ -116,10 +116,10 @@ export class World {
     this.callbacks = callbacks;
     this.root = new THREE.Group();
 
-    // Cucina/Casinò ampliata (con Ala Ovest Sala Giochi del Bar!): x in [-18.0, 11.5], z in [-9.5, 6.5]
+    // Cucina/Casinò ampliata (con Ala Ovest Sala Giochi del Bar!): x in [-22.5, 11.5], z in [-9.5, 6.5]
     // Camera di Berò: x in [-5.5, 5.5], z in [6.5, 14.5]
     // Garage Jeep Avenger (Est): x in [11.5, 19.2], z in [-5.8, 1.2]
-    this.westX = -18.0;
+    this.westX = -22.5;
     this.eastKitchenX = 11.5;
     this.garageEastX = 19.2;
     this.kitchenNorthZ = -9.5;
@@ -221,10 +221,13 @@ export class World {
     this.root.add(warmLightSouth);
     this._warmLights.push(warmLightNorth, warmLightSouth);
 
-    const slotAccentWest = new THREE.PointLight(0xff4d88, 22, 16, 1.5);
-    slotAccentWest.position.set(-14.2, 4.4, -1.5);
+    const slotAccentWest = new THREE.PointLight(0xff4d88, 26, 20, 1.5);
+    slotAccentWest.position.set(-15.5, 4.5, -1.5);
     this.root.add(slotAccentWest);
-    this._warmLights.push(slotAccentWest);
+    const farWestLight = new THREE.PointLight(0x38e8ff, 22, 16, 1.5);
+    farWestLight.position.set(-20.0, 4.5, -1.5);
+    this.root.add(farWestLight);
+    this._warmLights.push(slotAccentWest, farWestLight);
 
     const garageLight = new THREE.PointLight(0xfff4d4, 28, 14, 1.4);
     garageLight.position.set(15.4, 3.8, -2.3);
@@ -261,9 +264,9 @@ export class World {
     runner.receiveShadow = true;
     this.root.add(runner);
 
-    // Passatoia rossa verso la nuova Sala Giochi del Bar (Ala Ovest)
-    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.02, 2.2), runnerMat);
-    westRunner.position.set(-8.5, 0.01, -1.5);
+    // Passatoia rossa verso la Sala Giochi del Bar (Ala Ovest estesa)
+    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.02, 2.2), runnerMat);
+    westRunner.position.set(-10.8, 0.01, -1.5);
     westRunner.receiveShadow = true;
     this.root.add(westRunner);
 
@@ -305,8 +308,8 @@ export class World {
       this.root.add(trim);
     }
 
-    // Insegna luminosa sulla nuova Ala Ovest (Sala Giochi del Bar)
-    const barSignTex = createSignTexture('🕹️ SALA GIOCHI DEL BAR', 'SLOT · MINES · PLINKO · BRISCOLA · CORSE · DADI', '#38e8ff');
+    // Insegna luminosa sulla Sala Giochi del Bar (Ala Ovest estesa)
+    const barSignTex = createSignTexture('🕹️ SALA GIOCHI DEL BAR', 'SLOT · MINES · PLINKO · BRISCOLA · BALILLA · FRECCETTE', '#38e8ff');
     const barSign = new THREE.Mesh(
       new THREE.BoxGeometry(0.16, 1.35, 7.6),
       new THREE.MeshStandardMaterial({
@@ -612,10 +615,12 @@ export class World {
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0be4a, roughness: 0.32, metalness: 0.72, flatShading: true });
 
     const pillarPositions = [
-      [-17.1, -8.6],
+      [-21.5, -8.6],
+      [-15.5, -8.6],
       [-9.0, -8.6],
       [10.6, -8.6],
-      [-17.1, 5.6],
+      [-21.5, 5.6],
+      [-15.5, 5.6],
       [-9.0, 5.6],
       [10.6, 5.6],
     ];
@@ -645,7 +650,8 @@ export class World {
     for (const [cx, cz] of [
       [0, -3.6],
       [0, 2.4],
-      [-13.5, -1.5],
+      [-13.0, -1.5],
+      [-19.2, -1.5],
     ]) {
       const ch = new THREE.Group();
       ch.position.set(cx, this.roomHeight - 1.15, cz);
@@ -986,6 +992,24 @@ export class World {
         accentColor: 0x38bdf8,
         position: new THREE.Vector3(-11.4, 0, -1.6),
         rotationY: 0.35,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'bar_foosball',
+        name: 'Calcio Balilla',
+        subtitle: 'BILIARDINO 1v1 · 2.4x!',
+        accentColor: 0x16a34a,
+        position: new THREE.Vector3(-20.2, 0, -4.4),
+        rotationY: Math.PI / 2,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'bar_darts',
+        name: 'Freccette da Bar',
+        subtitle: '3 FRECCE · FINO A 12x!',
+        accentColor: 0xf43f5e,
+        position: new THREE.Vector3(-20.2, 0, 2.0),
+        rotationY: Math.PI / 2,
         onOpen: openStation,
       }),
     ];

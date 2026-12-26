@@ -1,10 +1,21 @@
-export const APP_VERSION = '3.4.0';
+export const APP_VERSION = '4.0.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.0.0',
+    title: '🏆 Hall of Fame per Gioco, Calcio Balilla, Freccette, Veri Gratta e Vinci IP & Estratto Conto!',
+    tag: 'ATTUALE',
+    changes: [
+      '🏆 Hall of Fame & Record del Gruppo per OGNI gioco (salvati online su Cloudflare D1): ogni gioco ha ora la propria scheda "🏆 Record del Gruppo" col miglior punteggio/vincita di ogni giocatore + tab dedicata "🥇 Record" in Amici/Sfide!',
+      '⚽ Calcio Balilla del Bar (Biliardino 1v1 al meglio dei 3 gol, 2.4x) & 🎯 Freccette da Bar (vero bersaglio a 20 spicchi con 3 frecce fino a 12x!): Sala Giochi del Bar 3D estesa ancora di +4.5m verso Ovest con tavolo Biliardino 3D e Bersaglio Freccette 3D!',
+      '🎟️ Veri Gratta e Vinci d’Oro dell’IP da Marika su Canvas: gratti fisicamente la patina dorata col mouse o col dito per trovare 3 simboli uguali (fino a 2.500 €)!',
+      '🥔 Plinko Raffica ×5 e ×10: lancia intere cascate di 5 o 10 patate con un solo click!',
+      '📊 Nuova App "Estratto Conto del Berò" nello Smartphone: grafico del patrimonio giorno per giorno + classifica impietosa della tua Miniera d’Oro vs Pozzo Senza Fondo!',
+    ],
+  },
+  {
     version: '3.4.0',
     title: '🌟 Percorso Prestigio a 5 Stelle — Sblocchi Esclusivi & Roadmap!',
-    tag: 'ATTUALE',
     changes: [
       '🌟 Nuova Roadmap visiva delle 5 Stelle Prestigio in Capitoli & Prestigio (e nel Quest Log HUD) con sblocchi esclusivi per ogni stella:',
       '⭐ P1 — L’Erede del Maffucci (+10%): Carta del Maffucci per benzina e rate Jeep a 0 €.',

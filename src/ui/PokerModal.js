@@ -1,4 +1,5 @@
 import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
+import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
 const TABLE_TIERS = [
   { id: 'amici', name: 'Tavolo Amici', buyIn: 100, sb: 5, bb: 10 },
@@ -57,6 +58,8 @@ export class PokerModal {
     this._botTimer = null;
     this._celebratedHand = false;
     this._raiseSliderVal = 0;
+    this._showRecords = false;
+    this._sessionBuyIn = 0;
   }
 
   init() {
@@ -80,6 +83,8 @@ export class PokerModal {
     // Restituisci sempre al saldo del Berò lo stack rimasto al tavolo!
     if (this.engine) {
       const remaining = this.engine.getHuman().stack;
+      this.gameState.recordLedger('poker', { spent: this._sessionBuyIn || 0, won: remaining, play: true });
+      this._sessionBuyIn = 0;
       if (remaining > 0) {
         this.gameState.addChips(remaining);
         this.gameState.notify(
@@ -140,6 +145,10 @@ export class PokerModal {
         this.gameState.recordActivityCategory('casino');
         this.gameState.addNpcXp('polpo', 14);
         if (this.engine.winners.includes(0)) {
+          const potWon = Math.round(this.engine.pot / Math.max(1, this.engine.winners.length));
+          if (potWon > 0) {
+            this.gameState.submitRecord('poker', potWon, `Piatto al tavolo ${this.engine.smallBlind}/${this.engine.bigBlind}€`);
+          }
           this.gameState.emitSound(this.engine.pot >= this.engine.bigBlind * 12 ? 'jackpot' : 'win');
           this.gameState.emitConfetti();
         } else {
@@ -255,11 +264,23 @@ export class PokerModal {
               ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+50 €)</button>`
               : ''
           }
+          <button type="button" class="btn-secondary" data-action="toggle-poker-records">
+            ${this._showRecords ? '✕ Nascondi Record Poker' : '🏆 Record del Gruppo — Texas Hold’em'}
+          </button>
+          ${this._showRecords ? '<div data-ref="pokerRecordsMount"></div>' : ''}
         </div>
       </div>
     `;
 
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="toggle-poker-records"]')?.addEventListener('click', () => {
+      this._showRecords = !this._showRecords;
+      this.render();
+    });
+    if (this._showRecords) {
+      const mount = this.root.querySelector('[data-ref="pokerRecordsMount"]');
+      if (mount) mountGameRecordsCard(mount, 'poker', this.gameState);
+    }
     this.root.querySelector('[data-action="allowance"]')?.addEventListener('click', () => {
       this.gameState.refillEmergencyChips();
       this.render();
@@ -268,11 +289,15 @@ export class PokerModal {
       btn.addEventListener('click', () => {
         const id = btn.dataset.join;
         if (id === 'custom-all') {
+          this._sessionBuyIn = this.gameState.money;
           this._sitDown(this.gameState.money, 2, 5);
           return;
         }
         const tier = TABLE_TIERS.find((t) => t.id === id);
-        if (tier) this._sitDown(tier.buyIn, tier.sb, tier.bb);
+        if (tier) {
+          this._sessionBuyIn = tier.buyIn;
+          this._sitDown(tier.buyIn, tier.sb, tier.bb);
+        }
       });
     });
   }

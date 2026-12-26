@@ -417,13 +417,81 @@ export class BettingStation {
         card.rotation.z = -i * 0.22;
         prop.add(card);
       }
+    } else if (this.stationType === 'bar_foosball') {
+      // Vero campo da Calcio Balilla 3D sul piano con aste metalliche e omini rossi/blu!
+      prop.position.set(0, 1.07, 0);
+      const pitch = new THREE.Mesh(
+        new THREE.BoxGeometry(1.48, 0.04, 0.96),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 })
+      );
+      prop.add(pitch);
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 });
+      for (let r = 0; r < 4; r += 1) {
+        const rx = -0.48 + r * 0.32;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.24, 6), rodMat);
+        rod.rotation.x = Math.PI / 2;
+        rod.position.set(rx, 0.12, 0);
+        prop.add(rod);
+        for (const fz of [-0.22, 0.22]) {
+          const fig = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 0.06), r % 2 === 0 ? redMat : blueMat);
+          fig.position.set(rx, 0.1, fz);
+          prop.add(fig);
+        }
+      }
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 })
+      );
+      ball.position.set(0, 0.065, 0);
+      prop.add(ball);
+    } else if (this.stationType === 'bar_darts') {
+      // Vero Bersaglio Freccette 3D con anelli rosso/verde/bianco e 3 freccette conficcate!
+      prop.position.set(0, 1.44, 0);
+      const boardOuter = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.06, 20),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 })
+      );
+      boardOuter.rotation.x = Math.PI / 2;
+      const ring1 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.28, 0.068, 20),
+        new THREE.MeshStandardMaterial({ color: 0xf5ecd7, roughness: 0.6 })
+      );
+      ring1.rotation.x = Math.PI / 2;
+      const ring2 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.074, 20),
+        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 })
+      );
+      ring2.rotation.x = Math.PI / 2;
+      const bull = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 0.082, 16),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.5 })
+      );
+      bull.rotation.x = Math.PI / 2;
+      prop.add(boardOuter, ring1, ring2, bull);
+      for (const [dx, dy] of [
+        [0.03, 0.02],
+        [-0.08, 0.11],
+        [0.12, -0.06],
+      ]) {
+        const dart = new THREE.Mesh(
+          new THREE.ConeGeometry(0.028, 0.18, 6),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 })
+        );
+        dart.rotation.x = -Math.PI / 2;
+        dart.position.set(dx, dy, 0.12);
+        prop.add(dart);
+      }
     } else {
       // Corsa dei Mezzi: trofeo / bandiera a scacchi dorata
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.38, 8), goldMat);
       prop.add(cup);
     }
     this.group.add(prop);
-    this._floatingProp = prop;
+    if (this.stationType !== 'bar_foosball') {
+      this._floatingProp = prop;
+    }
 
     // Cartello luminoso
     const sign = this._createSign(this.name.toUpperCase(), this.subtitle, accentHex);

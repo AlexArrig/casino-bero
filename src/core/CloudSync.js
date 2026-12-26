@@ -264,6 +264,46 @@ export class CloudSync {
     }
   }
 
+  async fetchGameRecords(gameId) {
+    try {
+      const res = await fetch(`/api/records?gameId=${encodeURIComponent(gameId)}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, records: [] };
+      return { ok: true, records: data.records || [] };
+    } catch {
+      return { ok: false, records: [] };
+    }
+  }
+
+  async fetchAllGameRecords() {
+    try {
+      const res = await fetch('/api/records');
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, byGame: {} };
+      return { ok: true, byGame: data.byGame || {} };
+    } catch {
+      return { ok: false, byGame: {} };
+    }
+  }
+
+  async submitGameRecord(gameId, score, detail = '') {
+    if (!this.session?.token) return { ok: false, guest: true };
+    try {
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.session.token}`,
+        },
+        body: JSON.stringify({ gameId, score, detail }),
+      });
+      const data = await res.json().catch(() => ({ ok: false }));
+      return { ok: Boolean(res.ok && data.ok) };
+    } catch {
+      return { ok: false };
+    }
+  }
+
   dispose() {
     if (this._saveTimer) clearTimeout(this._saveTimer);
     this._listeners.clear();

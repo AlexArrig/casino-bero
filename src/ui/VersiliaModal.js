@@ -1,3 +1,6 @@
+import { IpScratchCardCanvas } from './ScratchCardWidget.js';
+import { mountGameRecordsCard } from './GameRecordsHelper.js';
+
 export class VersiliaModal {
   /**
    * @param {HTMLElement} container
@@ -15,6 +18,9 @@ export class VersiliaModal {
     this._log = '';
     this._logTone = 'win';
     this._boltHits = 0;
+    this._activeTicket = null;
+    this._scratchWidget = null;
+    this._showScratchRecords = false;
   }
 
   init() {
@@ -26,16 +32,31 @@ export class VersiliaModal {
     this.container.appendChild(this.root);
   }
 
+  _destroyScratchWidget() {
+    if (this._scratchWidget) {
+      this._scratchWidget.destroy();
+      this._scratchWidget = null;
+    }
+  }
+
   open(defaultTab = 'q8') {
+    this._destroyScratchWidget();
     this.tab = defaultTab;
     this._log = '';
     this._boltHits = 0;
+    this._activeTicket = null;
+    this._showScratchRecords = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
   }
 
   close() {
+    this._destroyScratchWidget();
+    if (this._activeTicket && !this._activeTicket.claimed) {
+      this.gameState.claimIpScratchTicket(this._activeTicket);
+      this._activeTicket = null;
+    }
     if (!this.isOpen) return;
     this.isOpen = false;
     this.root.classList.add('hidden');
@@ -86,8 +107,8 @@ export class VersiliaModal {
             <div class="shop-item-left">
               <span class="shop-icon">🎟️</span>
               <div>
-                <div class="shop-item-title">Grattino d’Oro VIP <span class="shop-bonus">fino a 2.500 €!</span></div>
-                <div class="shop-item-desc">${cap2 ? "1 biglietto d’oro al giorno alla cassa dell'IP (+15m)." : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
+                <div class="shop-item-title">Gratta e Vinci d’Oro IP <span class="shop-bonus">fino a 2.500 €!</span></div>
+                <div class="shop-item-desc">${cap2 ? "Vero biglietto da grattare alla cassa dell'IP (+15m) — trova 3 simboli uguali!" : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
               </div>
             </div>
             ${
@@ -96,6 +117,44 @@ export class VersiliaModal {
                 : `<button type="button" class="shop-buy-btn trophy" data-action="q8-scratch" ${travel.ok && cap2 && gs.money >= goldCost ? '' : 'disabled'}>${goldCost} €</button>`
             }
           </div>
+          ${
+            this._activeTicket
+              ? `<div class="ip-scratch-box">
+                  <div class="ip-scratch-head">
+                    <strong>🎟️ GRATTA E VINCI D’ORO — IP DA MARIKA</strong>
+                    <span data-ref="scratchPct">${this._activeTicket.claimed ? '100% ✓' : 'Gratta la patina dorata!'}</span>
+                  </div>
+                  <div class="ip-scratch-stage">
+                    <div class="ip-scratch-grid">
+                      ${this._activeTicket.cells
+                        .map(
+                          (c) => `
+                            <div class="ip-scratch-cell ${this._activeTicket.claimed && this._activeTicket.winSym?.id === c.id ? 'winner' : ''}">
+                              <span>${c.icon}</span>
+                              <small>${c.name}</small>
+                            </div>
+                          `
+                        )
+                        .join('')}
+                    </div>
+                    ${
+                      this._activeTicket.claimed
+                        ? ''
+                        : '<canvas class="ip-scratch-canvas" data-ref="ipScratchCanvas"></canvas>'
+                    }
+                  </div>
+                  ${
+                    this._activeTicket.claimed
+                      ? `<button type="button" class="btn-secondary" data-action="q8-scratch-dismiss">Chiudi Biglietto</button>`
+                      : `<button type="button" class="btn-secondary" data-action="q8-scratch-reveal">✨ Gratta Tutto subito</button>`
+                  }
+                </div>`
+              : ''
+          }
+          <button type="button" class="btn-secondary" data-action="toggle-scratch-records">
+            ${this._showScratchRecords ? '✕ Nascondi Record Gratta e Vinci' : '🏆 Record del Gruppo — Gratta e Vinci IP'}
+          </button>
+          ${this._showScratchRecords ? '<div data-ref="scratchRecordsMount"></div>' : ''}
           ${
             gs.hasMaffucciCard()
               ? `<div class="shop-item ${gs.todayFlags.jeepWashedToday ? 'unlocked' : ''}">
@@ -206,6 +265,7 @@ export class VersiliaModal {
       `;
     }
 
+    this._destroyScratchWidget();
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
@@ -255,9 +315,35 @@ export class VersiliaModal {
           return;
         }
         if (action === 'q8-scratch') {
-          const res = this.gameState.playQ8GoldScratch();
-          this._log = res.message;
-          this._logTone = res.won ? 'win' : 'loss';
+          const res = this.gameState.buyIpScratchTicket();
+          if (!res.ok) {
+            this._log = res.message;
+            this._logTone = 'loss';
+          } else {
+            this._activeTicket = res.ticket;
+            this._log = '🪙 Biglietto acquistato! Gratta la patina dorata qui sotto!';
+            this._logTone = 'win';
+          }
+          this.render();
+          return;
+        }
+        if (action === 'q8-scratch-reveal') {
+          if (this._scratchWidget) this._scratchWidget.revealAll();
+          else if (this._activeTicket && !this._activeTicket.claimed) {
+            const res = this.gameState.claimIpScratchTicket(this._activeTicket);
+            this._log = res.message;
+            this._logTone = res.won ? 'win' : 'loss';
+            this.render();
+          }
+          return;
+        }
+        if (action === 'q8-scratch-dismiss') {
+          this._activeTicket = null;
+          this.render();
+          return;
+        }
+        if (action === 'toggle-scratch-records') {
+          this._showScratchRecords = !this._showScratchRecords;
           this.render();
           return;
         }
@@ -302,9 +388,34 @@ export class VersiliaModal {
         }
       });
     });
+    if (this._activeTicket && !this._activeTicket.claimed) {
+      const canvas = this.root.querySelector('[data-ref="ipScratchCanvas"]');
+      if (canvas) {
+        this._scratchWidget = new IpScratchCardCanvas(canvas, {
+          onScratchSound: () => this.gameState.emitSound('rouletteTick'),
+          onProgress: (pct) => {
+            const el = this.root?.querySelector('[data-ref="scratchPct"]');
+            if (el) el.textContent = `Grattato: ${pct}%`;
+          },
+          onRevealed: () => {
+            if (this._activeTicket && !this._activeTicket.claimed) {
+              const res = this.gameState.claimIpScratchTicket(this._activeTicket);
+              this._log = res.message;
+              this._logTone = res.won ? 'win' : 'loss';
+              this.render();
+            }
+          },
+        });
+      }
+    }
+    if (this._showScratchRecords) {
+      const mount = this.root.querySelector('[data-ref="scratchRecordsMount"]');
+      if (mount) mountGameRecordsCard(mount, 'scratch', this.gameState);
+    }
   }
 
   dispose() {
+    this._destroyScratchWidget();
     if (this.root && this.root.parentElement) {
       this.root.parentElement.removeChild(this.root);
     }

@@ -39,6 +39,7 @@ import { ProgressionModal } from './ui/ProgressionModal.js';
 import { BirthdayModal } from './ui/BirthdayModal.js';
 import { SlotModal } from './ui/SlotModal.js';
 import { BarGamesModal } from './ui/BarGamesModal.js';
+import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -754,6 +755,7 @@ async function bootstrap() {
   });
 
   // Carica piatti custom dagli amici salvati su D1
+  bindRecordsCloudSync(cloudSync);
   cloudSync.fetchCustomDishes().then((res) => {
     if (res.ok && res.dishes.length > 0) {
       registerCustomDishes(res.dishes);
@@ -772,6 +774,12 @@ async function bootstrap() {
 
   gameState.on('saveDirty', (savePayload) => {
     cloudSync.scheduleSave(savePayload);
+  });
+
+  gameState.on('gameRecord', ({ gameId, score, detail }) => {
+    if (cloudSync.isLoggedIn()) {
+      cloudSync.submitGameRecord(gameId, score, detail);
+    }
   });
 
   gameState.on('sound', (name) => {

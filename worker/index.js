@@ -1,8 +1,28 @@
 import { APP_VERSION } from '../src/game/ChangelogData.js';
+import { RECORD_GAME_IDS } from '../src/game/RecordsCatalog.js';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni
 const MAX_BODY_BYTES = 64 * 1024;
 const PBKDF2_ITERATIONS = 100000;
+let recordsTableReady = false;
+
+async function ensureGameRecordsTable(db) {
+  if (recordsTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS game_records (
+        game_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        username TEXT NOT NULL,
+        score REAL NOT NULL,
+        detail TEXT NOT NULL DEFAULT '',
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (game_id, user_id)
+      )`
+    )
+    .run();
+  recordsTableReady = true;
+}
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -596,6 +616,98 @@ export default {
           },
           201
         );
+      }
+
+      // GET /api/records?gameId=... (Hall of Fame / Record del Gruppo per gioco)
+      if (pathname === '/api/records' && request.method === 'GET') {
+        await ensureGameRecordsTable(db);
+        const gameId = (url.searchParams.get('gameId') || '').trim();
+        if (gameId) {
+          if (!RECORD_GAME_IDS.has(gameId)) {
+            return jsonResponse({ ok: false, error: 'Gioco non valido' }, 400);
+          }
+          const { results } = await db
+            .prepare(
+              `SELECT username, score, detail, updated_at
+               FROM game_records
+               WHERE game_id = ?1
+               ORDER BY score DESC, updated_at ASC
+               LIMIT 15`
+            )
+            .bind(gameId)
+            .all();
+          return jsonResponse({
+            ok: true,
+            gameId,
+            records: (results || []).map((r) => ({
+              username: r.username,
+              score: Number(r.score) || 0,
+              detail: r.detail || '',
+              updatedAt: r.updated_at || 0,
+            })),
+          });
+        }
+
+        const { results } = await db
+          .prepare(
+            `SELECT game_id, username, score, detail, updated_at
+             FROM game_records
+             ORDER BY game_id ASC, score DESC, updated_at ASC`
+          )
+          .all();
+
+        const byGame = {};
+        for (const r of results || []) {
+          if (!byGame[r.game_id]) byGame[r.game_id] = [];
+          if (byGame[r.game_id].length < 10) {
+            byGame[r.game_id].push({
+              username: r.username,
+              score: Number(r.score) || 0,
+              detail: r.detail || '',
+              updatedAt: r.updated_at || 0,
+            });
+          }
+        }
+        return jsonResponse({ ok: true, byGame });
+      }
+
+      // POST /api/records (Salva il miglior score del giocatore per un gioco)
+      if (pathname === '/api/records' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Accedi per salvare i tuoi record!' }, 401);
+        }
+        await ensureGameRecordsTable(db);
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const gameId = typeof parsed.data.gameId === 'string' ? parsed.data.gameId.trim() : '';
+        const score = Number(parsed.data.score);
+        const detail =
+          typeof parsed.data.detail === 'string' ? parsed.data.detail.trim().slice(0, 60) : '';
+
+        if (!RECORD_GAME_IDS.has(gameId)) {
+          return jsonResponse({ ok: false, error: 'Gioco non valido' }, 400);
+        }
+        if (!Number.isFinite(score) || score <= 0 || score > 100000000) {
+          return jsonResponse({ ok: false, error: 'Score non valido' }, 400);
+        }
+
+        const now = Date.now();
+        await db
+          .prepare(
+            `INSERT INTO game_records (game_id, user_id, username, score, detail, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT(game_id, user_id) DO UPDATE SET
+               username = excluded.username,
+               detail = CASE WHEN excluded.score > game_records.score THEN excluded.detail ELSE game_records.detail END,
+               updated_at = CASE WHEN excluded.score > game_records.score THEN excluded.updated_at ELSE game_records.updated_at END,
+               score = MAX(game_records.score, excluded.score)`
+          )
+          .bind(gameId, user.id, user.username, score, detail, now)
+          .run();
+
+        return jsonResponse({ ok: true, gameId, score });
       }
 
       return jsonResponse({ ok: false, error: 'Endpoint API non trovato' }, 404);

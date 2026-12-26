@@ -1,4 +1,5 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
+import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
 const CONSOLE_STAKES = [20, 50, 100];
 const LAST_STAKE_KEY = 'casino_bero_console_stake_v1';
@@ -129,6 +130,11 @@ export class ConsoleGameModal {
         ? `${consoleMeta?.icon || '🎮'} ${title}`
         : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`
     );
+    const ledgerCat = this.consoleId === 'steamdeck' ? 'aviator' : 'console';
+    this.gameState.recordLedger(ledgerCat, { spent: stake, won: res.payout || 0, play: true });
+    if (this.consoleId === 'steamdeck' && (res.payout || 0) > 0) {
+      this.gameState.submitRecord('aviator', res.payout, title);
+    }
 
     const playsLeft = this.gameState.getConsolePlaysLeft(this.consoleId);
     const won = (res.payout || 0) > 0;
@@ -163,6 +169,11 @@ export class ConsoleGameModal {
                 ? `<button type="button" class="btn-primary" data-action="replay">⚡ Rigiochi subito! (${playsLeft}/3)</button>`
                 : ''
             }
+            ${
+              this.consoleId === 'steamdeck'
+                ? `<div data-ref="aviatorRecordsMount" style="margin-top:8px"></div>`
+                : ''
+            }
             <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
           </div>
         </div>
@@ -175,6 +186,10 @@ export class ConsoleGameModal {
     this.root.querySelector('[data-action="replay"]')?.addEventListener('click', () => {
       this.open(this.consoleId);
     });
+    if (this.consoleId === 'steamdeck') {
+      const mount = this.root.querySelector('[data-ref="aviatorRecordsMount"]');
+      if (mount) mountGameRecordsCard(mount, 'aviator', this.gameState);
+    }
   }
 
   // =========================================================================

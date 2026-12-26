@@ -1,5 +1,53 @@
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
+import { LEDGER_CATEGORIES } from '../game/RecordsCatalog.js';
+
+function buildNetWorthSvg(history, currentDay, currentMoney) {
+  const pts = [...(Array.isArray(history) ? history : [])];
+  if (pts.length === 0 || pts[pts.length - 1].day !== currentDay) {
+    pts.push({ day: currentDay, money: currentMoney });
+  } else {
+    pts[pts.length - 1] = { day: currentDay, money: currentMoney };
+  }
+  if (pts.length === 1) {
+    pts.unshift({ day: Math.max(1, currentDay - 1), money: pts[0].money });
+  }
+
+  const w = 340;
+  const h = 110;
+  const padX = 10;
+  const padY = 12;
+  const vals = pts.map((p) => Number(p.money) || 0);
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals, minV + 100);
+  const span = Math.max(1, maxV - minV);
+
+  const coords = pts.map((p, idx) => {
+    const x = padX + (idx / Math.max(1, pts.length - 1)) * (w - padX * 2);
+    const y = h - padY - (((Number(p.money) || 0) - minV) / span) * (h - padY * 2);
+    return { x, y };
+  });
+
+  const poly = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const area = `${padX},${h - padY} ${poly} ${w - padX},${h - padY}`;
+  const up = vals[vals.length - 1] >= vals[0];
+  const color = up ? '#2ed573' : '#ff5c7c';
+  const last = coords[coords.length - 1];
+
+  return `
+    <div class="ledger-chart-box">
+      <div class="ledger-chart-head">
+        <span>📈 Patrimonio (ultimi ${pts.length} giorni)</span>
+        <strong style="color:${color}">Max: ${maxV.toLocaleString('it-IT')} €</strong>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" class="polpo-chart">
+        <polygon points="${area}" fill="${up ? 'rgba(46,213,115,0.16)' : 'rgba(255,92,124,0.16)'}" />
+        <polyline points="${poly}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.2" fill="${color}" />
+      </svg>
+    </div>
+  `;
+}
 
 function escapeHtml(text) {
   return String(text)
@@ -210,6 +258,12 @@ export class PhoneModal {
                 <small>${gs.polpo.price} €</small>
               </button>
 
+              <button type="button" class="phone-app" data-app="ledger">
+                <span class="phone-app-icon">📊</span>
+                <strong>Estratto</strong>
+                <small>Grafico & P/L</small>
+              </button>
+
               <button type="button" class="phone-app ${billsDue > 0 ? 'has-badge' : ''}" data-app="bills">
                 ${billsDue > 0 ? '<span class="app-badge warn">PAGA!</span>' : ''}
                 <span class="phone-app-icon">🧾</span>
@@ -235,6 +289,75 @@ export class PhoneModal {
                 <small>Vai a G${gs.dayNumber + 1}</small>
               </button>
             </div>
+          </div>
+        </div>
+      `;
+    } else if (this.view === 'ledger') {
+      const ledger = gs.ledger || {};
+      const rows = LEDGER_CATEGORIES.map((cat) => {
+        const entry = ledger[cat.id];
+        if (!entry || ((entry.spent || 0) === 0 && (entry.won || 0) === 0)) return null;
+        const spent = entry.spent || 0;
+        const won = entry.won || 0;
+        return { ...cat, spent, won, net: won - spent, plays: entry.plays || 0 };
+      })
+        .filter(Boolean)
+        .sort((a, b) => b.net - a.net);
+
+      const best = rows.length > 0 && rows[0].net > 0 ? rows[0] : null;
+      const worst = rows.length > 0 && rows[rows.length - 1].net < 0 ? rows[rows.length - 1] : null;
+      const totalNet = rows.reduce((acc, r) => acc + r.net, 0);
+
+      const rowsHtml =
+        rows.length === 0
+          ? `<div class="morning-subcard">Nessun movimento registrato ancora! Gioca ai tavoli, alle slot o su PolpoCoin per compilare il tuo Estratto Conto.</div>`
+          : rows
+              .map(
+                (r) => `
+                  <div class="ledger-row">
+                    <div class="ledger-row-left">
+                      <span class="ledger-icon">${r.icon}</span>
+                      <div>
+                        <strong>${r.label}</strong>
+                        <small>${r.plays} giocate · Puntati ${r.spent.toLocaleString('it-IT')} € · Incassati ${r.won.toLocaleString('it-IT')} €</small>
+                      </div>
+                    </div>
+                    <strong class="ledger-net ${r.net >= 0 ? 'pos' : 'neg'}">
+                      ${r.net >= 0 ? '+' : ''}${r.net.toLocaleString('it-IT')} €
+                    </strong>
+                  </div>
+                `
+              )
+              .join('');
+
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Banca della Versilia · Giorno ${gs.dayNumber}</div>
+              <h2 class="modal-title">📊 Estratto Conto del Berò</h2>
+              <div class="modal-sub">Saldo attuale: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Bilancio giochi: <strong style="color:${totalNet >= 0 ? '#2ed573' : '#ff6b81'}">${totalNet >= 0 ? '+' : ''}${totalNet.toLocaleString('it-IT')} €</strong></div>
+            </div>
+            <button type="button" class="modal-close" data-action="back">←</button>
+          </div>
+          <div class="modal-body">
+            ${buildNetWorthSvg(gs.netWorthHistory, gs.dayNumber, gs.money)}
+
+            <div class="ledger-highlights">
+              <div class="ledger-hl good">
+                <span>🟢 Miniera d’Oro</span>
+                <strong>${best ? `${best.icon} ${best.label}` : 'Nessuna ancora'}</strong>
+                <small>${best ? `+${best.net.toLocaleString('it-IT')} €` : '—'}</small>
+              </div>
+              <div class="ledger-hl bad">
+                <span>🔴 Pozzo Senza Fondo</span>
+                <strong>${worst ? `${worst.icon} ${worst.label}` : 'Tutto in attivo!'}</strong>
+                <small>${worst ? `${worst.net.toLocaleString('it-IT')} €` : 'Bravo Berò!'}</small>
+              </div>
+            </div>
+
+            <div class="shop-section-title">📋 Dettaglio per Gioco & Attività</div>
+            <div class="ledger-list">${rowsHtml}</div>
           </div>
         </div>
       `;
@@ -476,6 +599,11 @@ export class PhoneModal {
           this.view = 'dishes';
           this.render();
           this._loadDishes();
+          return;
+        }
+        if (app === 'ledger') {
+          this.view = 'ledger';
+          this.render();
           return;
         }
         if (app === 'settings') {
