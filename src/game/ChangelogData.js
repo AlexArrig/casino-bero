@@ -1,10 +1,17 @@
-export const APP_VERSION = '3.0.1';
+export const APP_VERSION = '3.0.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.0.2',
+    title: 'Immersione Sala Giochi: Ogni Tavolo Apre Solo il Suo Gioco!',
+    tag: 'ATTUALE',
+    changes: [
+      '🕹️ Rimosso il selettore tab interno dai 5 nuovi giochi del bar (Padella Bomba, Plinko, Briscola, Corsa dei Mezzi, Dadi): per cambiare gioco ora ti sposti fisicamente al tavolo/cabinato 3D dedicato nella Sala Giochi!',
+    ],
+  },
+  {
     version: '3.0.1',
     title: 'Hotfix Avvio Sala Giochi del Bar (v3.0.0)',
-    tag: 'ATTUALE',
     changes: [
       '🔧 Risolto subito un errore di riferimento sul cartello 3D dei 5 nuovi giochi del bar che bloccava il caricamento iniziale.',
     ],

@@ -308,13 +308,6 @@ export class BarGamesModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
 
-        <div class="meal-tabs">
-          ${GAME_TABS.map(
-            (t) =>
-              `<button type="button" class="meal-tab ${t.id === this.gameType ? 'active' : ''}" data-action="switch-tab" data-game="${t.id}" ${busy ? 'disabled' : ''}><span>${t.icon} ${t.label}</span></button>`
-          ).join('')}
-        </div>
-
         <div class="modal-body">${bodyHtml}</div>
       </div>
     `;
@@ -1080,12 +1073,6 @@ export class BarGamesModal {
           this.isOpen = false;
           this.root.classList.add('hidden');
           this.callbacks.onSleep?.();
-          return;
-        }
-        if (action === 'switch-tab') {
-          if (this._isBusy()) return;
-          this.gameType = btn.dataset.game;
-          this.render();
           return;
         }
         if (action === 'stake') {
