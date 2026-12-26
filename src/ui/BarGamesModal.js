@@ -121,7 +121,7 @@ export class BarGamesModal {
 
     // Stati dei 5 giochi
     this._mines = { bombsCount: 5, active: false, bet: 0, bombs: new Set(), revealed: new Set(), hitBomb: -1, result: null };
-    this._plinko = { risk: 'med', dropping: false, lastResult: null, lastSlot: -1 };
+    this._plinko = { risk: 'med', balls: [], lastResult: null, lastSlot: -1, lastTickSoundMs: 0, lastLandSoundMs: 0 };
     this._briscola = { opponent: 'polpo', active: false, bet: 0, deck: [], briscolaCard: null, playerHand: [], aiHand: [], playerPts: 0, aiPts: 0, table: null, turn: 'player', log: '', result: null };
     this._race = { pick: 'jeep', running: false, positions: [0, 0, 0, 0], eventText: '', result: null };
     this._dice = { pick: 'over7', rolling: false, d1: 4, d2: 5, result: null };
@@ -192,7 +192,7 @@ export class BarGamesModal {
       const aff = [...BAR_STAKES].reverse().find((s) => money >= s);
       this.stake = aff ?? Math.min(money, MAX_BAR_BET);
     }
-    this._plinko.dropping = false;
+    this._plinko.balls = [];
     this._race.running = false;
     this._dice.rolling = false;
     this.isOpen = true;
@@ -209,7 +209,13 @@ export class BarGamesModal {
     } else if (this._mines.active) {
       this._mines.active = false;
     }
-    this._plinko.dropping = false;
+    // Se ci sono patate Plinko ancora in volo, liquidale subito così non si perde mai la puntata!
+    if (this._plinko.balls.length > 0) {
+      const pending = this._plinko.balls.splice(0);
+      for (const b of pending) {
+        this._settlePlinkoBall(b, performance.now(), true);
+      }
+    }
     this._race.running = false;
     this._dice.rolling = false;
     this.isOpen = false;
@@ -232,7 +238,7 @@ export class BarGamesModal {
   _isBusy() {
     return Boolean(
       this._mines.active ||
-        this._plinko.dropping ||
+        this._plinko.balls.length > 0 ||
         this._briscola.active ||
         this._race.running ||
         this._dice.rolling
@@ -260,7 +266,7 @@ export class BarGamesModal {
     return `
       <div class="stake-section">
         <div class="stake-header">
-          <span>Puntata: <strong>${validStake} €</strong></span>
+          <span>Puntata: <strong data-ref="stakeVal">${validStake} €</strong></span>
           <span>Max: ${MAX_BAR_BET} €</span>
         </div>
         <div class="stake-row">
@@ -297,13 +303,15 @@ export class BarGamesModal {
       bodyHtml = this._buildDiceBody();
     }
 
+    const timeLabel = this.gameType === 'plinko' ? '+2m/patata' : '+10m';
+
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ ${gs.clockText} · +10m${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">${curTab.icon} ${this._getTitle()}</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong data-ref="barMoney">${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
@@ -313,8 +321,12 @@ export class BarGamesModal {
     `;
 
     this._bindEvents();
-    if (this.gameType === 'plinko' && !sleepy) {
-      this._drawPlinkoStatic();
+    if (this.gameType === 'plinko' && (!sleepy || busy)) {
+      if (this._plinko.balls.length > 0) {
+        this._ensurePlinkoLoop();
+      } else {
+        this._drawPlinkoStatic();
+      }
     }
   }
 
@@ -465,20 +477,25 @@ export class BarGamesModal {
   }
 
   // =========================================================================
-  // 2) PLINKO DELLE PATATE NOVELLE (Canvas animato)
+  // 2) PLINKO DELLE PATATE NOVELLE (Canvas animato multi-patata / rapid-fire!)
   // =========================================================================
   _buildPlinkoBody() {
     const p = this._plinko;
     const mode = PLINKO_MODES[p.risk] || PLINKO_MODES.med;
+    const inFlight = p.balls.length;
+    const sleepy = this.gameState.isSleepyTime();
+    const canDrop = !sleepy && this._validStake() > 0;
     return `
-      ${p.lastResult ? `<div class="result-banner ${p.lastResult.won ? 'win' : 'loss'}"><div class="result-title">${p.lastResult.title}</div><div class="result-quote">${p.lastResult.text}</div></div>` : ''}
+      <div data-ref="plinkoBanner">
+        ${p.lastResult ? `<div class="result-banner ${p.lastResult.won ? 'win' : 'loss'}"><div class="result-title">${p.lastResult.title}</div><div class="result-quote">${p.lastResult.text}</div></div>` : ''}
+      </div>
       <div class="bar-info-row">
-        <span>🔥 Rischio:</span>
+        <span>🔥 Rischio: <strong data-ref="plinkoCount" style="color:#fde047;margin-left:6px">${inFlight > 0 ? `🥔 ×${inFlight} in volo` : ''}</strong></span>
         <div class="stake-row" style="margin:0">
           ${Object.entries(PLINKO_MODES)
             .map(
               ([k, cfg]) =>
-                `<button type="button" class="stake-btn ${p.risk === k ? 'active' : ''}" data-action="plinko-risk" data-val="${k}" ${p.dropping ? 'disabled' : ''}>${cfg.label}</button>`
+                `<button type="button" class="stake-btn ${p.risk === k ? 'active' : ''}" data-action="plinko-risk" data-val="${k}" ${inFlight > 0 ? 'disabled' : ''}>${cfg.label}</button>`
             )
             .join('')}
         </div>
@@ -490,20 +507,77 @@ export class BarGamesModal {
           ${mode.slots
             .map(
               (mult, idx) =>
-                `<span class="plinko-slot ${mult >= 5 ? 'hot' : mult >= 1.5 ? 'warm' : 'cool'} ${p.lastSlot === idx ? 'hit' : ''}">${mult}x</span>`
+                `<span class="plinko-slot ${mult >= 5 ? 'hot' : mult >= 1.5 ? 'warm' : 'cool'} ${p.lastSlot === idx ? 'hit' : ''}" data-plinko-slot="${idx}">${mult}x</span>`
             )
             .join('')}
         </div>
       </div>
 
-      ${this._stakeBarHtml(p.dropping)}
-      <button type="button" class="btn-primary" data-action="plinko-drop" ${p.dropping || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${p.dropping ? '🥔 Patata in caduta...' : `🥔 Lascia Cadere la Patata (${this._validStake()} € · +10m)`}
+      ${this._stakeBarHtml(false)}
+      <button type="button" class="btn-primary" data-action="plinko-drop" data-ref="plinkoDropBtn" ${canDrop ? '' : 'disabled'}>
+        ${sleepy ? '😴 Ora di dormire — attendi le ultime patate...' : `🥔 Lancia Patata (${this._validStake()} € · Spam libero!)`}
       </button>
     `;
   }
 
-  _drawPlinkoCanvas(ballPos = null) {
+  _syncPlinkoLiveDom() {
+    if (!this.isOpen || !this.root || this.gameType !== 'plinko') return;
+    const gs = this.gameState;
+    const p = this._plinko;
+    const validStake = this._validStake();
+    this.stake = validStake;
+    const maxBet = Math.min(gs.money, MAX_BAR_BET);
+    const inFlight = p.balls.length;
+    const sleepy = gs.isSleepyTime();
+
+    const moneyEl = this.root.querySelector('[data-ref="barMoney"]');
+    if (moneyEl) moneyEl.textContent = `${gs.money.toLocaleString('it-IT')} €`;
+    const clockEl = this.root.querySelector('[data-ref="barClock"]');
+    if (clockEl) clockEl.textContent = gs.clockText;
+    const countEl = this.root.querySelector('[data-ref="plinkoCount"]');
+    if (countEl) countEl.textContent = inFlight > 0 ? `🥔 ×${inFlight} in volo` : '';
+    const stakeValEl = this.root.querySelector('[data-ref="stakeVal"]');
+    if (stakeValEl) stakeValEl.textContent = `${validStake} €`;
+
+    this.root.querySelectorAll('[data-action="plinko-risk"]').forEach((btn) => {
+      btn.disabled = inFlight > 0;
+    });
+
+    this.root.querySelectorAll('[data-action="stake"]').forEach((btn) => {
+      const amt = btn.dataset.amt;
+      if (amt === 'max') {
+        btn.disabled = maxBet <= 0;
+        btn.classList.toggle('active', validStake === maxBet && maxBet > 0);
+      } else {
+        const n = Number(amt);
+        btn.disabled = gs.money < n;
+        btn.classList.toggle('active', validStake === n);
+      }
+    });
+
+    const dropBtn = this.root.querySelector('[data-ref="plinkoDropBtn"]');
+    if (dropBtn) {
+      const canDrop = !sleepy && validStake > 0;
+      dropBtn.disabled = !canDrop;
+      dropBtn.textContent = sleepy
+        ? '😴 Ora di dormire — attendi le ultime patate...'
+        : inFlight > 0
+          ? `🥔 Lancia un'altra Patata! (${validStake} € · ×${inFlight} in volo)`
+          : `🥔 Lancia Patata (${validStake} € · Spam libero!)`;
+    }
+
+    const bannerEl = this.root.querySelector('[data-ref="plinkoBanner"]');
+    if (bannerEl && p.lastResult) {
+      bannerEl.innerHTML = `<div class="result-banner ${p.lastResult.won ? 'win' : 'loss'}"><div class="result-title">${p.lastResult.title}</div><div class="result-quote">${p.lastResult.text}</div></div>`;
+    }
+
+    this.root.querySelectorAll('[data-plinko-slot]').forEach((el) => {
+      const idx = Number(el.dataset.plinkoSlot);
+      el.classList.toggle('hit', p.lastSlot === idx);
+    });
+  }
+
+  _drawPlinkoCanvas(ballList = []) {
     const canvas = this.root?.querySelector('[data-ref="plinkoCanvas"]');
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -540,20 +614,23 @@ export class BarGamesModal {
       }
     }
 
-    // Patata/pallina in movimento
-    if (ballPos) {
-      const bx = w / 2 + ballPos.x * colGap;
-      const by = topY - 8 + ballPos.y * rowStep;
+    // Tutte le patate in caduta simultanea
+    if (ballList.length > 0) {
       ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 12;
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath();
-      ctx.arc(bx - 2, by - 2, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.shadowBlur = 10;
+      for (let i = 0; i < ballList.length; i += 1) {
+        const ballPos = ballList[i];
+        const bx = w / 2 + ballPos.x * colGap;
+        const by = topY - 8 + ballPos.y * rowStep;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(bx, by, 7.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(bx - 2, by - 2, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.shadowBlur = 0;
     }
 
@@ -561,20 +638,140 @@ export class BarGamesModal {
   }
 
   _drawPlinkoStatic() {
-    this._drawPlinkoCanvas(null);
+    this._drawPlinkoCanvas([]);
+  }
+
+  _settlePlinkoBall(ball, now, silent = false) {
+    const gs = this.gameState;
+    const { bet, slotIdx, slotMult } = ball;
+    this._plinko.lastSlot = slotIdx;
+
+    const rawPayout = bet * slotMult;
+    const won = slotMult >= 1.0;
+    let payout = 0;
+    if (rawPayout >= 1) {
+      const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
+      payout = Math.max(1, Math.round(rawPayout * mult));
+      gs.addChips(payout);
+    }
+    gs.recordGamblingOutcome(won);
+    if (won) {
+      gs.recordMercoldiWinIfActive();
+    }
+
+    if (!silent) {
+      const canPlayLandSound = now - this._plinko.lastLandSoundMs >= 90 || slotMult >= 3.5;
+      if (canPlayLandSound) {
+        this._plinko.lastLandSoundMs = now;
+        if (won) {
+          gs.emitSound(slotMult >= 3.5 ? 'jackpot' : 'win');
+        } else {
+          gs.emitSound('loss');
+        }
+      }
+      if (slotMult >= 3.5) gs.emitConfetti();
+    }
+
+    this._plinko.lastResult = {
+      won,
+      title: won
+        ? `🥔 CENTRO ${slotMult}x! +${payout.toLocaleString('it-IT')} €`
+        : `😅 Tasca ${slotMult}x (+${payout} €)`,
+      text: won
+        ? `La Patata Novella è rimbalzata nella tasca d’oro ${slotMult}x!`
+        : `Rimbalzo sfortunato al centro (${slotMult}x), spamma ancora!`,
+    };
+  }
+
+  _ensurePlinkoLoop() {
+    if (this._rafId !== null) return;
+    const gs = this.gameState;
+
+    const tick = (now) => {
+      if (!this.isOpen || this.gameType !== 'plinko') {
+        this._rafId = null;
+        return;
+      }
+
+      const balls = this._plinko.balls;
+      if (balls.length === 0) {
+        this._rafId = null;
+        this._drawPlinkoCanvas([]);
+        return;
+      }
+
+      const drawList = [];
+      let landedAny = false;
+      let hitPegThisFrame = false;
+
+      for (let i = balls.length - 1; i >= 0; i -= 1) {
+        const b = balls[i];
+        const t = Math.max(0, Math.min(1, (now - b.startTs) / b.dur));
+        if (t >= 1) {
+          balls.splice(i, 1);
+          this._settlePlinkoBall(b, now, false);
+          landedAny = true;
+          continue;
+        }
+
+        const segFloat = t * PLINKO_ROWS;
+        const segIdx = Math.max(0, Math.min(PLINKO_ROWS - 1, Math.floor(segFloat)));
+        const localT = Math.max(0, Math.min(1, segFloat - segIdx));
+        const p0 = b.pts[segIdx];
+        const p1 = b.pts[segIdx + 1];
+
+        if (segIdx > b.lastRow) {
+          b.lastRow = segIdx;
+          hitPegThisFrame = true;
+        }
+
+        const x = p0.x + (p1.x - p0.x) * localT + b.jitterX * Math.sin(t * Math.PI);
+        const bounce = -Math.sin(localT * Math.PI) * 0.25;
+        const y = p0.y + (p1.y - p0.y) * (localT * localT) + bounce;
+        drawList.push({ x, y });
+      }
+
+      if (hitPegThisFrame && now - this._plinko.lastTickSoundMs >= 55) {
+        this._plinko.lastTickSoundMs = now;
+        gs.emitSound('rouletteTick');
+      }
+
+      this._drawPlinkoCanvas(drawList);
+
+      if (landedAny) {
+        if (balls.length === 0 && gs.isSleepyTime()) {
+          this._rafId = null;
+          this.render();
+          return;
+        }
+        this._syncPlinkoLiveDom();
+      }
+
+      if (balls.length > 0) {
+        this._rafId = requestAnimationFrame(tick);
+      } else {
+        this._rafId = null;
+      }
+    };
+
+    this._rafId = requestAnimationFrame(tick);
   }
 
   _dropPlinko() {
     const gs = this.gameState;
     if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
+    if (gs.isSleepyTime()) {
+      if (this._plinko.balls.length === 0) this.render();
+      else this._syncPlinkoLiveDom();
+      return;
+    }
     const bet = this._validStake();
-    if (bet <= 0 || !gs.spendChips(bet)) return;
+    if (bet <= 0 || !gs.spendChips(bet)) {
+      this._syncPlinkoLiveDom();
+      return;
+    }
 
-    this._plinko.dropping = true;
-    this._plinko.lastSlot = -1;
-    this.render();
-
-    // Genera il percorso di 8 rimbalzi (leggermente favorito verso i bordi per premi emozionanti)
+    // Genera il percorso di 8 rimbalzi
     const dirs = [];
     let rights = 0;
     for (let r = 0; r < PLINKO_ROWS; r += 1) {
@@ -594,62 +791,20 @@ export class BarGamesModal {
       pts.push({ x: cx, y: r + 1 });
     }
 
-    const totalDur = 1450;
-    const startTs = performance.now();
-    let lastRowSound = -1;
+    this._plinko.balls.push({
+      bet,
+      slotIdx,
+      slotMult,
+      pts,
+      startTs: performance.now(),
+      dur: 1360 + Math.random() * 160,
+      jitterX: (Math.random() - 0.5) * 0.16,
+      lastRow: -1,
+    });
 
-    const tick = (now) => {
-      if (!this.isOpen || !this._plinko.dropping) return;
-      const t = Math.max(0, Math.min(1, (now - startTs) / totalDur));
-      const segFloat = t * PLINKO_ROWS;
-      const segIdx = Math.max(0, Math.min(PLINKO_ROWS - 1, Math.floor(segFloat)));
-      const localT = Math.max(0, Math.min(1, segFloat - segIdx));
-      const p0 = pts[segIdx];
-      const p1 = pts[segIdx + 1];
-
-      if (segIdx > lastRowSound) {
-        lastRowSound = segIdx;
-        gs.emitSound('rouletteTick');
-      }
-
-      const x = p0.x + (p1.x - p0.x) * localT;
-      const bounce = -Math.sin(localT * Math.PI) * 0.25;
-      const y = p0.y + (p1.y - p0.y) * (localT * localT) + bounce;
-      this._drawPlinkoCanvas({ x, y });
-
-      if (t < 1) {
-        this._rafId = requestAnimationFrame(tick);
-      } else {
-        this._plinko.dropping = false;
-        this._plinko.lastSlot = slotIdx;
-        const rawPayout = bet * slotMult;
-        const won = slotMult >= 1.0;
-        let payout = 0;
-        if (rawPayout >= 1) {
-          const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
-          payout = Math.max(1, Math.round(rawPayout * mult));
-          gs.addChips(payout);
-        }
-        gs.recordGamblingOutcome(won);
-        if (won) {
-          gs.recordMercoldiWinIfActive();
-          gs.emitSound(slotMult >= 3.5 ? 'jackpot' : 'win');
-          if (slotMult >= 3.5) gs.emitConfetti();
-        } else {
-          gs.emitSound('loss');
-        }
-        gs.advanceClock(10);
-        this._plinko.lastResult = {
-          won,
-          title: won ? `🥔 CENTRO ${slotMult}x! +${payout.toLocaleString('it-IT')} €` : `😅 Tasca ${slotMult}x (+${payout} €)`,
-          text: won
-            ? `La Patata Novella è rimbalzata nella tasca d’oro ${slotMult}x!`
-            : `Rimbalzo sfortunato al centro (${slotMult}x), riprova!`,
-        };
-        this.render();
-      }
-    };
-    this._rafId = requestAnimationFrame(tick);
+    gs.advanceClock(2);
+    this._syncPlinkoLiveDom();
+    this._ensurePlinkoLoop();
   }
 
   // =========================================================================
@@ -1079,7 +1234,11 @@ export class BarGamesModal {
           const amt = btn.dataset.amt;
           const next = amt === 'max' ? Math.min(this.gameState.money, MAX_BAR_BET) : Number(amt);
           this._setStake(next);
-          this.render();
+          if (this.gameType === 'plinko' && this._plinko.balls.length > 0) {
+            this._syncPlinkoLiveDom();
+          } else {
+            this.render();
+          }
           return;
         }
         // Mines
@@ -1093,6 +1252,7 @@ export class BarGamesModal {
         if (action === 'mines-cashout') { this._cashoutMines(true); return; }
         // Plinko
         if (action === 'plinko-risk') {
+          if (this._plinko.balls.length > 0) return;
           this._plinko.risk = btn.dataset.val;
           this._plinko.lastSlot = -1;
           this.render();

@@ -1,10 +1,18 @@
-export const APP_VERSION = '3.0.3';
+export const APP_VERSION = '3.1.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.1.0',
+    title: '🥔 Plinko Multi-Patata (Spam Libero a Raffica!)',
+    tag: 'ATTUALE',
+    changes: [
+      '🥔 Ora su Plinko delle Patate Novelle puoi lanciare e spammare quante patate vuoi contemporaneamente senza aspettare che la precedente finisca di cadere!',
+      '⚡ Aggiornamento live di saldo, orario (+2m a patata), contatore patate in volo e tasche colpite senza ricaricare la finestra — e se chiudi il tavolo, le patate ancora in volo vengono liquidate automaticamente!',
+    ],
+  },
+  {
     version: '3.0.3',
     title: 'Fix Plinko delle Patate Novelle (Caduta Sempre Fluida)',
-    tag: 'ATTUALE',
     changes: [
       '🥔 Risolto il bug del Plinko per cui un timestamp negativo sul primo frame di animazione bloccava la caduta della patata (clamped `t` in `[0, 1]` anche sulla Corsa dei Mezzi)!',
     ],
