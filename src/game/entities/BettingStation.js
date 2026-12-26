@@ -426,7 +426,7 @@ export class BettingStation {
     this._floatingProp = prop;
 
     // Cartello luminoso
-    const sign = this._createSignMesh(this.name.toUpperCase(), this.subtitle, accentHex);
+    const sign = this._createSign(this.name.toUpperCase(), this.subtitle, accentHex);
     sign.position.set(0, 1.98, -0.52);
     this.group.add(sign);
 
@@ -436,9 +436,11 @@ export class BettingStation {
       new THREE.MeshBasicMaterial({ visible: false })
     );
     hit.position.set(0, 1.1, 0);
-    hit.userData.interactable = this;
+    for (const mesh of [hit, base, top, sign]) {
+      mesh.userData.interactable = this;
+      this.interactableMeshes.push(mesh);
+    }
     this.group.add(hit);
-    this.interactableMeshes.push(hit);
   }
 
   getPrompt(gameState, isTouch = false) {

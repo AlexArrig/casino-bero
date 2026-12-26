@@ -1,10 +1,17 @@
-export const APP_VERSION = '3.0.0';
+export const APP_VERSION = '3.0.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.0.1',
+    title: 'Hotfix Avvio Sala Giochi del Bar (v3.0.0)',
+    tag: 'ATTUALE',
+    changes: [
+      '🔧 Risolto subito un errore di riferimento sul cartello 3D dei 5 nuovi giochi del bar che bloccava il caricamento iniziale.',
+    ],
+  },
+  {
     version: '3.0.0',
     title: '🏛️ Grande Espansione Cucina-Casinò (Ala Ovest) + 5 Nuovi Giochi del Bar!',
-    tag: 'ATTUALE',
     changes: [
       '🏛️ Cucina-Casinò ampliata di +6.5 metri verso Ovest con nuova Ala "Sala Giochi del Bar", insegna neon, lampadario extra, passatoia rossa e Radar 2D aggiornato!',
       '🎰 Rimossa la seconda slot doppione: ora c’è 1 sola Slot Friggitora affiancata da 5 nuovi tavoli/cabinati 3D interattivi:',
