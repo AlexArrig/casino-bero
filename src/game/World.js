@@ -1104,7 +1104,10 @@ export class World {
     ];
 
     for (const cfg of slotConfigs) {
-      const slot = new SlotMachine(cfg);
+      const slot = new SlotMachine({
+        ...cfg,
+        onOpenSlot: (machine) => this.callbacks.onOpenSlot?.(machine),
+      });
       slot.init();
       this.root.add(slot.group);
       this.entities.push(slot);

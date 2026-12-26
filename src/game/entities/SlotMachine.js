@@ -74,8 +74,8 @@ function createMarqueeTexture(title, betAmount, accentHex) {
   ctx.fillText(title.toUpperCase(), canvas.width / 2, 58);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '600 32px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(`PUNTATA: ${betAmount} €`, canvas.width / 2, 114);
+  ctx.font = '600 30px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('PUNTATA LIBERA · 10–250 €', canvas.width / 2, 114);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -99,6 +99,7 @@ export class SlotMachine {
     this.accentColor = config.accentColor ?? 0xe84365;
     this.position = config.position.clone();
     this.rotationY = config.rotationY ?? 0;
+    this.onOpenSlot = config.onOpenSlot ?? null;
 
     this.group = new THREE.Group();
     this.interactableMeshes = [];
@@ -285,57 +286,36 @@ export class SlotMachine {
     if (gameState.isSleepyTime?.()) {
       return `😴 Sono le ${gameState.clockText}! Vai a letto per giocare domani`;
     }
-    if (this._isSpinning) {
-      return `${this.name} — Frittura in corso...`;
-    }
-    if (!gameState.canAfford(this.betAmount)) {
-      return isTouch
-        ? `${this.name} (${this.betAmount} €) — Soldi insufficienti`
-        : `${this.name} (${this.betAmount} €) — Soldi insufficienti! Premi [R]`;
-    }
     return isTouch
-      ? `${this.name} · ${this.betAmount} € (+10m)`
-      : `[E] o [Click] Gioca — ${this.name} (${this.betAmount} € · +10 min)`;
+      ? `${this.name} · Scegli Puntata (+10m)`
+      : `[E] o [Click] ${this.name} (scegli puntata 10–250 € · +10 min)`;
   }
 
   interact(gameState) {
-    if (this._isSpinning) return;
     if (gameState.isJuventusMatchActive?.()) {
       gameState.notifyJuveBlock?.();
       return;
     }
-    if (gameState.isSleepyTime?.()) {
-      gameState.notify(`😴 Sono le ${gameState.clockText}! Il Berò ha sonno: vai a letto!`, 'error');
-      return;
+    if (typeof this.onOpenSlot === 'function') {
+      this.onOpenSlot(this);
     }
+  }
 
-    if (!gameState.spendChips(this.betAmount)) {
-      gameState.notify('Soldi insufficienti! Chiedi la Paghetta della Mamma.', 'error');
-      return;
-    }
-    gameState.advanceClock?.(10);
-
+  triggerVisualSpin(targetIndices = [0, 1, 2], won = false) {
     this._isSpinning = true;
     this._leverAnimTime = 0.55;
-    this._winFlashTime = 0;
-    this._pendingGameState = gameState;
+    this._winFlashTime = won ? 2.2 : 0;
+    this._pendingGameState = null;
 
     if (this._spinButtonMat) {
       this._spinButtonMat.emissiveIntensity = 0.15;
     }
-
-    // Estrai i 3 simboli finali (se il Perk Pietà è pronto, forza un TRIS garantito!)
-    const pityActive = Boolean(gameState.shouldTriggerPityWin?.());
-    const forcedIdx = pityActive ? 1 + Math.floor(Math.random() * 3) : -1;
-    if (pityActive) {
-      gameState.consumePityWin?.();
-    }
-    const durations = [1.05, 1.55, 2.05];
+    const durations = [0.75, 1.05, 1.35];
     for (let i = 0; i < this._reels.length; i += 1) {
       const reel = this._reels[i];
-      reel.targetIndex = pityActive ? forcedIdx : Math.floor(Math.random() * FACES);
+      reel.targetIndex = targetIndices[i] ?? 0;
       reel.remainingTime = durations[i];
-      reel.speed = 14 + i * 2.2;
+      reel.speed = 16 + i * 2.5;
       reel.spinning = true;
     }
   }
@@ -344,47 +324,6 @@ export class SlotMachine {
     this._isSpinning = false;
     if (this._spinButtonMat) {
       this._spinButtonMat.emissiveIntensity = 0.9;
-    }
-
-    const gs = this._pendingGameState;
-    this._pendingGameState = null;
-    if (!gs) return;
-
-    const [a, b, c] = this._reels.map((r) => SYMBOLS[r.targetIndex]);
-    const comboText = `${a.label} ${b.label} ${c.label}`;
-
-    const mercMult = gs.getMercoldiMultiplier ? gs.getMercoldiMultiplier() : 1;
-    const hotSlotMult = gs.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
-    const effortMult = gs.getEffortMultiplier ? gs.getEffortMultiplier() : 1;
-    const totalBonusMult = mercMult * hotSlotMult * effortMult;
-    const tagExtra =
-      mercMult > 1
-        ? ' (🎺 1.25x Mercoldì!)'
-        : hotSlotMult > 1
-          ? ' (🎰 Slot Calde +35%!)'
-          : '';
-
-    if (a.id === b.id && b.id === c.id) {
-      const payout = Math.round(this.betAmount * a.payout3 * totalBonusMult);
-      gs.addChips(payout);
-      gs.recordGamblingOutcome?.(true);
-      gs.recordMercoldiWinIfActive?.();
-      this._winFlashTime = 2.6;
-      const prefix = a.id === 'PAN' ? 'FRITTURA JACKPOT!' : 'TRIS!';
-      gs.emitSound?.('jackpot');
-      gs.notify(`${prefix} ${comboText} — Hai vinto +${payout} €${tagExtra}!`, 'win');
-    } else if (a.id === b.id || b.id === c.id || a.id === c.id) {
-      const payout = Math.round(this.betAmount * 1.6 * totalBonusMult);
-      gs.addChips(payout);
-      gs.recordGamblingOutcome?.(true);
-      gs.recordMercoldiWinIfActive?.();
-      this._winFlashTime = 1.4;
-      gs.emitSound?.('win');
-      gs.notify(`Coppia! ${comboText} — Hai vinto +${payout} €${tagExtra}!`, 'win');
-    } else {
-      gs.recordGamblingOutcome?.(false);
-      gs.emitSound?.('loss');
-      gs.notify(`${comboText} — La Friggitora incassa!`, 'loss');
     }
   }
 

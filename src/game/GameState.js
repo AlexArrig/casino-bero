@@ -63,6 +63,16 @@ export const MAX_PASSIVE_BONUS_PCT = 75;
 export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
 export const MAX_BLACKJACK_BET = 200;
+export const MAX_SLOT_BET = 250;
+
+export const SLOT_SYMBOLS = [
+  { id: 'PAN', label: '🍳', name: 'Padella d’Oro', payout3: 16, weight: 8 },
+  { id: 'CHICKEN', label: '🍗', name: 'Pollo & Patate', payout3: 10, weight: 14 },
+  { id: 'TORTELLI', label: '🥟', name: 'Tordelli', payout3: 7, weight: 18 },
+  { id: 'SOFA', label: '🛋️', name: 'Divano VIP', payout3: 6, weight: 20 },
+  { id: 'SANDWICH', label: '🥪', name: 'Schiacciatina', payout3: 5, weight: 20 },
+  { id: 'WINE', label: '🍷', name: 'Vino Bono', payout3: 4, weight: 20 },
+];
 
 export const WEEKDAY_BEDTIME_MIN = 23 * 60; // 23:00 (Lunedì–Venerdì)
 export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato, Domenica, Malattia o Infortunio)
@@ -450,6 +460,7 @@ export class GameState {
     );
     this.gamblingLossStreak = Math.max(0, Math.round(Number(saved?.gamblingLossStreak) || 0));
     this.rouletteLossStreak = Math.max(0, Math.round(Number(saved?.rouletteLossStreak) || 0));
+    this.slotWinStreak = Math.max(0, Math.round(Number(saved?.slotWinStreak) || 0));
     this.lazySleepStreak = Math.max(0, Math.round(Number(saved?.lazySleepStreak) || 0));
     this.lazyPenaltyActive = Boolean(saved?.lazyPenaltyActive);
     this.rocketLeague = {
@@ -618,6 +629,7 @@ export class GameState {
       vacationDays: this.vacationDays,
       gamblingLossStreak: this.gamblingLossStreak,
       rouletteLossStreak: this.rouletteLossStreak,
+      slotWinStreak: this.slotWinStreak,
       lazySleepStreak: this.lazySleepStreak,
       lazyPenaltyActive: this.lazyPenaltyActive,
       rocketLeague: this.rocketLeague,
@@ -2531,13 +2543,167 @@ export class GameState {
   }
 
   refreshPolpoMarket() {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}! Il Polpo dorme: vai a letto!` };
     }
-    const res = this._tickPolpoPriceInternal();
+    const prev = this.polpo.price || 100;
+    // Movimento intraday limitato a 1%–3% max (i grossi sbalzi succedono solo da un giorno all'altro!)
+    const magnitude = 0.01 + Math.random() * 0.02;
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    const pctChange = sign * magnitude;
+    let nextPrice = Math.round(prev * (1 + pctChange));
+    if (nextPrice === prev) nextPrice = prev + sign;
+    nextPrice = Math.max(12, Math.min(2500, nextPrice));
+
+    const actualPct = (((nextPrice - prev) / Math.max(1, prev)) * 100).toFixed(1);
+    const signStr = nextPrice >= prev ? '+' : '';
+    this.polpo.price = nextPrice;
+    this.polpo.history = [...this.polpo.history.slice(-13), nextPrice];
+    this.polpo.lastNews = `📊 Oscillazione intraday (${signStr}${actualPct}%): i veri sbalzi di mercato arrivano solo passando al giorno dopo!`;
+
     this.advanceClock(15);
-    this._emit('sound', res.nextPrice >= res.prev ? 'win' : 'loss');
-    return { ok: true, ...res };
+    this._emit('sound', nextPrice >= prev ? 'click' : 'loss');
+    return { ok: true, prev, nextPrice, pctChange };
+  }
+
+  /**
+   * Motore Slot Machine potenziato:
+   * - Puntata libera (1..250 €)
+   * - Probabilità di vincita aumentate (~58%: 10% TRIS, 48% COPPIA 1.8x)
+   * - Anti-streak: se vinci troppo di fila (3-4 vittorie consecutive), la macchinetta ti fa perdere per forza!
+   * - Pity 5 sconfitte (con Perk Pietà): TRIS garantito!
+   */
+  spinSlotMachine(betAmount) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) {
+      return { ok: false, message: `😴 Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a letto!` };
+    }
+    const bet = Math.max(1, Math.min(Math.floor(Number(betAmount) || 0), this.money, MAX_SLOT_BET));
+    if (bet <= 0 || !this.canAfford(bet)) {
+      return { ok: false, message: 'Soldi insufficienti! Chiedi la Paghetta della Mamma.' };
+    }
+
+    this.money -= bet;
+    this._emit('chipsChange', { chips: this.money, delta: -bet });
+
+    const count = SLOT_SYMBOLS.length;
+    const pickWeightedTris = () => {
+      const totalW = SLOT_SYMBOLS.reduce((acc, s) => acc + s.weight, 0);
+      let r = Math.random() * totalW;
+      for (let i = 0; i < count; i += 1) {
+        r -= SLOT_SYMBOLS[i].weight;
+        if (r <= 0) return i;
+      }
+      return count - 1;
+    };
+
+    const makeDistinctReels = () => {
+      const idxs = [0, 1, 2, 3, 4, 5];
+      for (let i = idxs.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+      }
+      return [idxs[0], idxs[1], idxs[2]];
+    };
+
+    const makePairReels = () => {
+      const pairIdx = Math.floor(Math.random() * count);
+      let oddIdx = Math.floor(Math.random() * (count - 1));
+      if (oddIdx >= pairIdx) oddIdx += 1;
+      const arr = [pairIdx, pairIdx, oddIdx];
+      for (let i = arr.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    const pityActive = this.shouldTriggerPityWin();
+    let forcedCooldown = false;
+    let outcome = 'loss';
+    let reels = [0, 1, 2];
+
+    if (pityActive) {
+      this.consumePityWin();
+      const idx = pickWeightedTris();
+      reels = [idx, idx, idx];
+      outcome = 'tris';
+    } else if (
+      this.slotWinStreak >= 4 ||
+      (this.slotWinStreak === 3 && Math.random() < 0.45)
+    ) {
+      // Se vinci troppo di fila, ogni tanto perdi per forza!
+      forcedCooldown = true;
+      reels = makeDistinctReels();
+      outcome = 'loss';
+    } else {
+      const r = Math.random();
+      if (r < 0.1) {
+        const idx = pickWeightedTris();
+        reels = [idx, idx, idx];
+        outcome = 'tris';
+      } else if (r < 0.58) {
+        reels = makePairReels();
+        outcome = 'pair';
+      } else {
+        reels = makeDistinctReels();
+        outcome = 'loss';
+      }
+    }
+
+    const symbols = reels.map((idx) => SLOT_SYMBOLS[idx]);
+    const mercMult = this.getMercoldiMultiplier();
+    const hotSlotMult = this.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
+    const effortMult = this.getEffortMultiplier();
+    const totalMult = mercMult * hotSlotMult * effortMult;
+
+    let payout = 0;
+    let message = '';
+    const comboTxt = symbols.map((s) => s.label).join(' ');
+    const extraTag =
+      mercMult > 1
+        ? ' (🎺 Mercoldì 1.25x!)'
+        : hotSlotMult > 1
+          ? ' (🎰 Slot Calde +35%!)'
+          : '';
+
+    if (outcome === 'tris') {
+      const sym = symbols[0];
+      payout = Math.round(bet * sym.payout3 * totalMult);
+      this.slotWinStreak += 1;
+      this.addChips(payout);
+      this.recordGamblingOutcome(true);
+      this.recordMercoldiWinIfActive();
+      const prefix = sym.id === 'PAN' ? '🔥 FRITTURA JACKPOT!' : `🌟 TRIS DI ${sym.name.toUpperCase()}!`;
+      message = `${pityActive ? '🍀 PITY! ' : ''}${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${extraTag}!`;
+    } else if (outcome === 'pair') {
+      payout = Math.round(bet * 1.8 * totalMult);
+      this.slotWinStreak += 1;
+      this.addChips(payout);
+      this.recordGamblingOutcome(true);
+      this.recordMercoldiWinIfActive();
+      message = `🎉 COPPIA! ${comboTxt} — Incassi +${payout.toLocaleString('it-IT')} €${extraTag}!`;
+    } else {
+      this.slotWinStreak = 0;
+      this.recordGamblingOutcome(false);
+      message = forcedCooldown
+        ? `🥵 Macchinetta surriscaldata dopo troppe vincite di fila! ${comboTxt} — Giro a vuoto!`
+        : `${comboTxt} — La Friggitora incassa stavolta!`;
+    }
+
+    this.advanceClock(10);
+    return {
+      ok: true,
+      reels,
+      symbols,
+      outcome,
+      forcedCooldown,
+      pityActive,
+      bet,
+      payout,
+      message,
+    };
   }
 
   buyPolpoCoin(euroAmount) {

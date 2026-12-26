@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.3.1';
+export const APP_VERSION = '2.4.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.4.0',
+    title: 'Nerf PolpoCoin Intraday (±1–3%) & Slot Machine Potenziate!',
+    tag: 'ATTUALE',
+    changes: [
+      '🐙 Nerf PolpoCoin: aggiornare la quota durante lo stesso giorno ora muove il prezzo solo dell’1–3% max (niente più farming di 600k in un giorno!). I grossi sbalzi di mercato avvengono solo passando da un giorno all’altro.',
+      '🎰 Slot Machine potenziate con puntata a scelta (10 / 25 / 50 / 100 / 250 € / MAX, ultima puntata ricordata), rulli 3D sincronizzati, tasto Skip e probabilità di vincita aumentate (~58%: 10% TRIS fino a 16x, 48% Coppia 1.8x)!',
+      '🥵 Anti-streak sulle Slot: se vinci troppo di fila (3–4 vittorie consecutive), la macchinetta si surriscalda e ti fa perdere per forza un giro.',
+    ],
+  },
+  {
     version: '2.3.1',
     title: 'Targhetta 3D Supersonic Legend (SSL) ad Alta Definizione',
-    tag: 'ATTUALE',
     changes: [
       '🌟 Rifatta la targhetta 3D Supersonic Legend (SSL) sul muro sopra il PC con il vero emblema SSL ufficiale ad alto contrasto (1024×768) e testi nitidi su fondo scuro senza riflessi bruciati.',
     ],

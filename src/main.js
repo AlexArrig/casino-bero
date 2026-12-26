@@ -35,6 +35,7 @@ import { VersiliaModal } from './ui/VersiliaModal.js';
 import { TvHubModal } from './ui/TvHubModal.js';
 import { ProgressionModal } from './ui/ProgressionModal.js';
 import { BirthdayModal } from './ui/BirthdayModal.js';
+import { SlotModal } from './ui/SlotModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -91,6 +92,7 @@ async function bootstrap() {
   let tvHubModal = null;
   let progressionModal = null;
   let birthdayModal = null;
+  let slotModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -138,6 +140,7 @@ async function bootstrap() {
       tvHubModal,
       progressionModal,
       birthdayModal,
+      slotModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -233,6 +236,15 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     casinoGamesModal?.open(gameType);
+  };
+
+  const openSlotMachine = (machine = null) => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    slotModal?.open(machine);
   };
 
   const openGarage = () => {
@@ -382,6 +394,7 @@ async function bootstrap() {
     onOpenPc: () => openStation('pc'),
     onSleep: handleBedInteraction,
     onOpenCasinoGame: openCasinoGame,
+    onOpenSlot: openSlotMachine,
     onOpenPoker: openPoker,
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
@@ -581,6 +594,12 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
   });
   birthdayModal.init();
+
+  slotModal = new SlotModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onSleep: handleBedInteraction,
+  });
+  slotModal.init();
 
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
@@ -895,6 +914,7 @@ async function bootstrap() {
       else if (versiliaModal.isOpen) versiliaModal.close();
       else if (tvHubModal.isOpen) tvHubModal.close();
       else if (progressionModal.isOpen) progressionModal.close();
+      else if (slotModal.isOpen) slotModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -1031,7 +1051,7 @@ async function bootstrap() {
           else if (target.stationType === 'poker') btnLabel = 'POKER';
           else if (target.stationType === 'garage') btnLabel = 'GARAGE';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
-          else if (target.betAmount) btnLabel = `GIOCA · ${target.betAmount}€`;
+          else if (target.betAmount) btnLabel = '🎰 SLOT';
         }
         touchControls.setInteractState(Boolean(target), btnLabel);
       }
@@ -1056,6 +1076,7 @@ async function bootstrap() {
     tvHubModal.dispose();
     progressionModal.dispose();
     birthdayModal.dispose();
+    slotModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

@@ -1,0 +1,303 @@
+import { MAX_SLOT_BET, SLOT_SYMBOLS } from '../game/GameState.js';
+
+const SLOT_STAKES = [10, 25, 50, 100, 250];
+const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v1';
+
+export class SlotModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {{ onClose: () => void, onSleep?: () => void }} callbacks
+   */
+  constructor(container, gameState, callbacks) {
+    this.container = container;
+    this.gameState = gameState;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+    this.machine = null;
+    this._savedStake = this._loadSavedStake();
+    this.stake = this._savedStake ?? 25;
+    this._reels = ['🍳', '🍗', '🥟'];
+    this._spinning = false;
+    this._spinInterval = null;
+    this._spinTimeout = null;
+    this._pendingRes = null;
+    this._lastResult = null;
+  }
+
+  _loadSavedStake() {
+    try {
+      const val = Number.parseInt(window.localStorage.getItem(SLOT_STAKE_KEY) || '', 10);
+      return SLOT_STAKES.includes(val) ? val : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _setStake(val) {
+    this.stake = val;
+    if (SLOT_STAKES.includes(val)) {
+      this._savedStake = val;
+      try {
+        window.localStorage.setItem(SLOT_STAKE_KEY, String(val));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open(slotMachine = null) {
+    this._clearTimers();
+    this.machine = slotMachine;
+    this._spinning = false;
+    this._pendingRes = null;
+    this._lastResult = null;
+    const money = this.gameState.money;
+    if (this._savedStake && money >= this._savedStake) {
+      this.stake = this._savedStake;
+    } else {
+      const affordable = [...SLOT_STAKES].reverse().find((s) => money >= s);
+      this.stake = affordable ?? Math.min(money, MAX_SLOT_BET);
+    }
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  close() {
+    if (this._spinning && this._pendingRes) {
+      this._finishSpinNow(false);
+    }
+    this._clearTimers();
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    this.callbacks.onClose?.();
+  }
+
+  _clearTimers() {
+    if (this._spinInterval) {
+      clearInterval(this._spinInterval);
+      this._spinInterval = null;
+    }
+    if (this._spinTimeout) {
+      clearTimeout(this._spinTimeout);
+      this._spinTimeout = null;
+    }
+  }
+
+  _validStake() {
+    if (this.gameState.money <= 0) return 0;
+    return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_SLOT_BET));
+  }
+
+  _finishSpinNow(shouldRender = true) {
+    this._clearTimers();
+    const res = this._pendingRes;
+    this._pendingRes = null;
+    this._spinning = false;
+    if (!res) return;
+
+    this._reels = res.symbols.map((s) => s.label);
+    this._lastResult = res;
+
+    if (res.outcome === 'tris') {
+      this.gameState.emitSound('jackpot');
+      this.gameState.emitConfetti();
+    } else if (res.outcome === 'pair') {
+      this.gameState.emitSound('win');
+    } else {
+      this.gameState.emitSound('loss');
+    }
+    this.gameState.notify(res.message, res.outcome === 'loss' ? 'loss' : 'win');
+
+    if (shouldRender && this.isOpen) {
+      this.render();
+    }
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+
+    const gs = this.gameState;
+    const validStake = this._validStake();
+    this.stake = validStake;
+    const sleepy = gs.isSleepyTime();
+    const canNight = sleepy && gs.canPullAllNighter();
+    const title = this.machine?.name || 'Slot della Friggitora';
+
+    const stakesHtml = SLOT_STAKES.map(
+      (amt) =>
+        `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || this._spinning ? 'disabled' : ''}>${amt} €</button>`
+    ).join('');
+
+    const resHtml =
+      this._lastResult && !this._spinning
+        ? `
+          <div class="result-banner ${this._lastResult.outcome === 'loss' ? 'loss' : 'win'}">
+            <div class="result-title">
+              ${
+                this._lastResult.outcome === 'tris'
+                  ? `🌟 TRIS! +${this._lastResult.payout.toLocaleString('it-IT')} €`
+                  : this._lastResult.outcome === 'pair'
+                    ? `🎉 COPPIA (1.8x)! +${this._lastResult.payout.toLocaleString('it-IT')} €`
+                    : this._lastResult.forcedCooldown
+                      ? '🥵 MACCHINETTA SURRISCALDATA!'
+                      : '😅 GIRO A VUOTO'
+              }
+            </div>
+            <div class="result-quote">${this._lastResult.message}</div>
+          </div>
+        `
+        : '';
+
+    const paytableHtml = SLOT_SYMBOLS.map(
+      (s) => `<span class="slot-pay-chip">${s.label}×3 = <strong>${s.payout3}x</strong></span>`
+    ).join('');
+
+    this.root.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_SLOT_BET} € · +10 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
+            <h2 class="modal-title">🎰 ${title}</h2>
+            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Coppia = <strong>1.8x</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+          </div>
+          <button type="button" class="modal-close" data-action="close">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${this._lastResult && this._lastResult.outcome !== 'loss' && !this._spinning ? 'won' : ''}">
+            <div class="slot-reels-row">
+              <div class="slot-reel-cell" data-ref="r0">${this._reels[0]}</div>
+              <div class="slot-reel-cell" data-ref="r1">${this._reels[1]}</div>
+              <div class="slot-reel-cell" data-ref="r2">${this._reels[2]}</div>
+            </div>
+            <div class="slot-paytable">
+              ${paytableHtml}
+              <span class="slot-pay-chip">Coppia = <strong>1.8x</strong></span>
+            </div>
+          </div>
+
+          ${resHtml}
+
+          ${
+            sleepy && !this._spinning
+              ? `
+                <div class="result-banner loss">
+                  <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
+                  <div class="result-quote">${canNight ? 'Puoi fare Nottata (+3h fino alle 05:00) oppure andare a dormire!' : 'Macchinetta spenta per oggi: vai a dormire!'}</div>
+                </div>
+                ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+                <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
+              `
+              : `
+                <div class="stake-section">
+                  <div class="stake-header">
+                    <span>Puntata: <strong>${validStake} €</strong></span>
+                    <span>Max: ${MAX_SLOT_BET} €</span>
+                  </div>
+                  <div class="stake-row">
+                    ${stakesHtml}
+                    <button type="button" class="stake-btn ${validStake === Math.min(gs.money, MAX_SLOT_BET) && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${gs.money <= 0 || this._spinning ? 'disabled' : ''}>MAX</button>
+                  </div>
+                  ${
+                    this._spinning
+                      ? `<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake} € · +10m)</button>`
+                  }
+                </div>
+              `
+          }
+        </div>
+      </div>
+    `;
+
+    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {
+      if (this.gameState.startAllNighter().ok) this.render();
+    });
+    this.root.querySelector('[data-action="sleep"]')?.addEventListener('click', () => {
+      this.isOpen = false;
+      this.root.classList.add('hidden');
+      this.callbacks.onSleep?.();
+    });
+    this.root.querySelectorAll('[data-action="stake"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (this._spinning) return;
+        const val = b.dataset.amt;
+        const next =
+          val === 'max'
+            ? Math.min(this.gameState.money, MAX_SLOT_BET)
+            : Number.parseInt(val, 10);
+        this._setStake(next);
+        this.render();
+      })
+    );
+    this.root.querySelector('[data-action="skip"]')?.addEventListener('click', () => {
+      if (!this._spinning) return;
+      this._finishSpinNow(true);
+    });
+    this.root.querySelector('[data-action="spin"]')?.addEventListener('click', () => {
+      if (this._spinning) return;
+      const bet = this._validStake();
+      const res = this.gameState.spinSlotMachine(bet);
+      if (!res.ok) {
+        if (res.message) this.gameState.notify(res.message, 'error');
+        this.render();
+        return;
+      }
+
+      // Anima anche i rulli 3D della macchinetta nella sala!
+      this.machine?.triggerVisualSpin(res.reels, res.outcome !== 'loss');
+      this._spinning = true;
+      this._pendingRes = res;
+      this._lastResult = null;
+      this.gameState.emitSound('click');
+      this.render();
+
+      const r0 = this.root.querySelector('[data-ref="r0"]');
+      const r1 = this.root.querySelector('[data-ref="r1"]');
+      const r2 = this.root.querySelector('[data-ref="r2"]');
+      const allLabels = SLOT_SYMBOLS.map((s) => s.label);
+      let ticks = 0;
+
+      this._spinInterval = setInterval(() => {
+        ticks += 1;
+        if (r0 && ticks < 8) r0.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
+        else if (r0) r0.textContent = res.symbols[0].label;
+
+        if (r1 && ticks < 12) r1.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
+        else if (r1) r1.textContent = res.symbols[1].label;
+
+        if (r2 && ticks < 16) r2.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
+        else if (r2) r2.textContent = res.symbols[2].label;
+
+        if (ticks % 3 === 0) this.gameState.emitSound('rouletteTick');
+      }, 65);
+
+      this._spinTimeout = setTimeout(() => {
+        this._finishSpinNow(true);
+      }, 1150);
+    });
+  }
+
+  dispose() {
+    this._clearTimers();
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

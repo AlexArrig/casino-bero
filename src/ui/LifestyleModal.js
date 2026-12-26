@@ -95,14 +95,14 @@ export class LifestyleModal {
       bodyHtml = `
         <div class="polpo-ticker">
           <div>
-            <div class="modal-kicker">Crypto del Bar · Volatilità Estrema</div>
+            <div class="modal-kicker">Crypto del Bar · Intraday ±1–3% · Sbalzi ogni notte</div>
             <div class="polpo-price">
               ${p.price.toLocaleString('it-IT')} €
               <span class="polpo-delta ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${deltaPct}%</span>
             </div>
           </div>
           <button type="button" class="shop-buy-btn" data-action="polpo-tick" ${gs.isSleepyTime() ? 'disabled' : ''}>
-            ${gs.isSleepyTime() ? '😴 Chiusa' : '🔄 Aggiorna (+15m)'}
+            ${gs.isSleepyTime() ? '😴 Chiusa' : '🔄 Aggiorna (±1–3% · +15m)'}
           </button>
         </div>
 
