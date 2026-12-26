@@ -257,7 +257,7 @@ export class MorningModal {
       `;
     } else if (outcome) {
       const tone =
-        outcome.type === 'worked' ? 'info' : 'win';
+        outcome.type === 'allnighter_wake' ? 'loss' : outcome.type === 'worked' ? 'info' : 'win';
       bodyHtml = `
         <div class="result-banner ${tone}">
           <div class="result-title">${outcome.title}</div>

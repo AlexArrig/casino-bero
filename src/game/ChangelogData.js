@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.2.1';
+export const APP_VERSION = '2.3.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.3.0',
+    title: 'Malattia/Infortunio fino alle 02:00 & Modalità "Fai Nottata" fino alle 05:00!',
+    tag: 'ATTUALE',
+    changes: [
+      '🩹 Quando sei in Malattia o Infortunio la giornata conta come Weekend: stai sveglio fino alle 02:00 invece delle 23:00!',
+      '🦉 Alle 02:00 puoi scegliere "Fai Nottata" per sbloccare +3 ore bonus fino alle 05:00!',
+      '👩 Se tiri fino alle 05:00, il giorno dopo hai -20% morale e vieni svegliato dalla Friggitora alle 13:30 con "Nicola! Ti alzi o no?"!',
+    ],
+  },
+  {
     version: '2.2.1',
     title: 'Bilanciamento Consumabili: Max 1 per Pasto & Prezzi Rivisti',
-    tag: 'ATTUALE',
     changes: [
       '🔒 Tutti i consumabili del menù (incluso "Annusa il Corridoio") ora sono strettamente limitati a 1 solo utilizzo per pasto (niente più doppio "elimina 2 piatti" per restare con 1 piatto solo!).',
       '⚖️ Aumentati i prezzi dei consumabili nello Shop: Annusa il Corridoio 140 €, WhatsApp 180 €, Polizza Divano 190 €, Olio Bollente 1.5x 260 €.',

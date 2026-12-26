@@ -82,6 +82,16 @@ export class DaySummaryModal {
           </div>
 
           ${
+            s.willOversleepAt5Am
+              ? `<div class="result-banner loss"><div class="result-title">🦉 Nottata fino alle 05:00!</div><div class="result-quote">Andando a letto alle 05:00, domani avrai <strong>-20% morale</strong> e La Friggitora ti sveglierà alle <strong>13:30</strong>!</div></div>`
+              : ''
+          }
+          ${
+            s.canPullAllNighter
+              ? `<div class="result-banner info"><div class="result-title">🦉 Sono le 02:00! Vuoi fare Nottata?</div><div class="result-quote">Puoi sbloccare <strong>+3 ore bonus fino alle 05:00</strong>! Attento: se tiri fino alle 05:00 domani avrai -20% morale e verrai svegliato alle 13:30!</div></div>`
+              : ''
+          }
+          ${
             s.willTriggerLazy
               ? `<div class="result-banner loss"><div class="result-title">⚠️ Attenzione Letargo!</div><div class="result-quote">Non hai fatto nessuna azione oggi: dormendo scatterà il malus -25% sui guadagni!</div></div>`
               : ''
@@ -98,7 +108,14 @@ export class DaySummaryModal {
           }
 
           <div class="result-actions">
-            <button type="button" class="btn-primary" data-action="confirm">
+            ${
+              s.canPullAllNighter
+                ? `<button type="button" class="btn-primary" data-action="allnighter">
+                    🦉 Fai Nottata (+3h → fino alle 05:00!)
+                  </button>`
+                : ''
+            }
+            <button type="button" class="${s.canPullAllNighter ? 'btn-secondary' : 'btn-primary'}" data-action="confirm">
               ☀️ Dormi e Inizia Giorno ${s.dayNumber + 1}
             </button>
             <button type="button" class="btn-secondary" data-action="cancel">
@@ -109,6 +126,11 @@ export class DaySummaryModal {
       </div>
     `;
 
+    this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {
+      this.isOpen = false;
+      this.root.classList.add('hidden');
+      this.callbacks.onAllNighter?.();
+    });
     this.root.querySelector('[data-action="confirm"]')?.addEventListener('click', () => {
       this.isOpen = false;
       this.root.classList.add('hidden');

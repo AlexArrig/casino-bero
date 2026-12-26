@@ -65,7 +65,8 @@ export const MAX_ROULETTE_BET = 150;
 export const MAX_BLACKJACK_BET = 200;
 
 export const WEEKDAY_BEDTIME_MIN = 23 * 60; // 23:00 (Lunedì–Venerdì)
-export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato & Domenica)
+export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato, Domenica, Malattia o Infortunio)
+export const ALL_NIGHTER_BEDTIME_MIN = 29 * 60; // 05:00 (Fai Nottata +3h dalle 02:00!)
 export const JUVE_BLOCK_MSG = 'Gioca la Juventus, corri a guardarla';
 
 const JUVE_OPPONENTS = [
@@ -169,8 +170,8 @@ function parseClockToMinutes(clockText) {
   const h = Number.parseInt(hStr, 10);
   const m = Number.parseInt(mStr, 10);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return 7 * 60 + 30;
-  // 00:00..03:00 rappresentano la notte dopo mezzanotte (24:00..27:00)
-  return (h < 5 ? h + 24 : h) * 60 + m;
+  // 00:00..05:59 rappresentano la notte dopo mezzanotte (24:00..29:59)
+  return (h <= 5 ? h + 24 : h) * 60 + m;
 }
 
 function formatMinutesToClock(totalMinutes) {
@@ -297,6 +298,7 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     activityCategories: [],
     flowNotified: false,
     birthdayHandled: false,
+    allNighterActive: false,
   };
 }
 
@@ -727,12 +729,45 @@ export class GameState {
     }
   }
 
+  hasLateBedtime() {
+    return this.isWeekend() || Boolean(this.leaveType);
+  }
+
   getBedtimeMinutes() {
-    return this.isWeekend() ? WEEKEND_BEDTIME_MIN : WEEKDAY_BEDTIME_MIN;
+    if (this.todayFlags?.allNighterActive) return ALL_NIGHTER_BEDTIME_MIN;
+    return this.hasLateBedtime() ? WEEKEND_BEDTIME_MIN : WEEKDAY_BEDTIME_MIN;
   }
 
   getBedtimeLabel() {
-    return this.isWeekend() ? '02:00' : '23:00';
+    if (this.todayFlags?.allNighterActive) return '05:00';
+    return this.hasLateBedtime() ? '02:00' : '23:00';
+  }
+
+  canPullAllNighter() {
+    return Boolean(
+      this.hasLateBedtime() &&
+        this.dayPhase !== DayPhase.MORNING &&
+        this.currentMinutes >= WEEKEND_BEDTIME_MIN &&
+        !this.todayFlags?.allNighterActive &&
+        !this.isJuventusMatchActive() &&
+        !this.isFriendBirthdayActive()
+    );
+  }
+
+  startAllNighter() {
+    if (!this.canPullAllNighter()) {
+      return { ok: false, message: 'Puoi fare nottata solo quando scattano le 02:00!' };
+    }
+    this.todayFlags.allNighterActive = true;
+    this.markGameplayAction();
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(
+      '🦉 NOTTATA ATTIVATA! +3 ore bonus fino alle 05:00! (Se vai a letto alle 05:00, domani -20% morale e sveglia alle 13:30!)',
+      'info'
+    );
+    return { ok: true };
   }
 
   isSleepyTime() {
@@ -1134,6 +1169,10 @@ export class GameState {
       billsDue: this.getTotalBillsDue(),
       jeepDebt: this.getJeepRemainingDebt(),
       willTriggerLazy: (this.todayFlags.actionsCount || 0) === 0 && (this.lazySleepStreak || 0) >= 1,
+      canPullAllNighter: this.canPullAllNighter(),
+      willOversleepAt5Am: Boolean(
+        this.todayFlags?.allNighterActive && this.currentMinutes >= ALL_NIGHTER_BEDTIME_MIN
+      ),
     };
   }
 
@@ -3490,6 +3529,11 @@ export class GameState {
     this._emit('inpsChange', this.inpsAlert);
     this._emit('dadChange', this.dadAlert);
 
+    // Controllo nottata fino alle 05:00 -> domani -20% morale e sveglia della Friggitora alle 13:30!
+    const sleptAt5Am = Boolean(
+      this.todayFlags?.allNighterActive && this.currentMinutes >= ALL_NIGHTER_BEDTIME_MIN
+    );
+
     // Controllo "Dormi troppo spesso senza fare azioni" -> Malus -25% guadagni!
     let lazyMsg = null;
     if ((this.todayFlags.actionsCount || 0) === 0) {
@@ -3633,6 +3677,33 @@ export class GameState {
       this.mealProgress.pranzo.hintRevealed = true;
     }
 
+    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30!
+    let allNighterWakeMsg = null;
+    if (sleptAt5Am) {
+      this.setClockMinutes(13 * 60 + 30);
+      this.dayPhase = DayPhase.HOME_LUNCH;
+      this.todayFlags.dailyBonusPct -= 20;
+      let leaveAllowanceTxt = '';
+      if (this.leaveType) {
+        const isCrash = this.leaveType === 'scooter_crash';
+        const isInjury = this.leaveType === 'injury';
+        const rawAllowance = isCrash ? 50 : isInjury ? 45 : 35;
+        const allowance = Math.round(rawAllowance * this.getEffortMultiplier());
+        this.money += allowance;
+        this.totalDaysOff += 1;
+        leaveAllowanceTxt = ` (Indennità +${allowance} € comunque accreditata!)`;
+      } else {
+        this.adjustDadSuspicion(12);
+      }
+      this.todayFlags.morningOutcome = {
+        type: 'allnighter_wake',
+        title: '👩 La Friggitora: "Nicola! Ti alzi o no?"',
+        description: `Hai tirato fino alle 05:00 di mattina! La Friggitora ti ha spalancato le persiane alle 13:30 urlando in corridoio. Oggi hai -20% di morale giornaliero (ma sei appena in tempo per il Pranzo!)${leaveAllowanceTxt}`,
+      };
+      allNighterWakeMsg =
+        '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (-20% morale oggi per la nottata fino alle 05:00!)';
+    }
+
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: 0 });
     if (unlocksDirty) {
@@ -3642,7 +3713,9 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
 
-    if (momMsg) {
+    if (allNighterWakeMsg) {
+      this.notify(allNighterWakeMsg, 'error');
+    } else if (momMsg) {
       this.notify(momMsg, momMsg.startsWith('🧳') ? 'info' : 'win');
     } else if (lazyMsg) {
       this.notify(lazyMsg, 'error');

@@ -535,6 +535,10 @@ async function bootstrap() {
 
   daySummaryModal = new DaySummaryModal(modalContainer, gameState, {
     onConfirmSleep: commitSleepToNextDay,
+    onAllNighter: () => {
+      gameState.startAllNighter();
+      resumeExploration();
+    },
     onCancel: () => resumeExploration(),
   });
   daySummaryModal.init();

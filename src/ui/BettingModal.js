@@ -253,12 +253,14 @@ export class BettingModal {
       let footerHtml = '';
       const sleepy = this.gameState.isSleepyTime();
       if (!progress.resolved && sleepy) {
+        const canNight = this.gameState.canPullAllNighter();
         footerHtml = `
           <div class="result-banner loss">
             <div class="result-title">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno</div>
-            <div class="result-quote">Cucina chiusa per oggi: vai a dormire per iniziare il Giorno ${this.gameState.dayNumber + 1}!</div>
+            <div class="result-quote">${canNight ? 'Sono le 02:00: vai a dormire oppure fai Nottata (+3h fino alle 05:00, ma domani -20% morale e sveglia alle 13:30)!' : `Cucina chiusa per oggi: vai a dormire per iniziare il Giorno ${this.gameState.dayNumber + 1}!`}</div>
           </div>
-          <button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire → Giorno ${this.gameState.dayNumber + 1}</button>
+          ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+          <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${this.gameState.dayNumber + 1}</button>
         `;
       } else if (!progress.resolved) {
         const presetsHtml = STAKE_PRESETS.map((amount) => {
@@ -522,6 +524,13 @@ export class BettingModal {
           this.gameState.refillEmergencyChips();
           this.stake = Math.min(25, this.gameState.money);
           this.render();
+          return;
+        }
+
+        if (action === 'allnighter') {
+          if (this.gameState.startAllNighter().ok) {
+            this.render();
+          }
           return;
         }
 

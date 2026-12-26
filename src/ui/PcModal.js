@@ -266,8 +266,13 @@ export class PcModal {
 
           <div class="result-actions">
             ${
+              sleepy && gs.canPullAllNighter()
+                ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>`
+                : ''
+            }
+            ${
               sleepy
-                ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire (Giorno ${gs.dayNumber + 1})</button>`
+                ? `<button type="button" class="${gs.canPullAllNighter() ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire (Giorno ${gs.dayNumber + 1})</button>`
                 : `<button type="button" class="btn-primary" data-action="kitchen">🍳 Vai in Cucina / Casinò a Scommettere</button>`
             }
             <button type="button" class="btn-secondary" data-action="close">
@@ -318,6 +323,12 @@ export class PcModal {
           this._logTone = res.ok ? 'win' : 'loss';
           if (res.ok) this._showPec = false;
           this.render();
+          return;
+        }
+        if (action === 'allnighter') {
+          if (this.gameState.startAllNighter().ok) {
+            this.render();
+          }
           return;
         }
         if (action === 'sleep') {

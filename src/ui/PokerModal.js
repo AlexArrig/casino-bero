@@ -175,6 +175,7 @@ export class PokerModal {
     const money = this.gameState.money;
     const sleepy = this.gameState.isSleepyTime();
     if (sleepy) {
+      const canNight = this.gameState.canPullAllNighter();
       this.root.innerHTML = `
         <div class="modal-sheet ps-lobby-sheet">
           <div class="modal-header">
@@ -186,13 +187,17 @@ export class PokerModal {
           </div>
           <div class="modal-body">
             <div class="result-banner loss">
-              <div class="result-title">😴 Troppo tardi per una partita!</div>
-              <div class="result-quote">Il Polpo e La Friggitora hanno già messo via le fiches. Vai a dormire e torna domani!</div>
+              <div class="result-title">😴 Sono le ${this.gameState.clockText}!</div>
+              <div class="result-quote">${canNight ? 'Puoi fare Nottata (+3h fino alle 05:00) oppure andare a dormire!' : 'Il Polpo e La Friggitora hanno già messo via le fiches. Vai a dormire e torna domani!'}</div>
             </div>
-            <button type="button" class="btn-primary" data-action="close">Chiudi</button>
+            ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+            <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="close">Chiudi</button>
           </div>
         </div>
       `;
+      this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {
+        if (this.gameState.startAllNighter().ok) this.render();
+      });
       this.root.querySelectorAll('[data-action="close"]').forEach((b) =>
         b.addEventListener('click', () => this.close())
       );
@@ -397,17 +402,20 @@ export class PokerModal {
     let dockHtml = '';
     const sleepy = this.gameState.isSleepyTime();
     if (eng.handOver) {
+      const canNight = sleepy && this.gameState.canPullAllNighter();
       dockHtml = `
         <div class="ps-dock ps-dock-over">
           ${
             sleepy
-              ? `<div class="ps-sleepy-note">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno: incassa e vai a letto!</div>`
+              ? `<div class="ps-sleepy-note">😴 Sono le ${this.gameState.clockText}! ${canNight ? 'Fai Nottata (+3h) o vai a letto!' : 'Il Berò ha sonno: incassa e vai a letto!'}</div>`
               : ''
           }
           <div class="ps-over-actions">
-            <button type="button" class="ps-btn ps-btn-raise" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>
-              🃏 Prossima Mano (+${POKER_HAND_MINUTES}m)
-            </button>
+            ${
+              canNight
+                ? `<button type="button" class="ps-btn ps-btn-raise" data-action="allnighter">🦉 Fai Nottata (+3h)</button>`
+                : `<button type="button" class="ps-btn ps-btn-raise" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>🃏 Prossima Mano (+${POKER_HAND_MINUTES}m)</button>`
+            }
             <button type="button" class="ps-btn ps-btn-fold" data-action="cashout">
               💶 Incassa (${hero.stack.toLocaleString('it-IT')} €)
             </button>
@@ -515,6 +523,9 @@ export class PokerModal {
     this.root.querySelectorAll('[data-action="cashout"]').forEach((b) =>
       b.addEventListener('click', () => this.close())
     );
+    this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {
+      if (this.gameState.startAllNighter().ok) this.render();
+    });
     this.root.querySelector('[data-action="next-hand"]')?.addEventListener('click', () => {
       this._startHand();
     });

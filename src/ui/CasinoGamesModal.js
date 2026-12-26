@@ -226,14 +226,26 @@ export class CasinoGamesModal {
 
   _sleepyCardHtml() {
     const gs = this.gameState;
+    const canNight = gs.canPullAllNighter();
     return `
       <div class="result-banner loss">
         <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
         <div class="result-quote">
-          ${gs.isWeekend() ? 'Anche nel weekend alle 02:00 si chiude bottega!' : 'In settimana alle 23:00 si va a letto (Sabato e Domenica fino alle 02:00!).'}
+          ${
+            gs.todayFlags?.allNighterActive
+              ? 'Hai fatto nottata fino alle 05:00! Ora crolli: domani sveglia alle 13:30 e -20% morale!'
+              : gs.hasLateBedtime()
+                ? 'Sono le 02:00 (Weekend / Malattia / Infortunio): puoi andare a letto oppure fare Nottata +3h fino alle 05:00!'
+                : 'In settimana alle 23:00 si va a letto (Weekend, Malattia e Infortunio fino alle 02:00!).'
+          }
         </div>
       </div>
-      <button type="button" class="btn-primary" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
+      ${
+        canNight
+          ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>`
+          : ''
+      }
+      <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
     `;
   }
 
@@ -1051,6 +1063,11 @@ export class CasinoGamesModal {
 
   _bindCommon() {
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {
+      if (this.gameState.startAllNighter().ok) {
+        this.render();
+      }
+    });
     this.root.querySelector('[data-action="sleep"]')?.addEventListener('click', () => {
       if (this._spinState) this._finishSpinImmediate(false);
       this._stopAnimationLoop();
