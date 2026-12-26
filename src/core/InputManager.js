@@ -28,6 +28,7 @@ export class InputManager {
     this._onMouseMove = this._handleMouseMove.bind(this);
     this._onMouseDown = this._handleMouseDown.bind(this);
     this._onPointerLockChange = this._handlePointerLockChange.bind(this);
+    this._onPointerLockError = this._handlePointerLockError.bind(this);
     this._onWindowBlur = this._handleWindowBlur.bind(this);
   }
 
@@ -38,6 +39,7 @@ export class InputManager {
     window.addEventListener('mousedown', this._onMouseDown);
     window.addEventListener('blur', this._onWindowBlur);
     document.addEventListener('pointerlockchange', this._onPointerLockChange);
+    document.addEventListener('pointerlockerror', this._onPointerLockError);
   }
 
   /**
@@ -68,13 +70,18 @@ export class InputManager {
 
   requestPointerLock() {
     if (!this.supportsPointerLock() || this.isPointerLocked) return false;
-    const promise = this.targetElement.requestPointerLock();
-    if (promise && typeof promise.catch === 'function') {
-      promise.catch(() => {
-        // Ignora errori transitori di pointer lock rifiutato dal browser
-      });
+    try {
+      const promise = this.targetElement.requestPointerLock();
+      if (promise && typeof promise.catch === 'function') {
+        promise.catch(() => {
+          this._emit('pointerLockError');
+        });
+      }
+      return true;
+    } catch {
+      this._emit('pointerLockError');
+      return false;
     }
-    return true;
   }
 
   exitPointerLock() {
@@ -170,12 +177,10 @@ export class InputManager {
 
     this.keys.add(event.code);
 
-    if (this.isPointerLocked) {
-      if (event.code === 'KeyE') {
-        this._emit('interact');
-      } else if (event.code === 'KeyR') {
-        this._emit('reloadChips');
-      }
+    if (event.code === 'KeyE') {
+      this._emit('interact');
+    } else if (event.code === 'KeyR') {
+      this._emit('reloadChips');
     }
 
     if (event.code === 'KeyF') {
@@ -197,9 +202,11 @@ export class InputManager {
   }
 
   _handleMouseDown(event) {
-    if (!this.isPointerLocked) return;
-    if (event.button === 0) {
+    if (event.button !== 0) return;
+    if (this.isPointerLocked) {
       this._emit('interact');
+    } else if (event.target === this.targetElement) {
+      this._emit('canvasClickUnlocked');
     }
   }
 
@@ -210,6 +217,10 @@ export class InputManager {
       this.resetInputs();
     }
     this._emit('pointerLockChange', locked);
+  }
+
+  _handlePointerLockError() {
+    this._emit('pointerLockError');
   }
 
   _handleWindowBlur() {
@@ -223,6 +234,7 @@ export class InputManager {
     window.removeEventListener('mousedown', this._onMouseDown);
     window.removeEventListener('blur', this._onWindowBlur);
     document.removeEventListener('pointerlockchange', this._onPointerLockChange);
+    document.removeEventListener('pointerlockerror', this._onPointerLockError);
     this.resetInputs();
     this._listeners.clear();
   }

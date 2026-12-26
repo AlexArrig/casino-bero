@@ -88,12 +88,20 @@ async function bootstrap() {
   let modeBeforeAuth = GameMode.MENU;
   let modeBeforeChangelog = GameMode.MENU;
 
+  let lockCheckTimer = null;
   const resumeExploration = () => {
-    if (input.isTouchDevice || !input.supportsPointerLock()) {
-      gameState.setMode(GameMode.PLAYING);
-    } else {
-      gameState.setMode(GameMode.PLAYING);
+    if (lockCheckTimer) {
+      clearTimeout(lockCheckTimer);
+      lockCheckTimer = null;
+    }
+    gameState.setMode(GameMode.PLAYING);
+    if (!input.isTouchDevice && input.supportsPointerLock()) {
       input.requestPointerLock();
+      lockCheckTimer = setTimeout(() => {
+        if (gameState.mode === GameMode.PLAYING && !input.isPointerLocked) {
+          hud?.setPointerLockHint(true);
+        }
+      }, 120);
     }
   };
 
@@ -582,6 +590,20 @@ async function bootstrap() {
       onOpenAuth: openAuth,
       onWatchJuve: openJuveMatch,
       onOpenChangelog: openChangelog,
+      onRequestPointerLock: () => {
+        if (gameState.mode === GameMode.PLAYING && !input.isTouchDevice) {
+          input.requestPointerLock();
+        }
+      },
+      onTodoAction: (action, mealId) => {
+        if (action === 'juve') openJuveMatch();
+        else if (action === 'scratch') openScratch();
+        else if (action === 'challenges') openSocial('challenges');
+        else if (action === 'bills') openLifestyle('bills');
+        else if (action === 'meal') openStation(mealId || 'pranzo');
+        else if (action === 'pc') openStation('pc');
+        else if (action === 'sleep') handleBedInteraction();
+      },
     },
     { isTouchDevice: input.isTouchDevice }
   );
@@ -692,11 +714,29 @@ async function bootstrap() {
   input.on('pointerLockChange', (locked) => {
     if (input.isTouchDevice) return;
     if (locked) {
+      hud.setPointerLockHint(false);
       if (gameState.mode !== GameMode.MODAL) {
         gameState.setMode(GameMode.PLAYING);
       }
-    } else if (gameState.mode === GameMode.PLAYING) {
-      gameState.setMode(GameMode.PAUSED);
+    } else {
+      hud.setPointerLockHint(false);
+      if (gameState.mode === GameMode.PLAYING) {
+        gameState.setMode(GameMode.PAUSED);
+      }
+    }
+  });
+
+  input.on('pointerLockError', () => {
+    if (input.isTouchDevice) return;
+    if (gameState.mode === GameMode.PLAYING && !input.isPointerLocked) {
+      hud.setPointerLockHint(true);
+    }
+  });
+
+  input.on('canvasClickUnlocked', () => {
+    if (input.isTouchDevice) return;
+    if (gameState.mode === GameMode.PLAYING && !input.isPointerLocked) {
+      input.requestPointerLock();
     }
   });
 
@@ -742,9 +782,16 @@ async function bootstrap() {
     }
     if (gameState.mode === GameMode.PLAYING) {
       if (event.code === 'KeyP') openPhone('home');
-      else if (event.code === 'KeyM') openStation('pranzo');
-      else if (event.code === 'KeyB') openStation('shop');
-      else if (event.code === 'KeyL') openSocial('leaderboard');
+      else if (event.code === 'KeyM') {
+        const firstOpen =
+          MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
+        openStation(firstOpen);
+      } else if (event.code === 'KeyB') openStation('shop');
+      else if (event.code === 'KeyL')
+        openSocial(gameState.hasClaimableWeeklyChallenge() ? 'challenges' : 'leaderboard');
+      else if (event.code === 'KeyG') openScratch();
+      else if (event.code === 'KeyU') openLifestyle('bills');
+      else if (event.code === 'KeyK') openStation('pc');
     }
   };
   window.addEventListener('keydown', onGlobalKeyDown);

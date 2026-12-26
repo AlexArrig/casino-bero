@@ -348,22 +348,22 @@ export class PhoneModal {
             <div class="settings-box">
               <div class="stake-header">
                 <span>🔍 Dimensione Interfaccia (UI)</span>
-                <strong data-ref="uiScaleLabel">${Math.round((cfg.uiScale || 1.15) * 100)}%</strong>
+                <strong data-ref="uiScaleLabel">${Math.round((cfg.uiScale || 1.28) * 100)}%</strong>
               </div>
               <input
                 type="range"
-                min="0.85"
-                max="1.45"
+                min="0.90"
+                max="1.55"
                 step="0.05"
-                value="${cfg.uiScale || 1.15}"
+                value="${cfg.uiScale || 1.28}"
                 class="sens-slider"
                 data-ref="uiScaleSlider"
               />
               <div class="stake-row">
-                ${[0.9, 1.0, 1.15, 1.3, 1.45]
+                ${[0.95, 1.1, 1.28, 1.4, 1.55]
                   .map(
                     (val) =>
-                      `<button type="button" class="stake-btn ${Math.abs((cfg.uiScale || 1.15) - val) < 0.03 ? 'active' : ''}" data-action="ui-scale" data-val="${val}">${Math.round(val * 100)}%</button>`
+                      `<button type="button" class="stake-btn ${Math.abs((cfg.uiScale || 1.28) - val) < 0.03 ? 'active' : ''}" data-action="ui-scale" data-val="${val}">${Math.round(val * 100)}%</button>`
                   )
                   .join('')}
               </div>

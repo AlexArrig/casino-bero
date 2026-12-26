@@ -49,96 +49,169 @@ export class PcModal {
 
     const gs = this.gameState;
     const sleepy = gs.isSleepyTime();
-    const nerdDone = Boolean(gs.todayFlags.nerdedPc) || sleepy;
-    const discordDone = Boolean(gs.todayFlags.checkedDiscord);
-    const rumor = gs.todayFlags.discordRumor;
+    const nerdAvailable = !sleepy && !gs.todayFlags.nerdedPc;
+    const discordAvailable = !gs.todayFlags.checkedDiscord && !gs.areAllMealsResolved();
+    const rumor = gs.getActiveDiscordRumor?.()?.text || '';
     const raidDoneWeek = gs.hasDoneWowRaidThisWeek();
     const raidReady = gs.canStartWowRaid();
-    const raidTag = raidDoneWeek
-      ? 'FATTO SETT. ✓'
-      : sleepy
-        ? 'SONNO 😴'
-        : !gs.isPostDinnerEvening()
-          ? 'DOPO CENA'
-          : 'TUTTA LA SERA';
+    const raidWaitingEvening = !raidDoneWeek && !sleepy && !gs.isPostDinnerEvening();
 
     const housebound = gs.isHouseboundByCrash();
     const pecDoneWeek = gs.hasDoneDonnineThisWeek();
-    const pecTag = housebound
-      ? 'BLOCCATO 🚑'
-      : pecDoneWeek
-        ? 'FATTO SETT. ✓'
-        : sleepy
-          ? 'SONNO 😴'
-          : '1 NUOVA PEC';
+    const pecAvailable = !housebound && !pecDoneWeek && !sleepy;
+    if (!pecAvailable) this._showPec = false;
 
     const rlRank = gs.getRocketLeagueRank();
     const rlLeft = gs.getRocketLeaguePlaysLeft();
     const rlReady = !sleepy && rlLeft > 0;
     const rlSsl = Boolean(gs.rocketLeague?.reachedSsl);
-    const pecListHtml = this._showPec
-      ? `
-        <div class="pec-box">
-          <div class="pec-header">
-            <strong>📨 POSTA ELETTRONICA CERTIFICATA (PEC)</strong>
-            <span>Da: agenzia.notte.versilia@pec.it · Prot. #${gs.dayNumber * 17 + 402}</span>
-            <span>Oggetto: Listino Ufficiale Serata a Donnine (Settimana ${gs.getWeekNumber()})</span>
-          </div>
-          <div class="shop-list">
-            ${PEC_NIGHT_TIERS.map((t) => {
-              const canBook = !housebound && !pecDoneWeek && !sleepy && gs.money >= t.price;
-              return `
-                <div class="shop-item">
-                  <div class="shop-item-left">
-                    <span class="shop-icon">${t.icon}</span>
-                    <div>
-                      <div class="shop-item-title">${t.name} <span class="shop-bonus">+${t.bonusPct}%</span></div>
-                      <div class="shop-item-desc">${t.description}</div>
-                    </div>
-                  </div>
-                  <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${canBook ? '' : 'disabled'}>
-                    ${t.price.toLocaleString('it-IT')} €
-                  </button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `
-      : '';
 
-    const consolesHtml = CONSOLES.map((c) => {
-      const owned = gs.hasConsole(c.id);
-      const playsLeft = gs.getConsolePlaysLeft(c.id);
-      if (owned) {
+    const pecListHtml =
+      pecAvailable && this._showPec
+        ? `
+          <div class="pec-box">
+            <div class="pec-header">
+              <strong>📨 POSTA ELETTRONICA CERTIFICATA (PEC)</strong>
+              <span>Da: agenzia.notte.versilia@pec.it · Prot. #${gs.dayNumber * 17 + 402}</span>
+              <span>Oggetto: Listino Ufficiale Serata a Donnine (Settimana ${gs.getWeekNumber()})</span>
+            </div>
+            <div class="shop-list">
+              ${PEC_NIGHT_TIERS.map((t) => {
+                const canBook = gs.money >= t.price;
+                return `
+                  <div class="shop-item">
+                    <div class="shop-item-left">
+                      <span class="shop-icon">${t.icon}</span>
+                      <div>
+                        <div class="shop-item-title">${t.name} <span class="shop-bonus">+${t.bonusPct}%</span></div>
+                        <div class="shop-item-desc">${t.description}</div>
+                      </div>
+                    </div>
+                    <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${canBook ? '' : 'disabled'}>
+                      ${t.price.toLocaleString('it-IT')} €
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `
+        : '';
+
+    const activityCards = [];
+
+    if (rlReady) {
+      activityCards.push(`
+        <button type="button" class="decision-card rl" data-action="rocket-league">
+          <div class="decision-head">
+            <span>🚗 Rocket League (Pomeriggio · +25m)</span>
+            <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
+          </div>
+          <div class="decision-desc">
+            Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${rlSsl ? ' · 🌟 <strong>SSL +25% guadagni & Stemma sul muro!</strong>' : ' · Arriva a SSL per lo Stemma 3D sul muro del PC e +25% guadagni!'}
+          </div>
+        </button>
+      `);
+    }
+
+    if (nerdAvailable) {
+      activityCards.push(`
+        <button type="button" class="decision-card work" data-action="nerd">
+          <div class="decision-head">
+            <span>🎮 Nerda al PC (Sessione Ranked · +1h)</span>
+            <span class="decision-tag">+20 € · +8%</span>
+          </div>
+          <div class="decision-desc">
+            Sedia ergonomica reclinata, RGB al massimo: vendi una skin (+20 €) e ottieni +8% sulle vincite del menù!
+          </div>
+        </button>
+      `);
+    }
+
+    if (raidReady) {
+      activityCards.push(`
+        <button type="button" class="decision-card raid" data-action="wow-raid">
+          <div class="decision-head">
+            <span>⚔️ Raid WoW — Gilda GLI SPETTRI (1/sett.)</span>
+            <span class="decision-tag">TUTTA LA SERA</span>
+          </div>
+          <div class="decision-desc">
+            Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()} con loot BoE e drop!
+          </div>
+        </button>
+      `);
+    }
+
+    if (pecAvailable) {
+      activityCards.push(`
+        <button type="button" class="decision-card pec" data-action="toggle-pec">
+          <div class="decision-head">
+            <span>📨 PEC Certificata — Serata a Donnine (1/sett.)</span>
+            <span class="decision-tag">1 NUOVA PEC</span>
+          </div>
+          <div class="decision-desc">
+            Ti è arrivata la PEC settimanale col listino prezzi ufficiale! Clicca per aprire la busta certificata.
+          </div>
+        </button>
+        ${pecListHtml}
+      `);
+    }
+
+    if (discordAvailable) {
+      activityCards.push(`
+        <button type="button" class="decision-card giaguaro" data-action="discord">
+          <div class="decision-head">
+            <span>💬 Apri Discord degli Amici</span>
+            <span class="decision-tag">INDIZIO GRATIS</span>
+          </div>
+          <div class="decision-desc">
+            Leggi i pronostici del gruppo sul menù di oggi della Friggitora: ottieni 1 indizio gratis su un pasto!
+          </div>
+        </button>
+      `);
+    }
+
+    const playableConsoles = CONSOLES.filter(
+      (c) => gs.hasConsole(c.id) && !sleepy && gs.getConsolePlaysLeft(c.id) > 0
+    );
+    const unownedConsoles = CONSOLES.filter((c) => !gs.hasConsole(c.id));
+
+    const playableConsolesHtml = playableConsoles
+      .map((c) => {
+        const playsLeft = gs.getConsolePlaysLeft(c.id);
         return `
           <div class="shop-item unlocked">
             <div class="shop-item-left">
               <span class="shop-icon">${c.icon}</span>
               <div>
                 <div class="shop-item-title">${c.name}</div>
-                <div class="shop-item-desc">${c.gameTitle} · ${sleepy ? 'Troppo sonno!' : `Partite oggi: ${playsLeft}/3 (+15m)`}</div>
+                <div class="shop-item-desc">${c.gameTitle} · Partite oggi: ${playsLeft}/3 (+15m)</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 && !sleepy ? '' : 'disabled'}>
+            <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}">
               ▶ Gioca
             </button>
           </div>
         `;
-      }
-      return `
-        <div class="shop-item">
-          <div class="shop-item-left">
-            <span class="shop-icon">${c.icon}</span>
-            <div>
-              <div class="shop-item-title">${c.name} <span class="shop-owned">${c.price} €</span></div>
-              <div class="shop-item-desc">Comprala al Negozio per giocare a "${c.gameTitle}"</div>
+      })
+      .join('');
+
+    const unownedConsolesHtml = unownedConsoles
+      .map(
+        (c) => `
+          <div class="shop-item">
+            <div class="shop-item-left">
+              <span class="shop-icon">${c.icon}</span>
+              <div>
+                <div class="shop-item-title">${c.name} <span class="shop-owned">${c.price} €</span></div>
+                <div class="shop-item-desc">Comprala al Negozio per giocare a "${c.gameTitle}"</div>
+              </div>
             </div>
+            <button type="button" class="shop-buy-btn" data-action="shop">Shop</button>
           </div>
-          <button type="button" class="shop-buy-btn" data-action="shop">Shop</button>
-        </div>
-      `;
-    }).join('');
+        `
+      )
+      .join('');
 
     this.root.innerHTML = `
       <div class="modal-sheet">
@@ -161,73 +234,35 @@ export class PcModal {
               : ''
           }
 
-          <div class="decision-stack">
-            <button type="button" class="decision-card rl" data-action="rocket-league" ${rlReady ? '' : 'disabled'}>
-              <div class="decision-head">
-                <span>🚗 Rocket League (Pomeriggio · +25m)</span>
-                <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
-              </div>
-              <div class="decision-desc">
-                Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${rlSsl ? ' · 🌟 <strong>SSL +25% guadagni & Stemma sul muro!</strong>' : ' · Arriva a SSL per lo Stemma 3D sul muro del PC e +25% guadagni!'}
-              </div>
-            </button>
+          ${
+            activityCards.length > 0
+              ? `<div class="decision-stack">${activityCards.join('')}</div>`
+              : `<div class="morning-subcard">✅ ${sleepy ? 'Troppo tardi per giocare al PC: ora di dormire!' : 'Hai già completato tutte le attività PC disponibili per ora!'}</div>`
+          }
 
-            <button type="button" class="decision-card work" data-action="nerd" ${nerdDone ? 'disabled' : ''}>
-              <div class="decision-head">
-                <span>🎮 Nerda al PC (Sessione Ranked · +1h)</span>
-                <span class="decision-tag">${gs.todayFlags.nerdedPc ? 'FATTO ✓' : sleepy ? 'SONNO 😴' : '+20 € · +8%'}</span>
-              </div>
-              <div class="decision-desc">
-                Sedia ergonomica reclinata, RGB al massimo: vendi una skin (+20 €) e ottieni +8% sulle vincite del menù!
-              </div>
-            </button>
+          ${
+            raidWaitingEvening
+              ? `<div class="morning-subcard">⏳ <strong>Dopo cena (dalle 20:00)</strong> si sblocca il Raid WoW con GLI SPETTRI!</div>`
+              : ''
+          }
 
-            <button type="button" class="decision-card raid" data-action="wow-raid" ${raidReady ? '' : 'disabled'}>
-              <div class="decision-head">
-                <span>⚔️ Raid WoW — Gilda GLI SPETTRI (1/sett.)</span>
-                <span class="decision-tag">${raidTag}</span>
-              </div>
-              <div class="decision-desc">
-                ${
-                  raidDoneWeek
-                    ? `Raid settimanale completato con GLI SPETTRI (Settimana ${gs.getWeekNumber()})! Reset lunedì.`
-                    : !gs.isPostDinnerEvening()
-                      ? `Disponibile solo post Cena (o dalle 20:00): ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()}!`
-                      : `Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()} con loot BoE e drop!`
-                }
-              </div>
-            </button>
+          ${
+            playableConsolesHtml
+              ? `
+                <div class="shop-section-title">🕹️ Console pronte da giocare</div>
+                <div class="shop-list">${playableConsolesHtml}</div>
+              `
+              : ''
+          }
 
-            <button type="button" class="decision-card pec" data-action="toggle-pec" ${housebound ? 'disabled' : ''}>
-              <div class="decision-head">
-                <span>📨 PEC Certificata — Serata a Donnine (1/sett.)</span>
-                <span class="decision-tag">${pecTag}</span>
-              </div>
-              <div class="decision-desc">
-                ${
-                  housebound
-                    ? `🚑 Sei bloccato a casa per l'incidente col Liberty 150S (${gs.leaveDaysLeft}g rimasti): vietato andare a donnine o uscire!`
-                    : pecDoneWeek
-                      ? `Hai già usato il listino PEC di questa settimana! Nuovo listino certificato lunedì.`
-                      : `Ti è arrivata la PEC settimanale col listino prezzi ufficiale! Clicca per aprire la busta certificata.`
-                }
-              </div>
-            </button>
-            ${pecListHtml}
-
-            <button type="button" class="decision-card giaguaro" data-action="discord" ${discordDone ? 'disabled' : ''}>
-              <div class="decision-head">
-                <span>💬 Apri Discord degli Amici</span>
-                <span class="decision-tag">${discordDone ? 'LETTO ✓' : 'INDIZIO GRATIS'}</span>
-              </div>
-              <div class="decision-desc">
-                Leggi i pronostici del gruppo sul menù di oggi della Friggitora: ottieni 1 indizio gratis su un pasto!
-              </div>
-            </button>
-          </div>
-
-          <div class="shop-section-title">🕹️ Console di Berò (Mini-Giochi giocabili!)</div>
-          <div class="shop-list">${consolesHtml}</div>
+          ${
+            unownedConsolesHtml
+              ? `
+                <div class="shop-section-title">🛒 Console acquistabili al Negozio</div>
+                <div class="shop-list">${unownedConsolesHtml}</div>
+              `
+              : ''
+          }
 
           <div class="result-actions">
             ${

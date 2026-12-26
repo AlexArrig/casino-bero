@@ -3477,3 +3477,134 @@ body {
 .roulette-sectors-grid .roulette-sector-btn {
   padding: 9px 12px;
 }
+
+/* ===== Pannello HUD "Cose da Fare" + Avviso Riaggancio Mouse PC ===== */
+.todo-hud-panel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 270px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(12, 10, 22, 0.76);
+  border: 1px solid rgba(244, 196, 78, 0.35);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+}
+
+.todo-hud-title {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffe28a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.todo-hud-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.todo-hud-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.todo-hud-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.todo-hud-item:active {
+  transform: scale(0.98);
+}
+
+.todo-hud-item.tone-gold {
+  border-color: rgba(244, 196, 78, 0.55);
+  background: rgba(244, 196, 78, 0.16);
+  color: #fff3c4;
+}
+
+.todo-hud-item.tone-win {
+  border-color: rgba(46, 213, 115, 0.55);
+  background: rgba(46, 213, 115, 0.16);
+  color: #d1fae5;
+}
+
+.todo-hud-item.tone-urgent {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(220, 38, 38, 0.24);
+  color: #fee2e2;
+}
+
+.todo-hud-item.tone-purple {
+  border-color: rgba(192, 132, 252, 0.55);
+  background: rgba(147, 51, 234, 0.22);
+  color: #f3e8ff;
+}
+
+.todo-hud-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-hud-key {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffe28a;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.pointer-lock-hint {
+  pointer-events: auto;
+  position: fixed;
+  top: calc(16px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #f4c44e;
+  background: rgba(14, 12, 26, 0.92);
+  color: #fff3c4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .todo-hud-panel {
+    max-width: 205px;
+    padding: 6px 8px;
+  }
+
+  .todo-hud-item {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}

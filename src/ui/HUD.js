@@ -1,4 +1,5 @@
 import { GameMode } from '../game/GameState.js';
+import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
 import { hasUnseenVersion } from './ChangelogModal.js';
 
@@ -53,6 +54,7 @@ export class HUD {
             <div class="clock-day" data-ref="clockDay">G${gameState.dayNumber} · ${gameState.weekdayName}</div>
           </div>
           <div class="discord-hud-pill hidden" data-ref="discordHint"></div>
+          <div class="todo-hud-panel hidden" data-ref="todoPanel"></div>
         </div>
 
         <div class="hud-right">
@@ -87,6 +89,9 @@ export class HUD {
       </div>
       <button type="button" class="inps-banner juve-banner hidden" data-ref="juveBanner">
         ⚫⚪ LIVE: <span data-ref="juveBannerText">JUVENTUS</span> — 📺 CLICCA QUI PER GUARDARLA!
+      </button>
+      <button type="button" class="pointer-lock-hint hidden" data-ref="pointerLockHint">
+        🖱️ Clicca sullo schermo per riagganciare il mouse
       </button>
       <div class="gta-waypoint hidden" data-ref="gtaWaypoint">
         <span class="gta-arrow" data-ref="gtaArrow">▲</span>
@@ -162,7 +167,26 @@ export class HUD {
     };
     this._elements.overlayChangelogBtn.addEventListener('click', this._onChangelogClick);
 
+    this._onPointerLockHintClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onRequestPointerLock?.();
+    };
+    this._elements.pointerLockHint?.addEventListener('click', this._onPointerLockHintClick);
+
+    this._onTodoClick = (event) => {
+      const btn = event.target.closest('[data-todo-action]');
+      if (!btn) return;
+      event.stopPropagation();
+      this.callbacks.onTodoAction?.(btn.dataset.todoAction, btn.dataset.mealId || null);
+    };
+    this._elements.todoPanel?.addEventListener('click', this._onTodoClick);
+
     this.syncState(gameState);
+  }
+
+  setPointerLockHint(visible) {
+    if (!this._elements.pointerLockHint) return;
+    this._elements.pointerLockHint.classList.toggle('hidden', !visible);
   }
 
   setInpsAlert(active, timeLeft = 0) {
@@ -384,6 +408,139 @@ export class HUD {
         this._elements.juveBannerText.textContent = `JUVENTUS vs ${gameState.juveMatch.opponent.toUpperCase()}`;
       }
     }
+
+    this._syncTodoPanel(gameState);
+  }
+
+  _syncTodoPanel(gameState) {
+    const panel = this._elements.todoPanel;
+    if (!panel || !gameState) return;
+    if (gameState.mode !== GameMode.PLAYING) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    const sleepy = Boolean(gameState.isSleepyTime?.());
+    const items = [];
+
+    if (gameState.isJuventusMatchActive?.()) {
+      items.push({
+        action: 'juve',
+        label: '⚫⚪ Guarda la Juventus LIVE!',
+        tone: 'urgent',
+        key: '',
+      });
+    } else {
+      if (!gameState.todayFlags?.scratchedToday && !sleepy) {
+        items.push({
+          action: 'scratch',
+          label: '🎟️ Gratta & Vinci gratis',
+          tone: 'gold',
+          key: 'G',
+        });
+      }
+      if (gameState.hasClaimableWeeklyChallenge?.()) {
+        items.push({
+          action: 'challenges',
+          label: '🎯 Riscatta Sfida (+€!)',
+          tone: 'win',
+          key: 'L',
+        });
+      }
+      const billsDue = gameState.getTotalBillsDue?.() || 0;
+      if (billsDue > 0) {
+        items.push({
+          action: 'bills',
+          label: `🧾 Paga Bollette (${billsDue.toLocaleString('it-IT')} €)`,
+          tone: 'urgent',
+          key: 'U',
+        });
+      }
+      if (!sleepy) {
+        const nextMeal = MEAL_SLOTS.find((s) => !gameState.mealProgress?.[s.id]?.resolved);
+        if (nextMeal) {
+          items.push({
+            action: 'meal',
+            mealId: nextMeal.id,
+            label: `${nextMeal.icon} Scommetti: ${nextMeal.label}`,
+            tone: 'normal',
+            key: 'M',
+          });
+        }
+
+        const raidReady = Boolean(gameState.canStartWowRaid?.());
+        const pecAvailable =
+          !gameState.isHouseboundByCrash?.() && !gameState.hasDoneDonnineThisWeek?.();
+        let pcCount = 0;
+        if (!gameState.todayFlags?.nerdedPc) pcCount += 1;
+        if ((gameState.getRocketLeaguePlaysLeft?.() || 0) > 0) pcCount += 1;
+        if (!gameState.todayFlags?.checkedDiscord && !gameState.areAllMealsResolved?.()) pcCount += 1;
+        if (pecAvailable) pcCount += 1;
+        if (raidReady) pcCount += 1;
+
+        if (raidReady) {
+          items.push({
+            action: 'pc',
+            label: '⚔️ Raid WoW pronto al PC!',
+            tone: 'purple',
+            key: 'K',
+          });
+        } else if (pecAvailable) {
+          items.push({
+            action: 'pc',
+            label: '📨 Nuova PEC sul PC',
+            tone: 'purple',
+            key: 'K',
+          });
+        } else if (pcCount > 0) {
+          items.push({
+            action: 'pc',
+            label: `🖥️ Da fare al PC (${pcCount})`,
+            tone: 'normal',
+            key: 'K',
+          });
+        }
+      } else {
+        items.push({
+          action: 'sleep',
+          label: '🌙 Ora di andare a letto!',
+          tone: 'urgent',
+          key: '',
+        });
+      }
+    }
+
+    const visibleItems = items.slice(0, 5);
+    if (visibleItems.length === 0) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    const showKeys = !this.isTouchDevice;
+    panel.innerHTML = `
+      <div class="todo-hud-title">
+        <span>📋 Da Fare</span>
+        <span>${showKeys ? 'Tasto o 📱 P' : 'Tocca per aprire'}</span>
+      </div>
+      <div class="todo-hud-list">
+        ${visibleItems
+          .map(
+            (it) => `
+              <button
+                type="button"
+                class="todo-hud-item tone-${it.tone}"
+                data-todo-action="${it.action}"
+                ${it.mealId ? `data-meal-id="${it.mealId}"` : ''}
+              >
+                <span class="todo-hud-label">${it.label}</span>
+                ${showKeys && it.key ? `<kbd class="todo-hud-key">${it.key}</kbd>` : ''}
+              </button>
+            `
+          )
+          .join('')}
+      </div>
+    `;
+    panel.classList.remove('hidden');
   }
 
   setMode(mode) {
@@ -421,6 +578,11 @@ export class HUD {
     if (!isPlaying) {
       this.setPrompt('');
       this.setGtaWaypoint(false);
+      this.setPointerLockHint(false);
+    }
+
+    if (this._lastGameState) {
+      this._syncTodoPanel(this._lastGameState);
     }
 
     if (mode === GameMode.PAUSED) {
@@ -502,6 +664,8 @@ export class HUD {
     this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);
     this._elements.juveBanner?.removeEventListener('click', this._onJuveBannerClick);
     this._elements.overlayChangelogBtn?.removeEventListener('click', this._onChangelogClick);
+    this._elements.pointerLockHint?.removeEventListener('click', this._onPointerLockHintClick);
+    this._elements.todoPanel?.removeEventListener('click', this._onTodoClick);
     this.container.innerHTML = '';
     this._elements = {};
   }

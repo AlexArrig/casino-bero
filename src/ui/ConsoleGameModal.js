@@ -1,6 +1,7 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 
 const CONSOLE_STAKES = [20, 50, 100];
+const LAST_STAKE_KEY = 'casino_bero_console_stake_v1';
 
 export class ConsoleGameModal {
   /**
@@ -16,10 +17,33 @@ export class ConsoleGameModal {
     this.root = null;
     this.isOpen = false;
     this.consoleId = null;
-    this.stake = 20;
+    this._savedStake = this._loadSavedStake();
+    this.stake = this._savedStake ?? 50;
 
     this._timerId = null;
     this._rafId = null;
+  }
+
+  _loadSavedStake() {
+    try {
+      const raw = Number.parseInt(window.localStorage.getItem(LAST_STAKE_KEY) || '', 10);
+      return CONSOLE_STAKES.includes(raw) ? raw : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _setStake(amount) {
+    const num = Number(amount);
+    this.stake = Number.isFinite(num) ? num : 0;
+    if (CONSOLE_STAKES.includes(this.stake)) {
+      this._savedStake = this.stake;
+      try {
+        window.localStorage.setItem(LAST_STAKE_KEY, String(this.stake));
+      } catch {
+        // Ignora errori storage
+      }
+    }
   }
 
   init() {
@@ -38,7 +62,15 @@ export class ConsoleGameModal {
     this.root.classList.remove('hidden');
 
     const money = this.gameState.money;
-    this.stake = money >= 50 ? 50 : money >= 20 ? 20 : 0;
+    if (this._savedStake && money >= this._savedStake) {
+      this.stake = this._savedStake;
+    } else if (this._savedStake) {
+      // Se il saldo è sceso sotto l'ultima puntata usata, scegli la puntata più vicina accessibile
+      const affordable = [...CONSOLE_STAKES].reverse().find((s) => s <= this._savedStake && money >= s);
+      this.stake = affordable ?? (money >= 20 ? 20 : 0);
+    } else {
+      this.stake = money >= 50 ? 50 : money >= 20 ? 20 : 0;
+    }
 
     if (consoleId === 'switch') this._renderSwitchGame();
     else if (consoleId === 'ps5') this._renderPs5Game();
@@ -197,7 +229,7 @@ export class ConsoleGameModal {
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
         b.addEventListener('click', () => {
-          this.stake = Number(b.dataset.stake);
+          this._setStake(b.dataset.stake);
           draw();
         })
       );
@@ -310,7 +342,7 @@ export class ConsoleGameModal {
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
         b.addEventListener('click', () => {
-          this.stake = Number(b.dataset.stake);
+          this._setStake(b.dataset.stake);
           draw();
         })
       );
@@ -396,7 +428,7 @@ export class ConsoleGameModal {
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
         b.addEventListener('click', () => {
-          this.stake = Number(b.dataset.stake);
+          this._setStake(b.dataset.stake);
           draw();
         })
       );

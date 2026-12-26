@@ -1,10 +1,21 @@
-export const APP_VERSION = '1.15.0';
+export const APP_VERSION = '1.16.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '1.16.0',
+    title: 'Checklist "Da Fare" in HUD, UI Più Grande, Fix Mouse PC & PC Pulito',
+    tag: 'ATTUALE',
+    changes: [
+      '📋 Nuovo pannello "Da Fare" sempre in vista sull’HUD (Grattino gratis, Bollette da pagare, Sfide riscattabili, Pasto aperto, attività PC) cliccabile da mobile e con scorciatoie rapide da PC (G, U, L, M, K).',
+      '🔍 Dimensione UI di default aumentata al 128% (regolabile tra 90% e 155% in Opzioni).',
+      '🖱️ Risolto il blocco della visuale su PC cliccando "Riprendi" subito dopo ESC: basta un clic sullo schermo (o sul banner) per riagganciare subito il mouse.',
+      '🖥️ Postazione PC ripulita: mostra solo le attività ancora da fare (PEC, Raid, Discord, Nerd, Rocket League e Console con partite rimaste spariscono appena completate).',
+      '🕹️ I mini-giochi delle Console ora ricordano sempre l’ultima puntata usata invece di resettarsi a 50 €.',
+    ],
+  },
+  {
     version: '1.15.0',
     title: 'Poker Stile PokerStars (BeròStars) & 10 Minuti a Mano',
-    tag: 'ATTUALE',
     changes: [
       '♠️ Grafica del Texas Hold’em 6-Max completamente rifatta in stile PokerStars ("BeròStars"): tavolo ovale con bordo imbottito e feltro smeraldo, 6 postazioni disposte attorno all’ovale, carte stile casinò con seme centrale, fiches sul tavolo, bottone Dealer D e barra puntate con slider live + preset (Min / ½ Pot / ¾ Pot / Pot / ALL-IN).',
       '⏱️ Ridotto il consumo di tempo di ogni mano di Poker da 20 minuti a 10 minuti.',
