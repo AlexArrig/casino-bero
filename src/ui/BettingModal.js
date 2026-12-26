@@ -136,7 +136,9 @@ export class BettingModal {
           ${
             nextOpen
               ? `<button type="button" class="btn-primary" data-action="tab" data-meal="${nextOpen.id}">Passa a ${nextOpen.icon} ${nextOpen.label} →</button>`
-              : `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
+              : this.gameState.isSleepyTime()
+                ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
+                : `<button type="button" class="btn-primary" data-action="close">🚶 Continua la Giornata</button>`
           }
           <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
         </div>
@@ -288,7 +290,6 @@ export class BettingModal {
         `;
       } else {
         const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
-        const allResolved = this.gameState.areAllMealsResolved();
         const resultTone = progress.won ? 'win' : progress.refunded ? 'info' : 'loss';
         const resultHeading = progress.won
           ? `🎉 PRESO! Hai vinto +${progress.payout} €`
@@ -315,12 +316,9 @@ export class BettingModal {
             ${
               nextUnresolved
                 ? `<button type="button" class="btn-primary" data-action="tab" data-meal="${nextUnresolved.id}">Passa a ${nextUnresolved.icon} ${nextUnresolved.label} →</button>`
-                : ''
-            }
-            ${
-              allResolved
-                ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
-                : ''
+                : sleepy
+                  ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
+                  : `<button type="button" class="btn-primary" data-action="close">🚶 Continua la Serata</button>`
             }
             <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
           </div>
@@ -366,7 +364,6 @@ export class BettingModal {
         `;
       } else if (progress.resolved && progress.takeawayDish) {
         const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
-        const allResolved = this.gameState.areAllMealsResolved();
         const wrong = Boolean(progress.takeawayDish.wrongOrder);
         bodyContentHtml = `
           ${momAwayBannerHtml}
@@ -390,12 +387,9 @@ export class BettingModal {
             ${
               nextUnresolved
                 ? `<button type="button" class="btn-primary" data-action="tab" data-meal="${nextUnresolved.id}">Passa a ${nextUnresolved.icon} ${nextUnresolved.label} →</button>`
-                : ''
-            }
-            ${
-              allResolved
-                ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
-                : ''
+                : sleepy
+                  ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
+                  : `<button type="button" class="btn-primary" data-action="close">🚶 Continua la Serata</button>`
             }
             <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
           </div>

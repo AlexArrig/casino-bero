@@ -2406,7 +2406,7 @@ export class GameState {
     }
     const openSlot = MEAL_SLOTS.find((s) => !this.mealProgress[s.id].resolved);
     if (!openSlot) {
-      return { ok: false, message: 'Hai già svelato tutti i pasti di oggi! Vai a dormire per il giorno dopo.' };
+      return { ok: false, message: 'Hai già svelato tutti i pasti di oggi! Goditi il resto della serata in sala.' };
     }
     this.todayFlags.checkedDiscord = true;
     const meal = this.dayMenu.meals[openSlot.id];
@@ -2677,6 +2677,7 @@ export class GameState {
     } else if (billsMsg) {
       this.notify(billsMsg, 'error');
     }
+    return true;
   }
 
   // === ECONOMIA, SHOP & SCOMMESSE ===

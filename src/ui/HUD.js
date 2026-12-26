@@ -373,8 +373,7 @@ export class HUD {
 
     if (this._elements.quickSleepBtn) {
       const showSleep =
-        gameState.mode === GameMode.PLAYING &&
-        (gameState.isSleepyTime?.() || gameState.areAllMealsResolved());
+        gameState.mode === GameMode.PLAYING && Boolean(gameState.isSleepyTime?.());
       this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
     }
 
@@ -397,9 +396,7 @@ export class HUD {
     this._elements.phoneBtn.classList.toggle('hidden', !isPlaying);
 
     if (this._elements.quickSleepBtn) {
-      const showSleep =
-        isPlaying &&
-        (this._lastGameState?.isSleepyTime?.() || this._lastGameState?.areAllMealsResolved());
+      const showSleep = isPlaying && Boolean(this._lastGameState?.isSleepyTime?.());
       this._elements.quickSleepBtn.classList.toggle('hidden', !showSleep);
     }
 

@@ -547,6 +547,11 @@ export class SoundManager {
     this._tone(620, 0, 0.06, 'triangle', 0.08);
   }
 
+  playRouletteTick() {
+    // Breve ticchettio secco stile pallina d'avorio sui divisori della roulette
+    this._tone(1480 + Math.random() * 240, 0, 0.028, 'triangle', 0.055);
+  }
+
   playAlarm() {
     for (let i = 0; i < 4; i += 1) {
       this._tone(1040, i * 0.14, 0.08, 'square', 0.07);

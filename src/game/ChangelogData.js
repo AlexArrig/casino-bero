@@ -1,10 +1,20 @@
-export const APP_VERSION = '1.13.0';
+export const APP_VERSION = '1.14.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '1.14.0',
+    title: 'Roulette Reale con Pallina + Skip, +30 Piatti & Fix Letto',
+    tag: 'ATTUALE',
+    changes: [
+      '🎡 Roulette reale animata a 25 tasche con lancio fisico della pallina in senso antiorario, rimbalzi sui divisori, ticchettio live e pulsante "⏭️ Skip · Salta Animazione".',
+      '🍝 Aggiunti 30 nuovi piatti tra Pranzo (+10), Merenda (+10) e Cena (+10): Tordelli versiliesi, Scarpaccia camaiorese, Cecina col pepe, Bombolone caldo, Fiorentina, Cacciucco e molti altri!',
+      '🌙 Rimossa la proposta automatica di andare a letto subito dopo aver indovinato la Cena: puoi goderti liberamente la serata fino all’orario di sonno.',
+      '🐛 Risolto il bug che freezava il gioco confermando di andare a dormire dal Diario di Fine Giornata.',
+    ],
+  },
+  {
     version: '1.13.0',
     title: 'Radar GTA, Sprint, Babbo 3D, Diario & Changelog',
-    tag: 'ATTUALE',
     changes: [
       '🗺️ Aggiunto Radar 2D circolare stile GTA San Andreas (attivabile/disattivabile in Opzioni).',
       '⚡ Aggiunto Sprint potenziato (pulsante "⚡ CORRI" mobile / Shift desktop) con barra Stamina del Berò.',

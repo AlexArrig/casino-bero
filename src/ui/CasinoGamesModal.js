@@ -3,14 +3,32 @@ import { MAX_BLACKJACK_BET, MAX_ROULETTE_BET } from '../game/GameState.js';
 const STAKES = [10, 25, 50, 100];
 
 // Nerf bilanciato: nessuna stampa infinita di soldi!
-// 4 settori da 24% (3.2x -> EV 0.77) + Sogno del Berò 4% (10x -> EV 0.40, colpo secco raro!)
+// 4 settori da 24% (6 tasche ciascuno su 25 -> 3.2x) + Sogno del Berò 4% (1 tasca verde/oro su 25 -> 10x)
 const ROULETTE_SECTORS = [
-  { id: 'primo', label: '🍝 Primo', mult: 3.2, weight: 24 },
-  { id: 'secondo', label: '🍗 Secondo', mult: 3.2, weight: 24 },
-  { id: 'fritto', label: '🍳 Fritto', mult: 3.2, weight: 24 },
-  { id: 'forno', label: '🧀 Al Forno', mult: 3.2, weight: 24 },
-  { id: 'bero', label: '⭐ Sogno del Berò (Jackpot)', mult: 10, weight: 4 },
+  { id: 'primo', label: '🍝 Primo', icon: '🍝', color: '#c92a2a', mult: 3.2, weight: 24 },
+  { id: 'secondo', label: '🍗 Secondo', icon: '🍗', color: '#1b1d24', mult: 3.2, weight: 24 },
+  { id: 'fritto', label: '🍳 Fritto', icon: '🍳', color: '#c26a0a', mult: 3.2, weight: 24 },
+  { id: 'forno', label: '🧀 Al Forno', icon: '🧀', color: '#1e4fa3', mult: 3.2, weight: 24 },
+  { id: 'bero', label: '⭐ Sogno del Berò (Jackpot)', icon: '⭐', color: '#15803d', mult: 10, weight: 4 },
 ];
+
+const SECTOR_BY_ID = Object.fromEntries(ROULETTE_SECTORS.map((s) => [s.id, s]));
+
+// Ruota reale da 25 tasche: tasca 0 = ⭐ Sogno del Berò (4%), tasche 1..24 = 6 cicli alternati (24% ciascuno)
+const WHEEL_POCKETS = (() => {
+  const pockets = [SECTOR_BY_ID.bero];
+  const cycle = ['primo', 'secondo', 'fritto', 'forno'];
+  for (let rep = 0; rep < 6; rep += 1) {
+    for (const id of cycle) {
+      pockets.push(SECTOR_BY_ID[id]);
+    }
+  }
+  return pockets;
+})();
+
+const POCKET_COUNT = WHEEL_POCKETS.length; // 25
+const SLICE_ANGLE = (Math.PI * 2) / POCKET_COUNT;
+const SPIN_DURATION = 4.6; // secondi di animazione completa
 
 function drawCard() {
   const ranks = [
@@ -67,6 +85,19 @@ export class CasinoGamesModal {
     this._pickedSector = 'primo';
     this._rouletteResult = null;
     this._bj = null;
+
+    // Stato ruota & pallina Roulette
+    this._wheelAngle = -Math.PI / 2;
+    this._ballAngle = -Math.PI / 2;
+    this._ballRadiusNorm = 0.88; // normalizzato rispetto al raggio ruota
+    this._ballVisible = false;
+    this._ballTrail = [];
+    this._landedPocketIdx = -1;
+    this._spinState = null; // animazione attiva
+    this._rafId = null;
+    this._lastFrameTime = 0;
+    this._wheelCanvas = null;
+    this._wheelCtx = null;
   }
 
   init() {
@@ -79,9 +110,14 @@ export class CasinoGamesModal {
   }
 
   open(gameType = 'roulette') {
+    this._stopAnimationLoop();
     this.gameType = gameType;
     this._rouletteResult = null;
     this._bj = null;
+    this._spinState = null;
+    this._ballVisible = false;
+    this._ballTrail = [];
+    this._landedPocketIdx = -1;
     this.stake = Math.min(25, Math.max(10, this.gameState.money));
     this.isOpen = true;
     this.root.classList.remove('hidden');
@@ -90,9 +126,21 @@ export class CasinoGamesModal {
 
   close() {
     if (!this.isOpen) return;
+    // Se il giocatore chiude mentre la pallina sta girando, risolviamo subito la giocata così non perde la puntata!
+    if (this._spinState) {
+      this._finishSpinImmediate(false);
+    }
+    this._stopAnimationLoop();
     this.isOpen = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
+  }
+
+  _stopAnimationLoop() {
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
   }
 
   _maxCap() {
@@ -107,7 +155,10 @@ export class CasinoGamesModal {
   render() {
     if (!this.isOpen || !this.root) return;
     if (this.gameType === 'roulette') this._renderRoulette();
-    else this._renderBlackjack();
+    else {
+      this._stopAnimationLoop();
+      this._renderBlackjack();
+    }
   }
 
   _sleepyCardHtml() {
@@ -128,11 +179,15 @@ export class CasinoGamesModal {
     const validStake = this._validStake();
     this.stake = validStake;
     const sleepy = gs.isSleepyTime();
+    const isSpinning = Boolean(this._spinState);
 
     const sectorsHtml = ROULETTE_SECTORS.map(
       (s) => `
-        <button type="button" class="dish-card ${this._pickedSector === s.id ? 'selected' : ''}" data-action="pick-sec" data-id="${s.id}" ${sleepy ? 'disabled' : ''}>
-          <div class="dish-main"><div class="dish-name">${s.label}</div></div>
+        <button type="button" class="dish-card roulette-sector-btn ${this._pickedSector === s.id ? 'selected' : ''}" data-action="pick-sec" data-id="${s.id}" ${sleepy || isSpinning ? 'disabled' : ''}>
+          <div class="dish-main">
+            <span class="roulette-swatch" style="background:${s.color}"></span>
+            <div class="dish-name">${s.label}</div>
+          </div>
           <div class="dish-odds">${s.mult}x</div>
         </button>
       `
@@ -140,14 +195,43 @@ export class CasinoGamesModal {
 
     const stakesHtml = STAKES.map(
       (amt) =>
-        `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt} €</button>`
+        `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || isSpinning ? 'disabled' : ''}>${amt} €</button>`
     ).join('');
 
-    const resHtml = this._rouletteResult
+    const resHtml =
+      this._rouletteResult && !isSpinning
+        ? `
+          <div class="result-banner ${this._rouletteResult.won ? 'win' : 'loss'}">
+            <div class="result-title">🎡 Uscito: ${this._rouletteResult.landed.label}</div>
+            <div class="result-quote">${this._rouletteResult.text}</div>
+          </div>
+        `
+        : '';
+
+    const wheelBlockHtml = !sleepy || isSpinning
       ? `
-        <div class="result-banner ${this._rouletteResult.won ? 'win' : 'loss'}">
-          <div class="result-title">🎡 Uscito: ${this._rouletteResult.landed.label}</div>
-          <div class="result-quote">${this._rouletteResult.text}</div>
+        <div class="roulette-stage">
+          <div class="roulette-wheel-wrap">
+            <canvas class="roulette-canvas" width="268" height="268" data-ref="rouletteCanvas"></canvas>
+            <div class="roulette-status-pill" data-ref="rouletteStatus">
+              ${
+                isSpinning
+                  ? '⚪ Pallina in corsa...'
+                  : this._rouletteResult
+                    ? `${this._rouletteResult.landed.icon} ${this._rouletteResult.landed.label}`
+                    : `🎯 Puntato: ${SECTOR_BY_ID[this._pickedSector]?.label || ''}`
+              }
+            </div>
+          </div>
+          ${
+            isSpinning
+              ? `
+                <button type="button" class="btn-secondary roulette-skip-btn" data-action="skip-spin">
+                  ⏭️ Skip · Salta Animazione
+                </button>
+              `
+              : ''
+          }
         </div>
       `
       : '';
@@ -164,17 +248,18 @@ export class CasinoGamesModal {
         </div>
 
         <div class="meal-tabs auth-tabs">
-          <button type="button" class="meal-tab active" data-action="switch" data-game="roulette"><span>🎡 Roulette</span></button>
-          <button type="button" class="meal-tab" data-action="switch" data-game="blackjack"><span>🃏 Blackjack</span></button>
+          <button type="button" class="meal-tab active" data-action="switch" data-game="roulette" ${isSpinning ? 'disabled' : ''}><span>🎡 Roulette</span></button>
+          <button type="button" class="meal-tab" data-action="switch" data-game="blackjack" ${isSpinning ? 'disabled' : ''}><span>🃏 Blackjack</span></button>
         </div>
 
         <div class="modal-body">
+          ${wheelBlockHtml}
           ${resHtml}
           ${
-            sleepy
+            sleepy && !isSpinning
               ? this._sleepyCardHtml()
               : `
-                <div class="dish-list">${sectorsHtml}</div>
+                <div class="dish-list roulette-sectors-grid">${sectorsHtml}</div>
                 <div class="stake-section">
                   <div class="stake-header">
                     <span>Puntata: <strong>${validStake} €</strong></span>
@@ -182,11 +267,13 @@ export class CasinoGamesModal {
                   </div>
                   <div class="stake-row">
                     ${stakesHtml}
-                    <button type="button" class="stake-btn ${validStake === Math.min(gs.money, MAX_ROULETTE_BET) && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${gs.money <= 0 ? 'disabled' : ''}>MAX</button>
+                    <button type="button" class="stake-btn ${validStake === Math.min(gs.money, MAX_ROULETTE_BET) && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${gs.money <= 0 || isSpinning ? 'disabled' : ''}>MAX</button>
                   </div>
-                  <button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>
-                    🎡 Gira la Ruota (+15 min)
-                  </button>
+                  ${
+                    isSpinning
+                      ? `<button type="button" class="btn-primary" disabled>⚪ La pallina sta girando...</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎡 Lancia la Pallina (+15 min)</button>`
+                  }
                 </div>
               `
           }
@@ -195,13 +282,23 @@ export class CasinoGamesModal {
     `;
 
     this._bindCommon();
+    this._setupRouletteCanvas();
+
     this.root.querySelectorAll('[data-action="pick-sec"]').forEach((b) =>
       b.addEventListener('click', () => {
+        if (this._spinState) return;
         this._pickedSector = b.dataset.id;
         this.render();
       })
     );
+
+    this.root.querySelector('[data-action="skip-spin"]')?.addEventListener('click', () => {
+      if (!this._spinState) return;
+      this._finishSpinImmediate(true);
+    });
+
     this.root.querySelector('[data-action="spin"]')?.addEventListener('click', () => {
+      if (this._spinState) return;
       if (gs.isJuventusMatchActive()) {
         gs.notifyJuveBlock();
         return;
@@ -213,53 +310,447 @@ export class CasinoGamesModal {
       const bet = this._validStake();
       if (bet <= 0 || !gs.spendChips(bet)) return;
 
-      const pityActive = gs.shouldTriggerPityWin();
-      let landed = ROULETTE_SECTORS[0];
-      if (pityActive) {
-        landed = ROULETTE_SECTORS.find((s) => s.id === this._pickedSector) || ROULETTE_SECTORS[0];
-        gs.consumePityWin();
+      this._startRouletteSpin(bet);
+    });
+  }
+
+  _setupRouletteCanvas() {
+    const canvas = this.root.querySelector('[data-ref="rouletteCanvas"]');
+    this._wheelCanvas = canvas || null;
+    this._wheelCtx = null;
+    if (!canvas) {
+      this._stopAnimationLoop();
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssSize = 268;
+    canvas.width = Math.round(cssSize * dpr);
+    canvas.height = Math.round(cssSize * dpr);
+    canvas.style.width = `${cssSize}px`;
+    canvas.style.height = `${cssSize}px`;
+
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this._wheelCtx = ctx;
+      this._drawRouletteWheel(cssSize);
+    }
+
+    this._startAnimationLoop();
+  }
+
+  _startRouletteSpin(bet) {
+    const gs = this.gameState;
+    const pityActive = gs.shouldTriggerPityWin();
+
+    let targetPocketIdx = 0;
+    if (pityActive) {
+      const matchingIndices = [];
+      for (let i = 0; i < POCKET_COUNT; i += 1) {
+        if (WHEEL_POCKETS[i].id === this._pickedSector) matchingIndices.push(i);
+      }
+      targetPocketIdx =
+        matchingIndices[Math.floor(Math.random() * matchingIndices.length)] ?? 0;
+      gs.consumePityWin();
+    } else {
+      // 25 tasche equiprobabili: 6/25 (24%) x 4 settori + 1/25 (4%) Sogno del Berò
+      targetPocketIdx = Math.floor(Math.random() * POCKET_COUNT);
+    }
+
+    const wheelStart = this._wheelAngle;
+    const wheelDelta = (2.2 + Math.random() * 1.0) * Math.PI * 2;
+    const wheelEnd = wheelStart + wheelDelta;
+
+    const tDrop = 0.56;
+    const tSettle = 0.84;
+
+    const wheelEase = (t) => 1 - Math.pow(1 - t, 2.25);
+    const wheelAtSettle = wheelStart + wheelDelta * wheelEase(tSettle);
+    const pocketCenterAtSettle = wheelAtSettle + (targetPocketIdx + 0.5) * SLICE_ANGLE;
+
+    // La pallina parte in senso ANTI-ORARIO (angolo decrescente) dal bordo esterno
+    // e atterra esattamente nella tasca target al momento tSettle!
+    const ballTurns = 5.5 + Math.random() * 1.4;
+    const ballStart = pocketCenterAtSettle + ballTurns * Math.PI * 2;
+
+    this._rouletteResult = null;
+    this._ballVisible = true;
+    this._ballTrail = [];
+    this._landedPocketIdx = -1;
+    this._spinState = {
+      bet,
+      pickedSector: this._pickedSector,
+      pityActive,
+      targetPocketIdx,
+      landed: WHEEL_POCKETS[targetPocketIdx],
+      startTime: performance.now(),
+      duration: SPIN_DURATION * 1000,
+      wheelStart,
+      wheelDelta,
+      wheelEnd,
+      ballStart,
+      pocketCenterAtSettle,
+      tDrop,
+      tSettle,
+      lastTickIdx: -1,
+    };
+
+    gs.emitSound('click');
+    this.render();
+  }
+
+  _finishSpinImmediate(shouldRender = true) {
+    const st = this._spinState;
+    if (!st) return;
+
+    // Porta ruota e pallina esattamente nella posizione finale nella tasca vincente
+    this._wheelAngle = st.wheelEnd;
+    this._ballAngle = st.wheelEnd + (st.targetPocketIdx + 0.5) * SLICE_ANGLE;
+    this._ballRadiusNorm = 0.595;
+    this._ballVisible = true;
+    this._ballTrail = [];
+    this._landedPocketIdx = st.targetPocketIdx;
+    this._spinState = null;
+
+    this._resolveRouletteOutcome(st);
+    if (shouldRender && this.isOpen) {
+      this.render();
+    }
+  }
+
+  _resolveRouletteOutcome(st) {
+    const gs = this.gameState;
+    const { bet, pickedSector, pityActive, landed } = st;
+    const won = landed.id === pickedSector;
+
+    if (won) {
+      const mercMult = gs.getMercoldiMultiplier();
+      const effortMult = gs.getEffortMultiplier();
+      const payout = Math.round(bet * landed.mult * mercMult * effortMult);
+      gs.addChips(payout);
+      gs.recordGamblingOutcome(true);
+      gs.recordMercoldiWinIfActive();
+      gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
+      if (landed.id === 'bero') gs.emitConfetti();
+      this._rouletteResult = {
+        won: true,
+        landed,
+        text:
+          landed.id === 'bero'
+            ? `${pityActive ? '🍀 PERK ATTIVO! ' : ''}COLPACCIO DA SOGNO DEL BERÒ (10x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+            : `${pityActive ? '🍀 PERK ATTIVO! ' : ''}Preso${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
+      };
+    } else {
+      gs.recordGamblingOutcome(false);
+      gs.emitSound('loss');
+      this._rouletteResult = {
+        won: false,
+        landed,
+        text: 'Niente da fare stavolta, gira ancora!',
+      };
+    }
+    gs.advanceClock(15);
+  }
+
+  _startAnimationLoop() {
+    if (this._rafId !== null) return;
+    this._lastFrameTime = performance.now();
+
+    const step = (now) => {
+      if (!this.isOpen || this.gameType !== 'roulette' || !this._wheelCtx) {
+        this._rafId = null;
+        return;
+      }
+      const dt = Math.min((now - this._lastFrameTime) / 1000, 0.05);
+      this._lastFrameTime = now;
+
+      if (this._spinState) {
+        this._updateSpinPhysics(now);
       } else {
-        const totalW = ROULETTE_SECTORS.reduce((acc, s) => acc + s.weight, 0);
-        let roll = Math.random() * totalW;
-        for (const s of ROULETTE_SECTORS) {
-          roll -= s.weight;
-          if (roll <= 0) {
-            landed = s;
-            break;
-          }
+        // Rotazione lenta da casinò quando la ruota è a riposo (anche con pallina ferma nella tasca!)
+        const idleOmega = 0.28;
+        this._wheelAngle += idleOmega * dt;
+        if (this._ballVisible && this._landedPocketIdx >= 0) {
+          this._ballAngle = this._wheelAngle + (this._landedPocketIdx + 0.5) * SLICE_ANGLE;
         }
       }
 
-      const won = landed.id === this._pickedSector;
-      if (won) {
-        const mercMult = gs.getMercoldiMultiplier();
-        const effortMult = gs.getEffortMultiplier();
-        const payout = Math.round(bet * landed.mult * mercMult * effortMult);
-        gs.addChips(payout);
-        gs.recordGamblingOutcome(true);
-        gs.recordMercoldiWinIfActive();
-        gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
-        if (landed.id === 'bero') gs.emitConfetti();
-        this._rouletteResult = {
-          won: true,
-          landed,
-          text:
-            landed.id === 'bero'
-              ? `${pityActive ? '🍀 PERK ATTIVO! ' : ''}COLPACCIO DA SOGNO DEL BERÒ (10x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
-              : `${pityActive ? '🍀 PERK ATTIVO! ' : ''}Preso${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
-        };
-      } else {
-        gs.recordGamblingOutcome(false);
-        gs.emitSound('loss');
-        this._rouletteResult = {
-          won: false,
-          landed,
-          text: 'Niente da fare stavolta, gira ancora!',
-        };
+      if (this._wheelCtx) {
+        this._drawRouletteWheel(268);
       }
-      gs.advanceClock(15);
-      this.render();
-    });
+      this._rafId = requestAnimationFrame(step);
+    };
+
+    this._rafId = requestAnimationFrame(step);
+  }
+
+  _updateSpinPhysics(now) {
+    const st = this._spinState;
+    if (!st) return;
+
+    const rawT = (now - st.startTime) / st.duration;
+    if (rawT >= 1) {
+      this._finishSpinImmediate(true);
+      return;
+    }
+
+    const t = Math.max(0, Math.min(1, rawT));
+    const wheelEase = (u) => 1 - Math.pow(1 - u, 2.25);
+    this._wheelAngle = st.wheelStart + st.wheelDelta * wheelEase(t);
+
+    const R_TRACK = 0.875;
+    const R_POCKET = 0.595;
+
+    if (t < st.tSettle) {
+      const u = t / st.tSettle; // 0 -> 1 fino all'ingresso in tasca
+      const ballEase = 1 - Math.pow(1 - u, 2.65);
+      let angle = st.ballStart + (st.pocketCenterAtSettle - st.ballStart) * ballEase;
+
+      if (t < st.tDrop) {
+        this._ballRadiusNorm = R_TRACK;
+      } else {
+        // Caduta dal binario esterno + rimbalzi fisici sui divisori metallici
+        const d = (t - st.tDrop) / (st.tSettle - st.tDrop); // 0 -> 1
+        const baseR = R_TRACK - (R_TRACK - R_POCKET) * Math.pow(d, 1.35);
+        const bounce = Math.abs(Math.sin(d * Math.PI * 3.2)) * 0.085 * (1 - d);
+        this._ballRadiusNorm = baseR + bounce;
+        // Leggera deviazione angolare ad ogni rimbalzo sui divisori
+        angle += Math.sin(d * Math.PI * 6.4) * 0.045 * (1 - d);
+      }
+
+      this._ballAngle = angle;
+
+      // Scia luminosa della pallina quando corre veloce
+      this._ballTrail.push({ angle: this._ballAngle, r: this._ballRadiusNorm });
+      if (this._ballTrail.length > 9) this._ballTrail.shift();
+
+      // Ticchettio sonoro proporzionale al passaggio sui divisori/tasche
+      const relAngle = this._ballAngle - this._wheelAngle;
+      const tickStep = t < st.tDrop ? Math.PI / 4 : SLICE_ANGLE; // 8 deflettori fuori, 25 tasche dentro
+      const tickIdx = Math.floor(relAngle / tickStep);
+      if (tickIdx !== st.lastTickIdx) {
+        st.lastTickIdx = tickIdx;
+        this.gameState.emitSound('rouletteTick');
+      }
+
+      // Aggiorna etichetta stato in tempo reale senza rifare il DOM
+      const statusEl = this.root.querySelector('[data-ref="rouletteStatus"]');
+      if (statusEl) {
+        statusEl.textContent =
+          t < st.tDrop ? '⚪ Lancio della pallina...' : '💥 Rimbalza sulle tasche...';
+      }
+    } else {
+      // Fase finale: pallina agganciata nella tasca vincente con micro-assestamento
+      const s = (t - st.tSettle) / (1 - st.tSettle); // 0 -> 1
+      const decay = Math.exp(-s * 5.5);
+      const rattleAngle = Math.sin(s * Math.PI * 5) * 0.03 * decay;
+      const rattleR = Math.abs(Math.sin(s * Math.PI * 3)) * 0.025 * decay;
+
+      this._ballAngle = this._wheelAngle + (st.targetPocketIdx + 0.5) * SLICE_ANGLE + rattleAngle;
+      this._ballRadiusNorm = R_POCKET + rattleR;
+      this._landedPocketIdx = st.targetPocketIdx;
+      this._ballTrail = [];
+
+      const statusEl = this.root.querySelector('[data-ref="rouletteStatus"]');
+      if (statusEl) {
+        statusEl.textContent = `🎯 Caduta su ${st.landed.icon} ${st.landed.label}!`;
+      }
+    }
+  }
+
+  _drawRouletteWheel(size) {
+    const ctx = this._wheelCtx;
+    if (!ctx) return;
+
+    const cx = size / 2;
+    const cy = size / 2;
+    const R = size * 0.47;
+
+    ctx.clearRect(0, 0, size, size);
+
+    // 1. Vasca esterna in mogano scuro con riflesso
+    const bowlGrad = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+    bowlGrad.addColorStop(0, '#3a180a');
+    bowlGrad.addColorStop(0.55, '#683015');
+    bowlGrad.addColorStop(0.88, '#421a09');
+    bowlGrad.addColorStop(1, '#240c04');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = bowlGrad;
+    ctx.fill();
+
+    // Bordo oro esterno
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#d4a246';
+    ctx.stroke();
+
+    // Scanalatura pista pallina
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.875, 0, Math.PI * 2);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.stroke();
+
+    // 8 Deflettori romboidali in ottone sulla pista inclinata
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      const dx = cx + Math.cos(a) * R * 0.79;
+      const dy = cy + Math.sin(a) * R * 0.79;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(a);
+      ctx.fillStyle = '#f4c44e';
+      ctx.beginPath();
+      ctx.moveTo(0, -4.2);
+      ctx.lineTo(3.2, 0);
+      ctx.lineTo(0, 4.2);
+      ctx.lineTo(-3.2, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Rotore interno con le 25 tasche
+    const outerPocketR = R * 0.74;
+    const innerPocketR = R * 0.48;
+    const iconR = R * 0.635;
+    const pickedId = this._spinState ? this._spinState.pickedSector : this._pickedSector;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
+
+    for (let i = 0; i < POCKET_COUNT; i += 1) {
+      const sector = WHEEL_POCKETS[i];
+      const startA = this._wheelAngle + i * SLICE_ANGLE;
+      const endA = startA + SLICE_ANGLE;
+      const midA = startA + SLICE_ANGLE * 0.5;
+      const isLanded = this._landedPocketIdx === i;
+      const isPicked = sector.id === pickedId;
+
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(startA) * innerPocketR, cy + Math.sin(startA) * innerPocketR);
+      ctx.arc(cx, cy, outerPocketR, startA, endA);
+      ctx.arc(cx, cy, innerPocketR, endA, startA, true);
+      ctx.closePath();
+
+      ctx.fillStyle = sector.color;
+      ctx.fill();
+
+      // Highlight sulla tasca vincente o sulle tasche scelte dal giocatore
+      if (isLanded) {
+        ctx.fillStyle = `rgba(255, 226, 110, ${0.32 + pulse * 0.28})`;
+        ctx.fill();
+      } else if (isPicked) {
+        ctx.fillStyle = 'rgba(244, 196, 78, 0.16)';
+        ctx.fill();
+      }
+
+      // Divisorio metallico (fret) tra le tasche
+      ctx.strokeStyle = isLanded ? '#fff3a8' : '#d8b263';
+      ctx.lineWidth = isLanded ? 2.1 : 1.1;
+      ctx.stroke();
+
+      // Emoji della tasca orientata radialmente
+      ctx.save();
+      ctx.translate(cx + Math.cos(midA) * iconR, cy + Math.sin(midA) * iconR);
+      ctx.rotate(midA + Math.PI / 2);
+      ctx.font = '12px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sector.icon, 0, 0);
+      ctx.restore();
+    }
+
+    // Ghiera d'oro sul perimetro delle tasche
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerPocketR, 0, Math.PI * 2);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#e7be62';
+    ctx.stroke();
+
+    // 3. Cono centrale in legno e torretta d'ottone rotante
+    const coneGrad = ctx.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, innerPocketR);
+    coneGrad.addColorStop(0, '#f7d678');
+    coneGrad.addColorStop(0.28, '#9f6a20');
+    coneGrad.addColorStop(0.75, '#4b1f0d');
+    coneGrad.addColorStop(1, '#260d05');
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerPocketR, 0, Math.PI * 2);
+    ctx.fillStyle = coneGrad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#e5be63';
+    ctx.stroke();
+
+    // Croce/manopola centrale della torretta che gira col rotore
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(this._wheelAngle);
+    ctx.strokeStyle = '#f5d276';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k += 1) {
+      const a = (k * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * innerPocketR * 0.62, Math.sin(a) * innerPocketR * 0.62);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(
+        Math.cos(a) * innerPocketR * 0.62,
+        Math.sin(a) * innerPocketR * 0.62,
+        3.5,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = '#fff0b3';
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#f4c44e';
+    ctx.fill();
+    ctx.strokeStyle = '#8b5e18';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Pallina d'avorio con scia di velocità e riflesso realistico
+    if (this._ballVisible) {
+      // Scia durante la corsa
+      for (let i = 0; i < this._ballTrail.length; i += 1) {
+        const pt = this._ballTrail[i];
+        const alpha = ((i + 1) / (this._ballTrail.length + 1)) * 0.32;
+        const bx = cx + Math.cos(pt.angle) * (pt.r * R);
+        const by = cy + Math.sin(pt.angle) * (pt.r * R);
+        ctx.beginPath();
+        ctx.arc(bx, by, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 252, 238, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+
+      const bx = cx + Math.cos(this._ballAngle) * (this._ballRadiusNorm * R);
+      const by = cy + Math.sin(this._ballAngle) * (this._ballRadiusNorm * R);
+
+      // Ombra morbida della pallina
+      ctx.beginPath();
+      ctx.arc(bx + 1.8, by + 2.2, 6.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+      ctx.fill();
+
+      // Sfera d'avorio con punto luce
+      const ballGrad = ctx.createRadialGradient(bx - 2, by - 2, 1, bx, by, 6);
+      ballGrad.addColorStop(0, '#ffffff');
+      ballGrad.addColorStop(0.55, '#f2eee0');
+      ballGrad.addColorStop(1, '#a99f86');
+      ctx.beginPath();
+      ctx.arc(bx, by, 6, 0, Math.PI * 2);
+      ctx.fillStyle = ballGrad;
+      ctx.fill();
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.stroke();
+    }
   }
 
   _renderBlackjack() {
@@ -494,20 +985,26 @@ export class CasinoGamesModal {
   _bindCommon() {
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
     this.root.querySelector('[data-action="sleep"]')?.addEventListener('click', () => {
+      if (this._spinState) this._finishSpinImmediate(false);
+      this._stopAnimationLoop();
       this.isOpen = false;
       this.root.classList.add('hidden');
       this.callbacks.onSleep?.();
     });
     this.root.querySelectorAll('[data-action="switch"]').forEach((b) =>
       b.addEventListener('click', () => {
+        if (this._spinState) return;
         this.gameType = b.dataset.game;
         this._rouletteResult = null;
         this._bj = null;
+        this._ballVisible = false;
+        this._landedPocketIdx = -1;
         this.render();
       })
     );
     this.root.querySelectorAll('[data-action="stake"]').forEach((b) =>
       b.addEventListener('click', () => {
+        if (this._spinState) return;
         const val = b.dataset.amt;
         this.stake =
           val === 'max'
@@ -519,6 +1016,7 @@ export class CasinoGamesModal {
   }
 
   dispose() {
+    this._stopAnimationLoop();
     if (this.root && this.root.parentElement) {
       this.root.parentElement.removeChild(this.root);
     }

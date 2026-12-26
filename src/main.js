@@ -289,8 +289,14 @@ async function bootstrap() {
   };
 
   const commitSleepToNextDay = () => {
-    if (blockIfJuveLive()) return;
-    if (!gameState.advanceToNextDay()) return;
+    if (blockIfJuveLive()) {
+      resumeExploration();
+      return;
+    }
+    if (!gameState.advanceToNextDay()) {
+      resumeExploration();
+      return;
+    }
     player?.teleportToBedroom();
     openMorningRoutine();
   };
@@ -622,6 +628,7 @@ async function bootstrap() {
     else if (name === 'whistle') sound.playWhistle();
     else if (name === 'rankUp') sound.playRankUp();
     else if (name === 'rankDown') sound.playRankDown();
+    else if (name === 'rouletteTick') sound.playRouletteTick();
     else sound.playClick();
   });
 
@@ -730,6 +737,7 @@ async function bootstrap() {
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
       else if (pcModal.isOpen) pcModal.close();
+      else resumeExploration();
       return;
     }
     if (gameState.mode === GameMode.PLAYING) {
