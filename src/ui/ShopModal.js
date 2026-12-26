@@ -1,5 +1,6 @@
 import {
   CONSOLES,
+  CYCLIST_STANCE_POWERUP,
   GAMBLING_PITY_PERK,
   JEEP_AVENGER,
   LIBERTY_150S,
@@ -149,6 +150,20 @@ export class ShopModal {
           gs.hasPityPerk
             ? `<span class="shop-badge-owned">${gs.shouldTriggerPityWin() ? 'PRONTO! 🍀' : 'ATTIVO ✓'}</span>`
             : `<button type="button" class="shop-buy-btn trophy" data-action="buy-pity" ${money >= GAMBLING_PITY_PERK.price ? '' : 'disabled'}>${GAMBLING_PITY_PERK.price} €</button>`
+        }
+      </div>
+      <div class="shop-item ${gs.hasCyclistStance ? 'unlocked' : ''}">
+        <div class="shop-item-left">
+          <span class="shop-icon">${CYCLIST_STANCE_POWERUP.icon}</span>
+          <div>
+            <div class="shop-item-title">${CYCLIST_STANCE_POWERUP.name} <span class="shop-bonus">+15% Rocket League</span></div>
+            <div class="shop-item-desc">${CYCLIST_STANCE_POWERUP.description}</div>
+          </div>
+        </div>
+        ${
+          gs.hasCyclistStance
+            ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
+            : `<button type="button" class="shop-buy-btn trophy" data-action="buy-cyclist" ${money >= gs.getTechPrice(CYCLIST_STANCE_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(CYCLIST_STANCE_POWERUP.price)} €</button>`
         }
       </div>
     `;
@@ -350,6 +365,11 @@ export class ShopModal {
         }
         if (action === 'buy-pity') {
           this.gameState.buyPityPerk();
+          this.render();
+          return;
+        }
+        if (action === 'buy-cyclist') {
+          this.gameState.buyCyclistStance();
           this.render();
           return;
         }

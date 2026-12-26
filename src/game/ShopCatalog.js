@@ -82,9 +82,19 @@ export const GAMBLING_PITY_PERK = {
   name: 'Perk: Pietà della Dea Bendata',
   icon: '🍀',
   price: 850,
-  threshold: 4,
+  threshold: 5,
   description:
-    'Se perdi 4 volte di fila ai giochi d’azzardo (Slot, Roulette, Blackjack), la giocata successiva la VINCI PER FORZA!',
+    'Se perdi 5 volte di fila ai giochi d’azzardo (Slot, Roulette, Blackjack), la giocata successiva la VINCI PER FORZA!',
+};
+
+export const CYCLIST_STANCE_POWERUP = {
+  id: 'cyclist_stance',
+  name: 'Power-Up: Posizione da Ciclista',
+  icon: '🚴',
+  price: 420,
+  bonusPct: 15,
+  description:
+    'Ti pieghi in posizione da ciclista aerodinamica davanti ai 3 schermi giocando a Rocket League: +15% permanente su tutte le vincite di Rocket League!',
 };
 
 export const ROCKET_LEAGUE_RANKS = [

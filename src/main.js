@@ -34,6 +34,7 @@ import { ChangelogModal } from './ui/ChangelogModal.js';
 import { VersiliaModal } from './ui/VersiliaModal.js';
 import { TvHubModal } from './ui/TvHubModal.js';
 import { ProgressionModal } from './ui/ProgressionModal.js';
+import { BirthdayModal } from './ui/BirthdayModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -89,6 +90,7 @@ async function bootstrap() {
   let versiliaModal = null;
   let tvHubModal = null;
   let progressionModal = null;
+  let birthdayModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -99,6 +101,11 @@ async function bootstrap() {
     if (lockCheckTimer) {
       clearTimeout(lockCheckTimer);
       lockCheckTimer = null;
+    }
+    // Se sono passate le 20:00 di un compleanno e non c'è la Juve live adesso, apri subito l'evento Compleanno!
+    if (gameState.isFriendBirthdayActive() && !gameState.isJuventusMatchActive()) {
+      openBirthdayModal();
+      return;
     }
     gameState.setMode(GameMode.PLAYING);
     if (!input.isTouchDevice && input.supportsPointerLock()) {
@@ -130,6 +137,7 @@ async function bootstrap() {
       versiliaModal,
       tvHubModal,
       progressionModal,
+      birthdayModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -199,6 +207,14 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     juveModal?.open();
+  };
+
+  const openBirthdayModal = () => {
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    birthdayModal?.open();
   };
 
   const openSocial = (tab = 'leaderboard') => {
@@ -557,6 +573,11 @@ async function bootstrap() {
   });
   progressionModal.init();
 
+  birthdayModal = new BirthdayModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+  });
+  birthdayModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onOpenChangelog: openChangelog,
@@ -667,7 +688,8 @@ async function bootstrap() {
       onTodoAction: (action, mealId) => {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera di Berò!', 'info');
-        } else if (action === 'progression') openProgression('chapters');
+        } else if (action === 'birthday') openBirthdayModal();
+        else if (action === 'progression') openProgression('chapters');
         else if (action === 'recipes') openProgression('recipes');
         else if (action === 'tv-tg') openTvHub('tg');
         else if (action === 'tv-schedina') openTvHub('schedina');
@@ -749,6 +771,12 @@ async function bootstrap() {
 
   gameState.on('dadChange', ({ active, timeLeft }) => {
     hud.setDadAlert(active, timeLeft);
+  });
+
+  gameState.on('birthdayTrigger', () => {
+    if (gameState.mode === GameMode.PLAYING && !gameState.isJuventusMatchActive()) {
+      openBirthdayModal();
+    }
   });
 
   gameState.on('modeChange', ({ mode }) => {
@@ -847,7 +875,7 @@ async function bootstrap() {
   const onGlobalKeyDown = (event) => {
     if (event.repeat) return;
     if (event.code === 'Escape' && gameState.mode === GameMode.MODAL) {
-      if (morningModal.isOpen || workModal.isOpen) return;
+      if (morningModal.isOpen || workModal.isOpen || birthdayModal.isOpen) return;
       if (consoleGameModal.isOpen) consoleGameModal.close();
       else if (authModal.isOpen) authModal.close();
       else if (socialModal.isOpen) socialModal.close();
@@ -1023,6 +1051,7 @@ async function bootstrap() {
     versiliaModal.dispose();
     tvHubModal.dispose();
     progressionModal.dispose();
+    birthdayModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

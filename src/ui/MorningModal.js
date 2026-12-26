@@ -70,7 +70,7 @@ export class MorningModal {
         `
         : `
           <div class="morning-subcard">
-            🚜 <strong>Turno in Serra di Fiori (7 giorni su 7):</strong> sei operatore di muletto senza giorno di riposo. Decidi se alzarti o fare la <em>Mossa del Giaguaro</em>!
+            🚜 <strong>Turno in Serra di Fiori (7 giorni su 7):</strong> sei operatore di muletto senza giorno di riposo. Ogni turno lavorato maturi <strong>+0.25g di ferie</strong> (accumulate: <strong>${(gs.vacationDays || 0).toFixed(2)}g</strong>).
           </div>
         `;
 
@@ -141,6 +141,20 @@ export class MorningModal {
               Fai finta di non sentire le sveglie e salti il lavoro! Ti svegli alle 12:30 e NON perdi il Pranzo della Friggitora.
             </div>
           </button>
+
+          ${
+            (gs.vacationDays || 0) >= 1
+              ? `<button type="button" class="decision-card rl" data-action="ferie">
+                  <div class="decision-head">
+                    <span>🏖️ "Oh raga, ma io c'ho le ferie da fare"</span>
+                    <span class="decision-tag">12:30 · +${Math.round(80 * gs.getEffortMultiplier())} € · Hai ${gs.vacationDays.toFixed(2)}g</span>
+                  </div>
+                  <div class="decision-desc">
+                    Usa <strong>1.00 giorno di ferie</strong> accumulate lavorando! Pagato come un turno intero, Pranzo salvo e zero sospetti dal Babbo!
+                  </div>
+                </button>`
+              : ''
+          }
         `;
 
       const calEventBanner = gs.calendarEvent
@@ -197,8 +211,18 @@ export class MorningModal {
         `
         : '';
 
+      const birthdayBanner = gs.friendBirthday
+        ? `
+          <div class="result-banner loss">
+            <div class="result-title">🎂 STASERA COMPLEANNO DI ${gs.friendBirthday.friendName.toUpperCase()}! (dalle 20:00)</div>
+            <div class="result-quote">Cena da ${gs.friendBirthday.venue}: alle 20:00 dovrai decidere se andare (perdi soldi e morale) o tentare la <strong>Mossa del Giaguaro</strong> per restare a casa!</div>
+          </div>
+        `
+        : '';
+
       bodyHtml = `
         ${juveScheduleBanner}
+        ${birthdayBanner}
         ${calEventBanner}
         ${momAwayBanner}
         ${eventBanner}
@@ -343,6 +367,12 @@ export class MorningModal {
             this.gameState.chooseGiaguaro();
             this.render();
           }
+          return;
+        }
+
+        if (action === 'ferie') {
+          this.gameState.chooseFerie();
+          this.render();
           return;
         }
 

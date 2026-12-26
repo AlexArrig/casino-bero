@@ -5,6 +5,7 @@ import {
   getWeekdayName,
 } from './DailyMenuSystem.js';
 import {
+  CYCLIST_STANCE_POWERUP,
   GAMBLING_PITY_PERK,
   getConsoleById,
   getPowerUpById,
@@ -109,6 +110,40 @@ function computeWeekendJuveMatch(dayNumber, runSeed) {
     opponent,
     startMinutes,
     kickoffLabel: formatMinutesToClock(startMinutes),
+  };
+}
+
+const BIRTHDAY_FRIENDS = [
+  'Matteo',
+  'Luca',
+  'Giacomo',
+  'Lorenzo',
+  'Federico',
+  'Andrea',
+  'Daniele',
+];
+
+const BIRTHDAY_VENUES = [
+  'Pizzeria sul Lungomare',
+  'Osteria in Versilia',
+  'Sushi All You Can Eat',
+  'Trattoria del Centro',
+  'Birreria Artigianale',
+];
+
+function computeFriendBirthdayEvent(dayNumber, runSeed) {
+  const weekday = getWeekdayIndex(dayNumber);
+  // Solo Venerdì (4), Sabato (5) o Domenica (6)
+  if (weekday < 4) return null;
+  const seed = Math.abs((dayNumber * 83 + runSeed * 29 + weekday * 17) | 0);
+  // Bassa probabilità (~18% nei giorni di Ven/Sab/Dom)
+  if (seed % 100 >= 18) return null;
+  const friendName = BIRTHDAY_FRIENDS[(seed >>> 3) % BIRTHDAY_FRIENDS.length];
+  const venue = BIRTHDAY_VENUES[(seed >>> 6) % BIRTHDAY_VENUES.length];
+  return {
+    friendName,
+    venue,
+    startMinutes: 20 * 60, // Dalle 20:00 in poi
   };
 }
 
@@ -244,6 +279,7 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     vipHighRollerToday: false,
     activityCategories: [],
     flowNotified: false,
+    birthdayHandled: false,
   };
 }
 
@@ -388,7 +424,13 @@ export class GameState {
       : 7 + Math.floor(Math.random() * 15); // 1-3 settimane (7-21 giorni)
     this.scooterOwned = Boolean(saved?.scooterOwned);
     this.hasPityPerk = Boolean(saved?.hasPityPerk);
+    this.hasCyclistStance = Boolean(saved?.hasCyclistStance);
+    this.vacationDays = Math.max(
+      0,
+      Math.round((Number(saved?.vacationDays) || 0) * 100) / 100
+    );
     this.gamblingLossStreak = Math.max(0, Math.round(Number(saved?.gamblingLossStreak) || 0));
+    this.rouletteLossStreak = Math.max(0, Math.round(Number(saved?.rouletteLossStreak) || 0));
     this.lazySleepStreak = Math.max(0, Math.round(Number(saved?.lazySleepStreak) || 0));
     this.lazyPenaltyActive = Boolean(saved?.lazyPenaltyActive);
     this.rocketLeague = {
@@ -495,6 +537,7 @@ export class GameState {
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
     if (!this.polpo.nextTrend) {
       this.polpo.nextTrend = this._rollNextPolpoTrend();
     }
@@ -552,7 +595,10 @@ export class GameState {
       daysUntilNextMomAway: this.daysUntilNextMomAway,
       scooterOwned: this.scooterOwned,
       hasPityPerk: this.hasPityPerk,
+      hasCyclistStance: this.hasCyclistStance,
+      vacationDays: this.vacationDays,
       gamblingLossStreak: this.gamblingLossStreak,
+      rouletteLossStreak: this.rouletteLossStreak,
       lazySleepStreak: this.lazySleepStreak,
       lazyPenaltyActive: this.lazyPenaltyActive,
       rocketLeague: this.rocketLeague,
@@ -685,6 +731,97 @@ export class GameState {
     );
   }
 
+  isFriendBirthdayActive() {
+    return Boolean(
+      this.friendBirthday &&
+        !this.todayFlags.birthdayHandled &&
+        this.dayPhase !== DayPhase.MORNING &&
+        this.currentMinutes >= this.friendBirthday.startMinutes
+    );
+  }
+
+  getBirthdayInfo() {
+    const b = this.friendBirthday;
+    if (!b) return null;
+    const hasJuveSameEvening = Boolean(this.juveMatch);
+    const isSickOrInjured = Boolean(this.leaveType);
+    const dinnerCost = hasJuveSameEvening ? 110 : 65;
+    const moraleDebuffPct = hasJuveSameEvening ? 30 : 15;
+    let dodgeChancePct = 45;
+    if (isSickOrInjured) dodgeChancePct += 30;
+    if (hasJuveSameEvening) dodgeChancePct += 22;
+    dodgeChancePct = Math.min(95, dodgeChancePct);
+    return {
+      ...b,
+      hasJuveSameEvening,
+      isSickOrInjured,
+      dinnerCost,
+      moraleDebuffPct,
+      dodgeChancePct,
+    };
+  }
+
+  attendFriendBirthday() {
+    const info = this.getBirthdayInfo();
+    if (!info || this.todayFlags.birthdayHandled) {
+      return { ok: false, message: 'Nessun compleanno attivo.' };
+    }
+    this.todayFlags.birthdayHandled = true;
+    const paid = Math.min(this.money, info.dinnerCost);
+    this.money -= paid;
+    this.todayFlags.dailyBonusPct -= info.moraleDebuffPct;
+    this.setClockMinutes(this.getBedtimeMinutes());
+    this._emit('sound', 'loss');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -paid });
+    this._emit('stateChange');
+    const summary = info.hasJuveSameEvening
+      ? `Sei dovuto andare al compleanno di ${info.friendName} (${info.venue}) proprio mentre giocava la Juventus! Conto cena -${paid} € e -${info.moraleDebuffPct}% morale. Rientri alle ${this.clockText}!`
+      : `Sei andato al compleanno di ${info.friendName} (${info.venue}) dalle 20:00 fino a sera tarda. Conto cena -${paid} € e -${info.moraleDebuffPct}% morale!`;
+    this.notify(`🎂 Compleanno di ${info.friendName}: -${paid} € e -${info.moraleDebuffPct}% morale!`, 'error');
+    return { ok: true, dodged: false, paid, moraleDebuffPct: info.moraleDebuffPct, summary };
+  }
+
+  tryDodgeFriendBirthday() {
+    const info = this.getBirthdayInfo();
+    if (!info || this.todayFlags.birthdayHandled) {
+      return { ok: false, message: 'Nessun compleanno attivo.' };
+    }
+    this.todayFlags.birthdayHandled = true;
+    const roll = Math.random() * 100;
+    const dodged = roll < info.dodgeChancePct;
+
+    if (dodged) {
+      this.giaguaroCount += 1;
+      this.todayFlags.dailyBonusPct += 5;
+      this.markGameplayAction();
+      this._emit('sound', 'missionPassed');
+      this._emit('confetti');
+      this._saveLocal();
+      this._emit('stateChange');
+      const reasonTxt = info.isSickOrInjured
+        ? 'Col certificato di malattia/infortunio nessuno ha osato dubitare!'
+        : info.hasJuveSameEvening
+          ? 'Pacco magistrale da serata Juventus: sei rimasto sul divano al caldo!'
+          : 'Hai mandato un vocale con voce roca: "Raga ho 39 di febbre, non ce la faccio!"';
+      const summary = `🐆 MOSSA DEL GIAGUARO RIUSCITA! Hai paccato il compleanno di ${info.friendName}! ${reasonTxt} (+5% morale, serata salva a casa!)`;
+      this.notify(`🐆 Compleanno di ${info.friendName} paccato! Resti a casa (+5% morale)!`, 'win');
+      return { ok: true, dodged: true, paid: 0, moraleDebuffPct: 0, summary };
+    }
+
+    const paid = Math.min(this.money, info.dinnerCost);
+    this.money -= paid;
+    this.todayFlags.dailyBonusPct -= info.moraleDebuffPct;
+    this.setClockMinutes(this.getBedtimeMinutes());
+    this._emit('sound', 'loss');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -paid });
+    this._emit('stateChange');
+    const summary = `😅 SGAMATO ONLINE! Gli amici ti hanno visto online e ti hanno trascinato al compleanno di ${info.friendName} (${info.venue})! Conto cena -${paid} €, -${info.moraleDebuffPct}% morale e serata finita (${this.clockText})!`;
+    this.notify(`😅 Pacco fallito! Trascinato al compleanno (-${paid} € e -${info.moraleDebuffPct}% morale)!`, 'error');
+    return { ok: true, dodged: false, paid, moraleDebuffPct: info.moraleDebuffPct, summary };
+  }
+
   notifyJuveBlock() {
     this._emit('sound', 'alert');
     this.notify(`⚫⚪ ${JUVE_BLOCK_MSG}`, 'error');
@@ -771,6 +908,7 @@ export class GameState {
     if (this.dayPhase === DayPhase.MORNING) return false;
     const wasSleepy = this.isSleepyTime();
     const wasJuve = this.isJuventusMatchActive();
+    const wasBirthday = this.isFriendBirthdayActive();
     const bedtime = this.getBedtimeMinutes();
     this.currentMinutes = Math.min(bedtime, this.currentMinutes + Math.max(0, Math.round(deltaMinutes)));
     this.clockText = formatMinutesToClock(this.currentMinutes);
@@ -779,6 +917,7 @@ export class GameState {
     }
 
     const nowJuve = this.isJuventusMatchActive();
+    const nowBirthday = this.isFriendBirthdayActive();
     const nowSleepy = this.isSleepyTime();
     this._saveLocal();
     this._emit('stateChange');
@@ -789,6 +928,13 @@ export class GameState {
         `⚫⚪ CALCIO D'INIZIO! Juventus vs ${this.juveMatch.opponent} — ${JUVE_BLOCK_MSG}!`,
         'error'
       );
+    } else if (!wasBirthday && nowBirthday) {
+      this._emit('sound', 'alert');
+      this.notify(
+        `🎂 SONO LE 20:00! Compleanno di ${this.friendBirthday.friendName}! Decidi se uscire o fare la Mossa del Giaguaro!`,
+        'error'
+      );
+      this._emit('birthdayTrigger');
     } else if (!wasSleepy && nowSleepy) {
       this._emit('sound', 'alarm');
       this.notify(
@@ -1671,12 +1817,55 @@ export class GameState {
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
-    this.notify('🍀 Perk attivo! Dopo 4 sconfitte di fila ai giochi d’azzardo, la prossima la vinci PER FORZA!', 'win');
+    this.notify('🍀 Perk attivo! Dopo 5 sconfitte di fila ai giochi d’azzardo, la prossima la vinci PER FORZA!', 'win');
+    return { ok: true };
+  }
+
+  buyCyclistStance() {
+    if (this.hasCyclistStance) return { ok: false, reason: 'Hai già la Posizione da Ciclista!' };
+    const price = this.getTechPrice(CYCLIST_STANCE_POWERUP.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price} € per ${CYCLIST_STANCE_POWERUP.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.hasCyclistStance = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify('🚴 Posizione da Ciclista sbloccata! +15% su tutte le vincite di Rocket League!', 'win');
     return { ok: true };
   }
 
   shouldTriggerPityWin() {
     return Boolean(this.hasPityPerk && this.gamblingLossStreak >= GAMBLING_PITY_PERK.threshold);
+  }
+
+  shouldTriggerRoulettePity() {
+    return this.rouletteLossStreak >= 5 || this.shouldTriggerPityWin();
+  }
+
+  recordRouletteOutcome(won) {
+    if (won) {
+      this.rouletteLossStreak = 0;
+    } else {
+      this.rouletteLossStreak += 1;
+      if (this.rouletteLossStreak === 5) {
+        this.notify('🍀 PITY ROULETTE PRONTO! Dopo 5 sconfitte di fila, il prossimo lancio lo vinci per forza!', 'win');
+      }
+    }
+    this.recordGamblingOutcome(won);
+  }
+
+  consumeRoulettePityWin() {
+    this.rouletteLossStreak = 0;
+    this.gamblingLossStreak = 0;
+    this.notify('🍀 PITY ATTIVO! Dopo 5 sconfitte di fila, questo giro lo vinci per forza!', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
   }
 
   recordGamblingOutcome(won) {
@@ -1688,7 +1877,7 @@ export class GameState {
       this.gamblingLossStreak += 1;
       if (this.hasPityPerk && this.gamblingLossStreak === GAMBLING_PITY_PERK.threshold) {
         this.notify(
-          '🍀 PERK PRONTO! Hai perso 4 volte di fila: la prossima giocata a Slot/Roulette/Blackjack è VITTORIA GARANTITA!',
+          '🍀 PERK PRONTO! Hai perso 5 volte di fila: la prossima giocata a Slot/Roulette/Blackjack è VITTORIA GARANTITA!',
           'win'
         );
       }
@@ -1743,6 +1932,7 @@ export class GameState {
     let unlockedSslNow = false;
 
     const sslBonusMult = this.rocketLeague.reachedSsl ? 1.25 : 1;
+    const cyclistMult = this.hasCyclistStance ? 1.15 : 1;
     const mercMult = this.getMercoldiMultiplier();
     const effortMult = this.getEffortMultiplier();
 
@@ -1759,31 +1949,34 @@ export class GameState {
 
       const rankMeta = ROCKET_LEAGUE_RANKS[nextIdx];
       const finalSslMult = this.rocketLeague.reachedSsl ? 1.25 : sslBonusMult;
-      reward = Math.round(rankMeta.winPay * finalSslMult * mercMult * effortMult);
+      reward = Math.round(rankMeta.winPay * finalSslMult * cyclistMult * mercMult * effortMult);
       this.money += reward;
       this.totalWon += reward;
+      this._recordIsoWeekProfit(reward);
       if (this.isMercoldi()) this.mercoldiWins += 1;
 
+      const cyclistNote = this.hasCyclistStance ? ' · 🚴 +15%' : '';
       if (unlockedSslNow) {
-        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${reward} €)`;
+        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${reward} €${cyclistNote})`;
         this._emit('sound', 'jackpot');
         this._emit('confetti');
         this._emit('unlocksChanged');
       } else if (nextIdx > prevIdx) {
-        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''})`;
+        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote})`;
         this._emit('sound', 'rankUp');
       } else {
-        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL)!`;
+        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL${cyclistNote})!`;
         this._emit('sound', 'jackpot');
         this._emit('confetti');
       }
     } else if (roll < winChance + drawChance) {
       outcome = 'stay';
       const rankMeta = ROCKET_LEAGUE_RANKS[prevIdx];
-      reward = Math.round(15 * sslBonusMult * mercMult * effortMult);
+      reward = Math.round(15 * sslBonusMult * cyclistMult * mercMult * effortMult);
       this.money += reward;
       this.totalWon += reward;
-      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${reward} € di streaming).`;
+      this._recordIsoWeekProfit(reward);
+      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${reward} €${this.hasCyclistStance ? ' · 🚴 +15%' : ''}).`;
       this._emit('sound', 'click');
     } else {
       outcome = 'derank';
@@ -2132,7 +2325,9 @@ export class GameState {
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -vac.price });
@@ -2873,6 +3068,7 @@ export class GameState {
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
     const pay = Math.round((basePay + vehicleExtra + overtimeExtra) * effortMult);
     this.daysWorked += 1;
+    this.vacationDays = Math.round(((this.vacationDays || 0) + 0.25) * 100) / 100;
     this.adjustDadSuspicion(-22);
     this.recordActivityCategory('work');
     this.money += pay;
@@ -2891,14 +3087,42 @@ export class GameState {
           : `🚜 TURNO IN SERRA COMPLETATO (+${pay} €)`,
       description:
         outcome === 'fake_caught'
-          ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Pranzo saltato (dato dal lavoro), torni alle 16:30.`
-          : `Ottima guida sul muletto${vehicleLabel}. Il pranzo te l'ha dato il lavoro (Pranzo saltato). Sei a casa alle 16:30!`,
+          ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Maturati +0.25g ferie (totale ${this.vacationDays.toFixed(2)}g). Pranzo saltato, torni alle 16:30.`
+          : `Ottima guida sul muletto${vehicleLabel}. Maturati +0.25g di ferie (totale ${this.vacationDays.toFixed(2)}g)! Pranzo dato dal lavoro, sei a casa alle 16:30!`,
     };
     this._emit('sound', outcome === 'fake_caught' ? 'loss' : 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: pay });
     this._emit('stateChange');
     return this.todayFlags.morningOutcome;
+  }
+
+  chooseFerie() {
+    if ((this.vacationDays || 0) < 1) {
+      return { ok: false, message: 'Non hai ancora 1 giorno intero di ferie maturate!' };
+    }
+    this.vacationDays = Math.max(0, Math.round((this.vacationDays - 1) * 100) / 100);
+    const pay = Math.round(80 * this.getEffortMultiplier());
+    this.money += pay;
+    this.totalWon += pay;
+    this._recordIsoWeekProfit(pay);
+    this.totalDaysOff += 1;
+    this.adjustDadSuspicion(-10);
+    this.markGameplayAction();
+    this.dayPhase = DayPhase.HOME_LUNCH;
+    this.setClockMinutes(12 * 60 + 30);
+    this.todayFlags.morningOutcome = {
+      type: 'ferie',
+      title: `🏖️ "Oh raga, ma io c'ho le ferie da fare" (+${pay} €)`,
+      description: `Giorno di ferie pagate al 100%! Residuo ferie: ${this.vacationDays.toFixed(2)}g. Ti svegli alle 12:30, Pranzo della Friggitora salvo e il Babbo non può dire nulla!`,
+    };
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: pay });
+    this._emit('stateChange');
+    this._checkAchievements();
+    this.notify(`🏖️ "Oh raga, ma io c'ho le ferie da fare!" (+${pay} € ferie pagate!)`, 'win');
+    return { ok: true, outcome: this.todayFlags.morningOutcome };
   }
 
   chooseStayHomeOnLeave() {
@@ -3385,6 +3609,7 @@ export class GameState {
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
 
     // Affinità Friggitora Lv.3+: indizio WhatsApp gratis automatico sul Pranzo nei giorni dispari!
     if (this.getNpcLevel('friggitora') >= 3 && this.dayNumber % 2 === 1 && this.momAwayDaysLeft <= 0) {

@@ -2,25 +2,88 @@ import { MAX_BLACKJACK_BET, MAX_ROULETTE_BET } from '../game/GameState.js';
 
 const STAKES = [10, 25, 50, 100];
 
-// Nerf bilanciato: nessuna stampa infinita di soldi!
-// 4 settori da 24% (6 tasche ciascuno su 25 -> 3.2x) + Sogno del Berò 4% (1 tasca verde/oro su 25 -> 10x)
-const ROULETTE_SECTORS = [
-  { id: 'primo', label: '🍝 Primo', icon: '🍝', color: '#c92a2a', mult: 3.2, weight: 24 },
-  { id: 'secondo', label: '🍗 Secondo', icon: '🍗', color: '#1b1d24', mult: 3.2, weight: 24 },
-  { id: 'fritto', label: '🍳 Fritto', icon: '🍳', color: '#c26a0a', mult: 3.2, weight: 24 },
-  { id: 'forno', label: '🧀 Al Forno', icon: '🧀', color: '#1e4fa3', mult: 3.2, weight: 24 },
-  { id: 'bero', label: '⭐ Sogno del Berò (Jackpot)', icon: '⭐', color: '#15803d', mult: 10, weight: 4 },
+// Ruota da 25 tasche fisiche reali (probabilità 100% fedeli alle tasche!):
+// - 6 tasche Primo (24%), 6 Secondo (24%), 6 Fritto (24%), 6 Al Forno (24%), 1 Sogno del Berò (4%)
+// - Puntate Esterne reali (48% -> 2.0x): Caldi (Primo+Fritto) e Classici (Secondo+Al Forno)!
+// - Puntate Singole (24% -> 3.8x) e Jackpot Zero (4% -> 18x)!
+const ROULETTE_POCKET_TYPES = [
+  { id: 'primo', label: '🍝 Primo', icon: '🍝', color: '#c92a2a' },
+  { id: 'secondo', label: '🍗 Secondo', icon: '🍗', color: '#1b1d24' },
+  { id: 'fritto', label: '🍳 Fritto', icon: '🍳', color: '#c26a0a' },
+  { id: 'forno', label: '🧀 Al Forno', icon: '🧀', color: '#1e4fa3' },
+  { id: 'bero', label: '⭐ Sogno del Berò (0)', icon: '⭐', color: '#15803d' },
 ];
 
-const SECTOR_BY_ID = Object.fromEntries(ROULETTE_SECTORS.map((s) => [s.id, s]));
+const POCKET_BY_ID = Object.fromEntries(ROULETTE_POCKET_TYPES.map((s) => [s.id, s]));
+
+const ROULETTE_BETS = [
+  {
+    id: 'caldi',
+    label: '🔴 Caldi (🍝+🍳)',
+    chanceLabel: '48%',
+    color: '#c92a2a',
+    mult: 2.0,
+    matches: (pid) => pid === 'primo' || pid === 'fritto',
+  },
+  {
+    id: 'classici',
+    label: '⚫ Classici (🍗+🧀)',
+    chanceLabel: '48%',
+    color: '#1b1d24',
+    mult: 2.0,
+    matches: (pid) => pid === 'secondo' || pid === 'forno',
+  },
+  {
+    id: 'primo',
+    label: '🍝 Solo Primo',
+    chanceLabel: '24%',
+    color: '#c92a2a',
+    mult: 3.8,
+    matches: (pid) => pid === 'primo',
+  },
+  {
+    id: 'secondo',
+    label: '🍗 Solo Secondo',
+    chanceLabel: '24%',
+    color: '#1b1d24',
+    mult: 3.8,
+    matches: (pid) => pid === 'secondo',
+  },
+  {
+    id: 'fritto',
+    label: '🍳 Solo Fritto',
+    chanceLabel: '24%',
+    color: '#c26a0a',
+    mult: 3.8,
+    matches: (pid) => pid === 'fritto',
+  },
+  {
+    id: 'forno',
+    label: '🧀 Solo Al Forno',
+    chanceLabel: '24%',
+    color: '#1e4fa3',
+    mult: 3.8,
+    matches: (pid) => pid === 'forno',
+  },
+  {
+    id: 'bero',
+    label: '⭐ Sogno del Berò (Jackpot 0)',
+    chanceLabel: '4%',
+    color: '#15803d',
+    mult: 18,
+    matches: (pid) => pid === 'bero',
+  },
+];
+
+const BET_BY_ID = Object.fromEntries(ROULETTE_BETS.map((b) => [b.id, b]));
 
 // Ruota reale da 25 tasche: tasca 0 = ⭐ Sogno del Berò (4%), tasche 1..24 = 6 cicli alternati (24% ciascuno)
 const WHEEL_POCKETS = (() => {
-  const pockets = [SECTOR_BY_ID.bero];
+  const pockets = [POCKET_BY_ID.bero];
   const cycle = ['primo', 'secondo', 'fritto', 'forno'];
   for (let rep = 0; rep < 6; rep += 1) {
     for (const id of cycle) {
-      pockets.push(SECTOR_BY_ID[id]);
+      pockets.push(POCKET_BY_ID[id]);
     }
   }
   return pockets;
@@ -82,7 +145,7 @@ export class CasinoGamesModal {
     this.gameType = 'roulette';
     this.stake = 25;
 
-    this._pickedSector = 'primo';
+    this._pickedSector = 'caldi';
     this._rouletteResult = null;
     this._bj = null;
 
@@ -181,14 +244,15 @@ export class CasinoGamesModal {
     const sleepy = gs.isSleepyTime();
     const isSpinning = Boolean(this._spinState);
 
-    const sectorsHtml = ROULETTE_SECTORS.map(
-      (s) => `
-        <button type="button" class="dish-card roulette-sector-btn ${this._pickedSector === s.id ? 'selected' : ''}" data-action="pick-sec" data-id="${s.id}" ${sleepy || isSpinning ? 'disabled' : ''}>
+    const pityReady = gs.shouldTriggerRoulettePity();
+    const sectorsHtml = ROULETTE_BETS.map(
+      (b) => `
+        <button type="button" class="dish-card roulette-sector-btn ${this._pickedSector === b.id ? 'selected' : ''}" data-action="pick-sec" data-id="${b.id}" ${sleepy || isSpinning ? 'disabled' : ''}>
           <div class="dish-main">
-            <span class="roulette-swatch" style="background:${s.color}"></span>
-            <div class="dish-name">${s.label}</div>
+            <span class="roulette-swatch" style="background:${b.color}"></span>
+            <div class="dish-name">${b.label} <small style="opacity:0.72">(${b.chanceLabel})</small></div>
           </div>
-          <div class="dish-odds">${s.mult}x</div>
+          <div class="dish-odds">${b.mult}x</div>
         </button>
       `
     ).join('');
@@ -219,7 +283,7 @@ export class CasinoGamesModal {
                   ? '⚪ Pallina in corsa...'
                   : this._rouletteResult
                     ? `${this._rouletteResult.landed.icon} ${this._rouletteResult.landed.label}`
-                    : `🎯 Puntato: ${SECTOR_BY_ID[this._pickedSector]?.label || ''}`
+                    : `🎯 Puntato: ${BET_BY_ID[this._pickedSector]?.label || ''}`
               }
             </div>
           </div>
@@ -240,7 +304,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.shouldTriggerPityWin() ? ' · 🍀 VITTORIA GARANTITA!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${pityReady ? ' · 🍀 PITY 5 SCONFITTE: PROSSIMA VINTA!' : ` · Pity ${Math.min(5, gs.rouletteLossStreak || 0)}/5`}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -342,19 +406,20 @@ export class CasinoGamesModal {
 
   _startRouletteSpin(bet) {
     const gs = this.gameState;
-    const pityActive = gs.shouldTriggerPityWin();
+    const betSpec = BET_BY_ID[this._pickedSector] || ROULETTE_BETS[0];
+    const pityActive = gs.shouldTriggerRoulettePity();
 
     let targetPocketIdx = 0;
     if (pityActive) {
       const matchingIndices = [];
       for (let i = 0; i < POCKET_COUNT; i += 1) {
-        if (WHEEL_POCKETS[i].id === this._pickedSector) matchingIndices.push(i);
+        if (betSpec.matches(WHEEL_POCKETS[i].id)) matchingIndices.push(i);
       }
       targetPocketIdx =
         matchingIndices[Math.floor(Math.random() * matchingIndices.length)] ?? 0;
-      gs.consumePityWin();
+      gs.consumeRoulettePityWin();
     } else {
-      // 25 tasche equiprobabili: 6/25 (24%) x 4 settori + 1/25 (4%) Sogno del Berò
+      // Probabilità 100% reali sulle 25 tasche fisiche della ruota!
       targetPocketIdx = Math.floor(Math.random() * POCKET_COUNT);
     }
 
@@ -422,27 +487,28 @@ export class CasinoGamesModal {
   _resolveRouletteOutcome(st) {
     const gs = this.gameState;
     const { bet, pickedSector, pityActive, landed } = st;
-    const won = landed.id === pickedSector;
+    const betSpec = BET_BY_ID[pickedSector] || ROULETTE_BETS[0];
+    const won = betSpec.matches(landed.id);
 
     if (won) {
       const mercMult = gs.getMercoldiMultiplier();
       const effortMult = gs.getEffortMultiplier();
-      const payout = Math.round(bet * landed.mult * mercMult * effortMult);
+      const payout = Math.round(bet * betSpec.mult * mercMult * effortMult);
       gs.addChips(payout);
-      gs.recordGamblingOutcome(true);
+      gs.recordRouletteOutcome(true);
       gs.recordMercoldiWinIfActive();
-      gs.emitSound(landed.id === 'bero' ? 'jackpot' : 'win');
-      if (landed.id === 'bero') gs.emitConfetti();
+      const isJackpot = pickedSector === 'bero' && landed.id === 'bero';
+      gs.emitSound(isJackpot ? 'jackpot' : 'win');
+      if (isJackpot) gs.emitConfetti();
       this._rouletteResult = {
         won: true,
         landed,
-        text:
-          landed.id === 'bero'
-            ? `${pityActive ? '🍀 PERK ATTIVO! ' : ''}COLPACCIO DA SOGNO DEL BERÒ (10x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
-            : `${pityActive ? '🍀 PERK ATTIVO! ' : ''}Preso${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Hai incassato +${payout.toLocaleString('it-IT')} €!`,
+        text: isJackpot
+          ? `${pityActive ? '🍀 PITY ATTIVO! ' : ''}COLPACCIO DA SOGNO DEL BERÒ (18x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+          : `${pityActive ? '🍀 PITY ATTIVO! ' : ''}Preso con ${betSpec.label} (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Incassi +${payout.toLocaleString('it-IT')} €!`,
       };
     } else {
-      gs.recordGamblingOutcome(false);
+      gs.recordRouletteOutcome(false);
       gs.emitSound('loss');
       this._rouletteResult = {
         won: false,
@@ -616,6 +682,7 @@ export class CasinoGamesModal {
     const innerPocketR = R * 0.48;
     const iconR = R * 0.635;
     const pickedId = this._spinState ? this._spinState.pickedSector : this._pickedSector;
+    const pickedSpec = BET_BY_ID[pickedId] || ROULETTE_BETS[0];
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
 
     for (let i = 0; i < POCKET_COUNT; i += 1) {
@@ -624,7 +691,7 @@ export class CasinoGamesModal {
       const endA = startA + SLICE_ANGLE;
       const midA = startA + SLICE_ANGLE * 0.5;
       const isLanded = this._landedPocketIdx === i;
-      const isPicked = sector.id === pickedId;
+      const isPicked = pickedSpec.matches(sector.id);
 
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(startA) * innerPocketR, cy + Math.sin(startA) * innerPocketR);

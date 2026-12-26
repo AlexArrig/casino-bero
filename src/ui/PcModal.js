@@ -104,11 +104,11 @@ export class PcModal {
       activityCards.push(`
         <button type="button" class="decision-card rl" data-action="rocket-league">
           <div class="decision-head">
-            <span>🚗 Rocket League (Pomeriggio · +25m)</span>
+            <span>🚗 Rocket League (Pomeriggio · +25m)${gs.hasCyclistStance ? ' · 🚴 +15%' : ''}</span>
             <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
           </div>
           <div class="decision-desc">
-            Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${rlSsl ? ' · 🌟 <strong>SSL +25% guadagni & Stemma sul muro!</strong>' : ' · Arriva a SSL per lo Stemma 3D sul muro del PC e +25% guadagni!'}
+            Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 <strong>Posizione da Ciclista (+15%!)</strong>' : ''}${rlSsl ? ' · 🌟 <strong>SSL +25% guadagni & Stemma sul muro!</strong>' : ' · Arriva a SSL per lo Stemma 3D sul muro del PC e +25% guadagni!'}
           </div>
         </button>
       `);

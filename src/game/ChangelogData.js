@@ -1,10 +1,20 @@
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.1.0',
+    title: 'Ferie Pagate, Rework Roulette Reale (Pity 5), Ciclista RL & Compleanno',
+    tag: 'ATTUALE',
+    changes: [
+      '🏖️ Ferie maturate in Serra: ogni turno lavorato accumula +0.25 giorni di ferie. Quando arrivi a 1.00g puoi scegliere "Oh raga, ma io c’ho le ferie da fare" (pagato intero, Pranzo salvo, zero sospetti dal Babbo!).',
+      '🎡 Rework probabilità Roulette: aggiunte puntate esterne reali al 48% (🔴 Caldi 🍝+🍳 e ⚫ Classici 🍗+🧀 a 2.0x), settori singoli al 24% (3.8x) e Jackpot Sogno del Berò al 4% (18x), con probabilità 100% reali sulle 25 tasche e Pity automatico dopo 5 sconfitte di fila (6° giro vinto!).',
+      '🚴 Nuovo Power-Up "Posizione da Ciclista" nello Shop (420 €): +15% permanente su tutte le vincite a Rocket League!',
+      '🎂 Nuovo evento casuale nel weekend (Ven/Sab/Dom dalle 20:00): Compleanno di un amico! Ti obbliga a uscire perdendo soldi della cena e morale, oppure puoi tentare la Mossa del Giaguaro fingendo di star male (chance aumentata se sei in malattia/infortunio o se gioca la Juventus la stessa sera, ma con debuff potenziato se vai!).',
+    ],
+  },
+  {
     version: '2.0.0',
     title: 'Espansione Vita in Versilia — Capitoli, NPC, Ricettario, TG & Versilia!',
-    tag: 'ATTUALE',
     changes: [
       '🏆 La Scalata al Sogno del Berò: 5 Capitoli di Carriera con premi in €, sblocchi progressivi e modalità Prestigio ⭐ Stellina d’Oro (+10% permanente per stella in Classifica D1)!',
       '🗺️ Esci in Versilia (dal Garage o tasto V): Q8 da Marika (Caffè + Grattino d’Oro VIP fino a 2.500 €), Officina del Meccanico (micro-gioco Bullone Turbo per dimezzare i giorni di fermo Jeep) e Sala VIP Clandestina (Ruota VIP + High-Roller + Torneo "Il Polpo Invitational")!',

@@ -441,6 +441,13 @@ export class HUD {
         tone: 'urgent',
         key: '',
       });
+    } else if (gameState.isFriendBirthdayActive?.()) {
+      items.push({
+        action: 'birthday',
+        label: `🎂 Compleanno di ${gameState.friendBirthday?.friendName || 'un amico'}!`,
+        tone: 'urgent',
+        key: '',
+      });
     } else {
       if (gameState.hasClaimableChapter?.()) {
         items.push({
