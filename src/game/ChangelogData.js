@@ -1,10 +1,18 @@
-export const APP_VERSION = '1.17.0';
+export const APP_VERSION = '1.17.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '1.17.1',
+    title: 'Fix Pulsante "Torna in Casa" Juve & Insegna Casinò Berò',
+    tag: 'ATTUALE',
+    changes: [
+      '🐛 Risolto il pulsante giallo "Torna in Casa" al termine della partita della Juventus (ora chiude correttamente la finestra e ti riporta subito in casa).',
+      '🏷️ Aggiornata l’insegna 3D luminosa nella sala da "Cucina / Casinò Berò" a "★ CASINÒ BERÒ ★".',
+    ],
+  },
+  {
     version: '1.17.0',
     title: 'Partita della Juventus alla TV 3D con Waypoint GTA',
-    tag: 'ATTUALE',
     changes: [
       '📺 Aggiunta la TV di Berò 3D interattiva sempre presente in Camera (che si aggiorna a OLED 85" 4K quando compri l’upgrade): quando gioca la Juventus lo schermo si accende in diretta bianconera!',
       '🧭 Waypoint 3D bianconero stile GTA San Andreas davanti alla TV + freccia direzionale sull’HUD + segnalino lampeggiante sul Radar 2D per guidarti subito alla TV.',

@@ -122,7 +122,9 @@ export class JuveMatchModal {
       </div>
     `;
 
-    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelectorAll('[data-action="close"]').forEach((b) =>
+      b.addEventListener('click', () => this.close())
+    );
     this.root.querySelector('[data-action="watch"]')?.addEventListener('click', () => {
       const res = this.gameState.watchJuventusMatch();
       if (res.ok) {

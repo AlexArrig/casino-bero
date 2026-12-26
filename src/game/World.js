@@ -66,7 +66,7 @@ function createCasinoBannerTexture() {
   ctx.font = 'bold 92px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('★ CUCINA / CASINÒ BERÒ ★', canvas.width / 2, 104);
+  ctx.fillText('★ CASINÒ BERÒ ★', canvas.width / 2, 104);
 
   ctx.fillStyle = '#ff7b93';
   ctx.font = '700 36px "Segoe UI", system-ui, sans-serif';
