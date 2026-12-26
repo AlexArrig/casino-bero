@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.11.3';
+export const APP_VERSION = '2.12.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.12.0',
+    title: '✈️ Vero Aviator fino a 50x, Pasti da 10–15 min & PolpoCoin ≥ ±10% Giornaliero!',
+    tag: 'ATTUALE',
+    changes: [
+      '✈️ Steam Deck rinnovata in Aviator del Berò: vero canvas animato con curva rossa e aereoplanino che decolla e vola via, salita molto più graduale e controllabile, moltiplicatore fino a 50.00x e premi molto più alti (cap alzato a 8.000 €)!',
+      '⏱️ Scommesse su Pranzo (+15m), Merenda (+10m) e Cena (+15m) molto più veloci: non fanno più saltare ore intere della giornata!',
+      '🐙 PolpoCoin garantito: ogni passaggio al giorno successivo ora muove sempre la quotazione di almeno ±10% rispetto al giorno prima!',
+    ],
+  },
+  {
     version: '2.11.3',
     title: "Correzione Ufficiale del Vero Berò: Marika è all'IP (non Q8)!",
-    tag: 'ATTUALE',
     changes: [
       "⛽ Corretto ovunque il distributore di Marika su segnalazione del vero Berò: ora è ufficialmente Stazione IP da Marika (Menù Merenda, Versilia, Grattino d’Oro, Promo, Carta del Maffucci e Affinità NPC)!",
     ],

@@ -61,8 +61,8 @@ export const CONSOLES = [
     price: 850,
     bonusPct: 8,
     gameId: 'friggitora',
-    gameTitle: 'Frittura Express (Crash)',
-    description: 'Scola l’olio prima che bruci (moltiplicatore live fino a 4x, anche da letto!) +8% vincite sul menù!',
+    gameTitle: 'Aviator del Berò (fino a 50x!)',
+    description: 'Decolla con l’aereoplanino fino a 50x e incassa prima che voli via (anche da letto!) +8% vincite sul menù!',
   },
 ];
 

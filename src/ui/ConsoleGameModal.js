@@ -384,14 +384,209 @@ export class ConsoleGameModal {
   }
 
   // =========================================================================
-  // 3) STEAM DECK: Frittura Express (Crash / Push Your Luck da 3-6 secondi!)
+  // 3) STEAM DECK: Aviator del Berò (Aereoplanino animato fino a 50.00x!)
   // =========================================================================
   _renderSteamDeckGame() {
     this._stopLoops();
-    let frying = false;
+    const MAX_AVIATOR_MULT = 50.0;
+    let flying = false;
+    let crashed = false;
     let mult = 1.0;
+    let elapsed = 0;
     let crashAt = 1.0;
+    let flyAwayT = 0;
     let lastTs = performance.now();
+
+    const drawAviatorCanvas = (canvas, curMult, curElapsed, isFlying, isCrashed, awayT = 0) => {
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 340;
+      const cssH = canvas.clientHeight || 176;
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const w = cssW;
+      const h = cssH;
+      const padL = 22;
+      const padR = 24;
+      const padB = 22;
+      const padT = 18;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      // Sfondo radar scuro con bagliore che cresce col moltiplicatore
+      ctx.fillStyle = '#0a0d1a';
+      ctx.fillRect(0, 0, w, h);
+
+      const glowColor = isCrashed
+        ? 'rgba(239, 68, 68, 0.28)'
+        : curMult >= 20
+          ? 'rgba(250, 204, 21, 0.36)'
+          : curMult >= 8
+            ? 'rgba(192, 132, 252, 0.34)'
+            : curMult >= 2.5
+              ? 'rgba(244, 63, 94, 0.28)'
+              : 'rgba(56, 189, 248, 0.22)';
+      const rad = ctx.createRadialGradient(w * 0.52, h * 0.55, 8, w * 0.52, h * 0.55, w * 0.62);
+      rad.addColorStop(0, glowColor);
+      rad.addColorStop(1, 'rgba(10, 13, 26, 0)');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Griglia stile Aviator
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i += 1) {
+        const y = padT + (plotH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+      }
+      for (let i = 1; i <= 5; i += 1) {
+        const x = padL + (plotW / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, h - padB);
+        ctx.stroke();
+      }
+
+      // Assi base
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, h - padB);
+      ctx.lineTo(w - padR, h - padB);
+      ctx.stroke();
+
+      // Avanzamento normalizzato (curva fluida che si assesta verso l'alto a destra)
+      const progressX = isFlying || isCrashed ? Math.min(0.92, 1 - Math.exp(-curElapsed * 0.22)) : 0;
+      const logNorm = Math.log(Math.max(1, curMult)) / Math.log(MAX_AVIATOR_MULT);
+      const progressY = isFlying || isCrashed ? Math.min(0.92, Math.pow(logNorm, 0.72) * 0.94 + progressX * 0.18) : 0;
+
+      const tipX = padL + plotW * progressX;
+      const tipY = h - padB - plotH * progressY;
+
+      if (progressX > 0.005) {
+        const lineColor = isCrashed
+          ? '#ef4444'
+          : curMult >= 20
+            ? '#facc15'
+            : curMult >= 8
+              ? '#c084fc'
+              : '#fb2c56';
+
+        // Area riempita sotto la traiettoria dell'aereo
+        const grad = ctx.createLinearGradient(0, tipY, 0, h - padB);
+        grad.addColorStop(0, isCrashed ? 'rgba(239,68,68,0.38)' : curMult >= 20 ? 'rgba(250,204,21,0.36)' : 'rgba(251,44,86,0.36)');
+        grad.addColorStop(1, 'rgba(251,44,86,0.02)');
+
+        ctx.beginPath();
+        ctx.moveTo(padL, h - padB);
+        const steps = 36;
+        for (let i = 1; i <= steps; i += 1) {
+          const t = i / steps;
+          const px = padL + (tipX - padL) * t;
+          const py = h - padB - (h - padB - tipY) * Math.pow(t, 1.85);
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(tipX, h - padB);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Curva principale luminosa
+        ctx.beginPath();
+        ctx.moveTo(padL, h - padB);
+        for (let i = 1; i <= steps; i += 1) {
+          const t = i / steps;
+          const px = padL + (tipX - padL) * t;
+          const py = h - padB - (h - padB - tipY) * Math.pow(t, 1.85);
+          ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = lineColor;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Disegna l'aereoplanino rosso stile Aviator!
+      const planeX = isCrashed ? tipX + awayT * 260 : isFlying ? tipX : padL + 16;
+      const planeY = isCrashed
+        ? tipY - awayT * 130
+        : isFlying
+          ? tipY + Math.sin(curElapsed * 8) * 1.8
+          : h - padB - 10;
+      const climbAngle = isFlying || isCrashed ? -0.28 - progressY * 0.24 : -0.1;
+
+      if (planeX < w + 40 && planeY > -40) {
+        ctx.save();
+        ctx.translate(planeX, planeY);
+        ctx.rotate(climbAngle);
+
+        // Scia motore luminosa
+        if (isFlying) {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+          ctx.beginPath();
+          ctx.moveTo(-16, 1);
+          ctx.lineTo(-32 - Math.sin(curElapsed * 28) * 6, -2);
+          ctx.lineTo(-28, 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Fusoliera rossa Aviator
+        ctx.fillStyle = '#ff2a55';
+        ctx.beginPath();
+        ctx.moveTo(19, 0);
+        ctx.quadraticCurveTo(8, -5.5, -14, -4);
+        ctx.lineTo(-18, -11);
+        ctx.lineTo(-11, -11);
+        ctx.lineTo(-6, -3);
+        ctx.lineTo(-16, 2);
+        ctx.quadraticCurveTo(4, 6.5, 19, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ala centrale bianca/argento
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(5, 0);
+        ctx.lineTo(-6, 9);
+        ctx.lineTo(-11, 8);
+        ctx.lineTo(-2, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cabina azzurra
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(6, -1.5, 4.2, 2.1, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Elica anteriore che gira
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.6;
+        const propLen = isFlying ? 5 + Math.sin(curElapsed * 55) * 3 : 6;
+        ctx.beginPath();
+        ctx.moveTo(20, -propLen);
+        ctx.lineTo(20, propLen);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    };
 
     const draw = () => {
       const potential = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
@@ -399,31 +594,39 @@ export class ConsoleGameModal {
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">📟 Steam Deck · +15 min</div>
-              <h2 class="modal-title">🔥 Frittura Express</h2>
-              <div class="modal-sub">Il moltiplicatore sale! Scola i finocchini PRIMA che l’olio bruci!</div>
+              <div class="modal-kicker">📟 Steam Deck · +15 min · Max 50.00x!</div>
+              <h2 class="modal-title">✈️ Aviator del Berò</h2>
+              <div class="modal-sub">Decolla con l’aereoplanino fino a 50x! Incassa PRIMA che voli via!</div>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
           <div class="modal-body">
-            ${this._stakeSelectorHtml(frying)}
+            ${this._stakeSelectorHtml(flying)}
 
-            <div class="crash-stage ${frying ? 'live' : ''}">
-              <div class="crash-icon">${frying ? '🍳🔥' : '🍳'}</div>
-              <div class="crash-mult" data-ref="mult">${mult.toFixed(2)}x</div>
-              <div class="crash-sub" data-ref="pot">
-                ${frying ? `Incasso attuale: ${potential} €` : 'Più aspetti, più guadagni — ma può bruciare!'}
+            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''}">
+              <canvas class="aviator-canvas" data-ref="aviatorCanvas"></canvas>
+              <div class="aviator-overlay">
+                <div class="aviator-status" data-ref="aviatorStatus">
+                  ${crashed ? '✈️ VOLATO VIA!' : flying ? 'IN VOLO...' : 'PRONTO AL DECOLLO'}
+                </div>
+                <div class="aviator-mult" data-ref="mult">${mult.toFixed(2)}x</div>
+                <div class="aviator-pot" data-ref="pot">
+                  ${flying ? `Incasso attuale: ${potential.toLocaleString('it-IT')} €` : 'Fino a 50.00x — scegli la puntata e decolla!'}
+                </div>
               </div>
             </div>
 
             ${
-              frying
-                ? `<button type="button" class="btn-primary big-tap-btn" data-action="cashout">🍳 SCOLA ADESSO! (<span data-ref="btnVal">${potential}</span> €)</button>`
-                : `<button type="button" class="btn-primary big-tap-btn" data-action="fry">🔥 BUTTA NELL’OLIO! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+              flying
+                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 INCASSA ORA! (<span data-ref="btnVal">${potential.toLocaleString('it-IT')}</span> €)</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly">✈️ DECOLLA! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
             }
           </div>
         </div>
       `;
+
+      const canvas = this.root.querySelector('[data-ref="aviatorCanvas"]');
+      drawAviatorCanvas(canvas, mult, elapsed, flying, crashed, flyAwayT);
 
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
@@ -433,63 +636,104 @@ export class ConsoleGameModal {
         })
       );
 
-      this.root.querySelector('[data-action="fry"]')?.addEventListener('click', () => {
+      this.root.querySelector('[data-action="fly"]')?.addEventListener('click', () => {
         if (this.stake > 0 && !this.gameState.canAfford(this.stake)) return;
-        frying = true;
+        flying = true;
+        crashed = false;
         mult = 1.0;
-        // Curva crash eccitante ma bilanciata: ~12% brucia subito (<1.25x), spesso sale a 1.5x..3.8x!
+        elapsed = 0;
+        flyAwayT = 0;
+
+        // Distribuzione generosa fino a 50.00x: rari crash immediati, ottime corse e voli epici!
         const r = Math.random();
-        if (r < 0.14) crashAt = 1.08 + Math.random() * 0.16;
-        else if (r < 0.52) crashAt = 1.3 + Math.random() * 0.65;
-        else if (r < 0.84) crashAt = 1.95 + Math.random() * 1.1;
-        else crashAt = 3.05 + Math.random() * 1.35;
+        if (r < 0.06) crashAt = 1.08 + Math.random() * 0.24;
+        else if (r < 0.38) crashAt = 1.45 + Math.random() * 1.45;
+        else if (r < 0.68) crashAt = 2.9 + Math.random() * 3.8;
+        else if (r < 0.87) crashAt = 6.7 + Math.random() * 9.5;
+        else if (r < 0.965) crashAt = 16.2 + Math.random() * 18.8;
+        else crashAt = 35.0 + Math.random() * 15.0;
+        crashAt = Math.min(MAX_AVIATOR_MULT, crashAt);
 
         lastTs = performance.now();
-        this.gameState.emitSound('sizzle');
+        this.gameState.emitSound('click');
         draw();
 
+        const liveCanvas = this.root.querySelector('[data-ref="aviatorCanvas"]');
         const multEl = this.root.querySelector('[data-ref="mult"]');
         const potEl = this.root.querySelector('[data-ref="pot"]');
         const btnValEl = this.root.querySelector('[data-ref="btnVal"]');
+        const statusEl = this.root.querySelector('[data-ref="aviatorStatus"]');
 
         const tick = (now) => {
-          if (!this.isOpen || !frying) return;
+          if (!this.isOpen || !flying) return;
           const dt = Math.min((now - lastTs) / 1000, 0.05);
           lastTs = now;
-          // Accelerazione esponenziale goduriosa
-          mult += dt * (0.42 + (mult - 1) * 0.55);
+          elapsed += dt;
 
-          if (mult >= crashAt) {
-            frying = false;
+          // Salita dolce e ben controllabile (1.0x -> 2.0x in ~4.5s, poi accelera gradualmente fino a 50x!)
+          const speed = 0.14 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.26;
+          mult = Math.min(MAX_AVIATOR_MULT, mult + dt * speed);
+
+          if (mult >= MAX_AVIATOR_MULT && crashAt >= MAX_AVIATOR_MULT - 0.05) {
+            flying = false;
             this._stopLoops();
+            const payout = this.stake > 0 ? Math.round(this.stake * MAX_AVIATOR_MULT) : Math.round(15 * MAX_AVIATOR_MULT);
             this._finishGame(
               this.stake,
-              0,
-              `💨 OLIO BRUCIATO A ${crashAt.toFixed(2)}x!`,
-              'Hai aspettato un attimo di troppo: padella carbonizzata e fumo in tutta la camera!'
+              payout,
+              '🚀 VOLO LEGGENDARIO 50.00x!',
+              'L’aereoplanino del Berò ha bucato la stratosfera raggiungendo il moltiplicatore massimo 50.00x!'
             );
+            return;
+          }
+
+          if (mult >= crashAt) {
+            flying = false;
+            crashed = true;
+            this._stopLoops();
+            if (statusEl) statusEl.textContent = '✈️ VOLATO VIA!';
+            if (multEl) multEl.textContent = `${crashAt.toFixed(2)}x`;
+            // Breve animazione dell'aereo che schizza via prima della schermata finale
+            let awayStart = performance.now();
+            const animateAway = (ts) => {
+              if (!this.isOpen) return;
+              flyAwayT = Math.min(1, (ts - awayStart) / 480);
+              drawAviatorCanvas(liveCanvas, crashAt, elapsed, false, true, flyAwayT);
+              if (flyAwayT < 1) {
+                this._rafId = requestAnimationFrame(animateAway);
+              } else {
+                this._finishGame(
+                  this.stake,
+                  0,
+                  `✈️ VOLATO VIA A ${crashAt.toFixed(2)}x!`,
+                  'L’aereoplanino è sparito tra le nuvole un attimo prima che incassassi!'
+                );
+              }
+            };
+            this._rafId = requestAnimationFrame(animateAway);
             return;
           }
 
           const curPot = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
           if (multEl) multEl.textContent = `${mult.toFixed(2)}x`;
-          if (potEl) potEl.textContent = `Incasso attuale: ${curPot} €`;
-          if (btnValEl) btnValEl.textContent = String(curPot);
+          if (potEl) potEl.textContent = `Incasso attuale: ${curPot.toLocaleString('it-IT')} €`;
+          if (btnValEl) btnValEl.textContent = curPot.toLocaleString('it-IT');
+          drawAviatorCanvas(liveCanvas, mult, elapsed, true, false, 0);
           this._rafId = requestAnimationFrame(tick);
         };
         this._rafId = requestAnimationFrame(tick);
       });
 
       this.root.querySelector('[data-action="cashout"]')?.addEventListener('pointerdown', () => {
-        if (!frying) return;
-        frying = false;
+        if (!flying) return;
+        flying = false;
         this._stopLoops();
         const payout = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
         this._finishGame(
           this.stake,
           payout,
-          `🍳 SCOLATO A ${mult.toFixed(2)}x!`,
-          `Frittura dorata croccantissima! L'olio sarebbe bruciato a ${crashAt.toFixed(2)}x!`
+          `✈️ INCASSATO A ${mult.toFixed(2)}x!`,
+          `Atterraggio perfetto! L’aereoplanino sarebbe volato via a ${crashAt.toFixed(2)}x!`
         );
       });
     };

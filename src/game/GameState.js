@@ -2838,7 +2838,7 @@ export class GameState {
   }
 
   _tickPolpoPriceInternal() {
-    const prev = this.polpo.price || 100;
+    const prev = Math.max(12, this.polpo.price || 100);
     const isFever = this.calendarEvent?.id === 'polpo_fever';
     const trend = this.polpo.nextTrend || this._rollNextPolpoTrend();
     let pctChange = 0;
@@ -2849,19 +2849,46 @@ export class GameState {
     } else if (trend === 'pump') {
       pctChange = (0.18 + Math.random() * 0.28) * (isFever ? 1.55 : 1);
     } else {
-      pctChange = (-0.1 + Math.random() * 0.22) * (isFever ? 1.4 : 1);
-      bucket = pctChange >= 0.04 ? 'pump' : pctChange <= -0.04 ? 'dump' : 'flat';
+      // Anche in giornata "laterale", variazione garantita di almeno ±10% dal giorno prima!
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      pctChange = sign * (0.11 + Math.random() * 0.08) * (isFever ? 1.35 : 1);
+      bucket = pctChange > 0 ? 'pump' : 'dump';
     }
 
-    if (prev > 420 && pctChange > 0) pctChange *= 0.45;
-    if (prev < 28 && pctChange < 0) pctChange = 0.22;
+    if (prev > 420 && pctChange > 0) {
+      pctChange = Math.max(0.11, pctChange * 0.55);
+    }
+    if (prev >= 2250 && pctChange > 0) {
+      pctChange = -(0.16 + Math.random() * 0.16);
+      bucket = 'dump';
+    }
+    if (prev <= 15 && pctChange < 0) {
+      pctChange = 0.25 + Math.random() * 0.18;
+      bucket = 'pump';
+    }
 
-    const nextPrice = Math.max(12, Math.min(2500, Math.round(prev * (1 + pctChange))));
+    let nextPrice = Math.max(12, Math.min(2500, Math.round(prev * (1 + pctChange))));
+    // Guardia matematica: garantisce sempre una variazione reale >= 10% dal giorno prima
+    if (Math.abs(nextPrice - prev) / prev < 0.1) {
+      const upCandidate = Math.ceil(prev * 1.1);
+      const downCandidate = Math.floor(prev * 0.9);
+      if (pctChange >= 0 && upCandidate <= 2500) {
+        nextPrice = upCandidate;
+      } else if (downCandidate >= 12) {
+        nextPrice = downCandidate;
+        bucket = 'dump';
+      } else {
+        nextPrice = Math.min(2500, upCandidate);
+        bucket = 'pump';
+      }
+    }
+
+    const actualPctChange = (nextPrice - prev) / prev;
     this.polpo.price = nextPrice;
     this.polpo.history = [...this.polpo.history.slice(-13), nextPrice];
     this.polpo.lastNews = randomFrom(POLPO_NEWS[bucket]);
     this.polpo.nextTrend = this._rollNextPolpoTrend();
-    return { prev, nextPrice, pctChange };
+    return { prev, nextPrice, pctChange: actualPctChange };
   }
 
   refreshPolpoMarket() {
@@ -3402,11 +3429,12 @@ export class GameState {
     }
 
     const won = rawPayoutEuro > 0;
+    const maxPayoutCap = consoleId === 'steamdeck' ? 8000 : 420;
     const payout = won
       ? Math.max(
           1,
           Math.min(
-            420,
+            maxPayoutCap,
             Math.round(rawPayoutEuro * this.getMercoldiMultiplier() * this.getEffortMultiplier())
           )
         )
@@ -4444,14 +4472,8 @@ export class GameState {
       this._emit('sound', 'whatsapp');
     }
 
-    if (mealId === 'pranzo') {
-      this.setClockMinutes(Math.max(this.currentMinutes + 35, 13 * 60 + 45));
-    } else if (mealId === 'merenda') {
-      this.setClockMinutes(Math.max(this.currentMinutes + 35, 17 * 60 + 15));
-    } else if (mealId === 'cena') {
-      this.setClockMinutes(Math.max(this.currentMinutes + 40, 20 * 60 + 45));
-    }
-    this.advanceClock(0);
+    const mealMinutes = mealId === 'merenda' ? 10 : 15;
+    this.advanceClock(mealMinutes);
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -dish.price });
@@ -4569,15 +4591,9 @@ export class GameState {
     progress.bet = cappedBet;
     const newlyDiscovered = this.recordDiscoveredDish(meal.winnerId);
 
-    // Ogni pasto fa avanzare il tempo (almeno +35 min, rispettando gli orari del pasto)
-    if (mealId === 'pranzo') {
-      this.setClockMinutes(Math.max(this.currentMinutes + 35, 13 * 60 + 45));
-    } else if (mealId === 'merenda') {
-      this.setClockMinutes(Math.max(this.currentMinutes + 35, 17 * 60 + 15));
-    } else if (mealId === 'cena') {
-      this.setClockMinutes(Math.max(this.currentMinutes + 40, 20 * 60 + 45));
-    }
-    this.advanceClock(0);
+    // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti
+    const mealMinutes = mealId === 'merenda' ? 10 : 15;
+    this.advanceClock(mealMinutes);
 
     const won = dishId === meal.winnerId;
     progress.won = won;

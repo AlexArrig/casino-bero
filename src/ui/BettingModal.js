@@ -289,7 +289,7 @@ export class BettingModal {
                 : ''
             }
             <button type="button" class="btn-primary" data-action="confirm" ${canBet ? '' : 'disabled'}>
-              🔔 Scommetti (+35 min) e Chiedi a Berò!
+              🔔 Scommetti (+${this.activeMealId === 'merenda' ? 10 : 15} min) e Chiedi a Berò!
             </button>
           </div>
         `;
