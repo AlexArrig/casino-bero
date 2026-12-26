@@ -37,8 +37,8 @@ export class WorkMiniGameModal {
   openSerraShift(vehicle = 'bus') {
     this._stopLoop();
 
-    // Se vai in serra col Motorino Liberty 150S: bassa probabilità (11%) di grande incidente (1 mese bloccato a casa!)
-    if (vehicle === 'liberty' && Math.random() < 0.11) {
+    // Se vai in serra col Motorino Liberty 150S: bassa probabilità (5%) di grande incidente (1 mese bloccato a casa!)
+    if (vehicle === 'liberty' && Math.random() < 0.05) {
       this.gameState.applyScooterMajorCrash();
       this.callbacks.onFinish?.();
       return;
@@ -114,9 +114,9 @@ export class WorkMiniGameModal {
     this.root.querySelector('[data-action="fake-fall"]')?.addEventListener('click', () => {
       this._stopLoop();
       const r = Math.random();
-      if (r < 0.45) {
+      if (r < 0.35) {
         this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
-      } else if (r < 0.65) {
+      } else if (r < 0.5) {
         this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
       } else {
         this.gameState.applyWorkShiftOutcome('fake_caught', 0, vehicle);
@@ -133,15 +133,27 @@ export class WorkMiniGameModal {
       timeLeft -= dt;
       if (timeLeft <= 0) {
         this._stopLoop();
-        // Valuta l'esito in base agli urti + probabilità naturali di serra
+        // Valuta l'esito in base agli urti + probabilità naturali di serra (bilanciate per lavorare più giorni di fila!)
         const r = Math.random();
-        if (crashes >= 3 && r < 0.65) {
-          this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
-        } else if (crashes >= 1 && r < 0.35) {
+        if (crashes >= 3) {
+          if (r < 0.16) {
+            this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
+          } else if (r < 0.28) {
+            this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
+          } else {
+            this.gameState.applyWorkShiftOutcome('worked', crates * 5, vehicle);
+          }
+        } else if (crashes >= 1) {
+          if (r < 0.09) {
+            this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
+          } else if (r < 0.14) {
+            this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
+          } else {
+            this.gameState.applyWorkShiftOutcome('worked', crates * 5, vehicle);
+          }
+        } else if (r < 0.05) {
           this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
-        } else if (r < 0.14) {
-          this.gameState.applyWorkShiftOutcome('sick', 0, vehicle);
-        } else if (r < 0.22) {
+        } else if (r < 0.08) {
           this.gameState.applyWorkShiftOutcome('injury', 0, vehicle);
         } else {
           this.gameState.applyWorkShiftOutcome('worked', crates * 5, vehicle);

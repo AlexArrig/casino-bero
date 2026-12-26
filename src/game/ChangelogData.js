@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.11.0';
+export const APP_VERSION = '2.11.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.11.1',
+    title: 'Bilanciamento Lavoro in Serra: Meno Malattie e Infortuni!',
+    tag: 'ATTUALE',
+    changes: [
+      '🚜 Ridotte sensibilmente le probabilità di ammalarsi o infortunarsi durante il turno in Serra (guida pulita: 5% malattia / 3% infortunio invece di 14% / 8%; 1–2 urti: 9% / 5% invece di 35%; 3+ urti: 12% / 16% invece di 65%; incidente Liberty 150S: 5% invece di 11%) così puoi finalmente fare più giorni di lavoro di fila e maturare ferie!',
+    ],
+  },
+  {
     version: '2.11.0',
     title: 'Avviso Live Nuova Versione & Auto-Refresh per i Giocatori Online!',
-    tag: 'ATTUALE',
     changes: [
       '🚀 Aggiunto endpoint /api/version sul server Cloudflare e watcher live lato client: appena viene pubblicata una nuova versione, ogni giocatore online riceve subito l’avviso "Aggiorna alla nuova versione.", i progressi vengono salvati in automatico e la pagina si aggiorna!',
     ],
