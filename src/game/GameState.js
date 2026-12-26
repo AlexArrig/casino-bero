@@ -264,7 +264,7 @@ function createDefaultJeepState() {
     totalCost: 0,
     dailyRate: JEEP_AVENGER.dailyRate,
     missedPayments: 0,
-    colorHex: '#f4c430',
+    colorHex: '#c5b6a3',
     roofHex: '#16161d',
     sticker: 'VITA DA SOGNO',
     premiumPaints: [],
@@ -584,6 +584,9 @@ export class GameState {
       premiumPaints: Array.isArray(saved?.jeep?.premiumPaints) ? [...saved.jeep.premiumPaints] : [],
       tuningParts: Array.isArray(saved?.jeep?.tuningParts) ? [...saved.jeep.tuningParts] : [],
     };
+    if (!this.jeep.owned && this.jeep.colorHex === '#f4c430' && !this.jeep.paintId) {
+      this.jeep.colorHex = '#c5b6a3';
+    }
 
     this.mealProgress = {
       ...createEmptyMealProgress(),

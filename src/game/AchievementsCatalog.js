@@ -128,6 +128,7 @@ export const ACHIEVEMENTS = [
 ];
 
 export const JEEP_PAINTS = [
+  { id: 'stone', name: 'Sabbia (Di Serie)', hex: '#c5b6a3' },
   { id: 'sun', name: 'Giallo Sun', hex: '#f4c430' },
   { id: 'ruby', name: 'Rosso Passione', hex: '#d92638' },
   { id: 'lake', name: 'Blu Elettrico', hex: '#2563eb' },

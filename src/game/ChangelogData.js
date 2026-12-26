@@ -1,10 +1,18 @@
-export const APP_VERSION = '3.2.0';
+export const APP_VERSION = '3.3.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.3.0',
+    title: '🚙 Nuovo Modello 3D Jeep Avenger Color Sabbia (Restyling HD)',
+    tag: 'ATTUALE',
+    changes: [
+      '🚙 Modello 3D della Jeep Avenger completamente rifatto: carrozzeria SUV scolpita, griglia iconica a 7 feritoie cromate, fari Full-LED con sopracciglio DRL, scritta Jeep sul cofano, targa AVENGER, passaruota trapezoidali, skid-plate satinato, interni visibili, antenna shark fin, fari posteriori LED a "X" e cerchi diamantati bicolore a 5 petali!',
+      '🏜️ Colore di serie aggiornato a Sabbia (Stone Metallizzato) con tetto bicolore nero lucido, e sempre personalizzabile nel Garage con tutti i colori, vernici VIP e i 5 kit di tuning 3D (incluse Mutande allo Specchietto)!',
+    ],
+  },
+  {
     version: '3.2.0',
     title: '🃏 Briscola Grafica con Carte Italiane Reali + PolpoCoin Vendi 25%',
-    tag: 'ATTUALE',
     changes: [
       '🃏 Nuovo motore grafico dedicato a 60fps per la Briscola del Bar con vere carte italiane tradizionali (Denari, Coppe, Spade, Bastoni: Assi, 2–7, Fante, Cavallo e Re) e dorso classico!',
       '🟢 Tavolo verde da osteria interattivo: mazzo 3D con la Briscola ruotata a 90° sotto al mazzo, carte in mano a ventaglio cliccabili direttamente sul panno, animazioni di lancio/presa e scelta tra Briscola Classica 40 carte (2.5x) o Lampo 16 carte (2.2x)!',

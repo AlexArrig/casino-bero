@@ -6,6 +6,7 @@ import { BeroBedroom } from './entities/BeroBedroom.js';
 import { KitchenExtras } from './entities/KitchenCharacters.js';
 import { ParticleSystem } from './ParticleSystem.js';
 import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
+import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 
 function createCarpetTexture() {
   const canvas = document.createElement('canvas');
@@ -450,185 +451,21 @@ export class World {
       this.root.add(stripe);
     }
 
-    // === JEEP AVENGER 3D PERSONALIZZABILE ===
-    this._jeepBodyMat = new THREE.MeshStandardMaterial({
-      color: 0xf4c430,
-      roughness: 0.28,
-      metalness: 0.45,
-      flatShading: true,
-    });
-    this._jeepRoofMat = new THREE.MeshStandardMaterial({
-      color: 0x16161d,
-      roughness: 0.45,
-      metalness: 0.35,
-      flatShading: true,
-    });
+    // === JEEP AVENGER 3D PERSONALIZZABILE (Modello HD Sabbia di serie) ===
     const blackMat = new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.5, flatShading: true });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x22384c, roughness: 0.15, metalness: 0.7 });
-    this._jeepHeadlightMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0xfff3c4,
-      emissiveIntensity: 1.6,
-    });
-
-    const jeep = new THREE.Group();
+    const jeepBuilt = buildJeepAvenger3D();
+    const jeep = jeepBuilt.jeep;
     jeep.position.set(16.0, 0, -2.3);
     jeep.rotation.y = -Math.PI / 2; // Fronte rivolto verso l'ingresso del garage (-X)
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.66, 3.3), this._jeepBodyMat);
-    body.position.y = 0.6;
-    body.castShadow = true;
-    jeep.add(body);
-
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 1.75), glassMat);
-    cabin.position.set(0, 1.14, -0.15);
-    cabin.castShadow = true;
-    jeep.add(cabin);
-
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.1, 1.8), this._jeepRoofMat);
-    roof.position.set(0, 1.44, -0.15);
-    jeep.add(roof);
-
-    // Specchietti laterali (lato guidatore = +X, lato passeggero = -X)
-    for (const mx of [-0.88, 0.88]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), blackMat);
-      arm.position.set(mx * 0.92, 0.94, 0.56);
-      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.14), this._jeepBodyMat);
-      housing.position.set(mx, 0.96, 0.56);
-      jeep.add(arm, housing);
+    this._jeepBodyMat = jeepBuilt.bodyMat;
+    this._jeepRoofMat = jeepBuilt.roofMat;
+    this._jeepHeadlightMat = jeepBuilt.headlightMat;
+    this._jeepNeonMat = jeepBuilt.neonMat;
+    this._jeepTangaPivot = jeepBuilt.tangaPivot;
+    for (const [k, mesh] of jeepBuilt.tuningMeshes.entries()) {
+      this._jeepTuningMeshes.set(k, mesh);
     }
-
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.26, 0.08), blackMat);
-    grille.position.set(0, 0.68, 1.66);
-    jeep.add(grille);
-
-    for (const hx of [-0.58, 0.58]) {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.08), this._jeepHeadlightMat);
-      lamp.position.set(hx, 0.7, 1.66);
-      jeep.add(lamp);
-    }
-
-    const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.26, 10);
-    wheelGeo.rotateZ(Math.PI / 2);
-    for (const [wx, wy, wz] of [
-      [-0.86, 0.35, 1.02],
-      [0.86, 0.35, 1.02],
-      [-0.86, 0.35, -1.02],
-      [0.86, 0.35, -1.02],
-    ]) {
-      const w = new THREE.Mesh(wheelGeo, blackMat);
-      w.position.set(wx, wy, wz);
-      w.castShadow = true;
-      jeep.add(w);
-    }
-
-    // === TUNING 3D PREMIUM PER JEEP AVENGER ===
-    const tuningGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xffd147,
-      roughness: 0.2,
-      metalness: 0.9,
-      flatShading: true,
-    });
-    const carbonMat = new THREE.MeshStandardMaterial({
-      color: 0x181a24,
-      roughness: 0.3,
-      metalness: 0.7,
-      flatShading: true,
-    });
-
-    // 1. Cerchi in Lega Oro 20"
-    const goldWheelsGroup = new THREE.Group();
-    const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.29, 8);
-    rimGeo.rotateZ(Math.PI / 2);
-    for (const [wx, wy, wz] of [
-      [-0.86, 0.35, 1.02],
-      [0.86, 0.35, 1.02],
-      [-0.86, 0.35, -1.02],
-      [0.86, 0.35, -1.02],
-    ]) {
-      const rim = new THREE.Mesh(rimGeo, tuningGoldMat);
-      rim.position.set(wx, wy, wz);
-      goldWheelsGroup.add(rim);
-    }
-    goldWheelsGroup.visible = false;
-    jeep.add(goldWheelsGroup);
-    this._jeepTuningMeshes.set('wheels_gold', goldWheelsGroup);
-
-    // 2. Spoiler Carbonio Sport
-    const spoilerGroup = new THREE.Group();
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 0.28), carbonMat);
-    wing.position.set(0, 1.15, -1.52);
-    wing.rotation.x = 0.16;
-    for (const sx of [-0.52, 0.52]) {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.14), carbonMat);
-      strut.position.set(sx, 1.02, -1.48);
-      spoilerGroup.add(strut);
-    }
-    spoilerGroup.add(wing);
-    spoilerGroup.visible = false;
-    jeep.add(spoilerGroup);
-    this._jeepTuningMeshes.set('spoiler', spoilerGroup);
-
-    // 3. Neon Sottoscocca RGB
-    const neonGroup = new THREE.Group();
-    this._jeepNeonMat = new THREE.MeshStandardMaterial({
-      color: 0x38f2ff,
-      emissive: 0x00d4ff,
-      emissiveIntensity: 2.0,
-    });
-    for (const nx of [-0.78, 0.78]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 2.7), this._jeepNeonMat);
-      strip.position.set(nx, 0.22, 0);
-      neonGroup.add(strip);
-    }
-    const frontStrip = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 0.06), this._jeepNeonMat);
-    frontStrip.position.set(0, 0.22, 1.5);
-    const backStrip = frontStrip.clone();
-    backStrip.position.z = -1.5;
-    neonGroup.add(frontStrip, backStrip);
-    neonGroup.visible = false;
-    jeep.add(neonGroup);
-    this._jeepTuningMeshes.set('neon_under', neonGroup);
-
-    // 4. Impianto Audio da Raduno sul tetto
-    const audioGroup = new THREE.Group();
-    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.42), carbonMat);
-    rack.position.set(0, 1.54, -0.42);
-    audioGroup.add(rack);
-    for (const ax of [-0.42, 0, 0.42]) {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.28), carbonMat);
-      box.position.set(ax, 1.72, -0.42);
-      const speakerCone = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 10), tuningGoldMat);
-      speakerCone.rotation.x = Math.PI / 2;
-      speakerCone.position.set(ax, 1.72, -0.27);
-      audioGroup.add(box, speakerCone);
-    }
-    audioGroup.visible = false;
-    jeep.add(audioGroup);
-    this._jeepTuningMeshes.set('audio_rally', audioGroup);
-
-    // 5. Mutande allo Specchietto (tanga da donna appeso allo specchietto lato guidatore +X)
-    const tangaGroup = new THREE.Group();
-    tangaGroup.position.set(0.92, 0.9, 0.56);
-    const tangaMat = new THREE.MeshStandardMaterial({
-      color: 0xff2e7a,
-      emissive: 0x6b0b32,
-      emissiveIntensity: 0.35,
-      roughness: 0.55,
-      side: THREE.DoubleSide,
-      flatShading: true,
-    });
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 6, 12), tangaMat);
-    strap.position.y = -0.08;
-    strap.rotation.y = Math.PI / 2;
-    const triangle = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.14, 3), tangaMat);
-    triangle.position.y = -0.17;
-    triangle.rotation.x = Math.PI;
-    tangaGroup.add(strap, triangle);
-    tangaGroup.visible = false;
-    jeep.add(tangaGroup);
-    this._jeepTangaPivot = tangaGroup;
-    this._jeepTuningMeshes.set('mirror_tanga', tangaGroup);
 
     this._jeepGroup = jeep;
     this.root.add(jeep);
@@ -742,16 +579,16 @@ export class World {
       interact: () => this.callbacks.onOpenGarage?.(),
     };
 
-    for (const m of [body, cabin, roof, this._jeepPlaceholder, mechBoard]) {
+    for (const m of [...jeepBuilt.interactableTargets, this._jeepPlaceholder, mechBoard]) {
       m.userData.interactable = garageInteractable;
       this.interactableMeshes.push(m);
     }
 
     this.colliders.push({
-      minX: 14.2,
-      maxX: 17.8,
-      minZ: -3.4,
-      maxZ: -1.2,
+      minX: 14.0,
+      maxX: 18.0,
+      minZ: -3.45,
+      maxZ: -1.15,
     });
   }
 
@@ -1039,8 +876,8 @@ export class World {
         const premium = gameState.jeep.paintId
           ? getJeepPremiumPaintById(gameState.jeep.paintId)
           : null;
-        this._jeepBodyMat.metalness = premium ? premium.metalness : 0.45;
-        this._jeepBodyMat.roughness = premium ? premium.roughness : 0.28;
+        this._jeepBodyMat.metalness = premium ? premium.metalness : 0.42;
+        this._jeepBodyMat.roughness = premium ? premium.roughness : 0.26;
       }
       if (ownsJeep && !atMechanic && this._jeepRoofMat && gameState.jeep.roofHex) {
         this._jeepRoofMat.color.set(gameState.jeep.roofHex);
