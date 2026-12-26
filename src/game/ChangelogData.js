@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.1.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.1.1',
+    title: 'Fix Frequenza Compleanno Amico (1 ogni 2–3 Settimane)',
+    tag: 'ATTUALE',
+    changes: [
+      '🎂 Garantito che non possano mai capitare due compleanni nella stessa settimana: ora scatta esattamente 1 volta ogni 2–3 settimane, su un singolo giorno casuale tra Venerdì, Sabato o Domenica.',
+    ],
+  },
+  {
     version: '2.1.0',
     title: 'Ferie Pagate, Rework Roulette Reale (Pity 5), Ciclista RL & Compleanno',
-    tag: 'ATTUALE',
     changes: [
       '🏖️ Ferie maturate in Serra: ogni turno lavorato accumula +0.25 giorni di ferie. Quando arrivi a 1.00g puoi scegliere "Oh raga, ma io c’ho le ferie da fare" (pagato intero, Pranzo salvo, zero sospetti dal Babbo!).',
       '🎡 Rework probabilità Roulette: aggiunte puntate esterne reali al 48% (🔴 Caldi 🍝+🍳 e ⚫ Classici 🍗+🧀 a 2.0x), settori singoli al 24% (3.8x) e Jackpot Sogno del Berò al 4% (18x), con probabilità 100% reali sulle 25 tasche e Pity automatico dopo 5 sconfitte di fila (6° giro vinto!).',

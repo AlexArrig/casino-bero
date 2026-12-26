@@ -131,13 +131,29 @@ const BIRTHDAY_VENUES = [
   'Birreria Artigianale',
 ];
 
+function getBirthdayWeekdayForWeek(weekNum, runSeed) {
+  let h0 = Math.imul((runSeed ^ 0x9e3779b9) >>> 0, 2654435761) >>> 0;
+  h0 ^= h0 >>> 15;
+  let w = 2 + (h0 & 1); // Prima comparsa: settimana 2 o 3
+  while (w < weekNum) {
+    let sh = Math.imul(((w * 374761393) ^ (runSeed * 668265263)) >>> 0, 1274126177) >>> 0;
+    sh ^= sh >>> 16;
+    w += 2 + (sh & 1); // Esattamente 1 compleanno ogni 2 o 3 settimane (casuale)
+  }
+  if (w !== weekNum) return -1;
+  let dh = Math.imul(((weekNum * 2246822519) ^ (runSeed * 3266489917)) >>> 0, 668265263) >>> 0;
+  dh = (dh ^ (dh >>> 13)) >>> 0;
+  return 4 + (dh % 3); // Un solo giorno: Venerdì (4), Sabato (5) o Domenica (6)
+}
+
 function computeFriendBirthdayEvent(dayNumber, runSeed) {
   const weekday = getWeekdayIndex(dayNumber);
-  // Solo Venerdì (4), Sabato (5) o Domenica (6)
   if (weekday < 4) return null;
-  const seed = Math.abs((dayNumber * 83 + runSeed * 29 + weekday * 17) | 0);
-  // Bassa probabilità (~18% nei giorni di Ven/Sab/Dom)
-  if (seed % 100 >= 18) return null;
+  const weekNum = Math.floor((Math.max(1, dayNumber) - 1) / 7) + 1;
+  const targetWeekday = getBirthdayWeekdayForWeek(weekNum, runSeed);
+  if (weekday !== targetWeekday) return null;
+
+  const seed = Math.abs((weekNum * 83 + runSeed * 29 + weekday * 17) | 0);
   const friendName = BIRTHDAY_FRIENDS[(seed >>> 3) % BIRTHDAY_FRIENDS.length];
   const venue = BIRTHDAY_VENUES[(seed >>> 6) % BIRTHDAY_VENUES.length];
   return {
