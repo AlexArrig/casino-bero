@@ -1,9 +1,16 @@
-import { DEFAULT_RADIO_STATION_ID, getRadioStationById } from '../game/RadioCatalog.js';
+import {
+  DEFAULT_RADIO_STATION_ID,
+  getRadioStationById,
+  getRadioTracks,
+  RADIO_STATIONS,
+} from '../game/RadioCatalog.js';
 
 const MUTE_KEY = 'casino_bero_muted_v1';
 const BGM_KEY = 'casino_bero_bgm_v1';
 const BGM_VOL_KEY = 'casino_bero_bgm_vol_v1';
 const RADIO_STATION_KEY = 'casino_bero_radio_station_v1';
+const RADIO_SHUFFLE_KEY = 'casino_bero_radio_shuffle_v1';
+const RADIO_REPEAT_KEY = 'casino_bero_radio_repeat_v1';
 const BGM_MAX_GAIN = 0.15;
 const RADIO_MAX_VOLUME = 0.85;
 
@@ -317,6 +324,8 @@ export class SoundManager {
     // Motore Radio Hi-Fi del Berò (MP3 ufficiali, stazioni online pubbliche, MP3 locali)
     this.radioUnlocked = false;
     this.radioStationId = this._loadString(RADIO_STATION_KEY, DEFAULT_RADIO_STATION_ID);
+    this.radioShuffle = this._loadFlag(RADIO_SHUFFLE_KEY, false);
+    this.radioRepeatMode = this._loadString(RADIO_REPEAT_KEY, 'playlist') === 'one' ? 'one' : 'playlist';
     this.radioStatus = 'idle'; // 'idle' | 'loading' | 'playing' | 'paused' | 'error'
     this.radioError = '';
     this.customTrackName = '';
@@ -325,7 +334,9 @@ export class SoundManager {
     this._radioSrcLoaded = '';
     this._radioDuckScale = 1;
     this._radioDuckTimer = null;
+    this._radioHistory = [];
     this._radioListeners = new Set();
+    this._radioTimeListeners = new Set();
   }
 
   _loadFlag(key, defaultVal) {
@@ -374,6 +385,24 @@ export class SoundManager {
     return () => this._radioListeners.delete(cb);
   }
 
+  onRadioTime(cb) {
+    this._radioTimeListeners.add(cb);
+    return () => this._radioTimeListeners.delete(cb);
+  }
+
+  _emitRadioTime() {
+    if (!this._radioAudio || this._radioTimeListeners.size === 0) return;
+    const currentTime = Number.isFinite(this._radioAudio.currentTime) ? this._radioAudio.currentTime : 0;
+    const duration = Number.isFinite(this._radioAudio.duration) ? this._radioAudio.duration : 0;
+    for (const cb of this._radioTimeListeners) {
+      try {
+        cb({ currentTime, duration });
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   _getEffectiveStationId() {
     if (!this.radioUnlocked) return DEFAULT_RADIO_STATION_ID;
     if (this.radioStationId === 'custom_local') {
@@ -411,6 +440,16 @@ export class SoundManager {
             : 'idle'
         : this.radioStatus;
 
+    const isSeekableType = station?.type === 'track' || station?.type === 'custom_local';
+    const currentTime =
+      isSeekableType && this._radioAudio && Number.isFinite(this._radioAudio.currentTime)
+        ? this._radioAudio.currentTime
+        : 0;
+    const duration =
+      isSeekableType && this._radioAudio && Number.isFinite(this._radioAudio.duration)
+        ? this._radioAudio.duration
+        : 0;
+
     return {
       unlocked: this.radioUnlocked,
       stationId: this.radioStationId,
@@ -423,6 +462,11 @@ export class SoundManager {
       musicEnabled: this.musicEnabled,
       muted: this.muted,
       musicVolume: this.musicVolume,
+      shuffle: this.radioShuffle,
+      repeatMode: this.radioRepeatMode,
+      canSeek: isSeekableType,
+      currentTime,
+      duration,
     };
   }
 
@@ -469,6 +513,21 @@ export class SoundManager {
       this.radioStatus = 'error';
       this.radioError = 'Stazione non raggiungibile o bloccata dal browser. Prova un’altra stazione o un MP3!';
       this._emitRadioChange();
+    });
+    audio.addEventListener('timeupdate', () => {
+      this._emitRadioTime();
+    });
+    audio.addEventListener('loadedmetadata', () => {
+      this._emitRadioTime();
+    });
+    audio.addEventListener('ended', () => {
+      if (!this._isExternalRadioActive()) return;
+      if (this.radioRepeatMode === 'one') {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        return;
+      }
+      this.nextRadioTrack(true);
     });
 
     this._radioAudio = audio;
@@ -521,7 +580,7 @@ export class SoundManager {
     } else {
       const st = getRadioStationById(effectiveId);
       targetSrc = st?.src || '';
-      shouldLoop = st?.type === 'track';
+      shouldLoop = st?.type === 'track' && this.radioRepeatMode === 'one';
     }
 
     if (!targetSrc) return;
@@ -568,9 +627,14 @@ export class SoundManager {
     }
   }
 
-  selectRadioStation(stationId) {
+  selectRadioStation(stationId, { pushHistory = true } = {}) {
     if (!this.radioUnlocked && stationId !== DEFAULT_RADIO_STATION_ID) {
       return { ok: false, error: 'Compra prima la Radio Hi-Fi del Berò in Negozio!' };
+    }
+    const prevId = this._getEffectiveStationId();
+    if (pushHistory && prevId && prevId !== stationId) {
+      this._radioHistory.push(prevId);
+      if (this._radioHistory.length > 25) this._radioHistory.shift();
     }
     if (stationId !== 'custom_local') {
       const st = getRadioStationById(stationId);
@@ -608,6 +672,151 @@ export class SoundManager {
     this._startMusicPlayback(true);
     this._emitRadioChange();
     return { ok: true };
+  }
+
+  _getCurrentCycleList(forceTracks = false) {
+    const tracks = getRadioTracks();
+    if (forceTracks) return tracks;
+    const curId = this._getEffectiveStationId();
+    const cur = curId === 'custom_local' ? null : getRadioStationById(curId);
+    if (cur?.category === 'online') {
+      return RADIO_STATIONS.filter((s) => s.category === 'online');
+    }
+    return tracks;
+  }
+
+  replayRadioTrack() {
+    if (!this.radioUnlocked) return { ok: false };
+    const effectiveId = this._getEffectiveStationId();
+    if (this.muted) {
+      this.muted = false;
+      try {
+        window.localStorage.setItem(MUTE_KEY, '0');
+      } catch {
+        // ignore
+      }
+    }
+    if (!this.musicEnabled) {
+      this.musicEnabled = true;
+      try {
+        window.localStorage.setItem(BGM_KEY, '1');
+      } catch {
+        // ignore
+      }
+    }
+    if (effectiveId === DEFAULT_RADIO_STATION_ID) {
+      this._bgmStep = 0;
+      this._unlock();
+      this._startMusicPlayback(false);
+      this._emitRadioChange();
+      return { ok: true };
+    }
+    const audio = this._ensureRadioAudio();
+    const st = effectiveId === 'custom_local' ? { type: 'custom_local' } : getRadioStationById(effectiveId);
+    if (audio && (st?.type === 'track' || st?.type === 'custom_local') && this._radioSrcLoaded) {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this._syncRadioVolume();
+      this._emitRadioTime();
+      audio.play().catch(() => {});
+      this._emitRadioChange();
+      return { ok: true };
+    }
+    this._startMusicPlayback(true);
+    this._emitRadioChange();
+    return { ok: true };
+  }
+
+  nextRadioTrack(fromAutoEnd = false) {
+    if (!this.radioUnlocked) return { ok: false };
+    const list = this._getCurrentCycleList(fromAutoEnd);
+    if (list.length === 0) return { ok: false };
+    const curId = this._getEffectiveStationId();
+    const curIdx = list.findIndex((s) => s.id === curId);
+
+    let nextItem;
+    if (this.radioShuffle && list.length > 1) {
+      const pool = list.filter((s) => s.id !== curId);
+      nextItem = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % list.length : 0;
+      nextItem = list[nextIdx];
+    }
+    return this.selectRadioStation(nextItem.id, { pushHistory: true });
+  }
+
+  prevRadioTrack() {
+    if (!this.radioUnlocked) return { ok: false };
+    const curId = this._getEffectiveStationId();
+    const st = curId === 'custom_local' ? { type: 'custom_local' } : getRadioStationById(curId);
+
+    // Comportamento standard player: se il brano è oltre i 3 secondi, torna a 0:00
+    if (
+      this._radioAudio &&
+      (st?.type === 'track' || st?.type === 'custom_local') &&
+      Number.isFinite(this._radioAudio.currentTime) &&
+      this._radioAudio.currentTime > 3.2
+    ) {
+      return this.replayRadioTrack();
+    }
+
+    // Se in modalità Shuffle c'è cronologia, torna al brano precedente ascoltato
+    if (this.radioShuffle && this._radioHistory.length > 0) {
+      const prevId = this._radioHistory.pop();
+      if (prevId && prevId !== curId) {
+        return this.selectRadioStation(prevId, { pushHistory: false });
+      }
+    }
+
+    const list = this._getCurrentCycleList(false);
+    if (list.length === 0) return { ok: false };
+    const curIdx = list.findIndex((s) => s.id === curId);
+    const prevIdx = curIdx >= 0 ? (curIdx - 1 + list.length) % list.length : list.length - 1;
+    return this.selectRadioStation(list[prevIdx].id, { pushHistory: false });
+  }
+
+  toggleRadioShuffle() {
+    this.radioShuffle = !this.radioShuffle;
+    try {
+      window.localStorage.setItem(RADIO_SHUFFLE_KEY, this.radioShuffle ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    this._emitRadioChange();
+    return this.radioShuffle;
+  }
+
+  toggleRadioRepeatMode() {
+    this.radioRepeatMode = this.radioRepeatMode === 'one' ? 'playlist' : 'one';
+    try {
+      window.localStorage.setItem(RADIO_REPEAT_KEY, this.radioRepeatMode);
+    } catch {
+      // ignore
+    }
+    if (this._radioAudio) {
+      const curId = this._getEffectiveStationId();
+      const st = curId === 'custom_local' ? { type: 'custom_local' } : getRadioStationById(curId);
+      this._radioAudio.loop =
+        st?.type === 'custom_local' || (st?.type === 'track' && this.radioRepeatMode === 'one');
+    }
+    this._emitRadioChange();
+    return this.radioRepeatMode;
+  }
+
+  seekRadioTrack(seconds) {
+    if (!this._radioAudio) return;
+    const dur = this._radioAudio.duration;
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    const target = Math.max(0, Math.min(dur - 0.1, Number(seconds) || 0));
+    try {
+      this._radioAudio.currentTime = target;
+    } catch {
+      // ignore
+    }
+    this._emitRadioTime();
   }
 
   loadCustomLocalTrack(file) {
@@ -1205,6 +1414,8 @@ export class SoundManager {
       this._customTrackUrl = null;
     }
     this._radioListeners.clear();
+    this._radioTimeListeners.clear();
+    this._radioHistory.length = 0;
     window.removeEventListener('pointerdown', this._unlockHandler);
     window.removeEventListener('keydown', this._unlockHandler);
     document.removeEventListener('visibilitychange', this._visHandler);

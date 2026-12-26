@@ -8,6 +8,14 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
+function formatTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const s = Math.floor(sec);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
 export class RadioModal {
   /**
    * @param {HTMLElement} container
@@ -24,6 +32,7 @@ export class RadioModal {
     this.root = null;
     this.isOpen = false;
     this._unsubRadio = null;
+    this._unsubTime = null;
   }
 
   init() {
@@ -37,6 +46,22 @@ export class RadioModal {
     this._unsubRadio = this.sound.onRadioChange(() => {
       if (this.isOpen) this.render(true);
     });
+    this._unsubTime = this.sound.onRadioTime(({ currentTime, duration }) => {
+      if (!this.isOpen || !this.root) return;
+      this._updateProgressDom(currentTime, duration);
+    });
+  }
+
+  _updateProgressDom(currentTime, duration) {
+    const curEl = this.root?.querySelector('[data-ref="radioCurTime"]');
+    const durEl = this.root?.querySelector('[data-ref="radioDurTime"]');
+    const barEl = this.root?.querySelector('[data-ref="radioSeekSlider"]');
+    if (curEl) curEl.textContent = formatTime(currentTime);
+    if (durEl) durEl.textContent = duration > 0 ? formatTime(duration) : '--:--';
+    if (barEl && duration > 0 && document.activeElement !== barEl) {
+      barEl.max = String(Math.floor(duration));
+      barEl.value = String(Math.floor(currentTime));
+    }
   }
 
   open() {
@@ -72,7 +97,7 @@ export class RadioModal {
             <div>
               <div class="modal-kicker">Audio & Musica del Gioco</div>
               <h2 class="modal-title">📻 Radio Hi-Fi del Berò</h2>
-              <div class="modal-sub">Sblocca la Radio per ascoltare "Berò il Campione", stazioni live e tuoi MP3!</div>
+              <div class="modal-sub">Sblocca la Radio per le 5 hit del Berò, comandi player e stazioni live!</div>
             </div>
             <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
           </div>
@@ -83,9 +108,9 @@ export class RadioModal {
               <div class="radio-locked-title">${escapeHtml(RADIO_ITEM.name)}</div>
               <p class="radio-locked-desc">${escapeHtml(RADIO_ITEM.description)}</p>
               <ul class="radio-locked-list">
-                <li>👑 <strong>Berò il Campione</strong> (Inno Ufficiale MP3 incluso!)</li>
-                <li>📡 <strong>6 Stazioni Radio Online Pubbliche</strong> in streaming live</li>
-                <li>📂 <strong>Carica i tuoi MP3</strong> direttamente dal PC o telefono</li>
+                <li>👑 <strong>5 Hit Ufficiali del Berò</strong> fisse (Berò il Campione, Amore e Ottani, Il Maffucci può aspettare, La Friggitora, Posizione da combattente)</li>
+                <li>🎛️ <strong>Comandi Player completi</strong>: Replay, Indietro, Skip/Next, Shuffle & Auto-Playlist</li>
+                <li>📡 <strong>6 Stazioni Radio Online Pubbliche</strong> in streaming live + caricamento MP3 locali</li>
                 <li>🏠 <strong>Radio 3D interattiva</strong> sul mobiletto in Camera + <strong>+${RADIO_ITEM.bonusPct}% vincite menù</strong></li>
               </ul>
               <div class="jeep-actions" style="margin-top:12px">
@@ -117,14 +142,16 @@ export class RadioModal {
           : info.status === 'error'
             ? '⚠️ Errore connessione'
             : isPlaying
-              ? '🔴 IN ONDA'
+              ? info.shuffle
+                ? '🔴 IN ONDA · 🔀 SHUFFLE'
+                : '🔴 IN ONDA'
               : '⏸️ Pronta';
 
     const tracks = RADIO_STATIONS.filter((s) => s.category === 'tracks');
     const onlineStations = RADIO_STATIONS.filter((s) => s.category === 'online');
     const builtinStations = RADIO_STATIONS.filter((s) => s.category === 'builtin');
 
-    const renderStationCard = (st) => {
+    const renderStationCard = (st, idx = null) => {
       const isSelected = activeId === st.id;
       const badge = isSelected
         ? isLoading
@@ -132,10 +159,11 @@ export class RadioModal {
           : isPlaying
             ? '<span class="radio-pill live">▶ IN ONDA</span>'
             : '<span class="radio-pill paused">Selezionata</span>'
-        : '<span class="radio-pill idle">Sintonizza</span>';
+        : '<span class="radio-pill idle">Riproduci</span>';
 
       return `
         <button type="button" class="radio-station-row ${isSelected ? 'active' : ''}" data-action="pick-station" data-id="${escapeHtml(st.id)}">
+          ${idx !== null ? `<span class="radio-track-num">${idx + 1}</span>` : ''}
           <span class="radio-st-icon">${st.icon}</span>
           <span class="radio-st-info">
             <strong>${escapeHtml(st.name)}</strong>
@@ -163,13 +191,32 @@ export class RadioModal {
       `
       : '';
 
+    const progressHtml = info.canSeek
+      ? `
+        <div class="radio-progress-row">
+          <span class="radio-time" data-ref="radioCurTime">${formatTime(info.currentTime)}</span>
+          <input
+            type="range"
+            min="0"
+            max="${info.duration > 0 ? Math.floor(info.duration) : 100}"
+            step="1"
+            value="${Math.floor(info.currentTime)}"
+            class="radio-seek-slider"
+            data-ref="radioSeekSlider"
+            ${info.duration > 0 ? '' : 'disabled'}
+          />
+          <span class="radio-time" data-ref="radioDurTime">${info.duration > 0 ? formatTime(info.duration) : '--:--'}</span>
+        </div>
+      `
+      : '';
+
     this.root.innerHTML = `
       <div class="modal-sheet radio-sheet">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Radio Hi-Fi del Berò · Musica di Sottofondo</div>
             <h2 class="modal-title">📻 Sintonizzatore Radio</h2>
-            <div class="modal-sub">Scegli una canzone del Berò, una stazione online live o un tuo MP3!</div>
+            <div class="modal-sub">5 Hit del Berò fisse con Skip/Shuffle, stazioni online o tuoi MP3!</div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
         </div>
@@ -185,8 +232,34 @@ export class RadioModal {
                 <div class="radio-now-title">${info.station?.icon || '📻'} ${escapeHtml(info.station?.name || 'Radio')}</div>
                 <div class="radio-now-sub">${escapeHtml(info.station?.subtitle || '')}</div>
               </div>
-              <button type="button" class="radio-power-btn ${info.musicEnabled && !info.muted ? 'on' : ''}" data-action="toggle-power">
-                ${info.musicEnabled && !info.muted ? '⏸️ Pausa' : '▶️ Play'}
+            </div>
+
+            ${progressHtml}
+
+            <div class="radio-transport">
+              <button type="button" class="radio-ctrl-btn ${info.shuffle ? 'active' : ''}" data-action="toggle-shuffle" title="Riproduzione casuale (Shuffle)">
+                <span>🔀</span>
+                <small>Shuffle</small>
+              </button>
+              <button type="button" class="radio-ctrl-btn" data-action="prev-track" title="Brano precedente">
+                <span>⏮️</span>
+                <small>Indietro</small>
+              </button>
+              <button type="button" class="radio-ctrl-btn primary ${info.musicEnabled && !info.muted ? 'on' : ''}" data-action="toggle-power" title="Play / Pausa">
+                <span>${info.musicEnabled && !info.muted ? '⏸️' : '▶️'}</span>
+                <small>${info.musicEnabled && !info.muted ? 'Pausa' : 'Play'}</small>
+              </button>
+              <button type="button" class="radio-ctrl-btn" data-action="next-track" title="Salta al brano successivo (Skip / Next)">
+                <span>⏭️</span>
+                <small>Next</small>
+              </button>
+              <button type="button" class="radio-ctrl-btn" data-action="replay-track" title="Riascolta dall'inizio (Replay)">
+                <span>↺</span>
+                <small>Replay</small>
+              </button>
+              <button type="button" class="radio-ctrl-btn ${info.repeatMode === 'one' ? 'active' : ''}" data-action="toggle-repeat" title="${info.repeatMode === 'one' ? 'Ripeti brano singolo attivo' : 'Passa automaticamente al brano successivo'}">
+                <span>${info.repeatMode === 'one' ? '🔂' : '🔁'}</span>
+                <small>${info.repeatMode === 'one' ? 'Loop 1' : 'Auto'}</small>
               </button>
             </div>
 
@@ -211,9 +284,9 @@ export class RadioModal {
             </div>
           </div>
 
-          <div class="shop-section-title">🎵 Canzoni del Berò (Playlist Ufficiale)</div>
+          <div class="shop-section-title">🎵 Playlist Ufficiale del Berò (${tracks.length} Hit Fisse)</div>
           <div class="radio-list">
-            ${tracks.map(renderStationCard).join('')}
+            ${tracks.map((st, idx) => renderStationCard(st, idx)).join('')}
           </div>
 
           <div class="shop-section-title">📂 La Tua Musica (Dal Dispositivo)</div>
@@ -228,12 +301,12 @@ export class RadioModal {
 
           <div class="shop-section-title">📡 Stazioni Radio Online Pubbliche (Live)</div>
           <div class="radio-list">
-            ${onlineStations.map(renderStationCard).join('')}
+            ${onlineStations.map((st) => renderStationCard(st)).join('')}
           </div>
 
           <div class="shop-section-title">🎷 Musica di Serie del Gioco</div>
           <div class="radio-list">
-            ${builtinStations.map(renderStationCard).join('')}
+            ${builtinStations.map((st) => renderStationCard(st)).join('')}
           </div>
         </div>
       </div>
@@ -254,7 +327,6 @@ export class RadioModal {
       const res = this.gameState.buyRadio();
       if (res.ok) {
         this.sound.setRadioUnlocked(true);
-        // Sintonizza subito sull'inno ufficiale "Berò il Campione"!
         this.sound.selectRadioStation('bero_campione');
         this.render(false);
       }
@@ -276,6 +348,36 @@ export class RadioModal {
       this.render(true);
     });
 
+    this.root.querySelector('[data-action="prev-track"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.sound.prevRadioTrack();
+      this.render(true);
+    });
+
+    this.root.querySelector('[data-action="next-track"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.sound.nextRadioTrack(false);
+      this.render(true);
+    });
+
+    this.root.querySelector('[data-action="replay-track"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.sound.replayRadioTrack();
+      this.render(true);
+    });
+
+    this.root.querySelector('[data-action="toggle-shuffle"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.sound.toggleRadioShuffle();
+      this.render(true);
+    });
+
+    this.root.querySelector('[data-action="toggle-repeat"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.sound.toggleRadioRepeatMode();
+      this.render(true);
+    });
+
     this.root.querySelectorAll('[data-action="pick-station"]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.id;
@@ -284,6 +386,18 @@ export class RadioModal {
         this.render(true);
       });
     });
+
+    const seekSlider = this.root.querySelector('[data-ref="radioSeekSlider"]');
+    if (seekSlider) {
+      seekSlider.addEventListener('input', () => {
+        const sec = Number(seekSlider.value);
+        const curEl = this.root.querySelector('[data-ref="radioCurTime"]');
+        if (curEl) curEl.textContent = formatTime(sec);
+      });
+      seekSlider.addEventListener('change', () => {
+        this.sound.seekRadioTrack(Number(seekSlider.value));
+      });
+    }
 
     const volSlider = this.root.querySelector('[data-ref="radioVolSlider"]');
     if (volSlider) {
@@ -310,6 +424,10 @@ export class RadioModal {
     if (this._unsubRadio) {
       this._unsubRadio();
       this._unsubRadio = null;
+    }
+    if (this._unsubTime) {
+      this._unsubTime();
+      this._unsubTime = null;
     }
     if (this.root && this.root.parentElement) {
       this.root.parentElement.removeChild(this.root);

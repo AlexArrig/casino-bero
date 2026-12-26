@@ -1,10 +1,19 @@
-export const APP_VERSION = '4.2.0';
+export const APP_VERSION = '4.3.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.3.0',
+    title: '🎶 Radio Hi-Fi 2.0: 5 Hit Fisse del Berò + Replay, Skip, Next & Shuffle!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎵 Aggiunti 4 nuovi brani ufficiali fissi alla Playlist del Berò (ora 5 hit complete sempre pronte!): 👑 Berò il Campione, ⛽ Amore e Ottani, 🐆 Il Maffucci può aspettare, 🍳 La Friggitora e 🚴 Posizione da combattente!',
+      '🎛️ Nuovi comandi completi del player Radio: ⏮️ Indietro, ▶️/⏸️ Play/Pausa, ⏭️ Next/Skip, ↺ Replay dall’inizio, 🔀 Shuffle casuale (con cronologia per tornare al brano precedente) e 🔁 Auto-Next / 🔂 Loop singolo!',
+      '⏱️ Nuova barra di avanzamento interattiva (seekable) con timer minuto/secondo per tutti i brani MP3 e passaggio automatico al brano successivo a fine traccia!',
+    ],
+  },
+  {
     version: '4.2.0',
     title: '📻 Radio Hi-Fi del Berò + Inno Ufficiale "Berò il Campione" & Stazioni Online!',
-    tag: 'ATTUALE',
     changes: [
       '📻 Nuovo strumento acquistabile in Negozio (450 €, +3% vincite menù, visibile in 3D sul mobiletto in Camera e accessibile anche dall’app 📻 Radio sullo Smartphone)!',
       '👑 Inclusa la prima canzone ufficiale caricata nella Playlist del Berò: "Berò il Campione" (MP3 completo in loop come musica di sottofondo del gioco)!',

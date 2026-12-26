@@ -5,7 +5,7 @@ export const RADIO_ITEM = {
   price: 450,
   bonusPct: 3,
   description:
-    'Radio 3D in Camera + App Radio sullo Smartphone: cambia la musica del gioco con le canzoni del Berò ("Berò il Campione"), stazioni radio online pubbliche o MP3 dal tuo dispositivo! +3% vincite menù.',
+    'Radio 3D in Camera + App Radio sullo Smartphone: 5 hit ufficiali del Berò con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
 };
 
 export const DEFAULT_RADIO_STATION_ID = 'retro30';
@@ -16,15 +16,51 @@ export const DEFAULT_RADIO_STATION_ID = 'retro30';
  * `public/audio/` e aggiungere una riga nella sezione `category: 'tracks'`.
  */
 export const RADIO_STATIONS = [
-  // === 1. CANZONI CARICATE (PLAYLIST UFFICIALE DEL BERÒ) ===
+  // === 1. CANZONI CARICATE (PLAYLIST UFFICIALE FISSA DEL BERÒ) ===
   {
     id: 'bero_campione',
     category: 'tracks',
     type: 'track',
     icon: '👑',
     name: 'Berò il Campione',
-    subtitle: 'Inno Ufficiale del Berò · MP3 in loop',
+    subtitle: 'Inno Ufficiale del Berò · Hit Fissa',
     src: './audio/bero-il-campione.mp3',
+  },
+  {
+    id: 'amore_ottani',
+    category: 'tracks',
+    type: 'track',
+    icon: '⛽',
+    name: 'Amore e Ottani',
+    subtitle: 'Merendina & cuore in riserva · Hit Fissa',
+    src: './audio/amore-e-ottani.mp3',
+  },
+  {
+    id: 'maffucci_aspettare',
+    category: 'tracks',
+    type: 'track',
+    icon: '🐆',
+    name: 'Il Maffucci può aspettare',
+    subtitle: 'INPS & Mossa del Giaguaro · Hit Fissa',
+    src: './audio/il-maffucci-puo-aspettare.mp3',
+  },
+  {
+    id: 'la_friggitora',
+    category: 'tracks',
+    type: 'track',
+    icon: '🍳',
+    name: 'La Friggitora',
+    subtitle: 'Piuma, Fero & Coscettini · Hit Fissa',
+    src: './audio/la-friggitora.mp3',
+  },
+  {
+    id: 'posizione_combattente',
+    category: 'tracks',
+    type: 'track',
+    icon: '🚴',
+    name: 'Posizione da combattente',
+    subtitle: 'Spicchiurito SSL Rocket League · Hit Fissa',
+    src: './audio/posizione-da-combattente.mp3',
   },
 
   // === 2. STAZIONI RADIO ONLINE PUBBLICHE (LIVE STREAM HTTPS) ===
@@ -94,6 +130,13 @@ export const RADIO_STATIONS = [
   },
 ];
 
+export function getRadioTracks() {
+  return RADIO_STATIONS.filter((s) => s.category === 'tracks');
+}
+
 export function getRadioStationById(id) {
-  return RADIO_STATIONS.find((s) => s.id === id) || RADIO_STATIONS.find((s) => s.id === DEFAULT_RADIO_STATION_ID);
+  return (
+    RADIO_STATIONS.find((s) => s.id === id) ||
+    RADIO_STATIONS.find((s) => s.id === DEFAULT_RADIO_STATION_ID)
+  );
 }
