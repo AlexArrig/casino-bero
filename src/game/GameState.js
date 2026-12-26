@@ -66,6 +66,7 @@ export const MAX_BLACKJACK_BET = 200;
 export const MAX_SLOT_BET = 250;
 export const MAFFUCCI_COOLDOWN_DAYS = 3;
 export const MAFFUCCI_DAD_SUSPICION_DELTA = 22;
+export const MONTY_COOLDOWN_DAYS = 5;
 
 export const SLOT_SYMBOLS = [
   { id: 'PAN', label: '🍳', name: 'Padella d’Oro', payout3: 16, weight: 8 },
@@ -507,6 +508,7 @@ export class GameState {
       0,
       Math.round(Number(saved?.maffucciCardLastUsedDay) || 0)
     );
+    this.lastMontyDay = Math.max(0, Math.round(Number(saved?.lastMontyDay) || 0));
     this.npcXp = {
       friggitora: Math.max(0, Math.round(Number(saved?.npcXp?.friggitora) || 0)),
       polpo: Math.max(0, Math.round(Number(saved?.npcXp?.polpo) || 0)),
@@ -661,6 +663,7 @@ export class GameState {
       claimedChapters: this.claimedChapters,
       prestigeStars: this.prestigeStars,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
+      lastMontyDay: this.lastMontyDay,
       npcXp: this.npcXp,
       dadSuspicion: this.dadSuspicion,
       discoveredDishes: this.discoveredDishes,
@@ -2202,7 +2205,7 @@ export class GameState {
       this._lastRlExcuse = excuse;
     }
 
-    const monty = this._maybeTriggerMontyDebuff(0.14);
+    const monty = this._maybeTriggerMontyDebuff(0.03);
 
     this.advanceClock(25);
     this._saveLocal();
@@ -3683,14 +3686,18 @@ export class GameState {
 
   // === PC GAMING ===
 
-  _maybeTriggerMontyDebuff(chance = 0.25) {
+  _maybeTriggerMontyDebuff(chance = 0.07) {
     if (this.todayFlags.montyTriggeredToday) {
+      return { triggered: false, loss: 0, banner: '' };
+    }
+    if (this.lastMontyDay > 0 && this.dayNumber - this.lastMontyDay < MONTY_COOLDOWN_DAYS) {
       return { triggered: false, loss: 0, banner: '' };
     }
     if (Math.random() >= chance) {
       return { triggered: false, loss: 0, banner: '' };
     }
     this.todayFlags.montyTriggeredToday = true;
+    this.lastMontyDay = this.dayNumber;
     this.todayFlags.dailyBonusPct -= 20;
     const loss = Math.min(this.money, 500);
     this.money -= loss;
@@ -3718,7 +3725,7 @@ export class GameState {
     this.markGameplayAction();
     this.recordActivityCategory('pc');
 
-    const monty = this._maybeTriggerMontyDebuff(0.25);
+    const monty = this._maybeTriggerMontyDebuff(0.07);
     if (monty.triggered) {
       this.advanceClock(60);
       this._saveLocal();
@@ -3861,7 +3868,7 @@ export class GameState {
       this._emit('sound', 'win');
     }
 
-    const monty = this._maybeTriggerMontyDebuff(0.18);
+    const monty = this._maybeTriggerMontyDebuff(0.06);
     if (monty.triggered) {
       message = `${message} — ${monty.banner}`;
     }

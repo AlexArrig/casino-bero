@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.6.0';
+export const APP_VERSION = '2.6.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.6.1',
+    title: 'Bilanciamento Debuff Monty: Molto Meno Frequente!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎙️ Ridotta drasticamente la frequenza del Debuff Monty su Discord (7% su Nerda al PC, 3% per partita a Rocket League, 6% al Raid WoW) + aggiunto cooldown minimo di 5 giorni tra un’apparizione e la successiva!',
+    ],
+  },
+  {
     version: '2.6.0',
     title: 'Quest Log in HUD & Carta del Maffucci al Prestigio 1!',
-    tag: 'ATTUALE',
     changes: [
       '📜 Nuovo Quest Log sempre visibile sull’HUD (in alto a destra): mostra in tempo reale le missioni e i contatori solo del prossimo Capitolo da sbloccare (es. Cap. 5: Scopri 30 Piatti 18/30)!',
       '⭐ Completato il Capitolo 5, il Quest Log si trasforma e propone automaticamente il Prestigio cliccabile in un colpo!',
