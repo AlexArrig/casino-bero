@@ -3749,7 +3749,7 @@ export class GameState {
         if (mp.takeawayDish?.name) {
           eaten.add(String(mp.takeawayDish.name).trim().toLowerCase());
         } else if (meal?.winner?.name) {
-          eaten.add(String(meal.winner.name).trim().toLowerCase());
+          eaten.add(String(meal.winner.canonicalName || meal.winner.name).trim().toLowerCase());
         }
       }
     }
@@ -3939,7 +3939,7 @@ export class GameState {
     const picked = meal.candidates.find((c) => c.id === dishId);
     if (!picked) return { ok: false, message: 'Seleziona un piatto valido.' };
     const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
-    if (eatenNames.has(String(picked.name).trim().toLowerCase())) {
+    if (eatenNames.has(String(picked.canonicalName || picked.name).trim().toLowerCase())) {
       return { ok: false, message: 'Lo stesso piatto non può essere mangiato due volte nello stesso giorno!' };
     }
 

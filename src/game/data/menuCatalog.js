@@ -33,6 +33,7 @@ export const DISH_CATALOG = {
     {
       id: 'pollo-patate-p',
       name: 'Pollo alla griglia e patate novelle',
+      altNames: ['Pollino alla griglia e patatine novelle', "Pollo alla brace co' le patatine novelle"],
       icon: '🍗',
       tag: 'Secondo',
       hint: 'Profumo di rosmarino e patate croccanti in teglia!',
@@ -40,6 +41,7 @@ export const DISH_CATALOG = {
     {
       id: 'finocchini-p',
       name: 'Finocchini gratinati',
+      altNames: ['Finocchini belli gratinatini', 'Finocchini al fornino con la crosticina'],
       icon: '🥬',
       tag: 'Al forno',
       hint: 'Crosta dorata al forno con besciamella bollente.',
@@ -47,6 +49,7 @@ export const DISH_CATALOG = {
     {
       id: 'tortelli-ragu-p',
       name: 'Tortelli al ragù',
+      altNames: ['Tordellini al ragù della mamma', 'Tortellini col sughetto bono'],
       icon: '🥟',
       tag: 'Primo',
       hint: 'Il ragù sobbolle lentamente dalle 9 di mattina!',
@@ -54,6 +57,7 @@ export const DISH_CATALOG = {
     {
       id: 'pasta-pesto-p',
       name: 'Pasta al pesto',
+      altNames: ['Pastina col pestino fresco', 'Pasta col pesto bono della mamma'],
       icon: '🌿',
       tag: 'Primo',
       hint: 'Profumo intenso di basilico fresco e pinoli.',
@@ -61,6 +65,7 @@ export const DISH_CATALOG = {
     {
       id: 'ribollita-p',
       name: 'Ribollita toscana',
+      altNames: ['Ribollitina calda calda', "Ribollita co' l'olio novo"],
       icon: '🍲',
       tag: 'Zuppa',
       hint: 'Cavolo nero, fagioli e pane sciocco: pura Toscana.',
@@ -68,6 +73,7 @@ export const DISH_CATALOG = {
     {
       id: 'pappa-pomodoro-p',
       name: 'Pappa al pomodoro',
+      altNames: ['Pappina al pomodorino', 'Pappa col pomodorino dolce'],
       icon: '🍅',
       tag: 'Primo',
       hint: 'Pomodoro dolce, basilico e giro d’olio bono.',
@@ -75,6 +81,7 @@ export const DISH_CATALOG = {
     {
       id: 'pici-cacio-pepe-p',
       name: 'Pici cacio e pepe',
+      altNames: ['Picini cacio e pepino', 'Pici belli carichi di pecorino'],
       icon: '🍝',
       tag: 'Primo',
       hint: 'Pasta toscana fatta a mano e tanto pecorino!',
@@ -82,6 +89,7 @@ export const DISH_CATALOG = {
     {
       id: 'lasagne-forno-p',
       name: 'Lasagne al forno',
+      altNames: ['Lasagnina al forno bella doratina', 'Teglietta di lasagne'],
       icon: '🧀',
       tag: 'Al forno',
       hint: 'Strati su strati: oggi la Friggitora fa sul serio.',
@@ -89,6 +97,7 @@ export const DISH_CATALOG = {
     {
       id: 'cotoletta-fritta-p',
       name: 'Cotoletta fritta della Friggitora',
+      altNames: ['Cotolettina fritta bella croccantina', 'Cotolettina dorata della mamma'],
       icon: '🍳',
       tag: 'Fritto',
       hint: 'Si sente sfrigolare l’olio fino in camera di Berò!',
@@ -96,6 +105,7 @@ export const DISH_CATALOG = {
     {
       id: 'parmigiana-p',
       name: 'Parmigiana di melanzane',
+      altNames: ['Parmigianina di melanzane', 'Teglietta di parmigiana filante'],
       icon: '🍆',
       tag: 'Al forno',
       hint: 'Melanzane fritte, sugo e mozzarella filante.',
@@ -103,6 +113,7 @@ export const DISH_CATALOG = {
     {
       id: 'gnocchi-pomodoro-p',
       name: 'Gnocchi al pomodoro',
+      altNames: ['Gnocchetti al sughetto', 'Gnocchini col pomodorino'],
       icon: '🍝',
       tag: 'Primo',
       hint: 'Morbidi, rossi e con una montagna di parmigiano.',
@@ -110,6 +121,7 @@ export const DISH_CATALOG = {
     {
       id: 'spezzatino-patate-p',
       name: 'Spezzatino con patate',
+      altNames: ["Spezzatinino co' le patatine", 'Spezzatino bello tenerino'],
       icon: '🥘',
       tag: 'Secondo',
       hint: 'Carne tenerissima cotta lentamente in pentola.',
@@ -117,6 +129,7 @@ export const DISH_CATALOG = {
     {
       id: 'polpette-sugo-p',
       name: 'Polpette al sugo',
+      altNames: ['Polpettine al sughetto', "Polpettine della mamma co' la scarpetta"],
       icon: '🧆',
       tag: 'Secondo',
       hint: 'Scarpetta obbligatoria col pane toscano!',
@@ -124,6 +137,7 @@ export const DISH_CATALOG = {
     {
       id: 'salsiccia-fagioli-p',
       name: "Salsiccia e fagioli all'uccelletto",
+      altNames: ["Salsiccetta e fagiolini all'uccelletto", "Fagioli all'uccelletto co' la salsiccina"],
       icon: '🫘',
       tag: 'Secondo',
       hint: 'Profumo di salvia, aglio e fagioli cannellini.',
@@ -131,6 +145,7 @@ export const DISH_CATALOG = {
     {
       id: 'ragu-bianco-p',
       name: 'Pasta al ragù bianco',
+      altNames: ['Pastina al ragù bianchino'],
       icon: '🍝',
       tag: 'Primo',
       hint: 'Soffritto classico di sedano, carota e cipolla.',
@@ -138,6 +153,7 @@ export const DISH_CATALOG = {
     {
       id: 'riso-forno-p',
       name: 'Riso al forno filante',
+      altNames: ['Risino al fornino bello filante'],
       icon: '🍚',
       tag: 'Al forno',
       hint: 'Teglia fumante uscita dal forno proprio ora.',
@@ -145,6 +161,7 @@ export const DISH_CATALOG = {
     {
       id: 'tordelli-versiliesi-p',
       name: 'Tordelli versiliesi al ragù',
+      altNames: ['Tordellini camaiorese DOC', "Tordelli belli unti co' tanto ragù"],
       icon: '🥟',
       tag: 'Primo',
       hint: 'Ricetta camaiorese DOC col ripieno saporito e tanto ragù!',
@@ -152,6 +169,7 @@ export const DISH_CATALOG = {
     {
       id: 'spaghetti-carbonara-p',
       name: 'Spaghetti alla carbonara',
+      altNames: ['Spaghettini alla carbonarina', 'Carbonara bella cremosina'],
       icon: '🍝',
       tag: 'Primo',
       hint: 'Guanciale rosolato in padella, uovo cremoso e pecorino!',
@@ -159,6 +177,7 @@ export const DISH_CATALOG = {
     {
       id: 'penne-arrabbiata-p',
       name: "Penne all'arrabbiata",
+      altNames: ['Pennette belle arrabbiatine', 'Penne col peperoncino bono'],
       icon: '🌶️',
       tag: 'Primo',
       hint: 'Sugo rosso piccante che sveglia pure il Berò!',
@@ -166,6 +185,7 @@ export const DISH_CATALOG = {
     {
       id: 'tagliatelle-funghi-p',
       name: 'Tagliatelle ai funghi porcini',
+      altNames: ['Tagliatelline ai porcini boni'],
       icon: '🍄',
       tag: 'Primo',
       hint: 'Profumo intenso di bosco, aglio e prezzemolo fresco.',
@@ -173,6 +193,7 @@ export const DISH_CATALOG = {
     {
       id: 'pasta-forno-p',
       name: 'Pasta al forno con polpettine',
+      altNames: ["Pastina al fornino co' le polpettine"],
       icon: '🧀',
       tag: 'Al forno',
       hint: 'Crosticina croccante agli angoli della teglia!',
@@ -180,6 +201,7 @@ export const DISH_CATALOG = {
     {
       id: 'risotto-milanese-p',
       name: 'Risotto allo zafferano',
+      altNames: ['Risottino giallo allo zafferano'],
       icon: '🍚',
       tag: 'Primo',
       hint: 'Giallo oro cremoso mantecato col burro bono.',
@@ -187,6 +209,7 @@ export const DISH_CATALOG = {
     {
       id: 'arista-forno-p',
       name: 'Arista al forno con patate',
+      altNames: ["Aristina al fornino co' le patatine"],
       icon: '🍖',
       tag: 'Al forno',
       hint: 'Profumo di rosmarino, aglio e finocchietto selvatico!',
@@ -194,6 +217,7 @@ export const DISH_CATALOG = {
     {
       id: 'scaloppine-limone-p',
       name: 'Scaloppine al limone',
+      altNames: ['Scaloppinine al limoncino'],
       icon: '🍋',
       tag: 'Secondo',
       hint: 'Cremina al limone da fare subito la scarpetta!',
@@ -201,6 +225,7 @@ export const DISH_CATALOG = {
     {
       id: 'coniglio-fritto-p',
       name: 'Coniglio fritto della Friggitora',
+      altNames: ['Coniglino fritto bello doratino'],
       icon: '🍳',
       tag: 'Fritto',
       hint: 'Panatura dorata e pentola piena d’olio bollente!',
@@ -208,6 +233,7 @@ export const DISH_CATALOG = {
     {
       id: 'pasta-broccoli-salsiccia-p',
       name: 'Pasta salsiccia e broccoli',
+      altNames: ['Pastina salsiccetta e broccolini'],
       icon: '🥦',
       tag: 'Primo',
       hint: 'Padellata rustica con salsiccia sbriciolata e peperoncino.',
@@ -217,6 +243,7 @@ export const DISH_CATALOG = {
     {
       id: 'merenda-q8-marika',
       name: 'Merenda alla Q8 da Marika',
+      altNames: ['Merendina alla Q8 da Marika', 'Caffeino e brioscina alla Q8 da Marika'],
       icon: '⛽',
       tag: 'Bar Q8',
       hint: 'Tappa sacra alla stazione Q8 da Marika tra caffè, brioche e chiacchiere!',
@@ -224,6 +251,7 @@ export const DISH_CATALOG = {
     {
       id: 'schiacciata-finocchiona',
       name: 'Schiacciata con la finocchiona',
+      altNames: ["Schiacciatina co' la finocchiona", "Schiaccia unta co' la finocchiona"],
       icon: '🥪',
       tag: 'Salato',
       hint: 'Profumo di finocchietto e olio buono del fornaio.',
@@ -231,6 +259,7 @@ export const DISH_CATALOG = {
     {
       id: 'pane-nutella',
       name: 'Pane e Nutella',
+      altNames: ['Panino con il nutellino', 'Fetta di pane col nutellino'],
       icon: '🍫',
       tag: 'Dolce',
       hint: 'Il grande classico pomeridiano sul divano.',
@@ -238,6 +267,7 @@ export const DISH_CATALOG = {
     {
       id: 'frittelle-mele',
       name: 'Frittelle di mele della Friggitora',
+      altNames: ['Frittelline di mela calde calde'],
       icon: '🍎',
       tag: 'Fritto',
       hint: 'Zucchero a velo e olio bollente alle 17:00!',
@@ -245,6 +275,7 @@ export const DISH_CATALOG = {
     {
       id: 'crostata-mamma',
       name: 'Crostata della mamma',
+      altNames: ["Crostatina co' la marmellatina"],
       icon: '🥧',
       tag: 'Dolce',
       hint: 'Marmellata fatta in casa e pasta frolla morbida.',
@@ -252,6 +283,7 @@ export const DISH_CATALOG = {
     {
       id: 'panino-crudo',
       name: 'Panino col prosciutto crudo',
+      altNames: ['Panino con il Presciutto', 'Paninino col presciutto toscano'],
       icon: '🥖',
       tag: 'Salato',
       hint: 'Pane croccante e prosciutto toscano tagliato fine.',
@@ -259,6 +291,7 @@ export const DISH_CATALOG = {
     {
       id: 'schiacciata-olio',
       name: "Schiacciata unta all'olio",
+      altNames: ["Schiacciatina bella untina all'olio", "Schiaccia calda co' l'olio bono"],
       icon: '🫓',
       tag: 'Salato',
       hint: 'Semplice, calda e untissima sulle dita.',
@@ -266,6 +299,7 @@ export const DISH_CATALOG = {
     {
       id: 'tiramisu-avanzato',
       name: 'Tiramisù avanzato',
+      altNames: ['Tiramisùino avanzato in frigo'],
       icon: '🍰',
       tag: 'Dolce',
       hint: 'Era rimasta mezza teglia in frigo da domenica...',
@@ -273,6 +307,7 @@ export const DISH_CATALOG = {
     {
       id: 'torta-mele',
       name: 'Torta di mele',
+      altNames: ['Tortina di mele bella morbidina'],
       icon: '🍰',
       tag: 'Dolce',
       hint: 'Soffice e profumata di cannella appena sfornata.',
@@ -280,6 +315,7 @@ export const DISH_CATALOG = {
     {
       id: 'biscotti-latte',
       name: 'Biscotti e tazza di latte',
+      altNames: ['Biscottini e tazzona di latte'],
       icon: '🍪',
       tag: 'Dolce',
       hint: 'Berò non si è nemmeno alzato dal divano.',
@@ -287,6 +323,7 @@ export const DISH_CATALOG = {
     {
       id: 'schiacciata-mortadella',
       name: 'Schiacciata con la mortadella',
+      altNames: ["Schiacciatina co' la mortadellina", 'Schiaccia e mortazza bona'],
       icon: '🥪',
       tag: 'Salato',
       hint: 'Profumo inconfondibile che arriva dalla dispensa.',
@@ -294,6 +331,7 @@ export const DISH_CATALOG = {
     {
       id: 'bombolone-crema',
       name: 'Bombolone caldo alla crema',
+      altNames: ["Bomboloncino caldo co' la cremina"],
       icon: '🍩',
       tag: 'Fritto',
       hint: 'Zucchero dappertutto sulle dita e crema pasticcera bollente!',
@@ -301,6 +339,7 @@ export const DISH_CATALOG = {
     {
       id: 'cecina-calda',
       name: 'Cecina calda col pepe',
+      altNames: ["Cecinina calda co' una spolveratina di pepe", 'Torta di ceci bella croccantina'],
       icon: '🫓',
       tag: 'Salato',
       hint: 'Sottile, croccante sui bordi e carica di pepe nero!',
@@ -308,6 +347,7 @@ export const DISH_CATALOG = {
     {
       id: 'focaccia-stracchino',
       name: 'Focaccia con lo stracchino',
+      altNames: ['Focaccina calda collo stracchino'],
       icon: '🧀',
       tag: 'Salato',
       hint: 'Presa calda al fornaio sotto casa, morbida e filante.',
@@ -315,6 +355,7 @@ export const DISH_CATALOG = {
     {
       id: 'trancio-pizza-rossa',
       name: 'Trancio di pizza rossa del fornaio',
+      altNames: ['Pizzettina rossa unta del fornaio'],
       icon: '🍕',
       tag: 'Salato',
       hint: 'Avvolta nella carta gialla unta al punto giusto!',
@@ -322,6 +363,7 @@ export const DISH_CATALOG = {
     {
       id: 'cornetto-pistacchio',
       name: 'Cornetto al pistacchio',
+      altNames: ['Cornettino carico di pistacchino'],
       icon: '🥐',
       tag: 'Dolce',
       hint: 'Crema al pistacchio che trabocca al primo morso.',
@@ -329,6 +371,7 @@ export const DISH_CATALOG = {
     {
       id: 'coppone-gelato',
       name: 'Coppone di gelato dalla vaschetta',
+      altNames: ['Gelatino preso dalla vaschettina'],
       icon: '🍨',
       tag: 'Dolce',
       hint: 'Cucchiaiate generose davanti ai 3 schermi del PC.',
@@ -336,6 +379,7 @@ export const DISH_CATALOG = {
     {
       id: 'cantucci-toscani',
       name: 'Cantucci toscani alle mandorle',
+      altNames: ['Cantuccini belli croccantini'],
       icon: '🍪',
       tag: 'Dolce',
       hint: 'Croccantissimi, presi direttamente dal sacchetto di carta.',
@@ -343,6 +387,7 @@ export const DISH_CATALOG = {
     {
       id: 'panino-salame',
       name: 'Panino col salame toscano',
+      altNames: ['Paninino col salamino toscano', 'Panino col salamone bono'],
       icon: '🥪',
       tag: 'Salato',
       hint: 'Pane sciocco croccante e fette tagliate belle spesse.',
@@ -350,6 +395,7 @@ export const DISH_CATALOG = {
     {
       id: 'pane-olio-sale',
       name: 'Pane, olio nuovo e sale',
+      altNames: ["Panino co' l'olio novo e un pizzichino di sale"],
       icon: '🥖',
       tag: 'Tradizione',
       hint: 'La merenda toscana di una volta che non sbaglia mai!',
@@ -357,6 +403,7 @@ export const DISH_CATALOG = {
     {
       id: 'yogurt-miele',
       name: 'Yogurt greco e miele (finta dieta)',
+      altNames: ['Yogurtino col mielino (finta dieta)'],
       icon: '🥣',
       tag: 'Fresco',
       hint: '"Oggi sto leggero"... ma la sera si recupera!',
@@ -366,6 +413,7 @@ export const DISH_CATALOG = {
     {
       id: 'pollo-patate-c',
       name: 'Pollo alla griglia e patate novelle',
+      altNames: ['Pollino alla griglia e patatine novelle', "Pollo alla brace co' le patatine novelle"],
       icon: '🍗',
       tag: 'Secondo',
       hint: 'Leggero ma saporito, classico della sera.',
@@ -373,6 +421,7 @@ export const DISH_CATALOG = {
     {
       id: 'finocchini-c',
       name: 'Finocchini gratinati',
+      altNames: ['Finocchini belli gratinatini', 'Finocchini al fornino con la crosticina'],
       icon: '🥬',
       tag: 'Al forno',
       hint: 'Gratinatura croccante pronta in tavola!',
@@ -380,6 +429,7 @@ export const DISH_CATALOG = {
     {
       id: 'fritto-misto-c',
       name: 'Fritto misto della Friggitora',
+      altNames: ['Frittino misto della Friggitora', 'Fritto misto bello croccantino'],
       icon: '🍤',
       tag: 'Fritto',
       hint: 'La cappa della cucina sta lavorando al 200%!',
@@ -387,6 +437,7 @@ export const DISH_CATALOG = {
     {
       id: 'frittata-zucchine-c',
       name: 'Frittata di zucchine',
+      altNames: ['Frittatina di zucchinine'],
       icon: '🍳',
       tag: 'Padella',
       hint: 'Uova sbattute, padella calda e zucchine trifolate.',
@@ -394,6 +445,7 @@ export const DISH_CATALOG = {
     {
       id: 'pizza-casa-c',
       name: 'Pizza fatta in casa',
+      altNames: ['Pizzina in teglia della mamma'],
       icon: '🍕',
       tag: 'Al forno',
       hint: 'Teglia rettangolare alta e soffice della mamma.',
@@ -401,6 +453,7 @@ export const DISH_CATALOG = {
     {
       id: 'minestrone-c',
       name: 'Minestrone della casa',
+      altNames: ['Minestroncino caldo caldo'],
       icon: '🥣',
       tag: 'Zuppa',
       hint: 'Stasera si sta leggeri... dice la Friggitora.',
@@ -408,6 +461,7 @@ export const DISH_CATALOG = {
     {
       id: 'bistecca-insalata-c',
       name: 'Bistecca e insalata',
+      altNames: ['Bistecchina e insalatina'],
       icon: '🥩',
       tag: 'Secondo',
       hint: 'Carne sulla piastra e olio nuovo toscano.',
@@ -415,6 +469,7 @@ export const DISH_CATALOG = {
     {
       id: 'crostini-affettati-c',
       name: 'Crostini toscani e affettati',
+      altNames: ['Crostinini toscani e presciutto', 'Taglierino di crostini e presciutto'],
       icon: '🥖',
       tag: 'Tagliere',
       hint: 'Tagliere ricco di antipasti della tradizione.',
@@ -422,6 +477,7 @@ export const DISH_CATALOG = {
     {
       id: 'trippa-fiorentina-c',
       name: 'Trippa alla fiorentina',
+      altNames: ['Trippina alla fiorentina col parmigianino'],
       icon: '🍲',
       tag: 'Tradizione',
       hint: 'Ricetta fiorentina doc con sugo e parmigiano.',
@@ -429,6 +485,7 @@ export const DISH_CATALOG = {
     {
       id: 'pasta-tonno-c',
       name: 'Pasta al tonno',
+      altNames: ['Pastina al tonno lampo'],
       icon: '🍝',
       tag: 'Primo',
       hint: 'Cena lampo mentre Berò guarda la serie TV.',
@@ -436,6 +493,7 @@ export const DISH_CATALOG = {
     {
       id: 'salsiccia-patate-c',
       name: 'Salsiccia e patate al forno',
+      altNames: ['Salsiccetta e patatine al fornino'],
       icon: '🌭',
       tag: 'Al forno',
       hint: 'Teglia unta al punto giusto col rosmarino.',
@@ -443,6 +501,7 @@ export const DISH_CATALOG = {
     {
       id: 'bollito-salsa-verde-c',
       name: 'Bollito e salsa verde',
+      altNames: ["Bollitino co' la salsina verde"],
       icon: '🍖',
       tag: 'Tradizione',
       hint: 'Brodo caldo e prezzemolo tritato fresco.',
@@ -450,6 +509,7 @@ export const DISH_CATALOG = {
     {
       id: 'tortelli-ragu-c',
       name: 'Tortelli al ragù',
+      altNames: ['Tordellini al ragù della sera'],
       icon: '🥟',
       tag: 'Primo',
       hint: 'Avanzati o fatti freschi: comunque una festa!',
@@ -457,6 +517,7 @@ export const DISH_CATALOG = {
     {
       id: 'caprese-schiacciata-c',
       name: 'Caprese e schiacciata',
+      altNames: ['Capresina e schiacciatina unta'],
       icon: '🍅',
       tag: 'Fresco',
       hint: 'Mozzarella fresca, pomodoro e basilico.',
@@ -464,6 +525,7 @@ export const DISH_CATALOG = {
     {
       id: 'fiorentina-brace-c',
       name: 'Bistecca alla fiorentina',
+      altNames: ["Fiorentinona al sangue co' l'olio novo"],
       icon: '🥩',
       tag: 'Secondo',
       hint: 'Alta tre dita e al sangue: serata da vero re!',
@@ -471,6 +533,7 @@ export const DISH_CATALOG = {
     {
       id: 'cacciucco-c',
       name: 'Cacciucco alla livornese',
+      altNames: ['Cacciucchino bello piccantino'],
       icon: '🦑',
       tag: 'Zuppa',
       hint: 'Pane agliato sul fondo del piatto e profumo di mare!',
@@ -478,6 +541,7 @@ export const DISH_CATALOG = {
     {
       id: 'pollo-fritto-c',
       name: 'Pollo fritto croccante della Friggitora',
+      altNames: ['Pollino fritto croccantino della Friggitora'],
       icon: '🍗',
       tag: 'Fritto',
       hint: 'La Friggitora sfodera la sua mossa finale ai fornelli!',
@@ -485,6 +549,7 @@ export const DISH_CATALOG = {
     {
       id: 'tagliata-rucola-c',
       name: 'Tagliata con rucola e grana',
+      altNames: ['Tagliatina rucola e scagliette di grana'],
       icon: '🥩',
       tag: 'Secondo',
       hint: 'Carne tenerissima con scaglie di parmigiano e olio bono.',
@@ -492,6 +557,7 @@ export const DISH_CATALOG = {
     {
       id: 'zucchine-ripiene-c',
       name: 'Zucchine ripiene al forno',
+      altNames: ['Zucchinine ripiene al fornino'],
       icon: '🥒',
       tag: 'Al forno',
       hint: 'Ripieno ricco e gratinatura dorata croccante.',
@@ -499,6 +565,7 @@ export const DISH_CATALOG = {
     {
       id: 'zuppa-farro-c',
       name: 'Zuppa di farro e fagioli',
+      altNames: ['Zuppina di farro della Garfagnana'],
       icon: '🍲',
       tag: 'Zuppa',
       hint: 'Ricetta rustica della Garfagnana con giro d’olio nuovo.',
@@ -506,6 +573,7 @@ export const DISH_CATALOG = {
     {
       id: 'hamburger-casa-c',
       name: 'Hamburger della casa con patate al forno',
+      altNames: ["Hamburgerino della mamma co' le patatine"],
       icon: '🍔',
       tag: 'Secondo',
       hint: 'Niente fast food: lo prepara la Friggitora in padella!',
@@ -513,6 +581,7 @@ export const DISH_CATALOG = {
     {
       id: 'cotoletta-patatine-c',
       name: 'Cotoletta e patatine fritte',
+      altNames: ['Cotolettina e patatine belle fritte'],
       icon: '🍟',
       tag: 'Fritto',
       hint: 'Olio bollente e croccantezza a livelli illegali!',
@@ -520,6 +589,7 @@ export const DISH_CATALOG = {
     {
       id: 'scarpaccia-c',
       name: 'Scarpaccia camaiorese',
+      altNames: ['Scarpaccina camaiorese bella doratina'],
       icon: '🥧',
       tag: 'Al forno',
       hint: 'Specialità di Camaiore sottile, dorata e profumata!',
@@ -527,6 +597,7 @@ export const DISH_CATALOG = {
     {
       id: 'insalatona-tonno-c',
       name: 'Insalatona con tonno, uova e mozzarella',
+      altNames: ['Insalatina leggerina (dice lei...)'],
       icon: '🥗',
       tag: 'Fresco',
       hint: 'Cena "leggera" dopo un pranzo da campioni!',

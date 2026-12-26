@@ -128,21 +128,30 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false) {
     const picked = shuffleWithRng([...mandatoryDishes, ...pickedOptional], rng);
 
     const orderedOdds = shuffleWithRng(ODDS_TIERS, rng);
-    const candidates = picked.map((dish, idx) => ({
-      ...dish,
-      odds: orderedOdds[idx],
-      isSignature: mandatoryIds.includes(dish.id),
-      isJunk: Boolean(momAway),
-    }));
+    const candidates = picked.map((dish, idx) => {
+      const hasAlts = Array.isArray(dish.altNames) && dish.altNames.length > 0;
+      const useAlt = hasAlts && rng() < 0.55;
+      const displayName = useAlt
+        ? dish.altNames[Math.floor(rng() * dish.altNames.length)]
+        : dish.name;
+      return {
+        ...dish,
+        canonicalName: dish.name,
+        name: displayName,
+        odds: orderedOdds[idx],
+        isSignature: mandatoryIds.includes(dish.id),
+        isJunk: Boolean(momAway),
+      };
+    });
 
     const sortedForWeight = [...candidates].sort((a, b) => a.odds - b.odds);
     const eligibleForWin = sortedForWeight.filter(
-      (c) => !usedWinnerNames.has(normalizeDishName(c.name))
+      (c) => !usedWinnerNames.has(normalizeDishName(c.canonicalName || c.name))
     );
     const winPool = eligibleForWin.length > 0 ? eligibleForWin : sortedForWeight;
     const winIdx = pickWeightedIndex(TIER_WEIGHTS.slice(0, winPool.length), rng);
     const winner = winPool[winIdx];
-    usedWinnerNames.add(normalizeDishName(winner.name));
+    usedWinnerNames.add(normalizeDishName(winner.canonicalName || winner.name));
 
     meals[slot.id] = {
       slotId: slot.id,

@@ -83,7 +83,8 @@ export class BettingModal {
 
     const eatenTodayNames = this.gameState.getAlreadyEatenDishNamesToday(this.activeMealId);
     const isAlreadyEatenDish = (dish) =>
-      !progress.resolved && eatenTodayNames.has(String(dish.name).trim().toLowerCase());
+      !progress.resolved &&
+      eatenTodayNames.has(String(dish.canonicalName || dish.name).trim().toLowerCase());
 
     if (
       this.selectedDishId &&

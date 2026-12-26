@@ -1,10 +1,18 @@
-export const APP_VERSION = '2.1.1';
+export const APP_VERSION = '2.2.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.2.0',
+    title: 'Nomi Versiliesi & Diminutivi Randomici sui Piatti!',
+    tag: 'ATTUALE',
+    changes: [
+      '🗣️ Tutti i 71 piatti di Pranzo, Merenda e Cena ora possono uscire casualmente con nomi in cadenza versiliese/toscana e diminutivi (es. "Panino con il nutellino", "Panino con il Presciutto", "Finocchini belli gratinatini", "Pollino alla griglia e patatine novelle", "Schiacciatina bella untina", "Tordellini camaiorese DOC")!',
+      '🍽️ Il controllo "zero doppioni nello stesso giorno" e il Ricettario restano sincronizzati sul piatto canonico anche quando esce il nome dialettale.',
+    ],
+  },
+  {
     version: '2.1.1',
     title: 'Fix Frequenza Compleanno Amico (1 ogni 2–3 Settimane)',
-    tag: 'ATTUALE',
     changes: [
       '🎂 Garantito che non possano mai capitare due compleanni nella stessa settimana: ora scatta esattamente 1 volta ogni 2–3 settimane, su un singolo giorno casuale tra Venerdì, Sabato o Domenica.',
     ],
