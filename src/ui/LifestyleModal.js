@@ -125,9 +125,10 @@ export class LifestyleModal {
         </div>
 
         <div class="shop-section-title">💰 Vendi PolpoCoin</div>
-        <div class="jeep-actions">
+        <div class="polpo-sell-row">
+          <button type="button" class="shop-buy-btn" data-action="polpo-sell" data-frac="0.25" ${p.holdings > 0.001 ? '' : 'disabled'}>Vendi 25%</button>
           <button type="button" class="shop-buy-btn" data-action="polpo-sell" data-frac="0.5" ${p.holdings > 0.001 ? '' : 'disabled'}>Vendi 50%</button>
-          <button type="button" class="shop-buy-btn trophy" data-action="polpo-sell" data-frac="1" ${p.holdings > 0.001 ? '' : 'disabled'}>Incassa Tutto (${netValue.toLocaleString('it-IT')} €)</button>
+          <button type="button" class="shop-buy-btn trophy" data-action="polpo-sell" data-frac="1" ${p.holdings > 0.001 ? '' : 'disabled'}>Tutto (${netValue.toLocaleString('it-IT')} €)</button>
         </div>
       `;
     } else if (this.tab === 'bills') {

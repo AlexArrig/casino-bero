@@ -4040,6 +4040,88 @@ body {
   transform: scale(1.08);
 }
 
+.briscola-wide-sheet {
+  max-width: 560px;
+}
+
+.briscola-stage-wrap {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid #6b3b1e;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.5);
+  background: #0b3421;
+}
+
+.briscola-canvas {
+  display: block;
+  width: 100%;
+  height: 335px;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.briscola-log-bar {
+  text-align: center;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.briscola-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.briscola-quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.briscola-quick-btn.is-briscola {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.briscola-quick-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+}
+
+.briscola-quick-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.briscola-quick-btn small {
+  font-size: 10px;
+  color: #fde047;
+  font-weight: 700;
+}
+
+.polpo-sell-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.polpo-sell-row .shop-buy-btn {
+  width: 100%;
+  text-align: center;
+}
+
 .briscola-hud {
   display: flex;
   justify-content: space-between;

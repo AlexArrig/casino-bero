@@ -1,3 +1,5 @@
+import { BriscolaTableEngine } from './BriscolaRenderer.js';
+
 const BAR_STAKES = [10, 25, 50, 100, 250];
 const MAX_BAR_BET = 250;
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v1';
@@ -38,26 +40,37 @@ const PLINKO_MODES = {
   },
 };
 
-// === 3. MINI-BRISCOLA DEL BAR (mazzo lampo 16 carte: 4 semi x 4 figure/carichi) ===
+// === 3. BRISCOLA ITALIANA (40 carte reali o Lampo 16 carte) ===
 const BRISCOLA_SUITS = [
   { id: 'denari', icon: '🪙', name: 'Denari', color: '#facc15' },
   { id: 'coppe', icon: '🏆', name: 'Coppe', color: '#f87171' },
   { id: 'spade', icon: '⚔️', name: 'Spade', color: '#38bdf8' },
   { id: 'bastoni', icon: '🪵', name: 'Bastoni', color: '#4ade80' },
 ];
-const BRISCOLA_RANKS = [
-  { id: 'A', label: 'Asso', pts: 11, power: 4 },
-  { id: '3', label: '3', pts: 10, power: 3 },
-  { id: 'R', label: 'Re', pts: 4, power: 2 },
-  { id: 'F', label: 'Fante', pts: 2, power: 1 },
+const BRISCOLA_RANKS_40 = [
+  { id: 'A', shortRank: 'A', num: 1, label: 'Asso', pts: 11, power: 10 },
+  { id: '3', shortRank: '3', num: 3, label: 'Tre', pts: 10, power: 9 },
+  { id: 'R', shortRank: 'R', num: 10, label: 'Re', pts: 4, power: 8 },
+  { id: 'C', shortRank: 'C', num: 9, label: 'Cavallo', pts: 3, power: 7 },
+  { id: 'F', shortRank: 'F', num: 8, label: 'Fante', pts: 2, power: 6 },
+  { id: '7', shortRank: '7', num: 7, label: '7', pts: 0, power: 5 },
+  { id: '6', shortRank: '6', num: 6, label: '6', pts: 0, power: 4 },
+  { id: '5', shortRank: '5', num: 5, label: '5', pts: 0, power: 3 },
+  { id: '4', shortRank: '4', num: 4, label: '4', pts: 0, power: 2 },
+  { id: '2', shortRank: '2', num: 2, label: '2', pts: 0, power: 1 },
 ];
+const BRISCOLA_RANKS_16 = BRISCOLA_RANKS_40.filter((r) => ['A', '3', 'R', 'F'].includes(r.id));
 
-function createBriscolaDeck() {
+function createBriscolaDeck(mode = 'classic') {
+  const ranks = mode === 'fast' ? BRISCOLA_RANKS_16 : BRISCOLA_RANKS_40;
   const deck = [];
   for (const s of BRISCOLA_SUITS) {
-    for (const r of BRISCOLA_RANKS) {
+    for (const r of ranks) {
       deck.push({
         uid: `${s.id}-${r.id}`,
+        id: r.id,
+        shortRank: r.shortRank,
+        num: r.num,
         suit: s.id,
         suitIcon: s.icon,
         suitName: s.name,
@@ -118,11 +131,12 @@ export class BarGamesModal {
 
     this._rafId = null;
     this._timers = [];
+    this._briscolaEngine = null;
 
     // Stati dei 5 giochi
     this._mines = { bombsCount: 5, active: false, bet: 0, bombs: new Set(), revealed: new Set(), hitBomb: -1, result: null };
     this._plinko = { risk: 'med', balls: [], lastResult: null, lastSlot: -1, lastTickSoundMs: 0, lastLandSoundMs: 0 };
-    this._briscola = { opponent: 'polpo', active: false, bet: 0, deck: [], briscolaCard: null, playerHand: [], aiHand: [], playerPts: 0, aiPts: 0, table: null, turn: 'player', log: '', result: null };
+    this._briscola = { opponent: 'polpo', mode: 'classic', active: false, bet: 0, deck: [], briscolaCard: null, playerHand: [], aiHand: [], playerPts: 0, aiPts: 0, table: null, turn: 'player', log: '', result: null };
     this._race = { pick: 'jeep', running: false, positions: [0, 0, 0, 0], eventText: '', result: null };
     this._dice = { pick: 'over7', rolling: false, d1: 4, d2: 5, result: null };
   }
@@ -154,11 +168,19 @@ export class BarGamesModal {
     return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_BAR_BET));
   }
 
+  _destroyBriscolaEngine() {
+    if (this._briscolaEngine) {
+      this._briscolaEngine.destroy();
+      this._briscolaEngine = null;
+    }
+  }
+
   _stopAsync() {
     if (this._rafId !== null) {
       cancelAnimationFrame(this._rafId);
       this._rafId = null;
     }
+    this._destroyBriscolaEngine();
     for (const t of this._timers) clearTimeout(t);
     this._timers.length = 0;
   }
@@ -305,8 +327,9 @@ export class BarGamesModal {
 
     const timeLabel = this.gameType === 'plinko' ? '+2m/patata' : '+10m';
 
+    this._destroyBriscolaEngine();
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet ${this.gameType === 'briscola' && this._briscola.active ? 'briscola-wide-sheet' : ''}">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
@@ -328,12 +351,21 @@ export class BarGamesModal {
         this._drawPlinkoStatic();
       }
     }
+    if (this.gameType === 'briscola' && this._briscola.active) {
+      const canvas = this.root.querySelector('[data-ref="briscolaCanvas"]');
+      if (canvas) {
+        this._briscolaEngine = new BriscolaTableEngine(canvas, {
+          onPlayCard: (idx) => this._playBriscolaCard(idx),
+        });
+        this._briscolaEngine.setState(this._briscola);
+      }
+    }
   }
 
   _getTitle() {
     if (this.gameType === 'mines') return 'Padella Bomba (Mines)';
     if (this.gameType === 'plinko') return 'Plinko delle Patate Novelle';
-    if (this.gameType === 'briscola') return 'Mini-Briscola del Bar';
+    if (this.gameType === 'briscola') return 'Briscola del Bar';
     if (this.gameType === 'race') return 'Corsa dei Mezzi in Versilia';
     return 'Dadi da Bancone';
   }
@@ -808,24 +840,80 @@ export class BarGamesModal {
   }
 
   // =========================================================================
-  // 3) MINI-BRISCOLA DEL BAR (1v1 Lampo vs Il Polpo o La Friggitora)
+  // 3) BRISCOLA DEL BAR (Motore Grafico Dedicato con Carte Italiane Reali!)
   // =========================================================================
+  _buildBriscolaQuickButtonsHtml() {
+    const b = this._briscola;
+    const brSuit = b.briscolaCard?.suit;
+    return b.playerHand
+      .map(
+        (c, idx) => `
+          <button type="button" class="briscola-quick-btn ${c.suit === brSuit ? 'is-briscola' : ''}" data-action="brisc-play" data-idx="${idx}" ${b.turn === 'player' ? '' : 'disabled'}>
+            <span>${c.suitIcon} ${c.rank}</span>
+            <small>${c.pts > 0 ? `${c.pts}pt` : 'Liscio'}${c.suit === brSuit ? ' ★' : ''}</small>
+          </button>
+        `
+      )
+      .join('');
+  }
+
+  _syncBriscolaLiveDom() {
+    if (!this.isOpen || !this.root || this.gameType !== 'briscola' || !this._briscola.active) return;
+    const b = this._briscola;
+    const br = b.briscolaCard;
+    const oppName = b.opponent === 'polpo' ? '🐙 Il Polpo' : '👩 Friggitora';
+
+    const hudEl = this.root.querySelector('[data-ref="briscHud"]');
+    if (hudEl && br) {
+      hudEl.innerHTML = `
+        <span>⭐ Briscola: <strong style="color:${br.color}">${br.suitIcon} ${br.suitName}</strong></span>
+        <span>Tu <strong>${b.playerPts}</strong> · ${oppName} <strong>${b.aiPts}</strong></span>
+        <span>Mazzo: <strong>${b.deck.length}</strong></span>
+      `;
+    }
+    const logEl = this.root.querySelector('[data-ref="briscLog"]');
+    if (logEl) logEl.textContent = b.log || 'Tocca a te! Clicca una carta sul tavolo.';
+
+    const quickEl = this.root.querySelector('[data-ref="briscQuickBtns"]');
+    if (quickEl) {
+      quickEl.innerHTML = this._buildBriscolaQuickButtonsHtml();
+      quickEl.querySelectorAll('[data-action="brisc-play"]').forEach((btn) => {
+        btn.addEventListener('click', () => this._playBriscolaCard(Number(btn.dataset.idx)));
+      });
+    }
+
+    if (this._briscolaEngine) {
+      this._briscolaEngine.setState(b);
+    }
+  }
+
   _buildBriscolaBody() {
     const b = this._briscola;
     const oppName = b.opponent === 'polpo' ? '🐙 Il Polpo' : '👩 La Friggitora';
+    const isClassic = b.mode !== 'fast';
+    const payoutMult = isClassic ? 2.5 : 2.2;
 
     if (!b.active) {
       return `
         ${b.result ? `<div class="result-banner ${b.result.tone}"><div class="result-title">${b.result.title}</div><div class="result-quote">${b.result.text}</div></div>` : ''}
         <div class="bar-info-row">
-          <span>Avversario (2.2x):</span>
+          <span>Avversario:</span>
           <div class="stake-row" style="margin:0">
             <button type="button" class="stake-btn ${b.opponent === 'polpo' ? 'active' : ''}" data-action="brisc-opp" data-val="polpo">🐙 Il Polpo</button>
             <button type="button" class="stake-btn ${b.opponent === 'mom' ? 'active' : ''}" data-action="brisc-opp" data-val="mom">👩 Friggitora</button>
           </div>
         </div>
+        <div class="bar-info-row">
+          <span>Mazzo:</span>
+          <div class="stake-row" style="margin:0">
+            <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (2.5x)</button>
+            <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (2.2x)</button>
+          </div>
+        </div>
         <div class="morning-subcard">
-          🃏 <strong>Mini-Briscola Lampo (16 carte):</strong> Asso (11pt), Tre (10pt), Re (4pt), Fante (2pt). Chi supera <strong>54 punti</strong> vince <strong>2.2x</strong>!
+          🃏 <strong>${isClassic ? 'Briscola Classica Italiana (40 carte):' : 'Briscola Lampo (16 carte):'}</strong>
+          Asso (11), Tre (10), Re (4), ${isClassic ? 'Cavallo (3), ' : ''}Fante (2)${isClassic ? ', Lisci (0)' : ''}.
+          Vinci da <strong>${isClassic ? '61 punti' : '55 punti'}</strong> per <strong>${payoutMult}x</strong>! Clicca direttamente le carte sul tavolo verde.
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
@@ -835,34 +923,18 @@ export class BarGamesModal {
     }
 
     const br = b.briscolaCard;
-    const renderCard = (c, clickable = false, idx = 0) => `
-      <button type="button" class="briscola-card ${c.suit === br.suit ? 'is-briscola' : ''}" style="--suit-c:${c.color}" ${clickable ? `data-action="brisc-play" data-idx="${idx}"` : 'disabled'}>
-        <span class="brisc-suit">${c.suitIcon}</span>
-        <strong>${c.rank}</strong>
-        <small>${c.pts}pt</small>
-      </button>
-    `;
-
-    const tableHtml = b.table
-      ? `
-        <div class="briscola-table-cards">
-          ${b.table.aiCard ? `<div><small>${oppName}</small>${renderCard(b.table.aiCard, false)}</div>` : ''}
-          ${b.table.playerCard ? `<div><small>Tu (Berò)</small>${renderCard(b.table.playerCard, false)}</div>` : ''}
-        </div>
-      `
-      : `<div class="morning-subcard" style="text-align:center">Tocca a te! Gioca una carta dalla mano.</div>`;
-
     return `
-      <div class="briscola-hud">
+      <div class="briscola-hud" data-ref="briscHud">
         <span>⭐ Briscola: <strong style="color:${br.color}">${br.suitIcon} ${br.suitName}</strong></span>
         <span>Tu <strong>${b.playerPts}</strong> · ${oppName} <strong>${b.aiPts}</strong></span>
         <span>Mazzo: <strong>${b.deck.length}</strong></span>
       </div>
-      ${b.log ? `<div class="morning-subcard" style="text-align:center">${b.log}</div>` : ''}
-      ${tableHtml}
-      <div class="shop-section-title">La tua mano (clicca una carta)</div>
-      <div class="briscola-hand">
-        ${b.playerHand.map((c, idx) => renderCard(c, b.turn === 'player', idx)).join('')}
+      <div class="briscola-stage-wrap">
+        <canvas class="briscola-canvas" data-ref="briscolaCanvas"></canvas>
+      </div>
+      <div class="morning-subcard briscola-log-bar" data-ref="briscLog">${b.log || 'Tocca a te! Clicca una carta sul tavolo.'}</div>
+      <div class="briscola-quick-row" data-ref="briscQuickBtns">
+        ${this._buildBriscolaQuickButtonsHtml()}
       </div>
     `;
   }
@@ -873,13 +945,15 @@ export class BarGamesModal {
     const bet = this._validStake();
     if (bet <= 0 || !gs.spendChips(bet)) return;
 
-    const deck = createBriscolaDeck();
+    const mode = this._briscola.mode || 'classic';
+    const deck = createBriscolaDeck(mode);
     const playerHand = [deck.pop(), deck.pop(), deck.pop()];
     const aiHand = [deck.pop(), deck.pop(), deck.pop()];
     const briscolaCard = deck[0]; // Resta in fondo al mazzo (ultima carta pescata)
 
     this._briscola = {
       opponent: this._briscola.opponent,
+      mode,
       active: true,
       bet,
       deck,
@@ -890,7 +964,7 @@ export class BarGamesModal {
       aiPts: 0,
       table: null,
       turn: 'player',
-      log: `Briscola in tavola: ${briscolaCard.suitIcon} ${briscolaCard.suitName}! Inizi tu.`,
+      log: `Briscola in tavola: ${briscolaCard.suitIcon} ${briscolaCard.suitName} (${briscolaCard.rank})! Inizi tu.`,
       result: null,
     };
     gs.emitSound('click');
@@ -902,27 +976,38 @@ export class BarGamesModal {
     const brSuit = b.briscolaCard.suit;
     const hand = b.aiHand;
     if (!leadCard) {
-      // L'IA inizia: gioca una carta di basso valore non-briscola se possibile
+      // L'IA inizia: cerca di giocare un liscio non-briscola (0pt) o la carta meno rischiosa
       let bestIdx = 0;
       for (let i = 1; i < hand.length; i += 1) {
-        const curScore = hand[i].pts + (hand[i].suit === brSuit ? 15 : 0);
-        const bestScore = hand[bestIdx].pts + (hand[bestIdx].suit === brSuit ? 15 : 0);
-        if (curScore < bestScore) bestIdx = i;
+        const score = (c) => c.pts * 2 + (c.suit === brSuit ? 18 + c.power : c.power * 0.25);
+        if (score(hand[i]) < score(hand[bestIdx])) bestIdx = i;
       }
       return hand.splice(bestIdx, 1)[0];
     }
-    // Risponde al giocatore: se ci sono tanti punti in tavola prova a prendere
-    const winningIndices = hand
+
+    // Risponde al giocatore
+    const winning = hand
       .map((c, i) => ({ c, i }))
       .filter(({ c }) => doesSecondBeatFirst(leadCard, c, brSuit));
-    if (winningIndices.length > 0 && (leadCard.pts >= 10 || Math.random() < 0.6)) {
-      winningIndices.sort((a, x) => a.c.pts - x.c.pts);
-      return hand.splice(winningIndices[0].i, 1)[0];
+
+    if (winning.length > 0) {
+      // Se ci sono punti sul tavolo, prendi con la carta vincente più economica (preferendo non-briscola)
+      const sameSuitWin = winning.filter(({ c }) => c.suit === leadCard.suit);
+      if (sameSuitWin.length > 0 && (leadCard.pts >= 2 || sameSuitWin.some(({ c }) => c.pts >= 10))) {
+        sameSuitWin.sort((a, x) => x.c.pts - a.c.pts); // Carica sullo stesso seme se vince!
+        return hand.splice(sameSuitWin[0].i, 1)[0];
+      }
+      if (leadCard.pts >= 4 || (leadCard.pts >= 2 && Math.random() < 0.55)) {
+        winning.sort((a, x) => (a.c.suit === brSuit ? 20 : 0) + a.c.pts - ((x.c.suit === brSuit ? 20 : 0) + x.c.pts));
+        return hand.splice(winning[0].i, 1)[0];
+      }
     }
-    // Altrimenti scarta la più bassa
+
+    // Altrimenti liscia (carta non-briscola col punteggio più basso)
     let lowIdx = 0;
     for (let i = 1; i < hand.length; i += 1) {
-      if (hand[i].pts < hand[lowIdx].pts) lowIdx = i;
+      const val = (c) => c.pts * 3 + (c.suit === brSuit ? 35 : 0) + c.power * 0.2;
+      if (val(hand[i]) < val(hand[lowIdx])) lowIdx = i;
     }
     return hand.splice(lowIdx, 1)[0];
   }
@@ -931,36 +1016,92 @@ export class BarGamesModal {
     const b = this._briscola;
     if (!b.active || b.turn !== 'player') return;
     const gs = this.gameState;
+    const totalBefore = b.playerHand.length;
     const playerCard = b.playerHand.splice(idx, 1)[0];
     if (!playerCard) return;
 
+    const fromX = 0.46 + (idx - (totalBefore - 1) / 2) * 0.16;
     gs.emitSound('click');
-    let aiCard;
-    let playerWonTrick;
-    if (b.table?.aiCard) {
-      // L'IA aveva giocato per prima
-      aiCard = b.table.aiCard;
-      playerWonTrick = doesSecondBeatFirst(aiCard, playerCard, b.briscolaCard.suit);
-    } else {
-      // Il giocatore ha giocato per primo
-      aiCard = this._chooseAiBriscolaCard(playerCard);
-      playerWonTrick = !doesSecondBeatFirst(playerCard, aiCard, b.briscolaCard.suit);
+
+    if (this._briscolaEngine) {
+      this._briscolaEngine.triggerCardFlight(
+        playerCard,
+        { x: fromX, y: 0.84 },
+        { x: 0.49, y: 0.48 },
+        0,
+        0.07,
+        250
+      );
     }
 
-    const trickPts = playerCard.pts + aiCard.pts;
+    const aiAlreadyPlayed = Boolean(b.table?.aiCard);
+    if (aiAlreadyPlayed) {
+      const aiCard = b.table.aiCard;
+      b.table = { aiCard, playerCard };
+      b.turn = 'wait';
+      this._resolveBriscolaTrick(aiCard, playerCard, false);
+    } else {
+      b.table = { aiCard: null, playerCard };
+      b.turn = 'wait';
+      b.log = `Hai calato ${playerCard.rank} di ${playerCard.suitName}...`;
+      this._syncBriscolaLiveDom();
+
+      this._addTimer(() => {
+        if (!this.isOpen || !b.active) return;
+        const aiCard = this._chooseAiBriscolaCard(playerCard);
+        gs.emitSound('click');
+        if (this._briscolaEngine) {
+          this._briscolaEngine.triggerCardFlight(
+            aiCard,
+            { x: 0.43, y: 0.12 },
+            { x: 0.34, y: 0.44 },
+            0,
+            -0.07,
+            260
+          );
+        }
+        b.table = { aiCard, playerCard };
+        this._resolveBriscolaTrick(playerCard, aiCard, true);
+      }, 360);
+    }
+  }
+
+  _resolveBriscolaTrick(firstCard, secondCard, playerLed) {
+    const b = this._briscola;
+    const gs = this.gameState;
+    const secondWon = doesSecondBeatFirst(firstCard, secondCard, b.briscolaCard.suit);
+    const playerWonTrick = playerLed ? !secondWon : secondWon;
+    const trickPts = firstCard.pts + secondCard.pts;
     if (playerWonTrick) b.playerPts += trickPts;
     else b.aiPts += trickPts;
 
-    b.table = { playerCard, aiCard };
-    b.turn = 'wait';
+    const oppName = b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora';
     b.log = playerWonTrick
-      ? `✅ Prendi la mano (+${trickPts} pt)!`
-      : `😅 Prende ${b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora'} (+${trickPts} pt).`;
-    this.render();
+      ? `✅ Prendi la mano${trickPts > 0 ? ` (+${trickPts} pt)` : ' (liscio)'}!`
+      : `😅 Prende ${oppName}${trickPts > 0 ? ` (+${trickPts} pt)` : ''}.`;
+
+    if (this._briscolaEngine) {
+      const label = playerWonTrick
+        ? (trickPts > 0 ? `TU +${trickPts} PT!` : 'PRENDI TU!')
+        : (trickPts > 0 ? `${oppName.toUpperCase()} +${trickPts}` : `PRENDE ${oppName.toUpperCase()}`);
+      this._briscolaEngine.triggerTrickBanner(label, playerWonTrick ? '#4ade80' : '#f87171');
+    }
+    this._syncBriscolaLiveDom();
 
     this._addTimer(() => {
       if (!this.isOpen || !b.active) return;
-      // Pesca carte se restano nel mazzo
+      // Animazione raccolta carte dal centro verso chi ha preso
+      const collectY = playerWonTrick ? 1.05 : -0.05;
+      if (this._briscolaEngine && b.table) {
+        if (b.table.aiCard) {
+          this._briscolaEngine.triggerCardFlight(b.table.aiCard, { x: 0.34, y: 0.44 }, { x: 0.42, y: collectY }, -0.07, 0, 260);
+        }
+        if (b.table.playerCard) {
+          this._briscolaEngine.triggerCardFlight(b.table.playerCard, { x: 0.49, y: 0.48 }, { x: 0.42, y: collectY }, 0.07, 0, 260);
+        }
+      }
+
+      // Pesca carte se restano nel mazzo (chi prende pesca per primo, l'ultima pescata è la Briscola!)
       if (b.deck.length >= 2) {
         if (playerWonTrick) {
           b.playerHand.push(b.deck.pop());
@@ -974,13 +1115,14 @@ export class BarGamesModal {
       // Fine partita?
       if (b.playerHand.length === 0) {
         b.active = false;
-        const oppName = b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora';
+        b.table = null;
+        const winMult = b.mode === 'fast' ? 2.2 : 2.5;
         if (b.playerPts > b.aiPts) {
-          const payout = this._payoutWin(b.bet * 2.2, true);
+          const payout = this._payoutWin(b.bet * winMult, true);
           b.result = {
             tone: 'win',
             title: `🏆 BRISCOLA VINTA (${b.playerPts}–${b.aiPts})! +${payout.toLocaleString('it-IT')} €`,
-            text: `Hai stracciato ${oppName} al tavolino del bar!`,
+            text: `Hai stracciato ${oppName} al tavolino verde del bar!`,
           };
         } else if (b.playerPts === b.aiPts) {
           gs.addChips(b.bet);
@@ -996,7 +1138,7 @@ export class BarGamesModal {
           b.result = {
             tone: 'loss',
             title: `😤 PERSA (${b.playerPts}–${b.aiPts})!`,
-            text: `${oppName} ti ha fregato i carichi all'ultima mano!`,
+            text: `${oppName} ti ha fregato i carichi sul finale!`,
           };
         }
         gs.advanceClock(10);
@@ -1007,14 +1149,32 @@ export class BarGamesModal {
       if (playerWonTrick) {
         b.table = null;
         b.turn = 'player';
+        b.log = 'Tocca a te! Clicca una carta dalla tua mano.';
+        this._syncBriscolaLiveDom();
       } else {
-        const nextAiCard = this._chooseAiBriscolaCard(null);
-        b.table = { aiCard: nextAiCard, playerCard: null };
-        b.turn = 'player';
-        b.log = `${b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora'} cala ${nextAiCard.suitIcon} ${nextAiCard.rank} (${nextAiCard.pts}pt): rispondi!`;
+        b.table = null;
+        this._syncBriscolaLiveDom();
+        this._addTimer(() => {
+          if (!this.isOpen || !b.active) return;
+          const nextAiCard = this._chooseAiBriscolaCard(null);
+          gs.emitSound('click');
+          if (this._briscolaEngine) {
+            this._briscolaEngine.triggerCardFlight(
+              nextAiCard,
+              { x: 0.43, y: 0.12 },
+              { x: 0.34, y: 0.44 },
+              0,
+              -0.07,
+              260
+            );
+          }
+          b.table = { aiCard: nextAiCard, playerCard: null };
+          b.turn = 'player';
+          b.log = `${oppName} cala ${nextAiCard.rank} di ${nextAiCard.suitName}${nextAiCard.pts > 0 ? ` (${nextAiCard.pts}pt)` : ''}: rispondi!`;
+          this._syncBriscolaLiveDom();
+        }, 320);
       }
-      this.render();
-    }, 850);
+    }, 820);
   }
 
   // =========================================================================
@@ -1262,6 +1422,11 @@ export class BarGamesModal {
         // Briscola
         if (action === 'brisc-opp') {
           this._briscola.opponent = btn.dataset.val;
+          this.render();
+          return;
+        }
+        if (action === 'brisc-mode') {
+          this._briscola.mode = btn.dataset.val;
           this.render();
           return;
         }

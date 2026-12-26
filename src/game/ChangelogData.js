@@ -1,10 +1,19 @@
-export const APP_VERSION = '3.1.0';
+export const APP_VERSION = '3.2.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.2.0',
+    title: '🃏 Briscola Grafica con Carte Italiane Reali + PolpoCoin Vendi 25%',
+    tag: 'ATTUALE',
+    changes: [
+      '🃏 Nuovo motore grafico dedicato a 60fps per la Briscola del Bar con vere carte italiane tradizionali (Denari, Coppe, Spade, Bastoni: Assi, 2–7, Fante, Cavallo e Re) e dorso classico!',
+      '🟢 Tavolo verde da osteria interattivo: mazzo 3D con la Briscola ruotata a 90° sotto al mazzo, carte in mano a ventaglio cliccabili direttamente sul panno, animazioni di lancio/presa e scelta tra Briscola Classica 40 carte (2.5x) o Lampo 16 carte (2.2x)!',
+      '🐙 Aggiunto il pulsante "Vendi 25%" su PolpoCoin accanto a "Vendi 50%" e "Tutto"!',
+    ],
+  },
+  {
     version: '3.1.0',
     title: '🥔 Plinko Multi-Patata (Spam Libero a Raffica!)',
-    tag: 'ATTUALE',
     changes: [
       '🥔 Ora su Plinko delle Patate Novelle puoi lanciare e spammare quante patate vuoi contemporaneamente senza aspettare che la precedente finisca di cadere!',
       '⚡ Aggiornamento live di saldo, orario (+2m a patata), contatore patate in volo e tasche colpite senza ricaricare la finestra — e se chiudi il tavolo, le patate ancora in volo vengono liquidate automaticamente!',
