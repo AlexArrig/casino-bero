@@ -87,7 +87,8 @@ export class LifestyleModal {
       const prev = p.history.length >= 2 ? p.history[p.history.length - 2] : p.price;
       const deltaPct = prev > 0 ? Math.round(((p.price - prev) / prev) * 100) : 0;
       const isUp = deltaPct >= 0;
-      const netValue = p.holdings > 0 ? Math.floor(p.holdings * p.price * 0.97) : 0;
+      const feeRate = gs.getPolpoFeeRate ? gs.getPolpoFeeRate() : 0.03;
+      const netValue = p.holdings > 0 ? Math.floor(p.holdings * p.price * (1 - feeRate)) : 0;
       const costBasis = Math.round(p.holdings * p.avgCost);
       const pl = netValue - costBasis;
       const quarterBal = Math.max(50, Math.floor(gs.money * 0.25));
@@ -116,7 +117,7 @@ export class LifestyleModal {
           <div>P/L: <strong style="color:${pl >= 0 ? '#2ed573' : '#ff6b81'}">${pl >= 0 ? '+' : ''}${pl.toLocaleString('it-IT')} €</strong></div>
         </div>
 
-        <div class="shop-section-title">💸 Compra PolpoCoin (3% commissione del Polpo)</div>
+        <div class="shop-section-title">💸 Compra PolpoCoin (${feeRate === 0 ? '0% commissioni — Socio del Polpo ⭐2!' : `${Math.round(feeRate * 100)}% commissione del Polpo`})</div>
         <div class="stake-row">
           <button type="button" class="stake-btn" data-action="polpo-buy" data-val="100" ${gs.money >= 100 ? '' : 'disabled'}>100 €</button>
           <button type="button" class="stake-btn" data-action="polpo-buy" data-val="500" ${gs.money >= 500 ? '' : 'disabled'}>500 €</button>

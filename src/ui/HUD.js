@@ -454,19 +454,20 @@ export class HUD {
     const showKey = !this.isTouchDevice;
 
     if (quest.type === 'prestige') {
+      const nt = quest.nextTier;
       panel.className = 'quest-hud-panel quest-prestige';
       panel.innerHTML = `
         <div class="quest-hud-head">
           <span>⭐ PRESTIGIO ${quest.nextPrestige} PRONTO!</span>
           ${showKey ? '<kbd class="todo-hud-key">C</kbd>' : ''}
         </div>
-        <div class="quest-hud-sub">Hai completato il Capitolo 5!</div>
+        <div class="quest-hud-sub">${nt ? `${nt.icon} ${nt.title}` : 'Hai completato il Capitolo 5!'}</div>
         <div class="quest-hud-list">
           <div class="quest-hud-req done">🌟 +${quest.nextPrestige * 10}% permanente su tutto</div>
           ${
-            quest.unlocksMaffucci
-              ? '<div class="quest-hud-req highlight">💳 Sblocca Carta del Maffucci!</div>'
-              : '<div class="quest-hud-req done">💳 Mantieni la Carta del Maffucci</div>'
+            nt
+              ? `<div class="quest-hud-req highlight">${nt.icon} ${nt.shortUnlock}</div>`
+              : '<div class="quest-hud-req done">👑 Continua a scalare le Stelle!</div>'
           }
         </div>
         <div class="quest-hud-cta">Clicca per attivare Prestigio ⭐</div>

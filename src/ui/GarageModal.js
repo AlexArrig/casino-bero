@@ -143,7 +143,13 @@ export class GarageModal {
       const premiumPaintsHtml = JEEP_PREMIUM_PAINTS.map((p) => {
         const owned = gs.hasJeepPremiumPaint(p.id);
         const active = jeep.paintId === p.id;
-        const canBuy = owned || gs.money >= p.price;
+        const prestigeLocked = Boolean(p.requiresPrestige && !gs.hasPrestige(p.requiresPrestige));
+        const canBuy = !prestigeLocked && (owned || gs.money >= p.price);
+        const tag = prestigeLocked
+          ? `🔒 P${p.requiresPrestige}`
+          : owned
+            ? '✓'
+            : `${p.price.toLocaleString('it-IT')}€`;
         return `
           <button
             type="button"
@@ -153,7 +159,7 @@ export class GarageModal {
             ${canBuy ? '' : 'disabled'}
           >
             <span class="paint-dot" style="background:${p.hex}"></span>
-            <span>${p.name} · ${owned ? '✓' : `${p.price.toLocaleString('it-IT')}€`}</span>
+            <span>${p.name} · ${tag}</span>
           </button>
         `;
       }).join('');

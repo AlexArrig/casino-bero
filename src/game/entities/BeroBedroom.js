@@ -234,6 +234,9 @@ export class BeroBedroom {
     this._cardStandMesh = null;
     this._sslCrestGroup = null;
     this._sslCrestMat = null;
+    this._prestigePolpoGroup = null;
+    this._prestigeCrownGroup = null;
+    this._prestigeCrownPivot = null;
     this._gtaMarker = null;
     this._gtaArrow = null;
     this._gtaBeamMat = null;
@@ -258,6 +261,7 @@ export class BeroBedroom {
     this._buildGamingStation();
     this._buildBedAndNightstand();
     this._buildRoomUpgrades();
+    this._buildPrestigeTrophies();
     this._buildDoorwaySigns();
   }
 
@@ -1361,6 +1365,96 @@ export class BeroBedroom {
     this._sslCrestGroup = sslGroup;
   }
 
+  _buildPrestigeTrophies() {
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd54f,
+      emissive: 0x8a5800,
+      emissiveIntensity: 0.35,
+      roughness: 0.18,
+      metalness: 0.92,
+    });
+    const marbleMat = new THREE.MeshStandardMaterial({
+      color: 0x1b132b,
+      roughness: 0.35,
+      metalness: 0.3,
+    });
+    const velvetMat = new THREE.MeshStandardMaterial({
+      color: 0x991b1b,
+      roughness: 0.85,
+    });
+    const gemRedMat = new THREE.MeshStandardMaterial({
+      color: 0xff2a55,
+      emissive: 0xb91c1c,
+      emissiveIntensity: 0.8,
+      roughness: 0.1,
+    });
+    const gemBlueMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.8,
+      roughness: 0.1,
+    });
+
+    // 1. Statuetta 3D del Polpo d'Oro (Prestigio ⭐2) sulla mensola/angolo scrivania
+    const polpo = new THREE.Group();
+    polpo.position.set(4.15, 0.86, 8.85);
+    const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.08, 12), marbleMat);
+    pBase.position.y = 0.04;
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), goldMat);
+    pHead.position.y = 0.22;
+    pHead.scale.set(1, 1.18, 1);
+    polpo.add(pBase, pHead);
+
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.01, 0.16, 6), goldMat);
+      tent.position.set(Math.cos(a) * 0.11, 0.12, Math.sin(a) * 0.11);
+      tent.rotation.z = -Math.cos(a) * 0.65;
+      tent.rotation.x = Math.sin(a) * 0.65;
+      polpo.add(tent);
+    }
+    for (const ez of [-0.045, 0.045]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), gemBlueMat);
+      eye.position.set(-0.11, 0.21, ez);
+      polpo.add(eye);
+    }
+    polpo.visible = false;
+    this.group.add(polpo);
+    this._prestigePolpoGroup = polpo;
+
+    // 2. Corona Reale 3D Fluttuante (Prestigio ⭐⭐⭐⭐⭐ 5) in Camera del Berò
+    const crownPed = new THREE.Group();
+    crownPed.position.set(0.0, 0, 13.55);
+    const pedCol = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.85, 10), marbleMat);
+    pedCol.position.y = 0.425;
+    pedCol.castShadow = true;
+    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 12), velvetMat);
+    cushion.position.y = 0.88;
+    crownPed.add(pedCol, cushion);
+
+    const crownPivot = new THREE.Group();
+    crownPivot.position.y = 1.18;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.12, 16, 1, true), goldMat);
+    crownPivot.add(band);
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 4), goldMat);
+      spike.position.set(Math.cos(a) * 0.19, 0.11, Math.sin(a) * 0.19);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), i % 2 === 0 ? gemRedMat : gemBlueMat);
+      gem.position.set(Math.cos(a) * 0.21, 0.0, Math.sin(a) * 0.21);
+      crownPivot.add(spike, gem);
+    }
+    const crownLight = new THREE.PointLight(0xffd54f, 10, 5.5, 1.6);
+    crownLight.position.set(0, 0.3, 0);
+    crownPivot.add(crownLight);
+    crownPed.add(crownPivot);
+
+    crownPed.visible = false;
+    this.group.add(crownPed);
+    this._prestigeCrownGroup = crownPed;
+    this._prestigeCrownPivot = crownPivot;
+  }
+
   setWindowSkyColor(color) {
     if (this._windowSkyMat) {
       this._windowSkyMat.color.copy(color);
@@ -1390,6 +1484,12 @@ export class BeroBedroom {
     if (this._sslCrestGroup) {
       this._sslCrestGroup.visible = Boolean(gameState.rocketLeague?.reachedSsl);
     }
+    if (this._prestigePolpoGroup) {
+      this._prestigePolpoGroup.visible = gameState.hasPrestige ? gameState.hasPrestige(2) : false;
+    }
+    if (this._prestigeCrownGroup) {
+      this._prestigeCrownGroup.visible = gameState.hasPrestige ? gameState.hasPrestige(5) : false;
+    }
   }
 
   update(dt, gameState) {
@@ -1416,6 +1516,13 @@ export class BeroBedroom {
     }
     if (this._sslCrestMat && this._sslCrestGroup?.visible) {
       this._sslCrestMat.emissiveIntensity = 0.44 + 0.08 * Math.sin(this._time * 2.6);
+    }
+    if (this._prestigePolpoGroup?.visible) {
+      this._prestigePolpoGroup.rotation.y += dt * 0.65;
+    }
+    if (this._prestigeCrownPivot && this._prestigeCrownGroup?.visible) {
+      this._prestigeCrownPivot.rotation.y += dt * 1.1;
+      this._prestigeCrownPivot.position.y = 1.18 + Math.sin(this._time * 2.4) * 0.06;
     }
 
     // Segnalino 3D stile GTA San Andreas sul letto durante la fuga dal Babbo o INPS

@@ -1,5 +1,10 @@
 import { DISH_CATALOG } from '../game/data/menuCatalog.js';
-import { getNextCalendarHighlight, NPC_PROFILES } from '../game/ExpansionCatalog.js';
+import {
+  getNextCalendarHighlight,
+  getPrestigeTierByStars,
+  NPC_PROFILES,
+  PRESTIGE_TIERS,
+} from '../game/ExpansionCatalog.js';
 
 export class ProgressionModal {
   /**
@@ -83,15 +88,17 @@ export class ProgressionModal {
         })
         .join('');
 
+      const nextPrestigeNum = (gs.prestigeStars || 0) + 1;
+      const nextTier = getPrestigeTierByStars(nextPrestigeNum);
       const prestigeBlock = gs.canPrestige()
         ? `
           <div class="result-banner win">
-            <div class="result-title">⭐ MODALITÀ PRESTIGIO SBLOCCATA! (Stelle attuali: ${gs.prestigeStars})</div>
+            <div class="result-title">⭐ PRESTIGIO ${nextPrestigeNum} PRONTO! ${nextTier ? `${nextTier.icon} ${nextTier.title}` : `(Stelle attuali: ${gs.prestigeStars})`}</div>
             <div class="result-quote">
               Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, <strong>Ricettario</strong> (con i premi da 10/25/45/71 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
               ${
-                gs.prestigeStars === 0
-                  ? '<br/>💳 <strong>PREMIO PRESTIGIO 1:</strong> sblocchi la <strong>Carta del Maffucci</strong> per pagare <strong>benzina e rate Jeep</strong> ogni tanto (occhio al Babbo!)'
+                nextTier
+                  ? `<br/>🎁 <strong>PREMIO PRESTIGIO ${nextPrestigeNum}:</strong> ${nextTier.shortUnlock}`
                   : ''
               }
             </div>
@@ -99,19 +106,44 @@ export class ProgressionModal {
           ${
             this._confirmPrestige
               ? `<div class="jeep-actions">
-                  <button type="button" class="btn-primary" data-action="confirm-prestige">⭐ CONFERMA PRESTIGIO (+10%!)</button>
+                  <button type="button" class="btn-primary" data-action="confirm-prestige">⭐ CONFERMA PRESTIGIO ${nextPrestigeNum} (+${nextPrestigeNum * 10}%!)</button>
                   <button type="button" class="btn-secondary" data-action="cancel-prestige">Annulla</button>
                 </div>`
-              : `<button type="button" class="btn-primary" data-action="ask-prestige">⭐ Attiva Prestigio (Stellina d’Oro #${gs.prestigeStars + 1}${gs.prestigeStars === 0 ? ' + 💳 Carta Maffucci' : ''})</button>`
+              : `<button type="button" class="btn-primary" data-action="ask-prestige">⭐ Attiva Prestigio #${nextPrestigeNum}${nextTier ? ` — ${nextTier.icon} ${nextTier.title}` : ''}</button>`
           }
         `
         : '';
+
+      const roadmapHtml = PRESTIGE_TIERS.map((tier) => {
+        const unlocked = gs.hasPrestige(tier.stars);
+        const isNext = !unlocked && (gs.prestigeStars || 0) + 1 === tier.stars;
+        const statusBadge = unlocked
+          ? '<span class="shop-badge-owned">SBLOCCATA ✓</span>'
+          : isNext
+            ? '<span class="shop-bonus">🎯 PROSSIMA</span>'
+            : '<span class="ach-locked">🔒</span>';
+        return `
+          <div class="prestige-tier-card ${unlocked ? 'unlocked' : isNext ? 'next' : 'locked'}">
+            <div class="prestige-tier-head">
+              <div>
+                <strong>${'⭐'.repeat(tier.stars)} P${tier.stars} — ${tier.icon} ${tier.title}</strong>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="ch-req-list">
+              ${tier.perks
+                .map((pk) => `<div class="ch-req ${unlocked ? 'done' : ''}">${unlocked ? '✅' : isNext ? '✨' : '🔒'} ${pk}</div>`)
+                .join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
 
       const maffucciCd = gs.getMaffucciCooldownLeft();
       bodyHtml = `
         <div class="morning-subcard">
           🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
-          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))} (+${gs.prestigeStars * 10}% permanente!)` : ''}
+          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente!)` : ''}
           ${
             gs.hasMaffucciCard()
               ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o IP · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`
@@ -120,6 +152,8 @@ export class ProgressionModal {
         </div>
         ${prestigeBlock}
         <div class="shop-list">${chHtml}</div>
+        <div class="shop-section-title" style="margin-top:6px">🌟 Percorso Prestigio — Le 5 Stelle del Berò</div>
+        <div class="prestige-roadmap">${roadmapHtml}</div>
       `;
     } else if (this.tab === 'npcs') {
       const npcsHtml = NPC_PROFILES.map((npc) => {

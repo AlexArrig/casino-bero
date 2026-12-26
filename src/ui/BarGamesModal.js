@@ -1,7 +1,7 @@
 import { BriscolaTableEngine } from './BriscolaRenderer.js';
 
-const BAR_STAKES = [10, 25, 50, 100, 250];
-const MAX_BAR_BET = 250;
+const BAR_STAKES_BASE = [10, 25, 50, 100, 250];
+const BAR_STAKES_VIP = [25, 50, 100, 250, 500];
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v1';
 
 const GAME_TABS = [
@@ -141,10 +141,18 @@ export class BarGamesModal {
     this._dice = { pick: 'over7', rolling: false, d1: 4, d2: 5, result: null };
   }
 
+  _getMaxBet() {
+    return this.gameState.getBarMaxBet ? this.gameState.getBarMaxBet() : 250;
+  }
+
+  _getStakesList() {
+    return this._getMaxBet() >= 500 ? BAR_STAKES_VIP : BAR_STAKES_BASE;
+  }
+
   _loadSavedStake() {
     try {
       const v = Number.parseInt(window.localStorage.getItem(BAR_STAKE_KEY) || '', 10);
-      return BAR_STAKES.includes(v) ? v : null;
+      return [...BAR_STAKES_BASE, ...BAR_STAKES_VIP].includes(v) ? v : null;
     } catch {
       return null;
     }
@@ -153,7 +161,7 @@ export class BarGamesModal {
   _setStake(val) {
     const n = Number(val);
     this.stake = Number.isFinite(n) ? n : 10;
-    if (BAR_STAKES.includes(this.stake)) {
+    if (this._getStakesList().includes(this.stake)) {
       this._savedStake = this.stake;
       try {
         window.localStorage.setItem(BAR_STAKE_KEY, String(this.stake));
@@ -165,7 +173,7 @@ export class BarGamesModal {
 
   _validStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_BAR_BET));
+    return Math.max(1, Math.min(this.stake, this.gameState.money, this._getMaxBet()));
   }
 
   _destroyBriscolaEngine() {
@@ -208,11 +216,13 @@ export class BarGamesModal {
     const valid = GAME_TABS.some((g) => g.id === gameType) ? gameType : 'mines';
     this.gameType = valid;
     const money = this.gameState.money;
-    if (this._savedStake && money >= this._savedStake) {
+    const maxBet = this._getMaxBet();
+    const stakesList = this._getStakesList();
+    if (this._savedStake && money >= this._savedStake && this._savedStake <= maxBet) {
       this.stake = this._savedStake;
     } else {
-      const aff = [...BAR_STAKES].reverse().find((s) => money >= s);
-      this.stake = aff ?? Math.min(money, MAX_BAR_BET);
+      const aff = [...stakesList].reverse().find((s) => money >= s);
+      this.stake = aff ?? Math.min(money, maxBet);
     }
     this._plinko.balls = [];
     this._race.running = false;
@@ -282,17 +292,19 @@ export class BarGamesModal {
 
   _stakeBarHtml(disabled = false) {
     const gs = this.gameState;
+    const maxCap = this._getMaxBet();
+    const stakesList = this._getStakesList();
     const validStake = this._validStake();
     this.stake = validStake;
-    const maxBet = Math.min(gs.money, MAX_BAR_BET);
+    const maxBet = Math.min(gs.money, maxCap);
     return `
       <div class="stake-section">
         <div class="stake-header">
           <span>Puntata: <strong data-ref="stakeVal">${validStake} €</strong></span>
-          <span>Max: ${MAX_BAR_BET} €</span>
+          <span>Max: ${maxCap} €${maxCap >= 500 ? ' (⭐2 VIP)' : ''}</span>
         </div>
         <div class="stake-row">
-          ${BAR_STAKES.map(
+          ${stakesList.map(
             (amt) =>
               `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || disabled ? 'disabled' : ''}>${amt}€</button>`
           ).join('')}
@@ -326,13 +338,14 @@ export class BarGamesModal {
     }
 
     const timeLabel = this.gameType === 'plinko' ? '+2m/patata' : '+10m';
+    const mercBadge = gs.getMercoldiBadgeLabel ? gs.getMercoldiBadgeLabel() : (gs.isMercoldi() ? '🎺 MERCOLDÌ 1.25x!' : '');
 
     this._destroyBriscolaEngine();
     this.root.innerHTML = `
       <div class="modal-sheet ${this.gameType === 'briscola' && this._briscola.active ? 'briscola-wide-sheet' : ''}">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${mercBadge ? ` · ${mercBadge}` : ''}</div>
             <h2 class="modal-title">${curTab.icon} ${this._getTitle()}</h2>
             <div class="modal-sub">Saldo: <strong data-ref="barMoney">${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -558,7 +571,7 @@ export class BarGamesModal {
     const p = this._plinko;
     const validStake = this._validStake();
     this.stake = validStake;
-    const maxBet = Math.min(gs.money, MAX_BAR_BET);
+    const maxBet = Math.min(gs.money, this._getMaxBet());
     const inFlight = p.balls.length;
     const sleepy = gs.isSleepyTime();
 
@@ -1392,7 +1405,7 @@ export class BarGamesModal {
         }
         if (action === 'stake') {
           const amt = btn.dataset.amt;
-          const next = amt === 'max' ? Math.min(this.gameState.money, MAX_BAR_BET) : Number(amt);
+          const next = amt === 'max' ? Math.min(this.gameState.money, this._getMaxBet()) : Number(amt);
           this._setStake(next);
           if (this.gameType === 'plinko' && this._plinko.balls.length > 0) {
             this._syncPlinkoLiveDom();

@@ -2,6 +2,15 @@ export const JEEP_PREMIUM_PAINTS = [
   { id: 'gold24k', name: 'Oro 24K', hex: '#f5b82e', price: 2500, metalness: 0.9, roughness: 0.16 },
   { id: 'chrome', name: 'Cromata Specchio', hex: '#d8e4f0', price: 3500, metalness: 0.96, roughness: 0.08 },
   { id: 'chameleon', name: 'Camaleonte Neon', hex: '#a855f7', price: 5000, metalness: 0.85, roughness: 0.18 },
+  {
+    id: 'sabbia_diamante',
+    name: 'Sabbia Diamante ⭐4',
+    hex: '#e4d6c1',
+    price: 0,
+    requiresPrestige: 4,
+    metalness: 0.92,
+    roughness: 0.11,
+  },
 ];
 
 export const JEEP_TUNING_PARTS = [

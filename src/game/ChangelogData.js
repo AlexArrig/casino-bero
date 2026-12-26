@@ -1,10 +1,22 @@
-export const APP_VERSION = '3.3.1';
+export const APP_VERSION = '3.4.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.4.0',
+    title: '🌟 Percorso Prestigio a 5 Stelle — Sblocchi Esclusivi & Roadmap!',
+    tag: 'ATTUALE',
+    changes: [
+      '🌟 Nuova Roadmap visiva delle 5 Stelle Prestigio in Capitoli & Prestigio (e nel Quest Log HUD) con sblocchi esclusivi per ogni stella:',
+      '⭐ P1 — L’Erede del Maffucci (+10%): Carta del Maffucci per benzina e rate Jeep a 0 €.',
+      '⭐⭐ P2 — Socio del Polpo (+20%): 0% commissioni su PolpoCoin, puntata massima raddoppiata a 500 € nella Sala Giochi del Bar + Statuetta Polpo d’Oro 3D in Camera!',
+      '⭐⭐⭐ P3 — Intoccabile della Serra (+30%): Monty silenziato su Discord per sempre, Ferie x2 (+0.50g/turno), tempi meccanico Jeep dimezzati in automatico e partenza sprint con 1.500 € + Scarpe da Corsa Turbo!',
+      '⭐⭐⭐⭐ P4 — Imperatore del Mercoldì (+40%): Mercoldì a 1.40x, Venerdì diventa Mercoldì Bis (1.25x), 1 indizio gratuito garantito al giorno sui pasti e vernice esclusiva Jeep Avenger ✨ Sabbia Diamante!',
+      '⭐⭐⭐⭐⭐ P5 — Leggenda Assoluta della Versilia (+50%): coprifuoco alle 02:00 tutta la settimana, Nottata 05:00 senza malus morale, il Babbo si arrende (niente irruzioni, Carta del Maffucci ogni giorno), badge 👑 LEGGENDA P5 in Classifica e Corona Reale 3D in Camera!',
+    ],
+  },
+  {
     version: '3.3.1',
     title: '📖 Capitolo 5: Piatti del Ricettario Dinamici per Prestigio',
-    tag: 'ATTUALE',
     changes: [
       '📖 La missione del Ricettario del Capitolo 5 ora scala ad ogni Prestigio: 25 piatti per il 1° Prestigio, 30 per il 2°, 35 per il 3° (+5 a stella, fino al massimo di 71 piatti)!',
     ],

@@ -11,6 +11,71 @@ export function getChapter5RecipeTarget(prestigeStars = 0) {
   return Math.min(MAX_RECIPE_BOOK_DISHES, 25 + p * 5);
 }
 
+export const PRESTIGE_TIERS = [
+  {
+    stars: 1,
+    title: "L'Erede del Maffucci",
+    icon: '💳',
+    shortUnlock: 'Carta del Maffucci (benzina & rate Jeep a 0 €)',
+    perks: [
+      '+10% permanente su tutte le vincite',
+      'Sblocca la 💳 Carta del Maffucci (benzina/autolavaggio e rate Jeep a 0 € ogni 3 giorni, occhio al Babbo!)',
+    ],
+  },
+  {
+    stars: 2,
+    title: 'Socio del Polpo',
+    icon: '🐙',
+    shortUnlock: '0% commissioni PolpoCoin + Max 500€ al Bar + Polpo d’Oro 3D',
+    perks: [
+      '+20% permanente totale su tutte le vincite',
+      '0% commissioni su PolpoCoin per sempre (acquisto e vendita)',
+      'Puntata massima raddoppiata a 500 € nella Sala Giochi del Bar',
+      'Statuetta 3D del Polpo d’Oro nella tua Camera!',
+    ],
+  },
+  {
+    stars: 3,
+    title: 'Intoccabile della Serra',
+    icon: '🔇',
+    shortUnlock: 'Monty silenziato + Ferie x2 + Meccanico -50% + Start 1.500€ & Scarpe',
+    perks: [
+      '+30% permanente totale su tutte le vincite',
+      'Debuff Monty su Discord disattivato per sempre!',
+      'Ferie x2 in serra (+0.50g/turno) e guasti Jeep dal meccanico dimezzati in automatico',
+      'Ogni nuova run parte già con 1.500 € e le 👟 Scarpe da Corsa Turbo!',
+    ],
+  },
+  {
+    stars: 4,
+    title: 'Imperatore del Mercoldì',
+    icon: '🎺',
+    shortUnlock: 'Mercoldì 1.40x + Venerdì 1.25x + Indizio gratis/giorno + Sabbia Diamante',
+    perks: [
+      '+40% permanente totale su tutte le vincite',
+      'Il Mercoldì sale a 1.40x e anche il Venerdì diventa Mercoldì Bis (1.25x)!',
+      '1 indizio gratuito garantito al giorno sui pasti della Friggitora!',
+      'Vernice esclusiva Jeep Avenger 3D: ✨ Sabbia Diamante (gratis in Garage!)',
+    ],
+  },
+  {
+    stars: 5,
+    title: 'Leggenda Assoluta della Versilia',
+    icon: '👑',
+    shortUnlock: '02:00 sempre + Nottata 05:00 senza malus + Babbo arreso + Corona 3D',
+    perks: [
+      '+50% permanente totale su tutte le vincite',
+      'Coprifuoco alle 02:00 tutta la settimana e Nottata fino alle 05:00 senza malus morale!',
+      'Il Babbo si arrende (niente più irruzioni) e Carta del Maffucci ricaricabile ogni giorno!',
+      'Badge dorato 👑 LEGGENDA P5 in Classifica Amici + Corona Reale 3D in Camera!',
+    ],
+  },
+];
+
+export function getPrestigeTierByStars(stars) {
+  return PRESTIGE_TIERS.find((t) => t.stars === stars) || null;
+}
+
 export const LIFE_CHAPTERS = [
   {
     id: 'cap1',

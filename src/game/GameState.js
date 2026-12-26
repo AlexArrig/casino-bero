@@ -44,6 +44,7 @@ import {
   getIsoWeekId,
   getIsoWeekSeed,
   getMonthlyCalendarEvent,
+  getPrestigeTierByStars,
   LIFE_CHAPTERS,
   NPC_PROFILES,
   RECIPE_MILESTONES,
@@ -598,6 +599,7 @@ export class GameState {
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
+    this._ensurePrestige4DailyHint();
     if (!this.polpo.nextTrend) {
       this.polpo.nextTrend = this._rollNextPolpoTrend();
     }
@@ -759,8 +761,25 @@ export class GameState {
     return idx === 5 || idx === 6; // Sabato (5) o Domenica (6)
   }
 
+  hasPrestige(level = 1) {
+    return (this.prestigeStars || 0) >= level;
+  }
+
+  getPolpoFeeRate() {
+    if (this.hasPrestige(2) || this.dailyEvent?.id === 'polpo_zero_fee') return 0;
+    return 0.03;
+  }
+
+  getBarMaxBet() {
+    return this.hasPrestige(2) ? 500 : 250;
+  }
+
   isMercoldi() {
     return getWeekdayIndex(this.dayNumber) === 2;
+  }
+
+  isMercoldiBis() {
+    return this.hasPrestige(4) && getWeekdayIndex(this.dayNumber) === 4;
   }
 
   isFriggitoraDebuffedToday() {
@@ -768,18 +787,26 @@ export class GameState {
   }
 
   getMercoldiMultiplier() {
-    return this.isMercoldi() ? 1.25 : 1;
+    if (this.isMercoldi()) return this.hasPrestige(4) ? 1.4 : 1.25;
+    if (this.isMercoldiBis()) return 1.25;
+    return 1;
+  }
+
+  getMercoldiBadgeLabel() {
+    if (this.isMercoldi()) return this.hasPrestige(4) ? '🎺 MERCOLDÌ P4 1.40x!' : '🎺 MERCOLDÌ 1.25x!';
+    if (this.isMercoldiBis()) return '🎺 MERCOLDÌ BIS 1.25x!';
+    return '';
   }
 
   recordMercoldiWinIfActive() {
-    if (this.isMercoldi()) {
+    if (this.isMercoldi() || this.isMercoldiBis()) {
       this.mercoldiWins += 1;
       this._checkAchievements();
     }
   }
 
   hasLateBedtime() {
-    return this.isWeekend() || Boolean(this.leaveType);
+    return this.isWeekend() || Boolean(this.leaveType) || this.hasPrestige(5);
   }
 
   getBedtimeMinutes() {
@@ -813,7 +840,9 @@ export class GameState {
     this._saveLocal();
     this._emit('stateChange');
     this.notify(
-      '🦉 NOTTATA ATTIVATA! +3 ore bonus fino alle 05:00! (Se vai a letto alle 05:00, domani -20% morale e sveglia alle 13:30!)',
+      this.hasPrestige(5)
+        ? '🦉 NOTTATA REALE (P5)! +3 ore bonus fino alle 05:00 SENZA malus morale domani!'
+        : '🦉 NOTTATA ATTIVATA! +3 ore bonus fino alle 05:00! (Se vai a letto alle 05:00, domani -20% morale e sveglia alle 13:30!)',
       'info'
     );
     return { ok: true };
@@ -1220,6 +1249,8 @@ export class GameState {
   }
 
   hasJeepPremiumPaint(id) {
+    const paint = getJeepPremiumPaintById(id);
+    if (paint?.requiresPrestige && this.hasPrestige(paint.requiresPrestige)) return true;
     return this.jeep.premiumPaints.includes(id);
   }
 
@@ -1443,21 +1474,27 @@ export class GameState {
       };
     }
     const nextPrestige = (this.prestigeStars || 0) + 1;
+    const nextTier = getPrestigeTierByStars(nextPrestige);
     return {
       type: 'prestige',
       nextPrestige,
+      nextTier,
       unlocksMaffucci: (this.prestigeStars || 0) === 0,
     };
   }
 
   hasMaffucciCard() {
-    return (this.prestigeStars || 0) >= 1;
+    return this.hasPrestige(1);
+  }
+
+  getMaffucciCooldownDays() {
+    return this.hasPrestige(5) ? 1 : MAFFUCCI_COOLDOWN_DAYS;
   }
 
   getMaffucciCooldownLeft() {
     if (!this.hasMaffucciCard()) return 0;
     if (!this.maffucciCardLastUsedDay || this.maffucciCardLastUsedDay <= 0) return 0;
-    return Math.max(0, MAFFUCCI_COOLDOWN_DAYS - (this.dayNumber - this.maffucciCardLastUsedDay));
+    return Math.max(0, this.getMaffucciCooldownDays() - (this.dayNumber - this.maffucciCardLastUsedDay));
   }
 
   canUseMaffucciCard() {
@@ -1596,8 +1633,11 @@ export class GameState {
       return { ok: false, message: 'Completa prima il Capitolo 5 (Leggenda Assoluta del Berò)!' };
     }
     const nextStars = (this.prestigeStars || 0) + 1;
+    const unlockedTier = getPrestigeTierByStars(nextStars);
     const kept = {
       prestigeStars: nextStars,
+      money: nextStars >= 3 ? 1500 : INITIAL_MONEY,
+      hasSpeedShoes: nextStars >= 3,
       maffucciCardLastUsedDay: 0,
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [],
@@ -1612,15 +1652,24 @@ export class GameState {
     this._applySaveObject(kept, true);
     this._emit('sound', 'jackpot');
     this._emit('confetti');
-    const maffucciUnlockTxt =
-      nextStars === 1
-        ? ' 💳 HAI SBLOCCATO LA CARTA DEL MAFFUCCI (benzina e rate Jeep gratis ogni 3g, attenzione al Sospetto del Babbo)!'
-        : '';
+    const tierTxt = unlockedTier
+      ? ` ${unlockedTier.icon} ${unlockedTier.title}: ${unlockedTier.shortUnlock}!`
+      : '';
     this.notify(
-      `⭐ PRESTIGIO ATTIVATO! Ora hai ${nextStars} ${nextStars === 1 ? 'Stellina' : 'Stelline'} d'Oro (+${nextStars * 10}% permanente su tutto)!${maffucciUnlockTxt}`,
+      `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 10}% permanente su tutto)${tierTxt}`,
       'win'
     );
-    return { ok: true, prestigeStars: nextStars, unlockedMaffucci: nextStars === 1 };
+    return { ok: true, prestigeStars: nextStars, unlockedTier, unlockedMaffucci: nextStars === 1 };
+  }
+
+  _ensurePrestige4DailyHint() {
+    if (!this.hasPrestige(4) || this.momAwayDaysLeft > 0) return;
+    const keys = ['pranzo', 'merenda', 'cena'];
+    if (keys.some((k) => this.mealProgress?.[k]?.hintRevealed)) return;
+    const pick = keys[this.dayNumber % keys.length];
+    if (this.mealProgress?.[pick]) {
+      this.mealProgress[pick].hintRevealed = true;
+    }
   }
 
   // === RICETTARIO DELLA FRIGGITORA (POKÉDEX 71 PIATTI) ===
@@ -2494,8 +2543,11 @@ export class GameState {
   }
 
   getActiveVipTitleLabel() {
-    if (!this.activeVipTitle) return '';
-    return getVipTitleById(this.activeVipTitle)?.label || '';
+    const base = this.activeVipTitle ? getVipTitleById(this.activeVipTitle)?.label || '' : '';
+    if (this.hasPrestige(5)) {
+      return base ? `👑 P5 · ${base}` : '👑 LEGGENDA P5';
+    }
+    return base;
   }
 
   getUniqueCardsCount() {
@@ -2547,6 +2599,11 @@ export class GameState {
     if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
     const paint = getJeepPremiumPaintById(paintId);
     if (!paint) return { ok: false, reason: 'Vernice non trovata' };
+    if (paint.requiresPrestige && !this.hasPrestige(paint.requiresPrestige)) {
+      const msg = `Serve Prestigio ⭐${paint.requiresPrestige} per sbloccare "${paint.name}"!`;
+      this.notify(msg, 'error');
+      return { ok: false, reason: msg };
+    }
 
     if (!this.hasJeepPremiumPaint(paintId)) {
       if (!this.canAfford(paint.price)) {
@@ -3064,8 +3121,8 @@ export class GameState {
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    // Commissione del Polpo: 3% (0% nei giorni "Polpo Generoso"!)
-    const feeRate = this.dailyEvent?.id === 'polpo_zero_fee' ? 0 : 0.03;
+    // Commissione del Polpo: 3% (0% nei giorni "Polpo Generoso" o da Prestigio ⭐2!)
+    const feeRate = this.getPolpoFeeRate();
     const netEuro = spend * (1 - feeRate);
     const boughtUnits = netEuro / this.polpo.price;
     const prevValue = this.polpo.holdings * this.polpo.avgCost;
@@ -3091,7 +3148,7 @@ export class GameState {
     if (this.polpo.holdings <= 0.001) {
       return { ok: false, reason: 'Non hai PolpoCoin nel wallet!' };
     }
-    const feeRate = this.dailyEvent?.id === 'polpo_zero_fee' ? 0 : 0.03;
+    const feeRate = this.getPolpoFeeRate();
     const frac = Math.max(0.1, Math.min(1, Number(fraction) || 1));
     const unitsToSell = frac >= 0.99 ? this.polpo.holdings : this.polpo.holdings * frac;
     const gross = unitsToSell * this.polpo.price;
@@ -3640,8 +3697,9 @@ export class GameState {
     const overtimeExtra = this.dailyEvent?.id === 'straordinario_serra' ? 60 : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
     const pay = Math.round((basePay + vehicleExtra + overtimeExtra) * effortMult);
+    const vacGain = this.hasPrestige(3) ? 0.5 : 0.25;
     this.daysWorked += 1;
-    this.vacationDays = Math.round(((this.vacationDays || 0) + 0.25) * 100) / 100;
+    this.vacationDays = Math.round(((this.vacationDays || 0) + vacGain) * 100) / 100;
     this.adjustDadSuspicion(-22);
     this.recordActivityCategory('work');
     this.money += pay;
@@ -3660,8 +3718,8 @@ export class GameState {
           : `🚜 TURNO IN SERRA COMPLETATO (+${pay} €)`,
       description:
         outcome === 'fake_caught'
-          ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Maturati +0.25g ferie (totale ${this.vacationDays.toFixed(2)}g). Pranzo saltato, torni alle 16:30.`
-          : `Ottima guida sul muletto${vehicleLabel}. Maturati +0.25g di ferie (totale ${this.vacationDays.toFixed(2)}g)! Pranzo dato dal lavoro, sei a casa alle 16:30!`,
+          ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Maturati +${vacGain}g ferie (totale ${this.vacationDays.toFixed(2)}g). Pranzo saltato, torni alle 16:30.`
+          : `Ottima guida sul muletto${vehicleLabel}. Maturati +${vacGain}g di ferie (totale ${this.vacationDays.toFixed(2)}g)! Pranzo dato dal lavoro, sei a casa alle 16:30!`,
     };
     this._emit('sound', outcome === 'fake_caught' ? 'loss' : 'win');
     this._saveLocal();
@@ -3774,6 +3832,7 @@ export class GameState {
   // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===
 
   triggerDadVisit() {
+    if (this.hasPrestige(5)) return false; // A Prestigio 5 il Babbo si arrende alla leggenda del Berò!
     if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
       return false;
     }
@@ -3886,6 +3945,9 @@ export class GameState {
   // === PC GAMING ===
 
   _maybeTriggerMontyDebuff(chance = 0.07) {
+    if (this.hasPrestige(3)) {
+      return { triggered: false, loss: 0, banner: '' };
+    }
     if (this.todayFlags.montyTriggeredToday) {
       return { triggered: false, loss: 0, banner: '' };
     }
@@ -4179,7 +4241,10 @@ export class GameState {
           (this.jeep.daysSinceLastBreakdown >= 4 && Math.random() < 0.22) ||
           this.jeep.daysSinceLastBreakdown >= 10;
         if (shouldBreak) {
-          const repairDays = 2 + Math.floor(Math.random() * 6); // da 2 a 7 giorni
+          const rawRepairDays = 2 + Math.floor(Math.random() * 6); // da 2 a 7 giorni
+          const repairDays = this.hasPrestige(3)
+            ? Math.max(1, Math.ceil(rawRepairDays / 2))
+            : rawRepairDays;
           const reason = randomFrom(JEEP_BREAKDOWN_REASONS);
           const repairBill = 150 + repairDays * 45;
           this.jeep.mechanicDaysLeft = repairDays;
@@ -4188,7 +4253,7 @@ export class GameState {
           this.jeep.totalBreakdowns = (this.jeep.totalBreakdowns || 0) + 1;
           this.bills.jeepDue += repairBill;
           unlocksDirty = true;
-          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} giorni (fattura officina: ${repairBill} €).`;
+          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} ${repairDays === 1 ? 'giorno' : 'giorni'}${this.hasPrestige(3) ? ' (Meccanico Amico P3: tempi dimezzati!)' : ''} (fattura officina: ${repairBill} €).`;
         }
       }
     }
@@ -4247,13 +4312,18 @@ export class GameState {
     if (this.getNpcLevel('friggitora') >= 3 && this.dayNumber % 2 === 1 && this.momAwayDaysLeft <= 0) {
       this.mealProgress.pranzo.hintRevealed = true;
     }
+    // Prestigio 4+: 1 indizio gratuito garantito ogni giorno!
+    this._ensurePrestige4DailyHint();
 
-    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30!
+    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30 (a P5 nessun malus morale!)
     let allNighterWakeMsg = null;
     if (sleptAt5Am) {
       this.setClockMinutes(13 * 60 + 30);
       this.dayPhase = DayPhase.HOME_LUNCH;
-      this.todayFlags.dailyBonusPct -= 20;
+      const noMoraleMalus = this.hasPrestige(5);
+      if (!noMoraleMalus) {
+        this.todayFlags.dailyBonusPct -= 20;
+      }
       let leaveAllowanceTxt = '';
       if (this.leaveType) {
         const isCrash = this.leaveType === 'scooter_crash';
@@ -4263,16 +4333,19 @@ export class GameState {
         this.money += allowance;
         this.totalDaysOff += 1;
         leaveAllowanceTxt = ` (Indennità +${allowance} € comunque accreditata!)`;
-      } else {
+      } else if (!noMoraleMalus) {
         this.adjustDadSuspicion(12);
       }
       this.todayFlags.morningOutcome = {
         type: 'allnighter_wake',
         title: '👩 La Friggitora: "Nicola! Ti alzi o no?"',
-        description: `Hai tirato fino alle 05:00 di mattina! La Friggitora ti ha spalancato le persiane alle 13:30 urlando in corridoio. Oggi hai -20% di morale giornaliero (ma sei appena in tempo per il Pranzo!)${leaveAllowanceTxt}`,
+        description: noMoraleMalus
+          ? `Hai tirato fino alle 05:00 da vera Leggenda P5! La Friggitora ti ha svegliato alle 13:30, ma sei freschissimo (nessun malus morale!)${leaveAllowanceTxt}`
+          : `Hai tirato fino alle 05:00 di mattina! La Friggitora ti ha spalancato le persiane alle 13:30 urlando in corridoio. Oggi hai -20% di morale giornaliero (ma sei appena in tempo per il Pranzo!)${leaveAllowanceTxt}`,
       };
-      allNighterWakeMsg =
-        '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (-20% morale oggi per la nottata fino alle 05:00!)';
+      allNighterWakeMsg = noMoraleMalus
+        ? '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (👑 P5: riposatissimo, zero malus morale!)'
+        : '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (-20% morale oggi per la nottata fino alle 05:00!)';
     }
 
     this._saveLocal();

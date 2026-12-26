@@ -4482,6 +4482,46 @@ body {
   color: #86efac;
 }
 
+.prestige-roadmap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prestige-tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.prestige-tier-card.unlocked {
+  border-color: rgba(46, 213, 115, 0.55);
+  background: linear-gradient(135deg, rgba(46, 213, 115, 0.14), rgba(20, 14, 34, 0.65));
+}
+
+.prestige-tier-card.next {
+  border-color: rgba(250, 204, 21, 0.8);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(40, 20, 62, 0.72));
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.22);
+}
+
+.prestige-tier-card.locked {
+  opacity: 0.72;
+}
+
+.prestige-tier-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #f8fafc;
+}
+
 .recipe-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
