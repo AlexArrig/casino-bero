@@ -152,9 +152,7 @@ export class SlotModal {
                   ? `🌟 TRIS! +${this._lastResult.payout.toLocaleString('it-IT')} €`
                   : this._lastResult.outcome === 'pair'
                     ? `🎉 COPPIA (1.8x)! +${this._lastResult.payout.toLocaleString('it-IT')} €`
-                    : this._lastResult.forcedCooldown
-                      ? '🥵 MACCHINETTA SURRISCALDATA!'
-                      : '😅 GIRO A VUOTO'
+                    : '😅 GIRO A VUOTO'
               }
             </div>
             <div class="result-quote">${this._lastResult.message}</div>
@@ -197,7 +195,7 @@ export class SlotModal {
               ? `
                 <div class="result-banner loss">
                   <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
-                  <div class="result-quote">${canNight ? 'Puoi fare Nottata (+3h fino alle 05:00) oppure andare a dormire!' : 'Macchinetta spenta per oggi: vai a dormire!'}</div>
+                  <div class="result-quote">${canNight ? 'Puoi tirare tardi fino alle 05:00 oppure andare a dormire...' : 'Macchinetta spenta per oggi: vai a dormire!'}</div>
                 </div>
                 ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
                 <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>

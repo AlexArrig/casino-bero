@@ -102,14 +102,14 @@ export class VersiliaModal {
                   <div class="shop-item-left">
                     <span class="shop-icon">💳</span>
                     <div>
-                      <div class="shop-item-title">Pieno di Benzina — Carta del Maffucci <span class="shop-bonus">+8% morale · 0 €</span></div>
-                      <div class="shop-item-desc">Fai il pieno alla Q8 a spese della Carta del Maffucci (ogni 3g · +18 XP Marika · ⚠️ +22 Sospetto Babbo)!</div>
+                      <div class="shop-item-title">Pieno di Benzina — Carta del Maffucci <span class="shop-bonus">0 €</span></div>
+                      <div class="shop-item-desc">Fai il pieno alla Q8 strisciando la Carta del Maffucci... sperando che il Babbo non guardi l’estratto conto!</div>
                     </div>
                   </div>
                   ${
                     gs.todayFlags.jeepWashedToday
                       ? `<span class="shop-badge-owned">PIENO ✓</span>`
-                      : `<button type="button" class="shop-buy-btn maffucci" data-action="q8-maffucci-fuel" ${travel.ok && gs.canUseMaffucciCard() ? '' : 'disabled'}>${gs.canUseMaffucciCard() ? '💳 0 €' : `Tra ${gs.getMaffucciCooldownLeft()}g`}</button>`
+                      : `<button type="button" class="shop-buy-btn maffucci" data-action="q8-maffucci-fuel" ${travel.ok && gs.canUseMaffucciCard() ? '' : 'disabled'}>${gs.canUseMaffucciCard() ? '💳 0 €' : 'Attendi'}</button>`
                   }
                 </div>`
               : ''
@@ -129,7 +129,7 @@ export class VersiliaModal {
               ? `<div class="morning-subcard">✅ Hai già contrattato col meccanico oggi! Torna domani se serve ancora.</div>`
               : `
                 <div class="morning-subcard">
-                  🛠️ <strong>Micro-gioco "Bullone Turbo":</strong> dai 3 colpi di chiave inglese per dare una mano al meccanico e <strong>dimezzare i giorni di fermo + 30% di sconto sulla fattura</strong>!
+                  🛠️ <strong>Bullone Turbo:</strong> dai 3 colpi di chiave inglese per dare una mano al meccanico, velocizzare la riparazione e strappare un buon prezzo!
                 </div>
                 <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${Math.min(100, this._boltHits * 34)}%"></div></div>
                 <button type="button" class="btn-primary" data-action="bolt-tap">

@@ -102,9 +102,9 @@ export class MorningModal {
                 ? `<button type="button" class="decision-card pec" data-action="work-vehicle" data-vehicle="liberty">
                     <div class="decision-head">
                       <span>🛵 Motorino Liberty 150S</span>
-                      <span class="decision-tag">+15 € · ⚠️ Rischio</span>
+                      <span class="decision-tag">+15 €</span>
                     </div>
-                    <div class="decision-desc">Sfrecci nel traffico (+15 € extra!), ma c'è una bassa probabilità di grande incidente (1 mese bloccato a casa!).</div>
+                    <div class="decision-desc">Sfrecci nel traffico verso la serra (+15 € extra).</div>
                   </button>`
                 : ''
             }
@@ -125,10 +125,10 @@ export class MorningModal {
           <button type="button" class="decision-card work" data-action="work">
             <div class="decision-head">
               <span>🚜 Vai a Lavoro (Muletto in Serra)</span>
-              <span class="decision-tag">${canPickScooter || canPickJeep ? 'Scegli Veicolo' : '+80 € / Rischio'}</span>
+              <span class="decision-tag">${canPickScooter || canPickJeep ? 'Scegli Veicolo' : '+80 €'}</span>
             </div>
             <div class="decision-desc">
-              Pranzo saltato (dato dal lavoro), torni alle 16:30. Probabilità di <strong>🤒 Malattia</strong> (resto settimana) o <strong>🩹 Infortunio</strong> (14 giorni a casa!).
+              Turno al muletto fino alle 16:30, pranzo passato dal lavoro. Chissà come va oggi in serra...
             </div>
           </button>
 
@@ -150,7 +150,7 @@ export class MorningModal {
                     <span class="decision-tag">12:30 · +${Math.round(80 * gs.getEffortMultiplier())} € · Hai ${gs.vacationDays.toFixed(2)}g</span>
                   </div>
                   <div class="decision-desc">
-                    Usa <strong>1.00 giorno di ferie</strong> accumulate lavorando! Pagato come un turno intero, Pranzo salvo e zero sospetti dal Babbo!
+                    Usa <strong>1.00 giorno di ferie</strong> accumulate lavorando! Ti godi la giornata a casa, turno pagato e pranzo salvo.
                   </div>
                 </button>`
               : ''
@@ -215,7 +215,7 @@ export class MorningModal {
         ? `
           <div class="result-banner loss">
             <div class="result-title">🎂 STASERA COMPLEANNO DI ${gs.friendBirthday.friendName.toUpperCase()}! (dalle 20:00)</div>
-            <div class="result-quote">Cena da ${gs.friendBirthday.venue}: alle 20:00 dovrai decidere se andare (perdi soldi e morale) o tentare la <strong>Mossa del Giaguaro</strong> per restare a casa!</div>
+            <div class="result-quote">Stasera alle 20:00 c'è la cena di compleanno da ${gs.friendBirthday.venue}...</div>
           </div>
         `
         : '';
@@ -236,12 +236,12 @@ export class MorningModal {
           <button type="button" class="bed-btn" data-action="insta" ${gs.todayFlags.scrolledInsta ? 'disabled' : ''}>
             <span class="bed-btn-icon">📱</span>
             <strong>Scrolla Instagram</strong>
-            <small>${gs.todayFlags.scrolledInsta ? 'Fatto ✓' : '+3% menù oggi'}</small>
+            <small>${gs.todayFlags.scrolledInsta ? 'Fatto ✓' : 'Dai un’occhiata al feed'}</small>
           </button>
           <button type="button" class="bed-btn" data-action="donnine" ${gs.todayFlags.watchedDonnine ? 'disabled' : ''}>
             <span class="bed-btn-icon">👀</span>
             <strong>Guarda le Donnine</strong>
-            <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : '+7% morale oggi'}</small>
+            <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : 'Un po’ di svago mattutino'}</small>
           </button>
         </div>
         ${

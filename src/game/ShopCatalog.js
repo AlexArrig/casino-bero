@@ -84,7 +84,7 @@ export const GAMBLING_PITY_PERK = {
   price: 850,
   threshold: 5,
   description:
-    'Se perdi 5 volte di fila ai giochi d’azzardo (Slot, Roulette, Blackjack), la giocata successiva la VINCI PER FORZA!',
+    'Quando la fortuna ti volta le spalle troppo a lungo ai giochi d’azzardo, prima o poi la Dea Bendata si impietosisce...',
 };
 
 export const CYCLIST_STANCE_POWERUP = {

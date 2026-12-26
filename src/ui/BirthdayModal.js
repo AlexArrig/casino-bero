@@ -66,22 +66,22 @@ export class BirthdayModal {
         ? `<div class="result-banner loss">
             <div class="result-title">⚫⚪ STASERA GIOCA ANCHE LA JUVENTUS!</div>
             <div class="result-quote">
-              Andare a un compleanno nella sera della Juve è una tortura: <strong>debuff potenziato (-${info.dinnerCost} € e -${info.moraleDebuffPct}% morale)</strong>, ma la disperazione del Berò <strong>aumenta la chance di paccare (+22%)</strong>!
+              Andare a un compleanno nella sera della Juve è una vera tortura... ma la disperazione del Berò potrebbe ispirare una scusa da maestro!
             </div>
           </div>`
         : '';
 
       const sickNote = info.isSickOrInjured
         ? `<div class="result-banner win">
-            <div class="result-title">🤒 Scusa di Ferro Attiva (+30% chance pacco!)</div>
-            <div class="result-quote">Sei già in malattia o infortunio: nessuno può dubitare se dici che stai male!</div>
+            <div class="result-title">🤒 Scusa di Ferro</div>
+            <div class="result-quote">Sei già a casa mezzo acciaccato: stavolta la scusa regge molto meglio!</div>
           </div>`
         : '';
 
       bodyHtml = `
         <div class="morning-subcard">
-          🎂 Sono le <strong>20:00</strong>! C’è il <strong>Compleanno di ${info.friendName}</strong> da <em>${info.venue}</em>!<br/>
-          Se vai, ti obbliga a uscire tutta la sera fino alle <strong>${gs.getBedtimeLabel()}</strong>, paghi la cena (<strong>-${info.dinnerCost} €</strong>) e perdi <strong>-${info.moraleDebuffPct}% morale</strong>.
+          🎂 Sono le <strong>20:00</strong>! C’è il <strong>Compleanno di ${info.friendName}</strong> da <em>${info.venue}</em>.<br/>
+          Se decidi di andare ti porta via la serata fino alle <strong>${gs.getBedtimeLabel()}</strong> (conto cena circa <strong>${info.dinnerCost} €</strong>).
         </div>
         ${juveNote}
         ${sickNote}
@@ -90,20 +90,20 @@ export class BirthdayModal {
           <button type="button" class="decision-card giaguaro" data-action="dodge">
             <div class="decision-head">
               <span>🐆 Mossa del Giaguaro (Fingi di star male e pacca!)</span>
-              <span class="decision-tag">${info.dodgeChancePct}% riuscita</span>
+              <span class="decision-tag">Tenta il pacco</span>
             </div>
             <div class="decision-desc">
-              Manda un vocale con la voce roca: se ti credono resti a casa al caldo (+5% morale, serata salva!). Se ti sgamano online, ti trascinano fuori lo stesso!
+              Manda un vocale con la voce roca fingendo di non stare bene e incrocia le dita...
             </div>
           </button>
 
           <button type="button" class="decision-card work" data-action="attend">
             <div class="decision-head">
               <span>🎂 Vai al Compleanno di ${info.friendName}</span>
-              <span class="decision-tag">-${info.dinnerCost} € · -${info.moraleDebuffPct}%</span>
+              <span class="decision-tag">~${info.dinnerCost} €</span>
             </div>
             <div class="decision-desc">
-              Ti rassegni, paghi il conto della cena e resti fuori casa dalle 20:00 fino alle ${gs.getBedtimeLabel()}.
+              Ti rassegni, esci a cena con gli amici e rientri tardi.
             </div>
           </button>
         </div>

@@ -61,7 +61,7 @@ export class WorkMiniGameModal {
           <div>
             <div class="modal-kicker">🌱 Turno Lampo in Serra di Fiori</div>
             <h2 class="modal-title">🚜 Guida il Muletto (8s)</h2>
-            <div class="modal-sub">Prendi 🌷 (+5 €) o schiantati / fai finta caduta per l'infortunio!</div>
+            <div class="modal-sub">Raccogli i fiori 🌷 ed evita i vasi 🪴... oppure prova un colpo di teatro!</div>
           </div>
         </div>
         <div class="modal-body">
@@ -85,7 +85,7 @@ export class WorkMiniGameModal {
           </div>
 
           <button type="button" class="btn-danger" data-action="fake-fall">
-            🤸 Finta Caduta Strategica (Tenta Infortunio 14g!)
+            🤸 Finta Caduta
           </button>
         </div>
       </div>
@@ -204,7 +204,7 @@ export class WorkMiniGameModal {
       {
         id: 'alarm',
         label: '⏰ "Capo, mi si è rotta la sveglia!"',
-        desc: 'Classica e sicura (alta probabilità di farla franca).',
+        desc: 'La vecchia cara scusa di sempre.',
         winRate: 0.78,
         winDelta: 0,
         winMsg: 'Il Capo sospira ma ci crede: nessun richiamo!',
@@ -214,7 +214,7 @@ export class WorkMiniGameModal {
       {
         id: 'tire',
         label: '🛞 "Ho bucato una gomma andando in serra!"',
-        desc: 'Rischio medio: se ci crede ti regala 20 € per il gommista!',
+        desc: 'Un po’ più azzardata, ma chissà se si impietosisce...',
         winRate: 0.62,
         winDelta: 20,
         winMsg: 'Il Capo ci casca e ti manda +20 € per la gomma!',
@@ -224,7 +224,7 @@ export class WorkMiniGameModal {
       {
         id: 'signal',
         label: '📶 "In camera non prendeva il campo!"',
-        desc: 'Sfacciata al 100%: +35 € se ti crede, -25 € se si arrabbia.',
+        desc: 'Faccia tosta pura: o la va o la spacca.',
         winRate: 0.5,
         winDelta: 35,
         winMsg: 'Geniale! Si scusa pure per averti disturbato (+35 €)!',

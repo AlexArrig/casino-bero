@@ -91,7 +91,7 @@ export class ProgressionModal {
               Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, Ricettario, Carte, Affinità NPC e Obiettivi!
               ${
                 gs.prestigeStars === 0
-                  ? '<br/>💳 <strong>PREMIO PRESTIGIO 1:</strong> sblocchi la <strong>Carta del Maffucci</strong> per pagare <strong>benzina e rate Jeep gratis</strong> ogni 3 giorni (ma fa salire il Sospetto del Babbo!)'
+                  ? '<br/>💳 <strong>PREMIO PRESTIGIO 1:</strong> sblocchi la <strong>Carta del Maffucci</strong> per pagare <strong>benzina e rate Jeep</strong> ogni tanto (occhio al Babbo!)'
                   : ''
               }
             </div>
@@ -114,7 +114,7 @@ export class ProgressionModal {
           ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))} (+${gs.prestigeStars * 10}% permanente!)` : ''}
           ${
             gs.hasMaffucciCard()
-              ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usala in Garage, Concessionaria o Q8 per benzina/rate Jeep a 0 € · +22 Sospetto Babbo)' : `in ricarica (disponibile tra ${maffucciCd} ${maffucciCd === 1 ? 'giorno' : 'giorni'})`}`
+              ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o Q8 · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`
               : ''
           }
         </div>
@@ -157,7 +157,7 @@ export class ProgressionModal {
               <span class="shop-icon">👨</span>
               <div>
                 <div class="shop-item-title">Sospetto del Babbo</div>
-                <div class="shop-item-desc">Sale con la Mossa del Giaguaro (+18) e la 💳 Carta del Maffucci (+22), scende andando in Serra (-22). Sotto 25 = +35 € la Domenica!</div>
+                <div class="shop-item-desc">Sale quando fai il furbo o strisci la 💳 Carta del Maffucci, scende quando vai in Serra. Tienilo basso se vuoi fare bella figura col Babbo...</div>
               </div>
             </div>
             <strong style="color:${suspColor}">${susp}/100</strong>

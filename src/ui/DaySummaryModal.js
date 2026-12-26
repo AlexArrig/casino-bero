@@ -83,17 +83,17 @@ export class DaySummaryModal {
 
           ${
             s.willOversleepAt5Am
-              ? `<div class="result-banner loss"><div class="result-title">🦉 Nottata fino alle 05:00!</div><div class="result-quote">Andando a letto alle 05:00, domani avrai <strong>-20% morale</strong> e La Friggitora ti sveglierà alle <strong>13:30</strong>!</div></div>`
+              ? `<div class="result-banner loss"><div class="result-title">🦉 Nottata fino alle 05:00!</div><div class="result-quote">Hai tirato tardi fino all’alba... chissà a che ora ti svegli domani!</div></div>`
               : ''
           }
           ${
             s.canPullAllNighter
-              ? `<div class="result-banner info"><div class="result-title">🦉 Sono le 02:00! Vuoi fare Nottata?</div><div class="result-quote">Puoi sbloccare <strong>+3 ore bonus fino alle 05:00</strong>! Attento: se tiri fino alle 05:00 domani avrai -20% morale e verrai svegliato alle 13:30!</div></div>`
+              ? `<div class="result-banner info"><div class="result-title">🦉 Sono le 02:00! Vuoi fare Nottata?</div><div class="result-quote">Puoi tirare dritto fino alle <strong>05:00</strong>... ma domani potresti pentirtene!</div></div>`
               : ''
           }
           ${
             s.willTriggerLazy
-              ? `<div class="result-banner loss"><div class="result-title">⚠️ Attenzione Letargo!</div><div class="result-quote">Non hai fatto nessuna azione oggi: dormendo scatterà il malus -25% sui guadagni!</div></div>`
+              ? `<div class="result-banner loss"><div class="result-title">😴 Troppo Riposo!</div><div class="result-quote">Non hai combinato nulla oggi: a dormire troppo si perde il ritmo...</div></div>`
               : ''
           }
           ${

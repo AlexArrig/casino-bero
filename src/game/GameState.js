@@ -1669,12 +1669,12 @@ export class GameState {
 
     const forecastMap = {
       pump: isFever
-        ? '🚀 FEBBRE POLPOCOIN: domani è atteso un RALLY ESPLOSIVO (+40% / +80%)! Il Polpo sta comprando a mani basse!'
-        : '📈 TG FINANZA: domani PolpoCoin è dato in FORTE RIALZO (+18% / +48%)! Ottimo momento per comprare!',
+        ? '🚀 FEBBRE POLPOCOIN: aria di rally esplosivo domani! Il Polpo sta comprando a mani basse!'
+        : '📈 TG FINANZA: domani tira aria di forte rialzo su PolpoCoin!',
       dump: isFever
-        ? '📉 ALLARME ROSSO FEBBRE: domani PolpoCoin rischia un CROLLO PESANTE (-35% / -55%)! Vendi prima di dormire!'
-        : '📉 TG FINANZA: aria di ribasso su PolpoCoin domani (-18% / -38%)! Meglio incassare eventuali profitti!',
-      flat: '📊 TG FINANZA: domani mercato PolpoCoin laterale e tranquillo (-10% / +12%).',
+        ? '📉 ALLARME ROSSO FEBBRE: aria pesantissima per domani su PolpoCoin, occhio al crollo!'
+        : '📉 TG FINANZA: venti di ribasso su PolpoCoin domani... meglio fare attenzione!',
+      flat: '📊 TG FINANZA: domani giornata tranquilla e laterale sui mercati.',
     };
 
     const extraPolpoTip =
@@ -2835,7 +2835,7 @@ export class GameState {
     const signStr = nextPrice >= prev ? '+' : '';
     this.polpo.price = nextPrice;
     this.polpo.history = [...this.polpo.history.slice(-13), nextPrice];
-    this.polpo.lastNews = `📊 Oscillazione intraday (${signStr}${actualPct}%): i veri sbalzi di mercato arrivano solo passando al giorno dopo!`;
+    this.polpo.lastNews = `📊 Quotazione aggiornata (${signStr}${actualPct}%): mercato calmo durante la giornata.`;
 
     this.advanceClock(15);
     this._emit('sound', nextPrice >= prev ? 'click' : 'loss');
@@ -2951,7 +2951,7 @@ export class GameState {
       this.recordGamblingOutcome(true);
       this.recordMercoldiWinIfActive();
       const prefix = sym.id === 'PAN' ? '🔥 FRITTURA JACKPOT!' : `🌟 TRIS DI ${sym.name.toUpperCase()}!`;
-      message = `${pityActive ? '🍀 PITY! ' : ''}${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${extraTag}!`;
+      message = `${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${extraTag}!`;
     } else if (outcome === 'pair') {
       payout = Math.round(bet * 1.8 * totalMult);
       this.slotWinStreak += 1;
@@ -2962,9 +2962,7 @@ export class GameState {
     } else {
       this.slotWinStreak = 0;
       this.recordGamblingOutcome(false);
-      message = forcedCooldown
-        ? `🥵 Macchinetta surriscaldata dopo troppe vincite di fila! ${comboTxt} — Giro a vuoto!`
-        : `${comboTxt} — La Friggitora incassa stavolta!`;
+      message = `${comboTxt} — La Friggitora incassa stavolta!`;
     }
 
     this.advanceClock(10);

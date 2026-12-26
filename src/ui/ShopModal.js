@@ -104,7 +104,7 @@ export class ShopModal {
           ${
             gs.hasMaffucciCard()
               ? `<button type="button" class="shop-buy-btn maffucci" style="width:100%;margin-top:8px" data-action="jeep-pay-maffucci" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>
-                  💳 ${gs.canUseMaffucciCard() ? `Carta del Maffucci: Paga ${Math.min(gs.jeep.dailyRate * 2, remaining)} € rate a 0 € (+22 Babbo)` : `Carta del Maffucci disponibile tra ${gs.getMaffucciCooldownLeft()}g`}
+                  💳 ${gs.canUseMaffucciCard() ? `Carta del Maffucci: Paga rate a 0 € (Occhio al Babbo!)` : `Carta del Maffucci — aspetta ancora qualche giorno`}
                 </button>`
               : ''
           }
@@ -149,13 +149,13 @@ export class ShopModal {
         <div class="shop-item-left">
           <span class="shop-icon">${GAMBLING_PITY_PERK.icon}</span>
           <div>
-            <div class="shop-item-title">${GAMBLING_PITY_PERK.name}${gs.hasPityPerk ? ` <span class="shop-bonus">Streak: ${Math.min(GAMBLING_PITY_PERK.threshold, gs.gamblingLossStreak)}/${GAMBLING_PITY_PERK.threshold}</span>` : ''}</div>
+            <div class="shop-item-title">${GAMBLING_PITY_PERK.name}</div>
             <div class="shop-item-desc">${GAMBLING_PITY_PERK.description}</div>
           </div>
         </div>
         ${
           gs.hasPityPerk
-            ? `<span class="shop-badge-owned">${gs.shouldTriggerPityWin() ? 'PRONTO! 🍀' : 'ATTIVO ✓'}</span>`
+            ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
             : `<button type="button" class="shop-buy-btn trophy" data-action="buy-pity" ${money >= GAMBLING_PITY_PERK.price ? '' : 'disabled'}>${GAMBLING_PITY_PERK.price} €</button>`
         }
       </div>

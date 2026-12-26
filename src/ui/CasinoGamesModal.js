@@ -233,10 +233,10 @@ export class CasinoGamesModal {
         <div class="result-quote">
           ${
             gs.todayFlags?.allNighterActive
-              ? 'Hai fatto nottata fino alle 05:00! Ora crolli: domani sveglia alle 13:30 e -20% morale!'
+              ? 'Hai tirato tardi fino alle 05:00! Ora crolli sul serio: vai a dormire!'
               : gs.hasLateBedtime()
-                ? 'Sono le 02:00 (Weekend / Malattia / Infortunio): puoi andare a letto oppure fare Nottata +3h fino alle 05:00!'
-                : 'In settimana alle 23:00 si va a letto (Weekend, Malattia e Infortunio fino alle 02:00!).'
+                ? 'Sono le 02:00: puoi andare a letto oppure fare Nottata fino alle 05:00...'
+                : 'Si è fatta una certa ora: meglio andare a dormire!'
           }
         </div>
       </div>
@@ -256,13 +256,12 @@ export class CasinoGamesModal {
     const sleepy = gs.isSleepyTime();
     const isSpinning = Boolean(this._spinState);
 
-    const pityReady = gs.shouldTriggerRoulettePity();
     const sectorsHtml = ROULETTE_BETS.map(
       (b) => `
         <button type="button" class="dish-card roulette-sector-btn ${this._pickedSector === b.id ? 'selected' : ''}" data-action="pick-sec" data-id="${b.id}" ${sleepy || isSpinning ? 'disabled' : ''}>
           <div class="dish-main">
             <span class="roulette-swatch" style="background:${b.color}"></span>
-            <div class="dish-name">${b.label} <small style="opacity:0.72">(${b.chanceLabel})</small></div>
+            <div class="dish-name">${b.label}</div>
           </div>
           <div class="dish-odds">${b.mult}x</div>
         </button>
@@ -316,7 +315,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${pityReady ? ' · 🍀 PITY 5 SCONFITTE: PROSSIMA VINTA!' : ` · Pity ${Math.min(5, gs.rouletteLossStreak || 0)}/5`}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -516,8 +515,8 @@ export class CasinoGamesModal {
         won: true,
         landed,
         text: isJackpot
-          ? `${pityActive ? '🍀 PITY ATTIVO! ' : ''}COLPACCIO DA SOGNO DEL BERÒ (18x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
-          : `${pityActive ? '🍀 PITY ATTIVO! ' : ''}Preso con ${betSpec.label} (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Incassi +${payout.toLocaleString('it-IT')} €!`,
+          ? `COLPACCIO DA SOGNO DEL BERÒ (18x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+          : `Preso con ${betSpec.label} (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Incassi +${payout.toLocaleString('it-IT')} €!`,
       };
     } else {
       gs.recordRouletteOutcome(false);
@@ -921,7 +920,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.shouldTriggerPityWin() ? ' · 🍀 VITTORIA GARANTITA!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -1031,8 +1030,8 @@ export class CasinoGamesModal {
       gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
-      bj.resultTitle = `${bj.pityActive ? '🍀 ' : ''}🌟 BLACKJACK! +${payout} €`;
-      bj.resultMsg = `${bj.pityActive ? 'Perk Pietà della Dea Bendata! ' : ''}21 secco${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
+      bj.resultTitle = `🌟 BLACKJACK! +${payout} €`;
+      bj.resultMsg = `21 secco${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
       gs.emitSound('jackpot');
       gs.emitConfetti();
     } else if (dScore > 21 || pScore > dScore) {

@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.7.0';
+export const APP_VERSION = '2.8.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.8.0',
+    title: 'Pulizia Testi UI: Zero Percentuali sulle Chance & Zero Spoiler!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎭 Nascoste tutte le percentuali di probabilità/riuscita dalla UI (Roulette, Compleanno, Chiamata del Capo, Perk Pietà, ecc.) e rimossi i contatori pity / avvisi meccanici interni dalle Slot e dalla Roulette.',
+      '✨ Testi meno guidati e senza spoiler anticipati su Veicoli, Serra, Nottata, Juventus, PC, PolpoCoin/TG, Officina e Carta del Maffucci: le sorprese si scoprono giocando!',
+      '🎯 Mantenute ben visibili tutte le quote/moltiplicatori di vincita (Menù, Roulette, Schedina, Juventus, Slot) e i dettagli nel Changelog.',
+    ],
+  },
+  {
     version: '2.7.0',
     title: 'Scommesse Partita Juventus (1X2 & Risultato Esatto), Inno "THE CHAMPIOOONS!" & Rosa 2026-27 di Spalletti!',
-    tag: 'ATTUALE',
     changes: [
       '⚽ Scommesse Live sulla Juventus: prima del fischio d’inizio puoi puntare fino a 1.000 € su 1X2 (2.1x / 3.2x / 3.4x) oppure sul Risultato Esatto con moltiplicatore alto (9x / 12x / 16x), oppure guardare gratis in modalità Solo Tifo!',
       '🎶 Se la Juventus VINCE: ottieni +15% morale per il giorno, incassi la bolletta vincente e parte l’inno sinfonico-corale "THE CHAMPIOOONS!" (adattato da Zadok the Priest di Handel / Tony Britten) con tasto replay!',

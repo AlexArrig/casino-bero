@@ -108,7 +108,7 @@ export class PcModal {
             <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
           </div>
           <div class="decision-desc">
-            Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 <strong>Posizione da Ciclista (+15%!)</strong>' : ''}${rlSsl ? ' · 🌟 <strong>SSL +25% guadagni & Stemma sul muro!</strong>' : ' · Arriva a SSL per lo Stemma 3D sul muro del PC e +25% guadagni!'}
+            Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 <strong>Posizione da Ciclista (+15%!)</strong>' : ''}${rlSsl ? ' · 🌟 <strong>Supersonic Legend (+25%!)</strong>' : ''}
           </div>
         </button>
       `);
@@ -118,11 +118,11 @@ export class PcModal {
       activityCards.push(`
         <button type="button" class="decision-card work" data-action="nerd">
           <div class="decision-head">
-            <span>🎮 Nerda al PC (Sessione Ranked · +1h)</span>
-            <span class="decision-tag">+20 € · +8%</span>
+            <span>🎮 Nerda al PC (Sessione Ranked)</span>
+            <span class="decision-tag">+1h</span>
           </div>
           <div class="decision-desc">
-            Sedia ergonomica reclinata, RGB al massimo: vendi una skin (+20 €) e ottieni +8% sulle vincite del menù!
+            Sedia ergonomica reclinata, RGB al massimo e Discord acceso: buttati in partita!
           </div>
         </button>
       `);
@@ -136,7 +136,7 @@ export class PcModal {
             <span class="decision-tag">TUTTA LA SERA</span>
           </div>
           <div class="decision-desc">
-            Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()} con loot BoE e drop!
+            Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()}.
           </div>
         </button>
       `);

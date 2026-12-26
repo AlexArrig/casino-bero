@@ -218,7 +218,7 @@ export class JuveMatchModal {
                 ).join('')}
               </div>
             `
-            : `<div class="morning-subcard">📺 Modalità Solo Tifo: non punti soldi, ma prendi comunque <strong>+15% morale</strong> se la Juve vince (con inno <em>THE CHAMPIOOONS!</em>) o <strong>-15% morale</strong> se perde!</div>`;
+            : `<div class="morning-subcard">📺 Modalità Solo Tifo: guardi la partita gratis dal divano, tifando la Juventus fino al 90°!</div>`;
 
       const stakeHtml =
         this._mode !== 'none'
@@ -259,8 +259,7 @@ export class JuveMatchModal {
         </div>
 
         <div class="morning-subcard">
-          📺 <strong>TUTTO FERMO!</strong> Gioca la Juventus di <strong>${JUVE_COACH}</strong> contro <strong>${opp}</strong> (+1h45m)!
-          <br/><small>🏆 Vittoria Juve: <strong>+15% morale</strong> + <em>THE CHAMPIOOONS!</em> · 😤 Sconfitta: <strong>-15% morale</strong> (e scopri chi è il titolare colpevole!)</small>
+          📺 <strong>TUTTO FERMO!</strong> Gioca la Juventus di <strong>${JUVE_COACH}</strong> contro <strong>${opp}</strong> (+1h45m). Piazzala o guardala dal divano!
         </div>
 
         ${this._error ? `<div class="result-banner loss"><div class="result-quote">${this._error}</div></div>` : ''}
