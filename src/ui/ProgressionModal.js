@@ -56,7 +56,7 @@ export class ProgressionModal {
           const reqsHtml = ch.reqs
             .map(
               (r) =>
-                `<div class="ch-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${r.label}</div>`
+                `<div class="ch-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}</div>`
             )
             .join('');
           return `
@@ -89,6 +89,11 @@ export class ProgressionModal {
             <div class="result-title">⭐ MODALITÀ PRESTIGIO SBLOCCATA! (Stelle attuali: ${gs.prestigeStars})</div>
             <div class="result-quote">
               Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, Ricettario, Carte, Affinità NPC e Obiettivi!
+              ${
+                gs.prestigeStars === 0
+                  ? '<br/>💳 <strong>PREMIO PRESTIGIO 1:</strong> sblocchi la <strong>Carta del Maffucci</strong> per pagare <strong>benzina e rate Jeep gratis</strong> ogni 3 giorni (ma fa salire il Sospetto del Babbo!)'
+                  : ''
+              }
             </div>
           </div>
           ${
@@ -97,15 +102,21 @@ export class ProgressionModal {
                   <button type="button" class="btn-primary" data-action="confirm-prestige">⭐ CONFERMA PRESTIGIO (+10%!)</button>
                   <button type="button" class="btn-secondary" data-action="cancel-prestige">Annulla</button>
                 </div>`
-              : `<button type="button" class="btn-primary" data-action="ask-prestige">⭐ Attiva Prestigio (Stellina d’Oro #${gs.prestigeStars + 1})</button>`
+              : `<button type="button" class="btn-primary" data-action="ask-prestige">⭐ Attiva Prestigio (Stellina d’Oro #${gs.prestigeStars + 1}${gs.prestigeStars === 0 ? ' + 💳 Carta Maffucci' : ''})</button>`
           }
         `
         : '';
 
+      const maffucciCd = gs.getMaffucciCooldownLeft();
       bodyHtml = `
         <div class="morning-subcard">
           🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
           ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))} (+${gs.prestigeStars * 10}% permanente!)` : ''}
+          ${
+            gs.hasMaffucciCard()
+              ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usala in Garage, Concessionaria o Q8 per benzina/rate Jeep a 0 € · +22 Sospetto Babbo)' : `in ricarica (disponibile tra ${maffucciCd} ${maffucciCd === 1 ? 'giorno' : 'giorni'})`}`
+              : ''
+          }
         </div>
         ${prestigeBlock}
         <div class="shop-list">${chHtml}</div>
@@ -146,7 +157,7 @@ export class ProgressionModal {
               <span class="shop-icon">👨</span>
               <div>
                 <div class="shop-item-title">Sospetto del Babbo</div>
-                <div class="shop-item-desc">Sale con la Mossa del Giaguaro (+18), scende andando in Serra (-22). Sotto 25 = +35 € la Domenica!</div>
+                <div class="shop-item-desc">Sale con la Mossa del Giaguaro (+18) e la 💳 Carta del Maffucci (+22), scende andando in Serra (-22). Sotto 25 = +35 € la Domenica!</div>
               </div>
             </div>
             <strong style="color:${suspColor}">${susp}/100</strong>

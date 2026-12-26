@@ -78,6 +78,7 @@ export class HUD {
             <span>⚡</span>
             <div class="stamina-track"><div class="stamina-fill" data-ref="staminaFill"></div></div>
           </div>
+          <button type="button" class="quest-hud-panel hidden" data-ref="questPanel" aria-label="Quest Log Prossimo Capitolo"></button>
         </div>
       </div>
 
@@ -174,6 +175,12 @@ export class HUD {
       this.callbacks.onTodoAction?.(btn.dataset.todoAction, btn.dataset.mealId || null);
     };
     this._elements.todoPanel?.addEventListener('click', this._onTodoClick);
+
+    this._onQuestClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onTodoAction?.('progression', null);
+    };
+    this._elements.questPanel?.addEventListener('click', this._onQuestClick);
 
     this.syncState(gameState);
   }
@@ -422,6 +429,69 @@ export class HUD {
     }
 
     this._syncTodoPanel(gameState);
+    this._syncQuestPanel(gameState);
+  }
+
+  _syncQuestPanel(gameState) {
+    const panel = this._elements.questPanel;
+    if (!panel || !gameState) return;
+    if (gameState.mode !== GameMode.PLAYING || !gameState.getNextChapterQuest) {
+      panel.classList.add('hidden');
+      return;
+    }
+
+    const quest = gameState.getNextChapterQuest();
+    const showKey = !this.isTouchDevice;
+
+    if (quest.type === 'prestige') {
+      panel.className = 'quest-hud-panel quest-prestige';
+      panel.innerHTML = `
+        <div class="quest-hud-head">
+          <span>⭐ PRESTIGIO ${quest.nextPrestige} PRONTO!</span>
+          ${showKey ? '<kbd class="todo-hud-key">C</kbd>' : ''}
+        </div>
+        <div class="quest-hud-sub">Hai completato il Capitolo 5!</div>
+        <div class="quest-hud-list">
+          <div class="quest-hud-req done">🌟 +${quest.nextPrestige * 10}% permanente su tutto</div>
+          ${
+            quest.unlocksMaffucci
+              ? '<div class="quest-hud-req highlight">💳 Sblocca Carta del Maffucci!</div>'
+              : '<div class="quest-hud-req done">💳 Mantieni la Carta del Maffucci</div>'
+          }
+        </div>
+        <div class="quest-hud-cta">Clicca per attivare Prestigio ⭐</div>
+      `;
+      panel.classList.remove('hidden');
+      return;
+    }
+
+    const ch = quest.chapter;
+    const isReady = Boolean(ch.claimable);
+    panel.className = `quest-hud-panel${isReady ? ' quest-ready' : ''}`;
+    const reqsHtml = quest.reqs
+      .map(
+        (r) => `
+          <div class="quest-hud-req ${r.done ? 'done' : ''}">
+            <span class="quest-hud-icon">${r.done ? '✅' : '⬜'}</span>
+            <span class="quest-hud-text">${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}</span>
+          </div>
+        `
+      )
+      .join('');
+
+    panel.innerHTML = `
+      <div class="quest-hud-head">
+        <span>📜 Cap.${ch.num} · ${ch.icon} ${ch.name}</span>
+        ${showKey ? '<kbd class="todo-hud-key">C</kbd>' : ''}
+      </div>
+      <div class="quest-hud-list">${reqsHtml}</div>
+      ${
+        isReady
+          ? `<div class="quest-hud-cta">🏆 Clicca per riscattare (+${ch.rewardEuro.toLocaleString('it-IT')} €)!</div>`
+          : ''
+      }
+    `;
+    panel.classList.remove('hidden');
   }
 
   _syncTodoPanel(gameState) {
@@ -649,6 +719,7 @@ export class HUD {
 
     if (this._lastGameState) {
       this._syncTodoPanel(this._lastGameState);
+      this._syncQuestPanel(this._lastGameState);
     }
 
     if (mode === GameMode.PAUSED) {
@@ -731,6 +802,7 @@ export class HUD {
     this._elements.overlayChangelogBtn?.removeEventListener('click', this._onChangelogClick);
     this._elements.pointerLockHint?.removeEventListener('click', this._onPointerLockHintClick);
     this._elements.todoPanel?.removeEventListener('click', this._onTodoClick);
+    this._elements.questPanel?.removeEventListener('click', this._onQuestClick);
     this.container.innerHTML = '';
     this._elements = {};
   }

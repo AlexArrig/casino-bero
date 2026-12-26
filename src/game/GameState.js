@@ -64,6 +64,8 @@ export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
 export const MAX_BLACKJACK_BET = 200;
 export const MAX_SLOT_BET = 250;
+export const MAFFUCCI_COOLDOWN_DAYS = 3;
+export const MAFFUCCI_DAD_SUSPICION_DELTA = 22;
 
 export const SLOT_SYMBOLS = [
   { id: 'PAN', label: '🍳', name: 'Padella d’Oro', payout3: 16, weight: 8 },
@@ -501,6 +503,10 @@ export class GameState {
     this.claimedChapters = Array.isArray(saved?.claimedChapters) ? [...saved.claimedChapters] : ['cap1'];
     if (!this.claimedChapters.includes('cap1')) this.claimedChapters.unshift('cap1');
     this.prestigeStars = Math.max(0, Math.round(Number(saved?.prestigeStars) || 0));
+    this.maffucciCardLastUsedDay = Math.max(
+      0,
+      Math.round(Number(saved?.maffucciCardLastUsedDay) || 0)
+    );
     this.npcXp = {
       friggitora: Math.max(0, Math.round(Number(saved?.npcXp?.friggitora) || 0)),
       polpo: Math.max(0, Math.round(Number(saved?.npcXp?.polpo) || 0)),
@@ -654,6 +660,7 @@ export class GameState {
       tripleteClaimed: this.tripleteClaimed,
       claimedChapters: this.claimedChapters,
       prestigeStars: this.prestigeStars,
+      maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       npcXp: this.npcXp,
       dadSuspicion: this.dadSuspicion,
       discoveredDishes: this.discoveredDishes,
@@ -1263,7 +1270,11 @@ export class GameState {
   getChapterStatuses() {
     return LIFE_CHAPTERS.map((ch, idx) => {
       const prevClaimed = idx === 0 || this.claimedChapters.includes(LIFE_CHAPTERS[idx - 1].id);
-      const reqs = ch.reqs.map((r) => ({ label: r.label, done: Boolean(r.check(this)) }));
+      const reqs = ch.reqs.map((r) => ({
+        label: r.label,
+        progress: typeof r.progress === 'function' ? r.progress(this) : '',
+        done: Boolean(r.check(this)),
+      }));
       const allMet = reqs.every((r) => r.done);
       const claimed = this.claimedChapters.includes(ch.id);
       return {
@@ -1275,6 +1286,130 @@ export class GameState {
         locked: !prevClaimed,
       };
     });
+  }
+
+  getNextChapterQuest() {
+    const statuses = this.getChapterStatuses();
+    const next = statuses.find((c) => !c.claimed);
+    if (next) {
+      return {
+        type: 'chapter',
+        chapter: next,
+        reqs: next.reqs,
+      };
+    }
+    const nextPrestige = (this.prestigeStars || 0) + 1;
+    return {
+      type: 'prestige',
+      nextPrestige,
+      unlocksMaffucci: (this.prestigeStars || 0) === 0,
+    };
+  }
+
+  hasMaffucciCard() {
+    return (this.prestigeStars || 0) >= 1;
+  }
+
+  getMaffucciCooldownLeft() {
+    if (!this.hasMaffucciCard()) return 0;
+    if (!this.maffucciCardLastUsedDay || this.maffucciCardLastUsedDay <= 0) return 0;
+    return Math.max(0, MAFFUCCI_COOLDOWN_DAYS - (this.dayNumber - this.maffucciCardLastUsedDay));
+  }
+
+  canUseMaffucciCard() {
+    return this.hasMaffucciCard() && this.getMaffucciCooldownLeft() === 0;
+  }
+
+  useMaffucciCardForFuel(source = 'garage') {
+    if (!this.hasMaffucciCard()) {
+      return { ok: false, message: 'Sblocca Prestigio 1 per ottenere la Carta del Maffucci!' };
+    }
+    const cd = this.getMaffucciCooldownLeft();
+    if (cd > 0) {
+      return {
+        ok: false,
+        message: `💳 Carta del Maffucci in raffreddamento! Riprova tra ${cd} ${cd === 1 ? 'giorno' : 'giorni'} per non farti sgamare subito dal Babbo.`,
+      };
+    }
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isHouseboundByCrash()) {
+      const msg = '🚑 Non puoi uscire a fare benzina durante il mese di infortunio col Liberty 150S!';
+      this.notify(msg, 'error');
+      return { ok: false, message: msg };
+    }
+    if (source === 'garage') {
+      if (!this.jeep.owned) return { ok: false, message: 'Nessuna Jeep in garage.' };
+      if (this.isJeepAtMechanic()) {
+        return { ok: false, message: `La Jeep è dal meccanico (${this.jeep.mechanicDaysLeft}g rimasti)!` };
+      }
+    } else if (this.isSleepyTime()) {
+      return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! La Q8 è chiusa, vai a letto!` };
+    }
+    if (this.todayFlags.jeepWashedToday) {
+      return { ok: false, message: 'Hai già fatto il pieno oggi!' };
+    }
+
+    this.maffucciCardLastUsedDay = this.dayNumber;
+    this.todayFlags.jeepWashedToday = true;
+    this.todayFlags.dailyBonusPct += 8;
+    this.adjustDadSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
+    this.markGameplayAction();
+    if (source === 'q8') {
+      this.addNpcXp('marika', 18);
+      this.advanceClock(15);
+    }
+
+    this._saveLocal();
+    this._emit('sound', 'win');
+    this._emit('stateChange');
+    const msg = `💳 Pieno di benzina pagato con la Carta del Maffucci (0 €)! +8% morale oggi, ma il Babbo ha visto l'estratto conto (+${MAFFUCCI_DAD_SUSPICION_DELTA} Sospetto → ${this.dadSuspicion}/100)!`;
+    this.notify(msg, 'win');
+    return { ok: true, message: msg, dadSuspicion: this.dadSuspicion };
+  }
+
+  useMaffucciCardForJeepRate() {
+    if (!this.hasMaffucciCard()) {
+      return { ok: false, message: 'Sblocca Prestigio 1 per ottenere la Carta del Maffucci!' };
+    }
+    const cd = this.getMaffucciCooldownLeft();
+    if (cd > 0) {
+      return {
+        ok: false,
+        message: `💳 Carta del Maffucci in raffreddamento! Potrai riutilizzarla tra ${cd} ${cd === 1 ? 'giorno' : 'giorni'}.`,
+      };
+    }
+    const remaining = this.getJeepRemainingDebt();
+    if (!this.jeep.owned || remaining <= 0) {
+      return { ok: false, message: 'Nessuna rata Jeep da pagare!' };
+    }
+
+    const amount = Math.min(this.jeep.dailyRate * 2, remaining);
+    this.maffucciCardLastUsedDay = this.dayNumber;
+    this.jeep.paidAmount += amount;
+    if (this.jeep.missedPayments > 0) {
+      this.jeep.missedPayments = Math.max(0, this.jeep.missedPayments - 1);
+    }
+    this.adjustDadSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
+    this.markGameplayAction();
+
+    const left = this.getJeepRemainingDebt();
+    let msg = '';
+    if (left <= 0) {
+      this.jeep.financed = false;
+      this.jeep.missedPayments = 0;
+      msg = `💳 Carta del Maffucci: ultime rate saldate (${amount.toLocaleString('it-IT')} € a 0 €)! Jeep 100% TUA, ma il Babbo fiuta qualcosa (+${MAFFUCCI_DAD_SUSPICION_DELTA} Sospetto → ${this.dadSuspicion}/100)!`;
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+    } else {
+      msg = `💳 Strisciata la Carta del Maffucci: pagati ${amount.toLocaleString('it-IT')} € di rate Jeep a 0 € (residuo: ${left.toLocaleString('it-IT')} €)! Sospetto del Babbo +${MAFFUCCI_DAD_SUSPICION_DELTA} (${this.dadSuspicion}/100)!`;
+      this._emit('sound', 'win');
+    }
+
+    this._saveLocal();
+    this._emit('stateChange');
+    this._checkAchievements();
+    this.notify(msg, 'win');
+    return { ok: true, amount, remaining: left, message: msg, dadSuspicion: this.dadSuspicion };
   }
 
   getCurrentChapter() {
@@ -1319,6 +1454,7 @@ export class GameState {
     const nextStars = (this.prestigeStars || 0) + 1;
     const kept = {
       prestigeStars: nextStars,
+      maffucciCardLastUsedDay: 0,
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [...this.claimedRecipeMilestones],
       cardCollection: { ...this.cardCollection },
@@ -1332,11 +1468,15 @@ export class GameState {
     this._applySaveObject(kept, true);
     this._emit('sound', 'jackpot');
     this._emit('confetti');
+    const maffucciUnlockTxt =
+      nextStars === 1
+        ? ' 💳 HAI SBLOCCATO LA CARTA DEL MAFFUCCI (benzina e rate Jeep gratis ogni 3g, attenzione al Sospetto del Babbo)!'
+        : '';
     this.notify(
-      `⭐ PRESTIGIO ATTIVATO! Ora hai ${nextStars} ${nextStars === 1 ? 'Stellina' : 'Stelline'} d'Oro (+${nextStars * 10}% permanente su tutto)!`,
+      `⭐ PRESTIGIO ATTIVATO! Ora hai ${nextStars} ${nextStars === 1 ? 'Stellina' : 'Stelline'} d'Oro (+${nextStars * 10}% permanente su tutto)!${maffucciUnlockTxt}`,
       'win'
     );
-    return { ok: true, prestigeStars: nextStars };
+    return { ok: true, prestigeStars: nextStars, unlockedMaffucci: nextStars === 1 };
   }
 
   // === RICETTARIO DELLA FRIGGITORA (POKÉDEX 71 PIATTI) ===

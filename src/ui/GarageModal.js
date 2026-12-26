@@ -112,6 +112,11 @@ export class GarageModal {
                 ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
                 : ''
             }
+            ${
+              remaining > 0 && gs.hasMaffucciCard()
+                ? `<button type="button" class="btn-secondary" data-action="maffucci-rate" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>💳 ${gs.canUseMaffucciCard() ? `Carta del Maffucci: Paga ${Math.min(jeep.dailyRate * 2, remaining)} € rate (0 € · +22 Babbo)` : `Carta del Maffucci in ricarica (${gs.getMaffucciCooldownLeft()}g)`}</button>`
+                : ''
+            }
             <button type="button" class="btn-primary" data-action="versilia" data-tab="mechanic">
               🛠️ Vai in Officina a Contrattare (Dimezza i giorni!)
             </button>
@@ -225,13 +230,20 @@ export class GarageModal {
                 <span class="shop-icon">🧼</span>
                 <div>
                   <div class="shop-item-title">Autolavaggio & Pieno VIP <span class="shop-bonus">+5% oggi</span></div>
-                  <div class="shop-item-desc">Jeep tirata a lucido e serbatoio pieno per girare con stile!</div>
+                  <div class="shop-item-desc">Jeep tirata a lucido e serbatoio pieno per girare con stile!${gs.hasMaffucciCard() ? ' (Con Carta del Maffucci: 0 € e +8% morale, ma +22 Sospetto Babbo!)' : ''}</div>
                 </div>
               </div>
               ${
                 gs.todayFlags.jeepWashedToday
                   ? `<span class="shop-badge-owned">LUCIDA ✓</span>`
-                  : `<button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= JEEP_CARWASH_PRICE ? '' : 'disabled'}>${JEEP_CARWASH_PRICE} €</button>`
+                  : `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                      <button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= JEEP_CARWASH_PRICE ? '' : 'disabled'}>${JEEP_CARWASH_PRICE} €</button>
+                      ${
+                        gs.hasMaffucciCard()
+                          ? `<button type="button" class="shop-buy-btn maffucci" data-action="maffucci-fuel" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>${gs.canUseMaffucciCard() ? '💳 0€' : `💳 ${gs.getMaffucciCooldownLeft()}g`}</button>`
+                          : ''
+                      }
+                    </div>`
               }
             </div>
 
@@ -256,6 +268,11 @@ export class GarageModal {
             ${
               remaining > 0
                 ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
+                : ''
+            }
+            ${
+              remaining > 0 && gs.hasMaffucciCard()
+                ? `<button type="button" class="btn-secondary" data-action="maffucci-rate" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>💳 ${gs.canUseMaffucciCard() ? `Carta del Maffucci: Paga ${Math.min(jeep.dailyRate * 2, remaining)} € di rate (0 € · +22 Babbo)` : `Carta del Maffucci in ricarica (${gs.getMaffucciCooldownLeft()}g)`}</button>`
                 : ''
             }
             <button type="button" class="btn-primary" data-action="close">✨ Ammira la Jeep in 3D</button>
@@ -321,6 +338,16 @@ export class GarageModal {
         }
         if (action === 'pay-one') {
           this.gameState.payJeepInstallmentNow(false);
+          this.render();
+          return;
+        }
+        if (action === 'maffucci-fuel') {
+          this.gameState.useMaffucciCardForFuel('garage');
+          this.render();
+          return;
+        }
+        if (action === 'maffucci-rate') {
+          this.gameState.useMaffucciCardForJeepRate();
           this.render();
         }
       });

@@ -19,8 +19,18 @@ export const LIFE_CHAPTERS = [
     unlockText: 'Sblocca il Grattino d’Oro VIP alla Q8 da Marika!',
     reqs: [
       { key: 'scooter', label: 'Possiedi il Liberty 150S', check: (gs) => Boolean(gs.scooterOwned) },
-      { key: 'console', label: 'Possiedi almeno 1 Console', check: (gs) => (gs.consoles?.length || 0) >= 1 },
-      { key: 'won3k', label: 'Vinci almeno 3.000 € totali', check: (gs) => (gs.totalWon || 0) >= 3000 },
+      {
+        key: 'console',
+        label: 'Possiedi almeno 1 Console',
+        progress: (gs) => `${Math.min(1, gs.consoles?.length || 0)}/1`,
+        check: (gs) => (gs.consoles?.length || 0) >= 1,
+      },
+      {
+        key: 'won3k',
+        label: 'Vinci almeno 3.000 € totali',
+        progress: (gs) => `${Math.min(3000, Math.round(gs.totalWon || 0)).toLocaleString('it-IT')}/3.000 €`,
+        check: (gs) => (gs.totalWon || 0) >= 3000,
+      },
     ],
   },
   {
@@ -32,8 +42,18 @@ export const LIFE_CHAPTERS = [
     unlockText: 'Sblocca la Sala VIP High-Roller in Versilia!',
     reqs: [
       { key: 'jeep', label: 'Possiedi la Jeep Avenger', check: (gs) => Boolean(gs.jeep?.owned) },
-      { key: 'cards8', label: 'Colleziona 8 Carte uniche', check: (gs) => gs.getUniqueCardsCount() >= 8 },
-      { key: 'won12k', label: 'Vinci almeno 12.000 € totali', check: (gs) => (gs.totalWon || 0) >= 12000 },
+      {
+        key: 'cards8',
+        label: 'Colleziona 8 Carte uniche',
+        progress: (gs) => `${Math.min(8, gs.getUniqueCardsCount())}/8`,
+        check: (gs) => gs.getUniqueCardsCount() >= 8,
+      },
+      {
+        key: 'won12k',
+        label: 'Vinci almeno 12.000 € totali',
+        progress: (gs) => `${Math.min(12000, Math.round(gs.totalWon || 0)).toLocaleString('it-IT')}/12.000 €`,
+        check: (gs) => (gs.totalWon || 0) >= 12000,
+      },
     ],
   },
   {
@@ -52,11 +72,13 @@ export const LIFE_CHAPTERS = [
       {
         key: 'pcEndgame',
         label: 'Almeno 1 Upgrade PC Endgame',
+        progress: (gs) => `${Math.min(1, gs.endgameUpgrades?.length || 0)}/1`,
         check: (gs) => (gs.endgameUpgrades?.length || 0) >= 1,
       },
       {
         key: 'vac1',
         label: 'Fai almeno 1 Vacanza da Sogno',
+        progress: (gs) => `${Math.min(1, gs.vacations?.length || 0)}/1`,
         check: (gs) => (gs.vacations?.length || 0) >= 1,
       },
     ],
@@ -67,7 +89,7 @@ export const LIFE_CHAPTERS = [
     name: 'Leggenda Assoluta del Berò',
     icon: '🌟',
     rewardEuro: 10000,
-    unlockText: 'Sblocca Prestigio ⭐ Stellina d’Oro (+10% permanente per stella in Classifica D1)!',
+    unlockText: 'Sblocca Prestigio ⭐ (+10% permanente) e al Prestigio 1 la 💳 Carta del Maffucci!',
     reqs: [
       {
         key: 'statue',
@@ -77,11 +99,13 @@ export const LIFE_CHAPTERS = [
       {
         key: 'vacAll',
         label: 'Fai tutte e 3 le Vacanze da Sogno',
+        progress: (gs) => `${Math.min(3, gs.vacations?.length || 0)}/3`,
         check: (gs) => (gs.vacations?.length || 0) >= 3,
       },
       {
         key: 'recipes30',
         label: 'Scopri 30 Piatti nel Ricettario',
+        progress: (gs) => `${Math.min(30, gs.discoveredDishes?.length || 0)}/30`,
         check: (gs) => (gs.discoveredDishes?.length || 0) >= 30,
       },
     ],

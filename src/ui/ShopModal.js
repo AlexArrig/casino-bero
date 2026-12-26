@@ -101,6 +101,13 @@ export class ShopModal {
               Estingui (${remaining.toLocaleString('it-IT')} €)
             </button>
           </div>
+          ${
+            gs.hasMaffucciCard()
+              ? `<button type="button" class="shop-buy-btn maffucci" style="width:100%;margin-top:8px" data-action="jeep-pay-maffucci" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>
+                  💳 ${gs.canUseMaffucciCard() ? `Carta del Maffucci: Paga ${Math.min(gs.jeep.dailyRate * 2, remaining)} € rate a 0 € (+22 Babbo)` : `Carta del Maffucci disponibile tra ${gs.getMaffucciCooldownLeft()}g`}
+                </button>`
+              : ''
+          }
         </div>
       `;
     } else {
@@ -355,6 +362,11 @@ export class ShopModal {
         }
         if (action === 'jeep-pay-all') {
           this.gameState.payJeepInstallmentNow(true);
+          this.render();
+          return;
+        }
+        if (action === 'jeep-pay-maffucci') {
+          this.gameState.useMaffucciCardForJeepRate();
           this.render();
           return;
         }

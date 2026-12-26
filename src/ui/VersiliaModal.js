@@ -96,6 +96,24 @@ export class VersiliaModal {
                 : `<button type="button" class="shop-buy-btn trophy" data-action="q8-scratch" ${travel.ok && cap2 && gs.money >= goldCost ? '' : 'disabled'}>${goldCost} €</button>`
             }
           </div>
+          ${
+            gs.hasMaffucciCard()
+              ? `<div class="shop-item ${gs.todayFlags.jeepWashedToday ? 'unlocked' : ''}">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">💳</span>
+                    <div>
+                      <div class="shop-item-title">Pieno di Benzina — Carta del Maffucci <span class="shop-bonus">+8% morale · 0 €</span></div>
+                      <div class="shop-item-desc">Fai il pieno alla Q8 a spese della Carta del Maffucci (ogni 3g · +18 XP Marika · ⚠️ +22 Sospetto Babbo)!</div>
+                    </div>
+                  </div>
+                  ${
+                    gs.todayFlags.jeepWashedToday
+                      ? `<span class="shop-badge-owned">PIENO ✓</span>`
+                      : `<button type="button" class="shop-buy-btn maffucci" data-action="q8-maffucci-fuel" ${travel.ok && gs.canUseMaffucciCard() ? '' : 'disabled'}>${gs.canUseMaffucciCard() ? '💳 0 €' : `Tra ${gs.getMaffucciCooldownLeft()}g`}</button>`
+                  }
+                </div>`
+              : ''
+          }
         </div>
       `;
     } else if (this.tab === 'mechanic') {
@@ -240,6 +258,13 @@ export class VersiliaModal {
           const res = this.gameState.playQ8GoldScratch();
           this._log = res.message;
           this._logTone = res.won ? 'win' : 'loss';
+          this.render();
+          return;
+        }
+        if (action === 'q8-maffucci-fuel') {
+          const res = this.gameState.useMaffucciCardForFuel('q8');
+          this._log = res.message;
+          this._logTone = res.ok ? 'win' : 'loss';
           this.render();
           return;
         }

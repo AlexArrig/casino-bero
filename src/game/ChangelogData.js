@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.5.0';
+export const APP_VERSION = '2.6.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.6.0',
+    title: 'Quest Log in HUD & Carta del Maffucci al Prestigio 1!',
+    tag: 'ATTUALE',
+    changes: [
+      '📜 Nuovo Quest Log sempre visibile sull’HUD (in alto a destra): mostra in tempo reale le missioni e i contatori solo del prossimo Capitolo da sbloccare (es. Cap. 5: Scopri 30 Piatti 18/30)!',
+      '⭐ Completato il Capitolo 5, il Quest Log si trasforma e propone automaticamente il Prestigio cliccabile in un colpo!',
+      '💳 Prestigio 1 ora sblocca la Carta del Maffucci: utilizzabile una volta ogni 3 giorni per fare il pieno di benzina (Garage o Q8 da Marika, +8% morale) oppure pagare fino a 2 rate della Jeep Avenger (500 €) a 0 €, ma ogni strisciata fa salire il Sospetto del Babbo di +22!',
+    ],
+  },
+  {
     version: '2.5.0',
     title: 'Evento Casuale sul PC: Debuff Monty su Discord!',
-    tag: 'ATTUALE',
     changes: [
       '🎙️ Nuovo evento casuale sul PC — Debuff Monty: nerdando al PC (Sessione Ranked, Rocket League o Raid WoW), c’è una probabilità che il Monty si presenti su Discord a darti fastidio (max 1 volta al giorno)!',
       '😤 Se succede, prendi -20% morale per tutta la giornata, perdi -500 € e compare il messaggio: "Il Monty mi sta proprio sulle palle".',
