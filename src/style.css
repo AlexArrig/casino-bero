@@ -2437,6 +2437,73 @@ body {
   color: var(--text);
 }
 
+/* Changelog & Versione */
+.version-btn {
+  border-color: rgba(56, 232, 255, 0.45);
+  color: #cbeeff;
+}
+
+.cl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cl-entry {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.cl-entry.cl-latest {
+  border-color: rgba(244, 196, 78, 0.72);
+  background: linear-gradient(135deg, rgba(244, 196, 78, 0.13), rgba(46, 20, 68, 0.45));
+}
+
+.cl-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+
+.cl-head strong {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.cl-ver {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 232, 255, 0.2);
+  border: 1px solid rgba(56, 232, 255, 0.5);
+  color: #bceeff;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.cl-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #261200;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.cl-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
 /* Texas Hold'em Poker 6-Max */
 .poker-sheet {
   width: min(560px, 100%);

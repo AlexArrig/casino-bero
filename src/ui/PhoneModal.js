@@ -1,4 +1,5 @@
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
+import { APP_VERSION } from '../game/ChangelogData.js';
 
 function escapeHtml(text) {
   return String(text)
@@ -97,7 +98,7 @@ export class PhoneModal {
         <div class="modal-sheet phone-sheet">
           <div class="phone-statusbar">
             <span>📶 5G · ${gs.clockText}</span>
-            <span>Giorno ${gs.dayNumber} · ${gs.weekdayName.slice(0, 3)}</span>
+            <span>G${gs.dayNumber} · ${gs.weekdayName.slice(0, 3)} · v${APP_VERSION}</span>
             <span>🔋 94%</span>
           </div>
           <div class="modal-header">
@@ -395,6 +396,19 @@ export class PhoneModal {
               </div>
             </div>
 
+            <div class="shop-item">
+              <div class="shop-item-left">
+                <span class="shop-icon">📜</span>
+                <div>
+                  <div class="shop-item-title">Versione & Changelog <span class="shop-bonus">v${APP_VERSION}</span></div>
+                  <div class="shop-item-desc">Scopri tutte le novità aggiunte dalla v0.1.0 ad oggi</div>
+                </div>
+              </div>
+              <button type="button" class="shop-buy-btn" data-action="open-changelog">
+                Apri
+              </button>
+            </div>
+
             <div class="settings-box settings-danger-box">
               <div class="shop-item-title">🗑️ Ricomincia da Capo</div>
               <div class="shop-item-desc">
@@ -468,6 +482,13 @@ export class PhoneModal {
       this.settingsManager.setShowRadar(!this.settingsManager.settings.showRadar);
       this.sound.playClick();
       this.render();
+    });
+
+    this.root.querySelector('[data-action="open-changelog"]')?.addEventListener('click', () => {
+      this.isOpen = false;
+      this.confirmReset = false;
+      this.root.classList.add('hidden');
+      this.callbacks.onOpenChangelog?.();
     });
 
     this.root.querySelector('[data-action="ask-reset"]')?.addEventListener('click', () => {

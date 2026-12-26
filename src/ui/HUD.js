@@ -1,4 +1,6 @@
 import { GameMode } from '../game/GameState.js';
+import { APP_VERSION } from '../game/ChangelogData.js';
+import { hasUnseenVersion } from './ChangelogModal.js';
 
 export class HUD {
   /**
@@ -96,7 +98,7 @@ export class HUD {
 
       <div class="overlay-backdrop" data-ref="overlay">
         <div class="overlay-card">
-          <div class="overlay-badge">Giorno ${gameState.dayNumber} · Il Sogno di Vita del Berò</div>
+          <div class="overlay-badge">v${APP_VERSION} · Giorno ${gameState.dayNumber} · Il Sogno di Vita del Berò</div>
           <h1 class="overlay-title" data-ref="overlayTitle">CASINÒ BERÒ</h1>
           <p class="overlay-subtitle" data-ref="overlaySubtitle">
             Vivi il sogno di vita del <strong>Berò</strong>: svegliati nella tua camera da gaming a 3 schermi, gestisci la giornata tra serra e <strong>Mossa del Giaguaro</strong>, scommetti sui piatti della <strong>Friggitora</strong> e conquista console e Jeep Avenger!
@@ -105,6 +107,9 @@ export class HUD {
           <div class="overlay-actions">
             <button type="button" class="btn-primary" data-ref="playBtn">Vivi la Giornata del Berò</button>
             <button type="button" class="btn-secondary" data-ref="overlayAuthBtn">☁️ Accedi / Salva nel Cloud</button>
+            <button type="button" class="btn-secondary version-btn" data-ref="overlayChangelogBtn">
+              📜 Novità & Changelog · v${APP_VERSION}${hasUnseenVersion() ? ' ✨' : ''}
+            </button>
           </div>
         </div>
       </div>
@@ -150,6 +155,12 @@ export class HUD {
       this.callbacks.onWatchJuve?.();
     };
     this._elements.juveBanner.addEventListener('click', this._onJuveBannerClick);
+
+    this._onChangelogClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onOpenChangelog?.();
+    };
+    this._elements.overlayChangelogBtn.addEventListener('click', this._onChangelogClick);
 
     this.syncState(gameState);
   }
@@ -292,6 +303,12 @@ export class HUD {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  refreshVersionBadge() {
+    if (this._elements.overlayChangelogBtn) {
+      this._elements.overlayChangelogBtn.textContent = `📜 Novità & Changelog · v${APP_VERSION}${hasUnseenVersion() ? ' ✨' : ''}`;
+    }
   }
 
   setCloudStatus({ session }) {
@@ -487,6 +504,7 @@ export class HUD {
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
     this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);
     this._elements.juveBanner?.removeEventListener('click', this._onJuveBannerClick);
+    this._elements.overlayChangelogBtn?.removeEventListener('click', this._onChangelogClick);
     this.container.innerHTML = '';
     this._elements = {};
   }

@@ -30,6 +30,7 @@ import { CardsModal } from './ui/CardsModal.js';
 import { LifestyleModal } from './ui/LifestyleModal.js';
 import { JuveMatchModal } from './ui/JuveMatchModal.js';
 import { DaySummaryModal } from './ui/DaySummaryModal.js';
+import { ChangelogModal } from './ui/ChangelogModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -81,9 +82,11 @@ async function bootstrap() {
   let lifestyleModal = null;
   let juveModal = null;
   let daySummaryModal = null;
+  let changelogModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
+  let modeBeforeChangelog = GameMode.MENU;
 
   const resumeExploration = () => {
     if (input.isTouchDevice || !input.supportsPointerLock()) {
@@ -109,6 +112,7 @@ async function bootstrap() {
       lifestyleModal,
       juveModal,
       daySummaryModal,
+      changelogModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -150,6 +154,18 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     authModal?.open('login');
+  };
+
+  const openChangelog = () => {
+    modeBeforeChangelog =
+      gameState.mode === GameMode.PLAYING || gameState.mode === GameMode.MODAL
+        ? GameMode.PLAYING
+        : gameState.mode;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    changelogModal?.open();
   };
 
   const blockIfJuveLive = () => {
@@ -449,8 +465,21 @@ async function bootstrap() {
   });
   daySummaryModal.init();
 
+  changelogModal = new ChangelogModal(modalContainer, {
+    onClose: () => {
+      hud?.refreshVersionBadge();
+      if (modeBeforeChangelog === GameMode.PLAYING) {
+        resumeExploration();
+      } else {
+        gameState.setMode(modeBeforeChangelog);
+      }
+    },
+  });
+  changelogModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
+    onOpenChangelog: openChangelog,
     onResetProgress: () => {
       gameState.resetProgress();
       if (cloudSync.isLoggedIn()) {
@@ -546,6 +575,7 @@ async function bootstrap() {
       onSleep: handleBedInteraction,
       onOpenAuth: openAuth,
       onWatchJuve: openJuveMatch,
+      onOpenChangelog: openChangelog,
     },
     { isTouchDevice: input.isTouchDevice }
   );
@@ -695,6 +725,7 @@ async function bootstrap() {
       else if (lifestyleModal.isOpen) lifestyleModal.close();
       else if (juveModal.isOpen) juveModal.close();
       else if (daySummaryModal.isOpen) daySummaryModal.close();
+      else if (changelogModal.isOpen) changelogModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -837,6 +868,7 @@ async function bootstrap() {
     lifestyleModal.dispose();
     juveModal.dispose();
     daySummaryModal.dispose();
+    changelogModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

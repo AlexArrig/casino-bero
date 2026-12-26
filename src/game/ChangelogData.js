@@ -1,0 +1,133 @@
+export const APP_VERSION = '1.13.0';
+
+export const CHANGELOG_ENTRIES = [
+  {
+    version: '1.13.0',
+    title: 'Radar GTA, Sprint, Babbo 3D, Diario & Changelog',
+    tag: 'ATTUALE',
+    changes: [
+      '🗺️ Aggiunto Radar 2D circolare stile GTA San Andreas (attivabile/disattivabile in Opzioni).',
+      '⚡ Aggiunto Sprint potenziato (pulsante "⚡ CORRI" mobile / Shift desktop) con barra Stamina del Berò.',
+      '🏃‍♂️ Modello 3D del Babbo che avanza in Cucina inseguendoti ("BERÒ, MA VAI A LAVORARE?!") + segnalino rosso 3D stile GTA San Andreas e bussola direzionale verso il letto.',
+      '📊 Nuovo Diario di Fine Giornata con bilancio economico e statistiche prima di andare a dormire.',
+      '🔥 Aggiunte 3 Sfide Settimanali con premi in € e Power-Up VIP in Amici/Sfide.',
+      '🎧 Nuovi SFX dedicati: Mission Passed, clacson in Garage, fischio d’arbitro Juve e Rank Up/Derank.',
+      '📜 Inserito contatore di versione e Changelog completo consultabile in gioco.',
+    ],
+  },
+  {
+    version: '1.12.0',
+    title: 'Micro-Giochi Console Veloci, Fix Collider & Suite 5 Minuti',
+    changes: [
+      '🕹️ Rifatti i 3 mini-giochi console (3–6s con puntata reale): Turbo Stop del Muletto (Switch), Rigore Secco al 90° (PS5) e Frittura Express Crash (Steam Deck).',
+      '🔧 Sistemato lo spostamento UI all’avvio su Switch/Steam Deck e rimosso il muro invisibile tra Texas Hold’em e Cena.',
+      '💬 Indizio Discord fisso sull’HUD e mostrato esclusivamente nel tab del pasto corrispondente.',
+      '📻 Suite radiofonica anni ’30 in evoluzione da 5 minuti (18 movimenti con il brano in La Maggiore / Fa♯ Minore + 9 temi originali).',
+    ],
+  },
+  {
+    version: '1.11.0',
+    title: 'Assenza della Friggitora, Asporto & Zero Doppioni',
+    changes: [
+      '🧳 Ogni 1–3 settimane La Friggitora si assenta per 2–4 giorni (sparisce dai fornelli 3D): scegli tra Cibo Spazzatura cucinato da solo oppure Asporto.',
+      '😤 Debuff ordine sbagliato sull’Asporto (22%): mangi uguale ma prendi -15% sul morale giornaliero.',
+      '🍽️ Garantito che lo stesso piatto non possa mai essere mangiato due volte nello stesso giorno.',
+      '🚗 Nuove scuse leggendarie su Rocket League: "Stavo fumando", "C’ho i diti gronchi", "Questo qui usa i trucchi", "Un’ son bono raga", "Mi stavo solo scaldando".',
+    ],
+  },
+  {
+    version: '1.10.0',
+    title: 'Partita della Juventus & Dimensione UI Regolabile',
+    changes: [
+      '⚫⚪ Sabato o Domenica sera (18:00–21:00) scatta la Partita della Juventus: blocca ogni altra azione (anche dormire!) con "Gioca la Juventus, corri a guardarla" finché non la guardi.',
+      '🔍 Aggiunta impostazione Dimensione UI (85%–145%) in Opzioni con preset rapidi e slider live.',
+      '💶 Schede Saldo e Orario ingrandite e messe in primo piano nell’HUD.',
+    ],
+  },
+  {
+    version: '1.9.0',
+    title: 'Liberty 150S, Rocket League SSL & Nuovi Perk',
+    changes: [
+      '🛵 Nuovo veicolo 3D Motorino Liberty 150S (3.200 €) e scelta veicolo prima di andare in serra (bassa probabilità di grande incidente → 30 giorni bloccato a casa, niente uscite/donnine).',
+      '🚗 Nuovo gioco pomeridiano sul PC: Rocket League da Gold I a Supersonic Legend (SSL), con Stemma SSL 3D luminoso sul muro del PC e +25% permanente su RL.',
+      '🍀 Perk Pietà della Dea Bendata: dopo 4 sconfitte di fila ai giochi d’azzardo, la giocata successiva la vinci per forza!',
+      '😴 Malus Letargo (-25% guadagni) se dormi troppo spesso senza fare azioni.',
+    ],
+  },
+  {
+    version: '1.8.0',
+    title: 'Mercoldì Camaiorese, PEC, Visita del Babbo & Radio Anni ’30',
+    changes: [
+      '🎺 Mercoledì ribattezzato Mercoldì (camaiorese DOC) con 1.25x automatico su tutte le vincite del giorno.',
+      '👙 Nuovo addon 3D Jeep Avenger: Mutande allo Specchietto (tanga lato guidatore).',
+      '📨 Serata a Donnine settimanale sul PC con listino prezzi ufficiale via PEC.',
+      '👨 Visita a sorpresa del Babbo: scappa veloce a letto a far finta di dormire!',
+      '📻 Introdotta musica di sottofondo anni ’30 e nuovi eventi giornalieri / imprevisti spontanei.',
+    ],
+  },
+  {
+    version: '1.7.0',
+    title: 'Raid WoW "GLI SPETTRI", Q8 da Marika & Meccanico Jeep',
+    changes: [
+      '⚔️ Raid settimanale su World of Warcraft con la gilda GLI SPETTRI (post cena, porta via tutta la sera).',
+      '⛽ Aggiunta la Merenda alla Q8 da Marika tra i piatti fissi della Merenda.',
+      '🔧 Guasti periodici della Jeep Avenger: va lasciata dal meccanico per 2–7 giorni.',
+    ],
+  },
+  {
+    version: '1.6.0',
+    title: 'Money-Sink Endgame, PolpoCoin, Carte & Reset',
+    changes: [
+      '🐙 Introdotta PolpoCoin (crypto ad alta volatilità con grafico live), Album 16 Carte con Bustine, Bollette settimanali e Spesa Gourmet.',
+      '✨ Vernici VIP metallizzate e Tuning Estremo 3D per la Jeep, Vacanze da Sogno con souvenir 3D, Upgrade PC NASA, Statua d’Oro del Berò (55.000 €), Titoli VIP in Classifica e Giro offerto in Bacheca.',
+      '🔄 Aggiunto pulsante Resetta e Ricomincia con doppia conferma in Opzioni (sincronizzato su Cloud D1).',
+    ],
+  },
+  {
+    version: '1.5.0',
+    title: 'Bilanciamento Economia & Fix Slot 3D',
+    changes: [
+      '⚖️ Nerf Roulette Sogno del Berò (10x al 4%), tetti puntata, cap bonus passivo +75% e orario di sonno 23:00 (02:00 nel weekend).',
+      '🎰 Sincronizzate le texture UV dei rulli 3D delle Slot Machine con i simboli vincenti.',
+    ],
+  },
+  {
+    version: '1.4.0',
+    title: 'Texas Hold’em Poker 6-Max',
+    changes: [
+      '♠️ Tavolo ovale 3D di Texas Hold’em Poker da 6 giocatori giocabile contro Il Polpo 3D, La Friggitora e altri 3 bot.',
+    ],
+  },
+  {
+    version: '1.3.0',
+    title: 'Smartphone del Berò, PWA & Upgrade Camera 3D',
+    changes: [
+      '📱 HUD minimal con Smartphone del Berò, PWA installabile, Gratta & Vinci giornaliero e Piatti Custom della Community su D1.',
+      '🛋️ Upgrade 3D della Camera (Mini-Frigo, Dolby, Tappeto LED RGB, TV 85" OLED), ciclo luce Giorno/Tramonto/Sera e Risparmio Batteria.',
+    ],
+  },
+  {
+    version: '1.2.0',
+    title: 'Cloud D1, Jeep Avenger, Console, Garage & Social',
+    changes: [
+      '☁️ Login & salvataggio Cloud su Cloudflare D1, Classifica Amici, Bacheca e Obiettivi.',
+      '🚙 Concessionaria Jeep Avenger (27.000 € cash o 45.000 € a rate) con Garage Esterno 3D e Console giocabili (Switch, PS5, Steam Deck).',
+      '👩 La Friggitora 3D ai fornelli, Roulette, Blackjack, Visita Fiscale INPS, particelle e audio Web Audio API.',
+    ],
+  },
+  {
+    version: '1.1.0',
+    title: 'Camera di Berò 3D, Menù della Friggitora & Mossa del Giaguaro',
+    changes: [
+      '🍝 Scommesse su Pranzo, Merenda e Cena (con Finocchini gratinati e Pollo con patate novelle), Power-Up e Trofei 3D.',
+      '🖥️ Camera di Berò 3D con PC a 3 schermi (2 sotto + 1 curvo sopra), sedia ergonomica, ciclo giorni, lavoro in serra sul muletto e Mossa del Giaguaro.',
+    ],
+  },
+  {
+    version: '0.1.0',
+    title: 'Lancio Casinò Berò 3D',
+    changes: [
+      '🎮 Prima versione 3D in Three.js + Vite con controlli desktop & mobile touch pubblicata su Cloudflare Workers.',
+    ],
+  },
+];
