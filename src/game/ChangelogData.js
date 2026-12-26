@@ -1,10 +1,18 @@
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.2.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.2.1',
+    title: 'Bilanciamento Consumabili: Max 1 per Pasto & Prezzi Rivisti',
+    tag: 'ATTUALE',
+    changes: [
+      '🔒 Tutti i consumabili del menù (incluso "Annusa il Corridoio") ora sono strettamente limitati a 1 solo utilizzo per pasto (niente più doppio "elimina 2 piatti" per restare con 1 piatto solo!).',
+      '⚖️ Aumentati i prezzi dei consumabili nello Shop: Annusa il Corridoio 140 €, WhatsApp 180 €, Polizza Divano 190 €, Olio Bollente 1.5x 260 €.',
+    ],
+  },
+  {
     version: '2.2.0',
     title: 'Nomi Versiliesi & Diminutivi Randomici sui Piatti!',
-    tag: 'ATTUALE',
     changes: [
       '🗣️ Tutti i 71 piatti di Pranzo, Merenda e Cena ora possono uscire casualmente con nomi in cadenza versiliese/toscana e diminutivi (es. "Panino con il nutellino", "Panino con il Presciutto", "Finocchini belli gratinatini", "Pollino alla griglia e patatine novelle", "Schiacciatina bella untina", "Tordellini camaiorese DOC")!',
       '🍽️ Il controllo "zero doppioni nello stesso giorno" e il Ricettario restano sincronizzati sul piatto canonico anche quando esce il nome dialettale.',

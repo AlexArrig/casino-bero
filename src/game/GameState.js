@@ -216,6 +216,7 @@ function createEmptyMealProgress() {
       bet: 0,
       payout: 0,
       eliminatedIds: [],
+      sniffUsed: false,
       hintRevealed: false,
       activeOil2x: false,
       activeShield: false,
@@ -3860,16 +3861,20 @@ export class GameState {
     }
 
     if (powerUpId === 'sniff') {
+      if (progress.sniffUsed || progress.eliminatedIds.length > 0) {
+        return { ok: false, message: 'Puoi usare "Annusa il Corridoio" solo 1 volta per pasto!' };
+      }
       const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
       const removable = meal.candidates.filter(
         (c) =>
           c.id !== meal.winnerId &&
           !progress.eliminatedIds.includes(c.id) &&
-          !eatenNames.has(String(c.name).trim().toLowerCase())
+          !eatenNames.has(String(c.canonicalName || c.name).trim().toLowerCase())
       );
       if (removable.length < 1) {
-        return { ok: false, message: 'Hai già scremato quasi tutto questo menù!' };
+        return { ok: false, message: 'Non ci sono abbastanza piatti da eliminare su questo menù!' };
       }
+      progress.sniffUsed = true;
       progress.eliminatedIds = [...progress.eliminatedIds, ...removable.slice(0, 2).map((c) => c.id)];
       this.inventory.sniff -= 1;
       this._emit('sound', 'sizzle');
@@ -3894,14 +3899,14 @@ export class GameState {
 
     if (powerUpId === 'oil2x') {
       if (progress.activeOil2x) {
-        return { ok: false, message: 'Olio Bollente 2x già attivo su questo pasto!' };
+        return { ok: false, message: 'Olio Bollente 1.5x già usato su questo pasto!' };
       }
       progress.activeOil2x = true;
       this.inventory.oil2x -= 1;
       this._emit('sound', 'sizzle');
       this._saveLocal();
       this._emit('stateChange');
-      this.notify('🍳 Olio Bollente attivo: vincita raddoppiata (2x)!', 'win');
+      this.notify('🍳 Olio Bollente attivo: vincita moltiplicata 1.5x!', 'win');
       return { ok: true };
     }
 

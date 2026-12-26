@@ -188,6 +188,7 @@ export class BettingModal {
             ${POWERUPS.map((pu) => {
               const count = this.gameState.inventory[pu.id] || 0;
               const isActive =
+                (pu.id === 'sniff' && (progress.sniffUsed || progress.eliminatedIds.length > 0)) ||
                 (pu.id === 'oil2x' && progress.activeOil2x) ||
                 (pu.id === 'sofaShield' && progress.activeShield) ||
                 (pu.id === 'whatsapp' && progress.hintRevealed);
@@ -198,10 +199,11 @@ export class BettingModal {
                   data-action="powerup"
                   data-id="${pu.id}"
                   title="${pu.description}"
+                  ${isActive ? 'disabled' : ''}
                 >
                   <span>${pu.icon}</span>
                   <span class="pu-name">${pu.shortDesc}</span>
-                  <span class="pu-qty">${isActive ? 'ATTIVO' : `x${count}`}</span>
+                  <span class="pu-qty">${isActive ? 'USATO ✓' : `x${count}`}</span>
                 </button>
               `;
             }).join('')}
