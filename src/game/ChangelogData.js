@@ -1,10 +1,18 @@
-export const APP_VERSION = '1.14.0';
+export const APP_VERSION = '1.15.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '1.15.0',
+    title: 'Poker Stile PokerStars (BeròStars) & 10 Minuti a Mano',
+    tag: 'ATTUALE',
+    changes: [
+      '♠️ Grafica del Texas Hold’em 6-Max completamente rifatta in stile PokerStars ("BeròStars"): tavolo ovale con bordo imbottito e feltro smeraldo, 6 postazioni disposte attorno all’ovale, carte stile casinò con seme centrale, fiches sul tavolo, bottone Dealer D e barra puntate con slider live + preset (Min / ½ Pot / ¾ Pot / Pot / ALL-IN).',
+      '⏱️ Ridotto il consumo di tempo di ogni mano di Poker da 20 minuti a 10 minuti.',
+    ],
+  },
+  {
     version: '1.14.0',
     title: 'Roulette Reale con Pallina + Skip, +30 Piatti & Fix Letto',
-    tag: 'ATTUALE',
     changes: [
       '🎡 Roulette reale animata a 25 tasche con lancio fisico della pallina in senso antiorario, rimbalzi sui divisori, ticchettio live e pulsante "⏭️ Skip · Salta Animazione".',
       '🍝 Aggiunti 30 nuovi piatti tra Pranzo (+10), Merenda (+10) e Cena (+10): Tordelli versiliesi, Scarpaccia camaiorese, Cecina col pepe, Bombolone caldo, Fiorentina, Cacciucco e molti altri!',

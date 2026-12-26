@@ -6,18 +6,38 @@ const TABLE_TIERS = [
   { id: 'vip', name: 'Tavolo VIP Friggitora', buyIn: 500, sb: 25, bb: 50 },
 ];
 
-function renderCardMini(card, faceDown = false) {
-  if (faceDown) {
-    return `<span class="pk-mini-card back">🂠</span>`;
-  }
-  return `<span class="pk-mini-card ${card.red ? 'red' : ''}">${card.label}</span>`;
+const POKER_HAND_MINUTES = 10;
+
+function splitRankSuit(card) {
+  const suit = card.suit || card.label.slice(-1);
+  const rankText = card.label.slice(0, card.label.length - suit.length);
+  return { rankText, suit };
 }
 
-function renderCardLarge(card) {
-  if (!card) {
-    return `<span class="pk-card empty"></span>`;
+function renderPsCard(card, size = 'board', faceDown = false) {
+  if (!card && !faceDown) {
+    return `<div class="ps-card ${size} empty"></div>`;
   }
-  return `<span class="pk-card ${card.red ? 'red' : ''}">${card.label}</span>`;
+  if (faceDown) {
+    return `<div class="ps-card ${size} back"><span class="ps-card-back-logo">♠</span></div>`;
+  }
+  const { rankText, suit } = splitRankSuit(card);
+  const colorCls = card.red ? 'red' : 'black';
+  return `
+    <div class="ps-card ${size} ${colorCls}">
+      <span class="ps-card-corner">${rankText}<small>${suit}</small></span>
+      <span class="ps-card-pip">${suit}</span>
+    </div>
+  `;
+}
+
+function actionBadgeClass(actionText) {
+  const txt = String(actionText || '').toUpperCase();
+  if (txt.includes('FOLD')) return 'act-fold';
+  if (txt.includes('ALL-IN')) return 'act-allin';
+  if (txt.includes('RAISE') || txt.includes('BET')) return 'act-raise';
+  if (txt.includes('CALL') || txt.includes('CHECK')) return 'act-call';
+  return 'act-blind';
 }
 
 export class PokerModal {
@@ -36,6 +56,7 @@ export class PokerModal {
     this.engine = null;
     this._botTimer = null;
     this._celebratedHand = false;
+    this._raiseSliderVal = 0;
   }
 
   init() {
@@ -48,6 +69,7 @@ export class PokerModal {
     this._clearBotTimer();
     this.engine = null;
     this._celebratedHand = false;
+    this._raiseSliderVal = 0;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -60,7 +82,10 @@ export class PokerModal {
       const remaining = this.engine.getHuman().stack;
       if (remaining > 0) {
         this.gameState.addChips(remaining);
-        this.gameState.notify(`♠️ Incassati ${remaining.toLocaleString('it-IT')} € dal tavolo da Poker!`, 'info');
+        this.gameState.notify(
+          `♠️ Incassati ${remaining.toLocaleString('it-IT')} € dal tavolo da Poker!`,
+          'info'
+        );
       }
       this.engine = null;
     }
@@ -97,6 +122,7 @@ export class PokerModal {
     }
     this._clearBotTimer();
     this._celebratedHand = false;
+    this._raiseSliderVal = 0;
     this.engine.startNewHand();
     this.gameState.emitSound('click');
     this.render();
@@ -110,7 +136,7 @@ export class PokerModal {
     if (this.engine.handOver) {
       if (!this._celebratedHand) {
         this._celebratedHand = true;
-        this.gameState.advanceClock(20);
+        this.gameState.advanceClock(POKER_HAND_MINUTES);
         if (this.engine.winners.includes(0)) {
           this.gameState.emitSound(this.engine.pot >= this.engine.bigBlind * 12 ? 'jackpot' : 'win');
           this.gameState.emitConfetti();
@@ -148,11 +174,11 @@ export class PokerModal {
     const sleepy = this.gameState.isSleepyTime();
     if (sleepy) {
       this.root.innerHTML = `
-        <div class="modal-sheet">
+        <div class="modal-sheet ps-lobby-sheet">
           <div class="modal-header">
             <div>
               <div class="modal-kicker">⏰ ${this.gameState.clockText} · Limite sonno ${this.gameState.getBedtimeLabel()}</div>
-              <h2 class="modal-title">♠️ Poker del Berò</h2>
+              <h2 class="modal-title">♠️ BeròStars Hold'em</h2>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
@@ -161,7 +187,7 @@ export class PokerModal {
               <div class="result-title">😴 Troppo tardi per una partita!</div>
               <div class="result-quote">Il Polpo e La Friggitora hanno già messo via le fiches. Vai a dormire e torna domani!</div>
             </div>
-            <button type="button" class="btn-primary" data-action="close">Chiudi e Vai a Letto</button>
+            <button type="button" class="btn-primary" data-action="close">Chiudi</button>
           </div>
         </div>
       `;
@@ -170,6 +196,7 @@ export class PokerModal {
       );
       return;
     }
+
     const tiersHtml = TABLE_TIERS.map((t) => {
       const canJoin = money >= t.buyIn;
       return `
@@ -179,7 +206,7 @@ export class PokerModal {
             <span class="decision-tag">Buy-in ${t.buyIn} €</span>
           </div>
           <div class="decision-desc">
-            Blinds ${t.sb}/${t.bb} € · 6 giocatori: <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
+            Blinds ${t.sb}/${t.bb} € · +${POKER_HAND_MINUTES} min/mano · 6-Max con <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
           </div>
         </button>
       `;
@@ -193,24 +220,24 @@ export class PokerModal {
               <span>♠️ Entra con tutto lo stack (${money} €)</span>
               <span class="decision-tag">Blinds 2/5 €</span>
             </div>
-            <div class="decision-desc">Tavolo micro per sfidare subito Il Polpo e La Friggitora!</div>
+            <div class="decision-desc">Tavolo micro (+${POKER_HAND_MINUTES} min/mano) per sfidare subito Il Polpo e La Friggitora!</div>
           </button>
         `
         : '';
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet ps-lobby-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max</div>
-            <h2 class="modal-title">♠️ Poker del Berò</h2>
+            <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · +${POKER_HAND_MINUTES} min/mano</div>
+            <h2 class="modal-title">♠️ BeròStars Poker</h2>
             <div class="modal-sub">Saldo disponibile: <strong>${money.toLocaleString('it-IT')} €</strong></div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
         <div class="modal-body">
           <div class="morning-subcard">
-            Siediti al tavolo da 6 contro <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima) e gli altri! Quando ti alzi, le tue fiches tornano subito nel tuo saldo.
+            Siediti al tavolo ovale da 6 contro <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima) e gli altri! Quando ti alzi, le tue fiches tornano subito nel tuo saldo.
           </div>
           <div class="decision-stack">
             ${tiersHtml}
@@ -249,28 +276,49 @@ export class PokerModal {
     const bots = eng.players.slice(1);
     const showBotsCards = eng.street === 'SHOWDOWN';
 
-    const botsHtml = bots
+    // 5 Bot seduti attorno al tavolo ovale stile PokerStars (seat-1 .. seat-5)
+    const botSeatsHtml = bots
       .map((b) => {
         const isTurn = !eng.handOver && eng.activeIndex === b.index;
         const isWinner = eng.winners.includes(b.index);
         const isDealer = eng.dealerIndex === b.index;
         const reveal = showBotsCards && !b.folded && b.cards.length === 2;
 
+        const cardsHtml =
+          b.cards.length === 2 && !b.folded
+            ? `
+              <div class="ps-seat-cards ${reveal ? 'revealed' : ''}">
+                ${renderPsCard(b.cards[0], 'mini', !reveal)}
+                ${renderPsCard(b.cards[1], 'mini', !reveal)}
+              </div>
+            `
+            : '';
+
+        const betChipHtml =
+          b.betThisStreet > 0
+            ? `<div class="ps-bet-chip"><span class="ps-chip-dot"></span>${b.betThisStreet} €</div>`
+            : '';
+
+        const dealerBtnHtml = isDealer ? `<div class="ps-dealer-btn">D</div>` : '';
+
         return `
-          <div class="pk-seat ${isTurn ? 'active-turn' : ''} ${b.folded ? 'folded' : ''} ${isWinner ? 'winner' : ''}">
-            <div class="pk-seat-top">
-              <span class="pk-seat-name">${b.icon} ${b.name}</span>
-              ${isDealer ? '<span class="pk-dealer">D</span>' : ''}
+          <div class="ps-seat seat-${b.index} ${isTurn ? 'is-turn' : ''} ${b.folded ? 'is-folded' : ''} ${isWinner ? 'is-winner' : ''}">
+            ${cardsHtml}
+            <div class="ps-pod">
+              <div class="ps-avatar">${b.icon}</div>
+              <div class="ps-pod-info">
+                <div class="ps-pod-name">${b.name}</div>
+                <div class="ps-pod-stack">${b.stack.toLocaleString('it-IT')} €</div>
+              </div>
             </div>
-            <div class="pk-seat-stack">${b.stack} €</div>
-            <div class="pk-seat-cards">
-              ${
-                b.cards.length === 2 && !b.folded
-                  ? renderCardMini(b.cards[0], !reveal) + renderCardMini(b.cards[1], !reveal)
-                  : '<span class="pk-folded-txt">FOLD</span>'
-              }
-            </div>
-            ${b.lastAction ? `<div class="pk-action-tag">${b.lastAction}</div>` : ''}
+            ${
+              b.lastAction
+                ? `<div class="ps-action-pill ${actionBadgeClass(b.lastAction)}">${b.lastAction}</div>`
+                : ''
+            }
+            ${isWinner && b.bestHandName ? `<div class="ps-win-hand">${b.bestHandName}</div>` : ''}
+            ${betChipHtml}
+            ${dealerBtnHtml}
           </div>
         `;
       })
@@ -278,109 +326,179 @@ export class PokerModal {
 
     const boardSlots = [];
     for (let i = 0; i < 5; i += 1) {
-      boardSlots.push(renderCardLarge(eng.community[i] || null));
+      boardSlots.push(renderPsCard(eng.community[i] || null, 'board', false));
     }
 
     const heroCards = hero.cards;
     const heroEval =
       heroCards.length === 2 ? evaluateBestHand([...heroCards, ...eng.community]) : null;
-    const toCall = eng.getCallAmount(hero);
-    const minRaiseTo = eng.currentBet + eng.minRaise;
-    const halfPotRaise = Math.max(minRaiseTo, eng.currentBet + Math.round(eng.pot * 0.5));
-    const potRaise = Math.max(minRaiseTo, eng.currentBet + eng.pot);
-    const maxRaiseTo = hero.betThisStreet + hero.stack;
-    const canRaise = eng.isHumanTurn() && hero.stack > toCall;
+    const heroIsTurn = eng.isHumanTurn();
+    const heroIsWinner = eng.winners.includes(0);
+    const heroIsDealer = eng.dealerIndex === 0;
 
-    let controlsHtml = '';
-    const sleepy = this.gameState.isSleepyTime();
-    if (eng.handOver) {
-      controlsHtml = `
+    const toCall = eng.getCallAmount(hero);
+    const maxRaiseTo = hero.betThisStreet + hero.stack;
+    const minRaiseTo = Math.min(maxRaiseTo, eng.currentBet + eng.minRaise);
+    const halfPotRaise = Math.min(
+      maxRaiseTo,
+      Math.max(minRaiseTo, eng.currentBet + Math.round(eng.pot * 0.5))
+    );
+    const threeQuarterPotRaise = Math.min(
+      maxRaiseTo,
+      Math.max(minRaiseTo, eng.currentBet + Math.round(eng.pot * 0.75))
+    );
+    const potRaise = Math.min(maxRaiseTo, Math.max(minRaiseTo, eng.currentBet + eng.pot));
+    const canRaise = heroIsTurn && hero.stack > toCall;
+
+    if (canRaise) {
+      if (this._raiseSliderVal < minRaiseTo || this._raiseSliderVal > maxRaiseTo) {
+        this._raiseSliderVal = minRaiseTo;
+      }
+    } else {
+      this._raiseSliderVal = minRaiseTo;
+    }
+
+    const heroSeatHtml = `
+      <div class="ps-seat seat-0 ${heroIsTurn ? 'is-turn' : ''} ${hero.folded ? 'is-folded' : ''} ${heroIsWinner ? 'is-winner' : ''}">
         ${
-          sleepy
-            ? `<div class="result-banner loss"><div class="result-quote">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno: incassa e vai a letto!</div></div>`
+          hero.betThisStreet > 0
+            ? `<div class="ps-bet-chip"><span class="ps-chip-dot hero"></span>${hero.betThisStreet} €</div>`
             : ''
         }
-        <div class="jeep-actions">
-          <button type="button" class="btn-primary" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>
-            🃏 Prossima Mano (+20m)
-          </button>
-          <button type="button" class="btn-secondary" data-action="cashout">
-            💶 Incassa (${hero.stack} €)
-          </button>
+        ${heroIsDealer ? `<div class="ps-dealer-btn">D</div>` : ''}
+        <div class="ps-hero-cards-fan">
+          ${heroCards.length === 2 ? renderPsCard(heroCards[0], 'hero', false) + renderPsCard(heroCards[1], 'hero', false) : ''}
         </div>
-      `;
-    } else if (eng.isHumanTurn()) {
-      controlsHtml = `
-        <div class="pk-controls">
-          <div class="pk-main-actions">
-            <button type="button" class="btn-danger" data-action="fold">❌ Fold</button>
-            <button type="button" class="btn-primary" data-action="call">
-              ${toCall === 0 ? '✅ Check' : `📞 Call ${Math.min(toCall, hero.stack)} €`}
+        <div class="ps-pod hero-pod">
+          <div class="ps-avatar hero">🛋️</div>
+          <div class="ps-pod-info">
+            <div class="ps-pod-name">Il Berò ${heroEval ? `<span class="ps-hand-strength">· ${heroEval.name}</span>` : ''}</div>
+            <div class="ps-pod-stack">${hero.stack.toLocaleString('it-IT')} €</div>
+          </div>
+        </div>
+        ${
+          hero.lastAction
+            ? `<div class="ps-action-pill ${actionBadgeClass(hero.lastAction)}">${hero.lastAction}</div>`
+            : ''
+        }
+      </div>
+    `;
+
+    let dockHtml = '';
+    const sleepy = this.gameState.isSleepyTime();
+    if (eng.handOver) {
+      dockHtml = `
+        <div class="ps-dock ps-dock-over">
+          ${
+            sleepy
+              ? `<div class="ps-sleepy-note">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno: incassa e vai a letto!</div>`
+              : ''
+          }
+          <div class="ps-over-actions">
+            <button type="button" class="ps-btn ps-btn-raise" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>
+              🃏 Prossima Mano (+${POKER_HAND_MINUTES}m)
+            </button>
+            <button type="button" class="ps-btn ps-btn-fold" data-action="cashout">
+              💶 Incassa (${hero.stack.toLocaleString('it-IT')} €)
             </button>
           </div>
+        </div>
+      `;
+    } else if (heroIsTurn) {
+      const raiseVerb = eng.currentBet === 0 ? 'BET' : 'RAISE';
+      dockHtml = `
+        <div class="ps-dock">
           ${
             canRaise
               ? `
-                <div class="pk-raise-row">
-                  <button type="button" class="stake-btn" data-raise="${Math.min(minRaiseTo, maxRaiseTo)}">Min ${Math.min(minRaiseTo, maxRaiseTo)}€</button>
-                  <button type="button" class="stake-btn" data-raise="${Math.min(halfPotRaise, maxRaiseTo)}">½ Pot</button>
-                  <button type="button" class="stake-btn" data-raise="${Math.min(potRaise, maxRaiseTo)}">Pot</button>
-                  <button type="button" class="stake-btn active" data-raise="${maxRaiseTo}">🔥 ALL-IN</button>
+                <div class="ps-sizing-bar">
+                  <div class="ps-presets">
+                    <button type="button" class="ps-preset-btn" data-preset="${minRaiseTo}">Min</button>
+                    <button type="button" class="ps-preset-btn" data-preset="${halfPotRaise}">½ Pot</button>
+                    <button type="button" class="ps-preset-btn" data-preset="${threeQuarterPotRaise}">¾ Pot</button>
+                    <button type="button" class="ps-preset-btn" data-preset="${potRaise}">Pot</button>
+                    <button type="button" class="ps-preset-btn allin" data-preset="${maxRaiseTo}">ALL-IN</button>
+                  </div>
+                  <div class="ps-slider-wrap">
+                    <input
+                      type="range"
+                      class="ps-slider"
+                      data-ref="raiseSlider"
+                      min="${minRaiseTo}"
+                      max="${maxRaiseTo}"
+                      step="${Math.max(1, eng.smallBlind)}"
+                      value="${this._raiseSliderVal}"
+                    />
+                    <span class="ps-slider-val" data-ref="raiseValLabel">${this._raiseSliderVal} €</span>
+                  </div>
                 </div>
               `
               : ''
           }
+          <div class="ps-action-bar">
+            <button type="button" class="ps-btn ps-btn-fold" data-action="fold">
+              <span>FOLD</span>
+            </button>
+            <button type="button" class="ps-btn ps-btn-call" data-action="call">
+              <span>${toCall === 0 ? 'CHECK' : `CALL ${Math.min(toCall, hero.stack)} €`}</span>
+            </button>
+            ${
+              canRaise
+                ? `
+                  <button type="button" class="ps-btn ps-btn-raise" data-action="raise-confirm" data-ref="raiseBtn">
+                    <span>${this._raiseSliderVal >= maxRaiseTo ? 'ALL-IN' : `${raiseVerb} ${this._raiseSliderVal} €`}</span>
+                  </button>
+                `
+                : ''
+            }
+          </div>
         </div>
       `;
     } else {
       const thinking = eng.players[eng.activeIndex];
-      controlsHtml = `
-        <div class="pk-waiting">
-          ⏳ Sta pensando ${thinking ? `${thinking.icon} ${thinking.name}` : '...'}
+      dockHtml = `
+        <div class="ps-dock ps-dock-wait">
+          <span class="ps-wait-dot"></span>
+          <span>Sta decidendo <strong>${thinking ? `${thinking.icon} ${thinking.name}` : '...'}</strong></span>
         </div>
       `;
     }
 
     this.root.innerHTML = `
-      <div class="modal-sheet poker-sheet">
-        <div class="modal-header">
-          <div>
-            <div class="modal-kicker">⏰ ${this.gameState.clockText} · Texas Hold'em 6-Max · +20 min/mano</div>
-            <h2 class="modal-title">♠️ Tavolo del Berò</h2>
+      <div class="modal-sheet ps-sheet">
+        <div class="ps-topbar">
+          <div class="ps-topbar-left">
+            <span class="ps-brand">♠️ BERÒSTARS</span>
+            <span class="ps-meta-pill">Blinds ${eng.smallBlind}/${eng.bigBlind} €</span>
+            <span class="ps-meta-pill">⏰ ${this.gameState.clockText} · +${POKER_HAND_MINUTES}m</span>
           </div>
-          <button type="button" class="modal-close" data-action="cashout" aria-label="Incassa ed esci">✕</button>
+          <button type="button" class="ps-leave-btn" data-action="cashout" aria-label="Incassa ed esci">
+            💶 Alzati ✕
+          </button>
         </div>
 
-        <div class="modal-body poker-body">
-          <div class="pk-opponents">${botsHtml}</div>
+        <div class="ps-arena">
+          <div class="ps-table-rail">
+            <div class="ps-table-felt">
+              <div class="ps-bet-line"></div>
+              <div class="ps-watermark">♠ BERÒSTARS · HOLD'EM ♠</div>
 
-          <div class="pk-felt">
-            <div class="pk-felt-meta">
-              <span class="pk-street">${eng.street}</span>
-              <span class="pk-pot">💰 POT: ${eng.pot} €</span>
-            </div>
-            <div class="pk-board">${boardSlots.join('')}</div>
-            <div class="pk-log">${eng.log}</div>
-          </div>
-
-          <div class="pk-hero ${eng.isHumanTurn() ? 'active-turn' : ''} ${eng.winners.includes(0) ? 'winner' : ''}">
-            <div class="pk-hero-left">
-              <div class="pk-hero-cards">
-                ${heroCards.length === 2 ? renderCardLarge(heroCards[0]) + renderCardLarge(heroCards[1]) : ''}
+              <div class="ps-center">
+                <div class="ps-pot-pill">
+                  <span class="ps-pot-street">${eng.street}</span>
+                  <span class="ps-pot-val">POT: <strong>${eng.pot.toLocaleString('it-IT')} €</strong></span>
+                </div>
+                <div class="ps-board">${boardSlots.join('')}</div>
+                <div class="ps-table-log">${eng.log}</div>
               </div>
-            </div>
-            <div class="pk-hero-info">
-              <div class="pk-seat-top">
-                <strong>🛋️ Il Berò</strong>
-                ${eng.dealerIndex === 0 ? '<span class="pk-dealer">D</span>' : ''}
-              </div>
-              <div class="pk-hero-stack">Stack: <strong>${hero.stack} €</strong>${hero.betThisStreet > 0 ? ` · Puntati ${hero.betThisStreet}€` : ''}</div>
-              <div class="pk-hero-hand">${heroEval ? heroEval.name : ''}</div>
             </div>
           </div>
 
-          ${controlsHtml}
+          ${botSeatsHtml}
+          ${heroSeatHtml}
         </div>
+
+        ${dockHtml}
       </div>
     `;
 
@@ -403,15 +521,38 @@ export class PokerModal {
       this.render();
       this._scheduleBotsIfNeeded();
     });
-    this.root.querySelectorAll('[data-raise]').forEach((b) =>
+
+    const raiseSlider = this.root.querySelector('[data-ref="raiseSlider"]');
+    const raiseValLabel = this.root.querySelector('[data-ref="raiseValLabel"]');
+    const raiseBtn = this.root.querySelector('[data-ref="raiseBtn"]');
+    const raiseVerb = eng.currentBet === 0 ? 'BET' : 'RAISE';
+
+    const syncSliderUi = (val) => {
+      const clamped = Math.max(minRaiseTo, Math.min(maxRaiseTo, val));
+      this._raiseSliderVal = clamped;
+      if (raiseSlider) raiseSlider.value = String(clamped);
+      if (raiseValLabel) raiseValLabel.textContent = `${clamped} €`;
+      if (raiseBtn) {
+        raiseBtn.innerHTML = `<span>${clamped >= maxRaiseTo ? 'ALL-IN' : `${raiseVerb} ${clamped} €`}</span>`;
+      }
+    };
+
+    raiseSlider?.addEventListener('input', () => {
+      syncSliderUi(Number.parseInt(raiseSlider.value, 10));
+    });
+
+    this.root.querySelectorAll('[data-preset]').forEach((b) =>
       b.addEventListener('click', () => {
-        const target = Number.parseInt(b.dataset.raise, 10);
-        this.engine.applyAction(0, 'raise', target);
-        this.gameState.emitSound('click');
-        this.render();
-        this._scheduleBotsIfNeeded();
+        syncSliderUi(Number.parseInt(b.dataset.preset, 10));
       })
     );
+
+    raiseBtn?.addEventListener('click', () => {
+      this.engine.applyAction(0, 'raise', this._raiseSliderVal);
+      this.gameState.emitSound('click');
+      this.render();
+      this._scheduleBotsIfNeeded();
+    });
   }
 
   dispose() {

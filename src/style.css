@@ -2504,261 +2504,823 @@ body {
   color: var(--text-muted);
 }
 
-/* Texas Hold'em Poker 6-Max */
-.poker-sheet {
-  width: min(560px, 100%);
+/* Texas Hold'em Poker 6-Max — Stile PokerStars */
+.ps-lobby-sheet {
+  width: min(540px, 100%);
 }
 
-.poker-body {
-  gap: 10px;
-}
-
-.pk-opponents {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pk-seat {
-  padding: 7px 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+.ps-sheet {
+  width: min(760px, 98vw);
+  max-height: 94vh;
+  background: radial-gradient(circle at 50% 25%, #1a2130 0%, #0b0e15 72%, #07090e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 3px;
 }
 
-.pk-seat.active-turn,
-.pk-hero.active-turn {
-  border-color: var(--gold);
-  box-shadow: 0 0 14px rgba(244, 196, 78, 0.45);
-}
-
-.pk-seat.winner,
-.pk-hero.winner {
-  border-color: var(--emerald);
-  background: rgba(46, 213, 115, 0.16);
-}
-
-.pk-seat.folded {
-  opacity: 0.42;
-}
-
-.pk-seat-top {
+.ps-topbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #1b2230 0%, #111620 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ps-topbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ps-brand {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(220, 38, 38, 0.65);
+}
+
+.ps-meta-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
   font-size: 11px;
   font-weight: 700;
 }
 
-.pk-seat-name {
+.ps-leave-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(185, 28, 28, 0.22);
+  color: #fecaca;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ps-leave-btn:hover {
+  background: rgba(185, 28, 28, 0.42);
+}
+
+/* Arena + Tavolo Ovale PokerStars */
+.ps-arena {
+  position: relative;
+  width: 100%;
+  height: 392px;
+  padding: 44px 58px 58px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.ps-table-rail {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  padding: 13px;
+  background: linear-gradient(180deg, #2d3444 0%, #161b24 55%, #0d1017 100%);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.78),
+    inset 0 2px 3px rgba(255, 255, 255, 0.22),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.8),
+    0 0 0 2px rgba(220, 38, 38, 0.45);
+  box-sizing: border-box;
+}
+
+.ps-table-felt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 42%, #1d8a52 0%, #126139 54%, #093620 100%);
+  box-shadow:
+    inset 0 0 36px rgba(0, 0, 0, 0.68),
+    inset 0 0 0 3px #7f1d1d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.ps-bet-line {
+  position: absolute;
+  inset: 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.ps-watermark {
+  position: absolute;
+  top: 22%;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
   white-space: nowrap;
 }
 
-.pk-dealer {
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: #241200;
+.ps-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 82%;
+}
+
+.ps-pot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(6, 12, 10, 0.72);
+  border: 1px solid rgba(244, 196, 78, 0.48);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+
+.ps-pot-street {
   font-size: 10px;
   font-weight: 900;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  letter-spacing: 0.1em;
+  color: #86efac;
 }
 
-.pk-seat-stack {
-  font-size: 11px;
-  color: var(--gold);
-  font-weight: 800;
-}
-
-.pk-seat-cards {
-  display: flex;
-  gap: 4px;
-  min-height: 24px;
-  align-items: center;
-}
-
-.pk-mini-card {
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #16161d;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.pk-mini-card.red {
-  color: #d92638;
-}
-
-.pk-mini-card.back {
-  background: linear-gradient(135deg, #4a1c63, #230c33);
-  color: var(--gold);
-}
-
-.pk-folded-txt {
-  font-size: 10px;
-  color: var(--text-muted);
+.ps-pot-val {
+  color: #e2e8f0;
   font-weight: 700;
 }
 
-.pk-action-tag {
-  align-self: flex-start;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(56, 232, 255, 0.18);
-  color: #bceeff;
-  font-size: 9px;
-  font-weight: 800;
+.ps-pot-val strong {
+  color: #fde047;
+  font-size: 13px;
 }
 
-.pk-felt {
-  padding: 12px;
-  border-radius: 16px;
-  background: radial-gradient(circle at center, #146949 0%, #0b3a28 100%);
-  border: 3px solid #6b3b20;
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-}
-
-.pk-felt-meta {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.pk-street {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #c5f7de;
-  letter-spacing: 0.08em;
-}
-
-.pk-pot {
-  color: #ffe38f;
-  font-size: 14px;
-}
-
-.pk-board {
+.ps-board {
   display: flex;
   gap: 6px;
   justify-content: center;
 }
 
-.pk-card {
-  width: 44px;
-  height: 62px;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #16161d;
-  font-size: 16px;
+.ps-table-log {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.52);
+  color: #f1f5f9;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Carte PokerStars crisp */
+.ps-card {
+  position: relative;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.52);
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 900;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
 }
 
-.pk-card.red {
-  color: #d92638;
+.ps-card.red {
+  color: #dc2626;
 }
 
-.pk-card.empty {
+.ps-card.black {
+  color: #111827;
+}
+
+.ps-card.board {
+  width: 48px;
+  height: 68px;
+}
+
+.ps-card.hero {
+  width: 52px;
+  height: 72px;
+}
+
+.ps-card.mini {
+  width: 30px;
+  height: 42px;
+  border-radius: 4px;
+}
+
+.ps-card.empty {
   background: rgba(0, 0, 0, 0.22);
-  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border: 1.5px dashed rgba(255, 255, 255, 0.22);
   box-shadow: none;
 }
 
-.pk-log {
-  width: 100%;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #f4f1fa;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-  line-height: 1.35;
+.ps-card.back {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #991b1b 0px,
+      #991b1b 3px,
+      #7f1d1d 3px,
+      #7f1d1d 6px
+    );
+  border: 1.5px solid #f8fafc;
+  color: #fecaca;
 }
 
-.pk-hero {
+.ps-card-back-logo {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.ps-card-corner {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.95;
+  font-size: 13px;
+}
+
+.ps-card-corner small {
+  font-size: 10px;
+}
+
+.ps-card-pip {
+  font-size: 23px;
+  margin-top: 10px;
+}
+
+.ps-card.mini .ps-card-corner {
+  top: 1px;
+  left: 2px;
+  font-size: 10px;
+}
+
+.ps-card.mini .ps-card-corner small {
+  font-size: 8px;
+}
+
+.ps-card.mini .ps-card-pip {
+  font-size: 13px;
+  margin-top: 9px;
+}
+
+/* 6 Postazioni PokerStars attorno all'ovale */
+.ps-seat {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ps-seat.is-folded {
+  opacity: 0.45;
+  filter: grayscale(0.45);
+}
+
+.ps-seat.seat-1 {
+  left: 8px;
+  bottom: 72px;
+}
+
+.ps-seat.seat-2 {
+  left: 26px;
+  top: 14px;
+}
+
+.ps-seat.seat-3 {
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+}
+
+.ps-seat.seat-4 {
+  right: 26px;
+  top: 14px;
+}
+
+.ps-seat.seat-5 {
+  right: 8px;
+  bottom: 72px;
+}
+
+.ps-seat.seat-0 {
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  z-index: 6;
+}
+
+.ps-seat-cards {
+  display: flex;
+  gap: 2px;
+  margin-bottom: -10px;
+  z-index: 1;
+}
+
+.ps-seat-cards .ps-card:first-child {
+  transform: rotate(-7deg);
+}
+
+.ps-seat-cards .ps-card:last-child {
+  transform: rotate(7deg);
+}
+
+.ps-hero-cards-fan {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -14px;
+  z-index: 1;
+}
+
+.ps-hero-cards-fan .ps-card:first-child {
+  transform: rotate(-5deg);
+}
+
+.ps-hero-cards-fan .ps-card:last-child {
+  transform: rotate(5deg);
+}
+
+.ps-pod {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
+  gap: 7px;
+  min-width: 116px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #252c3b 0%, #141923 100%);
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
 }
 
-.pk-hero-cards {
-  display: flex;
-  gap: 6px;
+.ps-pod.hero-pod {
+  min-width: 190px;
+  padding: 6px 14px 6px 7px;
+  border-color: rgba(244, 196, 78, 0.55);
 }
 
-.pk-hero-info {
-  flex: 1;
+.ps-seat.is-turn .ps-pod {
+  border-color: #facc15;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.28), 0 0 20px rgba(250, 204, 21, 0.55);
+}
+
+.ps-seat.is-winner .ps-pod {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.32), 0 0 22px rgba(34, 197, 94, 0.65);
+}
+
+.ps-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3b4760, #121722);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.ps-avatar.hero {
+  width: 32px;
+  height: 32px;
+  border-color: #facc15;
+}
+
+.ps-pod-info {
   min-width: 0;
+  line-height: 1.15;
 }
 
-.pk-hero-stack {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.pk-hero-stack strong {
-  color: var(--gold);
-}
-
-.pk-hero-hand {
-  margin-top: 4px;
-  font-size: 12px;
+.ps-pod-name {
+  font-size: 11px;
   font-weight: 800;
-  color: #9ff7c1;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.pk-controls {
+.ps-hand-strength {
+  color: #86efac;
+  font-weight: 800;
+}
+
+.ps-pod-stack {
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.ps-action-pill {
+  position: relative;
+  z-index: 3;
+  margin-top: -5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.ps-action-pill.act-fold {
+  background: #475569;
+}
+
+.ps-action-pill.act-call {
+  background: #0284c7;
+}
+
+.ps-action-pill.act-raise {
+  background: #dc2626;
+}
+
+.ps-action-pill.act-allin {
+  background: linear-gradient(90deg, #dc2626, #f59e0b);
+}
+
+.ps-action-pill.act-blind {
+  background: #6d28d9;
+}
+
+.ps-win-hand {
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(22, 163, 74, 0.9);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Fiches puntate sul feltro davanti al giocatore */
+.ps-bet-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(8, 14, 12, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fde047;
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.ps-chip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626 70%);
+  border: 1.5px dashed #ffffff;
+}
+
+.ps-chip-dot.hero {
+  background: radial-gradient(circle at 35% 35%, #fde047, #d97706 70%);
+}
+
+.seat-0 .ps-bet-chip {
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.seat-1 .ps-bet-chip {
+  right: -54px;
+  top: 10px;
+}
+
+.seat-2 .ps-bet-chip {
+  right: -50px;
+  bottom: -14px;
+}
+
+.seat-3 .ps-bet-chip {
+  bottom: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.seat-4 .ps-bet-chip {
+  left: -50px;
+  bottom: -14px;
+}
+
+.seat-5 .ps-bet-chip {
+  left: -54px;
+  top: 10px;
+}
+
+/* Bottone Dealer stile PokerStars */
+.ps-dealer-btn {
+  position: absolute;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #d1d5db);
+  color: #111827;
+  border: 2px solid #b91c1c;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  z-index: 6;
+}
+
+.seat-0 .ps-dealer-btn {
+  top: 2px;
+  right: -12px;
+}
+
+.seat-1 .ps-dealer-btn,
+.seat-2 .ps-dealer-btn {
+  right: -14px;
+  top: 26px;
+}
+
+.seat-3 .ps-dealer-btn {
+  right: -24px;
+  bottom: 2px;
+}
+
+.seat-4 .ps-dealer-btn,
+.seat-5 .ps-dealer-btn {
+  left: -14px;
+  top: 26px;
+}
+
+/* Dock comandi stile PokerStars */
+.ps-dock {
+  padding: 10px 14px 12px;
+  background: linear-gradient(180deg, #141923 0%, #0b0e15 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.pk-main-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
+.ps-sizing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.pk-raise-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+.ps-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
-.pk-waiting {
-  padding: 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  text-align: center;
+.ps-preset-btn {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #1f2736;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ps-preset-btn:hover {
+  background: #2c374c;
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+.ps-preset-btn.allin {
+  background: rgba(185, 28, 28, 0.45);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fef08a;
+}
+
+.ps-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 150px;
+}
+
+.ps-slider {
+  flex: 1;
+  accent-color: #dc2626;
+  cursor: pointer;
+}
+
+.ps-slider-val {
+  min-width: 54px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.ps-action-bar,
+.ps-over-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ps-over-actions {
+  grid-template-columns: 1.4fr 1fr;
+}
+
+.ps-btn {
+  padding: 12px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.ps-btn:active {
+  transform: translateY(1px);
+}
+
+.ps-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ps-btn-fold {
+  background: linear-gradient(180deg, #475569 0%, #27303f 100%);
+}
+
+.ps-btn-call {
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.ps-btn-raise {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  border-color: rgba(250, 204, 21, 0.6);
+  color: #fef9c3;
+}
+
+.ps-dock-wait {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.ps-wait-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #facc15;
+  box-shadow: 0 0 10px #facc15;
+}
+
+.ps-sleepy-note {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--gold);
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .ps-arena {
+    height: 356px;
+    padding: 40px 10px 54px;
+  }
+
+  .ps-table-rail {
+    padding: 9px;
+  }
+
+  .ps-card.board {
+    width: 36px;
+    height: 52px;
+  }
+
+  .ps-card.board .ps-card-corner {
+    font-size: 11px;
+  }
+
+  .ps-card.board .ps-card-pip {
+    font-size: 17px;
+  }
+
+  .ps-card.hero {
+    width: 44px;
+    height: 62px;
+  }
+
+  .ps-pod {
+    min-width: 94px;
+    padding: 4px 7px 4px 4px;
+    gap: 5px;
+  }
+
+  .ps-pod.hero-pod {
+    min-width: 162px;
+  }
+
+  .ps-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+
+  .ps-pod-name {
+    font-size: 10px;
+    max-width: 68px;
+  }
+
+  .ps-pod.hero-pod .ps-pod-name {
+    max-width: 140px;
+  }
+
+  .ps-pod-stack {
+    font-size: 11px;
+  }
+
+  .ps-seat.seat-1 {
+    left: 2px;
+    bottom: 66px;
+  }
+
+  .ps-seat.seat-2 {
+    left: 4px;
+    top: 10px;
+  }
+
+  .ps-seat.seat-4 {
+    right: 4px;
+    top: 10px;
+  }
+
+  .ps-seat.seat-5 {
+    right: 2px;
+    bottom: 66px;
+  }
+
+  .ps-table-log {
+    max-width: 210px;
+    font-size: 10px;
+  }
+
+  .ps-bet-chip {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+
+  .seat-1 .ps-bet-chip,
+  .seat-2 .ps-bet-chip {
+    right: -32px;
+  }
+
+  .seat-4 .ps-bet-chip,
+  .seat-5 .ps-bet-chip {
+    left: -32px;
+  }
 }
 
 /* Responsive Mobile (Portrait & Touch) */
