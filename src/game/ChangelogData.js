@@ -1,10 +1,18 @@
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.5.0',
+    title: 'Evento Casuale sul PC: Debuff Monty su Discord!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎙️ Nuovo evento casuale sul PC — Debuff Monty: nerdando al PC (Sessione Ranked, Rocket League o Raid WoW), c’è una probabilità che il Monty si presenti su Discord a darti fastidio (max 1 volta al giorno)!',
+      '😤 Se succede, prendi -20% morale per tutta la giornata, perdi -500 € e compare il messaggio: "Il Monty mi sta proprio sulle palle".',
+    ],
+  },
+  {
     version: '2.4.0',
     title: 'Nerf PolpoCoin Intraday (±1–3%) & Slot Machine Potenziate!',
-    tag: 'ATTUALE',
     changes: [
       '🐙 Nerf PolpoCoin: aggiornare la quota durante lo stesso giorno ora muove il prezzo solo dell’1–3% max (niente più farming di 600k in un giorno!). I grossi sbalzi di mercato avvengono solo passando da un giorno all’altro.',
       '🎰 Slot Machine potenziate con puntata a scelta (10 / 25 / 50 / 100 / 250 € / MAX, ultima puntata ricordata), rulli 3D sincronizzati, tasto Skip e probabilità di vincita aumentate (~58%: 10% TRIS fino a 16x, 48% Coppia 1.8x)!',

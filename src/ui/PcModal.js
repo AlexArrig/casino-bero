@@ -229,6 +229,11 @@ export class PcModal {
         <div class="modal-body">
           ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
           ${
+            gs.todayFlags?.montyTriggeredToday && !this._log?.includes('DEBUFF MONTY')
+              ? `<div class="result-banner loss"><div class="result-quote">🎙️ <strong>Debuff Monty attivo oggi</strong> (-20% morale, -500 €) — "Il Monty mi sta proprio sulle palle"</div></div>`
+              : ''
+          }
+          ${
             rumor
               ? `<div class="whatsapp-hint"><div class="whatsapp-title">💬 Gossip Discord di Oggi:</div><div class="whatsapp-text">${rumor}</div></div>`
               : ''
@@ -293,21 +298,21 @@ export class PcModal {
         if (action === 'rocket-league') {
           const res = this.gameState.playRocketLeague();
           this._log = res.message;
-          this._logTone = res.outcome === 'derank' ? 'loss' : 'win';
+          this._logTone = res.montyTriggered || res.outcome === 'derank' ? 'loss' : 'win';
           this.render();
           return;
         }
         if (action === 'nerd') {
           const res = this.gameState.doNerdAtPc();
           this._log = res.message;
-          this._logTone = res.ok ? 'win' : 'loss';
+          this._logTone = res.ok && !res.montyTriggered ? 'win' : 'loss';
           this.render();
           return;
         }
         if (action === 'wow-raid') {
           const res = this.gameState.doWowRaid();
           this._log = res.message;
-          this._logTone = res.ok ? 'win' : 'loss';
+          this._logTone = res.ok && !res.montyTriggered ? 'win' : 'loss';
           this.render();
           return;
         }

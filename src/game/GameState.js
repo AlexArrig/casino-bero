@@ -309,6 +309,7 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     flowNotified: false,
     birthdayHandled: false,
     allNighterActive: false,
+    montyTriggeredToday: false,
   };
 }
 
@@ -1044,7 +1045,7 @@ export class GameState {
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
     }
-    return Math.max(-35, Math.min(MAX_PASSIVE_BONUS_PCT, pct + (this.todayFlags.dailyBonusPct || 0)));
+    return Math.max(-50, Math.min(MAX_PASSIVE_BONUS_PCT, pct + (this.todayFlags.dailyBonusPct || 0)));
   }
 
   getPassiveMultiplier() {
@@ -2061,21 +2062,29 @@ export class GameState {
       this._lastRlExcuse = excuse;
     }
 
+    const monty = this._maybeTriggerMontyDebuff(0.14);
+
     this.advanceClock(25);
     this._saveLocal();
-    if (reward > 0) {
-      this._emit('chipsChange', { chips: this.money, delta: reward });
+    const netDelta = reward - (monty.triggered ? monty.loss : 0);
+    if (netDelta !== 0) {
+      this._emit('chipsChange', { chips: this.money, delta: netDelta });
     }
     this._emit('stateChange');
-    this.notify(
-      outcome === 'derank' ? `🚗 Rocket League: "${this._lastRlExcuse}"` : message,
-      outcome === 'derank' ? 'loss' : 'win'
-    );
+    if (monty.triggered) {
+      message = `${message} — ${monty.banner}`;
+    } else {
+      this.notify(
+        outcome === 'derank' ? `🚗 Rocket League: "${this._lastRlExcuse}"` : message,
+        outcome === 'derank' ? 'loss' : 'win'
+      );
+    }
     this._checkAchievements();
     return {
       ok: true,
       outcome,
       reward,
+      montyTriggered: monty.triggered,
       rank: ROCKET_LEAGUE_RANKS[nextIdx],
       message,
     };
@@ -3534,6 +3543,29 @@ export class GameState {
 
   // === PC GAMING ===
 
+  _maybeTriggerMontyDebuff(chance = 0.25) {
+    if (this.todayFlags.montyTriggeredToday) {
+      return { triggered: false, loss: 0, banner: '' };
+    }
+    if (Math.random() >= chance) {
+      return { triggered: false, loss: 0, banner: '' };
+    }
+    this.todayFlags.montyTriggeredToday = true;
+    this.todayFlags.dailyBonusPct -= 20;
+    const loss = Math.min(this.money, 500);
+    this.money -= loss;
+    const lossTxt = loss > 0 ? `-${loss.toLocaleString('it-IT')} €` : '-500 € (tasche già vuote!)';
+    const banner = `🎙️ DEBUFF MONTY SU DISCORD! Si è intrufolato in vocale a darti fastidio (-20% morale oggi, ${lossTxt}) — "Il Monty mi sta proprio sulle palle"`;
+    this._emit('sound', 'loss');
+    this.notify(banner, 'error');
+    return {
+      triggered: true,
+      loss,
+      quote: 'Il Monty mi sta proprio sulle palle',
+      banner,
+    };
+  }
+
   doNerdAtPc() {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
@@ -3545,6 +3577,22 @@ export class GameState {
     this.todayFlags.nerdedPc = true;
     this.markGameplayAction();
     this.recordActivityCategory('pc');
+
+    const monty = this._maybeTriggerMontyDebuff(0.25);
+    if (monty.triggered) {
+      this.advanceClock(60);
+      this._saveLocal();
+      if (monty.loss > 0) {
+        this._emit('chipsChange', { chips: this.money, delta: -monty.loss });
+      }
+      this._emit('stateChange');
+      return {
+        ok: true,
+        montyTriggered: true,
+        message: monty.banner,
+      };
+    }
+
     const pcExtra =
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
@@ -3559,6 +3607,7 @@ export class GameState {
     this.notify(`🖥️ Sessione nerd sul setup gaming (+1h)! +${dropMoney} € e +8% bonus menù oggi!`, 'win');
     return {
       ok: true,
+      montyTriggered: false,
       message: `Partita epica sul setup gaming (+60 min)! Hai guadagnato +${dropMoney} € vendendo skin e +8% sulle vincite del menù.`,
     };
   }
@@ -3672,15 +3721,25 @@ export class GameState {
       this._emit('sound', 'win');
     }
 
+    const monty = this._maybeTriggerMontyDebuff(0.18);
+    if (monty.triggered) {
+      message = `${message} — ${monty.banner}`;
+    }
+
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: rewardEuro });
+    const netDelta = rewardEuro - (monty.triggered ? monty.loss : 0);
+    if (netDelta !== 0) {
+      this._emit('chipsChange', { chips: this.money, delta: netDelta });
+    }
     this._emit('stateChange');
-    this.notify(
-      `⚔️ Raid WoW con GLI SPETTRI concluso alle ${this.getBedtimeLabel()} (+${rewardEuro} €)! Vai a dormire!`,
-      'win'
-    );
+    if (!monty.triggered) {
+      this.notify(
+        `⚔️ Raid WoW con GLI SPETTRI concluso alle ${this.getBedtimeLabel()} (+${rewardEuro} €)! Vai a dormire!`,
+        'win'
+      );
+    }
     this._checkAchievements();
-    return { ok: true, cleared: clearSuccess, rewardEuro, message };
+    return { ok: true, cleared: clearSuccess, rewardEuro, montyTriggered: monty.triggered, message };
   }
 
   // === PASSAGGIO AL GIORNO SUCCESSIVO ===

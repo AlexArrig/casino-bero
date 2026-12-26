@@ -357,8 +357,9 @@ export class HUD {
     const bonusPct = gameState.getPassiveBonusPct();
     if (this._elements.bonusLabel) {
       const lazyTag = gameState.lazyPenaltyActive ? ' · 😴 -25%' : '';
+      const montyTag = gameState.todayFlags?.montyTriggeredToday ? ' · 😤 Monty -20%' : '';
       const bonusStr = bonusPct > 0 ? ` (+${bonusPct}%)` : bonusPct < 0 ? ` (${bonusPct}%)` : '';
-      this._elements.bonusLabel.textContent = `Saldo${bonusStr || ' Berò'}${lazyTag}`;
+      this._elements.bonusLabel.textContent = `Saldo${bonusStr || ' Berò'}${lazyTag}${montyTag}`;
     }
 
     if (this._elements.dayBadge) {
