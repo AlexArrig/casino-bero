@@ -1145,9 +1145,15 @@ async function bootstrap() {
 
   engine.start();
 
-  // Rilevamento live di nuove versioni pubblicate: avvisa il player e ricarica la pagina
+  // Rilevamento live di nuove versioni pubblicate: non interrompe mai minigiochi/menu/modali
+  let pendingUpdateVersion = null;
   let updateReloadTimer = null;
   let updateOverlayEl = null;
+
+  const isAnyMenuOrModalOpen = () =>
+    gameState.mode !== GameMode.PLAYING ||
+    Boolean(document.querySelector('.modal-backdrop:not(.hidden), .overlay-backdrop:not(.hidden)'));
+
   const triggerAppReload = () => {
     if (updateReloadTimer) {
       clearInterval(updateReloadTimer);
@@ -1163,6 +1169,7 @@ async function bootstrap() {
 
   const showLiveUpdateBanner = (serverVersion) => {
     if (updateOverlayEl) return;
+    pendingUpdateVersion = null;
     input.exitPointerLock();
     input.resetInputs();
     try {
@@ -1206,7 +1213,24 @@ async function bootstrap() {
     }, 1000);
   };
 
-  const versionWatcher = new VersionWatcher(showLiveUpdateBanner);
+  const maybeShowPendingUpdate = () => {
+    if (!pendingUpdateVersion || updateOverlayEl) return;
+    if (isAnyMenuOrModalOpen()) return;
+    showLiveUpdateBanner(pendingUpdateVersion);
+  };
+
+  const onUpdateDetected = (serverVersion) => {
+    pendingUpdateVersion = serverVersion;
+    maybeShowPendingUpdate();
+  };
+
+  gameState.on('modeChange', ({ mode }) => {
+    if (mode === GameMode.PLAYING && pendingUpdateVersion && !updateOverlayEl) {
+      setTimeout(() => maybeShowPendingUpdate(), 150);
+    }
+  });
+
+  const versionWatcher = new VersionWatcher(onUpdateDetected);
   versionWatcher.init();
 
   window.addEventListener('beforeunload', () => {

@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.13.1';
+export const APP_VERSION = '2.13.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.13.2',
+    title: 'Avviso Aggiornamento Smart: Mai Durante Minigiochi o Menu!',
+    tag: 'ATTUALE',
+    changes: [
+      '🚀 Il popup "Aggiorna alla nuova versione." ora non interrompe mai minigiochi, tavoli, scommesse o menu aperti: aspetta in silenzio e compare solo appena torni libero in esplorazione senza alcun menu aperto!',
+    ],
+  },
+  {
     version: '2.13.1',
     title: 'Fix Controlli Touch su PC (Schermi Touchscreen & Browser Desktop)',
-    tag: 'ATTUALE',
     changes: [
       '🖱️ Risolto il bug per cui alcuni PC desktop/laptop (es. con schermo touchscreen o driver touch di Windows) mostravano per errore i controlli touch del telefono: ora la rilevazione distingue correttamente smartphone/tablet da PC con mouse e tastiera!',
     ],
