@@ -782,6 +782,12 @@ async function bootstrap() {
     }
   });
 
+  gameState.on('achievementUnlocked', (meta) => {
+    sound.playAchievementUnlock();
+    hud.showSteamAchievement(meta);
+    gamepad?.rumble(180, 0.45, 0.35);
+  });
+
   gameState.on('sound', (name) => {
     if (name === 'win') {
       sound.playWin();

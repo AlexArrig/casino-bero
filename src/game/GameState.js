@@ -855,6 +855,7 @@ export class GameState {
     this._emit('sound', 'win');
     this._saveLocal();
     this._emit('stateChange');
+    this._checkAchievements();
     this.notify(
       this.hasPrestige(5)
         ? '🦉 NOTTATA REALE (P5)! +3 ore bonus fino alle 05:00 SENZA malus morale domani!'
@@ -1676,6 +1677,7 @@ export class GameState {
       `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 10}% permanente su tutto)${tierTxt}`,
       'win'
     );
+    this._checkAchievements();
     return { ok: true, prestigeStars: nextStars, unlockedTier, unlockedMaffucci: nextStars === 1 };
   }
 
@@ -1895,6 +1897,7 @@ export class GameState {
       this._saveLocal();
       this._emit('gameRecord', { gameId, score: num, detail: this.personalRecords[gameId].detail });
     }
+    this._checkAchievements();
     return improved;
   }
 
@@ -2359,6 +2362,7 @@ export class GameState {
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
+    this._checkAchievements();
     this.notify('👟 Scarpe da Corsa Turbo indossate! Ora sfrecci per tutta la casa (+45% velocità)!', 'win');
     return { ok: true };
   }
@@ -3412,25 +3416,62 @@ export class GameState {
   }
 
   _checkAchievements() {
+    const rec = this.personalRecords || {};
+    const led = this.ledger || {};
+    const maxNpcLv = Math.max(
+      this.getNpcLevel('friggitora'),
+      this.getNpcLevel('polpo'),
+      this.getNpcLevel('marika')
+    );
     const checks = [
       ['first_win', this.totalMealWins >= 1],
       ['finocchini_king', this.finocchiniWins >= 1],
+      ['meals_10', this.totalMealWins >= 10],
+      ['meals_30', this.totalMealWins >= 30],
+      ['triplete_first', Boolean(this.tripleteClaimed)],
+      ['recipes_15', (this.discoveredDishes?.length || 0) >= 15],
+      ['recipes_40', (this.discoveredDishes?.length || 0) >= 40],
+      ['recipes_all', (this.discoveredDishes?.length || 0) >= 71],
       ['giaguaro_3', this.giaguaroCount >= 3],
+      ['giaguaro_10', this.giaguaroCount >= 10],
+      ['worker_5', (this.daysWorked || 0) >= 5],
       ['sick_week', this.totalDaysOff >= 7],
       ['inps_survivor', this.inpsSurvived >= 1],
+      ['dad_dodger', this.dadSurvived >= 1],
+      ['all_nighter', Boolean(this.todayFlags?.allNighterActive)],
+      ['mercoldi_hero', this.mercoldiWins >= 1],
+      ['speed_runner', Boolean(this.hasSpeedShoes)],
       ['console_gamer', this.consoles.length >= 2],
+      ['wow_spettri', this.wowRaidsCompleted >= 1],
+      ['rl_ssl', Boolean(this.rocketLeague?.reachedSsl)],
+      ['juve_fan', (this.juveMatchesWatched || 0) >= 1],
+      ['scooter_owner', this.scooterOwned],
       ['jeep_owner', this.jeep.owned],
       ['jeep_paid', this.jeep.owned && this.getJeepRemainingDebt() === 0],
+      ['tanga_style', this.hasJeepTuning('mirror_tanga')],
+      ['jeep_full_tuning', (this.jeep.tuningParts?.length || 0) >= 3],
+      ['plinko_winner', (rec.plinko?.score || 0) >= 200],
+      ['plinko_jackpot', (rec.plinko?.score || 0) >= 1000],
+      ['mines_pro', (rec.mines?.score || 0) >= 250],
+      ['briscola_champ', (rec.briscola?.score || 0) > 0 || (led.briscola?.won || 0) > 0],
+      ['foosball_champ', (rec.foosball?.score || 0) > 0 || (led.foosball?.won || 0) > 0],
+      ['darts_sniper', (rec.darts?.score || 0) >= 100],
+      ['darts_legend', (rec.darts?.score || 0) >= 150],
+      ['race_winner', (rec.race?.score || 0) > 0 || (led.race?.won || 0) > 0],
+      ['dice_lucky', (rec.dice?.score || 0) > 0 || (led.dice?.won || 0) > 0],
+      ['slot_lucky', (rec.slots?.score || 0) >= 250],
+      ['poker_shark', (rec.poker?.score || 0) >= 400],
+      ['aviator_ace', (rec.aviator?.score || 0) >= 500],
+      ['scratch_lucky', (rec.scratch?.score || 0) >= 250],
       ['card_collector', this.getUniqueCardsCount() >= 10],
       ['polpo_trader', Boolean(this.polpo?.profitedOnce)],
       ['world_traveler', this.vacations.length >= 2],
+      ['npc_max', maxNpcLv >= 5],
       ['gold_tycoon', this.hasEndgameUpgrade('gold_statue')],
-      ['wow_spettri', this.wowRaidsCompleted >= 1],
-      ['dad_dodger', this.dadSurvived >= 1],
-      ['mercoldi_hero', this.mercoldiWins >= 1],
-      ['scooter_owner', this.scooterOwned],
-      ['rl_ssl', Boolean(this.rocketLeague?.reachedSsl)],
-      ['juve_fan', (this.juveMatchesWatched || 0) >= 1],
+      ['millionaire_100k', (this.money || 0) >= 100000],
+      ['prestige_1', (this.prestigeStars || 0) >= 1],
+      ['prestige_3', (this.prestigeStars || 0) >= 3],
+      ['prestige_5', (this.prestigeStars || 0) >= 5],
     ];
 
     let unlockedAny = false;
@@ -3441,8 +3482,7 @@ export class GameState {
         if (meta) {
           this.money += meta.reward;
           this.totalWon += meta.reward;
-          this.notify(`🏅 Obiettivo: ${meta.icon} ${meta.name} (+${meta.reward} €)!`, 'win');
-          this._emit('sound', 'jackpot');
+          this._emit('achievementUnlocked', meta);
           this._emit('confetti');
         }
         unlockedAny = true;

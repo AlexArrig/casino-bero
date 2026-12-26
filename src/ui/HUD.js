@@ -20,6 +20,8 @@ export class HUD {
     this._pulseTimeout = null;
     this._elements = {};
     this._lastGameState = null;
+    this._achQueue = [];
+    this._achShowing = 0;
   }
 
   init(gameState) {
@@ -99,6 +101,7 @@ export class HUD {
         <span class="gta-label" data-ref="gtaDist">🛏️ LETTO · 10m</span>
       </div>
       <div class="toast-container" data-ref="toasts"></div>
+      <div class="steam-ach-stack" data-ref="steamAchStack"></div>
       <div class="crosshair hidden" data-ref="crosshair"></div>
       <div class="interact-prompt hidden" data-ref="prompt"></div>
 
@@ -799,6 +802,54 @@ export class HUD {
     setTimeout(() => {
       toast.remove();
     }, 3400);
+  }
+
+  showSteamAchievement(meta) {
+    if (!meta) return;
+    this._achQueue.push(meta);
+    this._drainAchievementQueue();
+  }
+
+  _drainAchievementQueue() {
+    const stack = this._elements.steamAchStack;
+    if (!stack || this._achShowing >= 2 || this._achQueue.length === 0) return;
+
+    const meta = this._achQueue.shift();
+    this._achShowing += 1;
+
+    const tier = meta.tier || 'common';
+    const card = document.createElement('div');
+    card.className = `steam-ach-toast tier-${tier}`;
+    card.innerHTML = `
+      <div class="steam-ach-icon">${meta.icon || '🏆'}</div>
+      <div class="steam-ach-body">
+        <div class="steam-ach-kicker">OBIETTIVO SBLOCCATO</div>
+        <div class="steam-ach-title">${meta.name}</div>
+        <div class="steam-ach-desc">${meta.desc}</div>
+      </div>
+      <div class="steam-ach-reward">+${Number(meta.reward || 0).toLocaleString('it-IT')} €</div>
+      <div class="steam-ach-bar"></div>
+    `;
+    stack.appendChild(card);
+
+    // Forza reflow per l'animazione slide-in stile Steam
+    void card.offsetWidth;
+    card.classList.add('show');
+
+    setTimeout(() => {
+      card.classList.remove('show');
+      card.classList.add('hide');
+      setTimeout(() => {
+        card.remove();
+        this._achShowing = Math.max(0, this._achShowing - 1);
+        this._drainAchievementQueue();
+      }, 360);
+    }, 4800);
+
+    // Se ci sono altri obiettivi in coda, mostra il secondo dopo un breve stagger
+    if (this._achQueue.length > 0 && this._achShowing < 2) {
+      setTimeout(() => this._drainAchievementQueue(), 380);
+    }
   }
 
   dispose() {

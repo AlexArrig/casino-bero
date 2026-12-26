@@ -4921,3 +4921,158 @@ body {
 .ledger-net.neg {
   color: #ff6b81;
 }
+
+/* ===== Popup Obiettivi Stile Steam (In Basso a Destra) ===== */
+.steam-ach-stack {
+  position: fixed;
+  right: calc(18px + var(--safe-right));
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  max-width: min(370px, calc(100vw - 24px));
+}
+
+.steam-ach-toast {
+  position: relative;
+  overflow: hidden;
+  width: 345px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 15px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #1b2838 0%, #16202d 62%, #0e1621 100%);
+  border: 1.5px solid #4c6b22;
+  border-left: 4px solid #66c0f4;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 22px rgba(102, 192, 244, 0.25);
+  color: #e5eef7;
+  transform: translateY(34px) translateX(24px);
+  opacity: 0;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.steam-ach-toast.show {
+  transform: translateY(0) translateX(0);
+  opacity: 1;
+}
+
+.steam-ach-toast.hide {
+  transform: translateY(18px) translateX(48px);
+  opacity: 0;
+}
+
+.steam-ach-toast.tier-rare {
+  border-color: rgba(56, 189, 248, 0.55);
+  border-left-color: #38bdf8;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(56, 189, 248, 0.3);
+}
+
+.steam-ach-toast.tier-epic {
+  border-color: rgba(192, 132, 252, 0.65);
+  border-left-color: #c084fc;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78), 0 0 26px rgba(192, 132, 252, 0.35);
+}
+
+.steam-ach-toast.tier-legendary {
+  border-color: rgba(250, 204, 21, 0.85);
+  border-left-color: #facc15;
+  background: linear-gradient(135deg, #2b2312 0%, #1b2232 58%, #101620 100%);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(250, 204, 21, 0.42);
+}
+
+.steam-ach-icon {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 29px;
+  background: radial-gradient(circle at center, rgba(102, 192, 244, 0.22), rgba(10, 15, 24, 0.92));
+  border: 1.5px solid rgba(102, 192, 244, 0.6);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.65);
+}
+
+.steam-ach-toast.tier-epic .steam-ach-icon {
+  border-color: rgba(192, 132, 252, 0.8);
+  background: radial-gradient(circle at center, rgba(192, 132, 252, 0.25), rgba(16, 11, 28, 0.92));
+}
+
+.steam-ach-toast.tier-legendary .steam-ach-icon {
+  border-color: #facc15;
+  background: radial-gradient(circle at center, rgba(250, 204, 21, 0.3), rgba(26, 18, 6, 0.94));
+}
+
+.steam-ach-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.steam-ach-kicker {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #66c0f4;
+  text-transform: uppercase;
+}
+
+.steam-ach-toast.tier-epic .steam-ach-kicker {
+  color: #d8b4fe;
+}
+
+.steam-ach-toast.tier-legendary .steam-ach-kicker {
+  color: #fde047;
+}
+
+.steam-ach-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.steam-ach-desc {
+  font-size: 11px;
+  color: #a6b9cc;
+  line-height: 1.25;
+}
+
+.steam-ach-reward {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: rgba(46, 213, 115, 0.18);
+  border: 1px solid rgba(46, 213, 115, 0.55);
+  color: #86efac;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.steam-ach-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #66c0f4, #2ed573);
+  transform-origin: left center;
+  animation: steamAchDrain 4.8s linear forwards;
+}
+
+.steam-ach-toast.tier-legendary .steam-ach-bar {
+  background: linear-gradient(90deg, #facc15, #f97316);
+}
+
+@keyframes steamAchDrain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

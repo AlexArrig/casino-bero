@@ -1,10 +1,18 @@
-export const APP_VERSION = '4.0.0';
+export const APP_VERSION = '4.1.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.1.0',
+    title: '🏆 48 Obiettivi Totali + Popup Achievement Stile Steam!',
+    tag: 'ATTUALE',
+    changes: [
+      '🏅 Aggiunti 30 nuovi obiettivi (48 totali con rarità Comune, Raro, Epico e Leggendario!) su tutti i nuovi giochi e meccaniche: Plinko, Padella Bomba, Briscola, Calcio Balilla, Freccette, Corsa dei Mezzi, Dadi, Poker, Aviator, Slot, Gratta e Vinci IP, Ricettario 71/71, Nottata 05:00, Mutande allo Specchietto, Affinità NPC Lv.5, Patrimonio 100k e Prestigio P1–P5!',
+      '✨ Nuovo popup Achievement in basso a destra stile Steam con badge, rarità, ricompensa in €, barra timer animata, coda multi-sblocco e suono chime cristallino dedicato!',
+    ],
+  },
+  {
     version: '4.0.0',
     title: '🏆 Hall of Fame per Gioco, Calcio Balilla, Freccette, Veri Gratta e Vinci IP & Estratto Conto!',
-    tag: 'ATTUALE',
     changes: [
       '🏆 Hall of Fame & Record del Gruppo per OGNI gioco (salvati online su Cloudflare D1): ogni gioco ha ora la propria scheda "🏆 Record del Gruppo" col miglior punteggio/vincita di ogni giocatore + tab dedicata "🥇 Record" in Amici/Sfide!',
       '⚽ Calcio Balilla del Bar (Biliardino 1v1 al meglio dei 3 gol, 2.4x) & 🎯 Freccette da Bar (vero bersaglio a 20 spicchi con 3 frecce fino a 12x!): Sala Giochi del Bar 3D estesa ancora di +4.5m verso Ovest con tavolo Biliardino 3D e Bersaglio Freccette 3D!',

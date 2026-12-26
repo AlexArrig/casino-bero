@@ -782,6 +782,31 @@ export class SoundManager {
     playTimpani(38, 5.45, 0.85, 0.26);
   }
 
+  playAchievementUnlock() {
+    if (!this._ready()) return;
+    // Chime cristallino stile Steam Achievement Unlock (accordo ascendente limpido)
+    const now = this.ctx.currentTime;
+    const notes = [
+      { freq: 587.33, t: 0.0, dur: 0.22, gain: 0.14 },  // D5
+      { freq: 880.0, t: 0.09, dur: 0.28, gain: 0.16 },  // A5
+      { freq: 1174.66, t: 0.18, dur: 0.55, gain: 0.18 }, // D6
+      { freq: 1479.98, t: 0.25, dur: 0.55, gain: 0.11 }, // F#6 shimmer
+    ];
+    for (const n of notes) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.freq, now + n.t);
+      g.gain.setValueAtTime(0.0001, now + n.t);
+      g.gain.exponentialRampToValueAtTime(n.gain, now + n.t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.dur + 0.04);
+    }
+  }
+
   playSizzle() {
     if (!this._ready()) return;
     const duration = 0.42;
