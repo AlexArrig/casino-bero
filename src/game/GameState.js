@@ -403,6 +403,14 @@ function computeDailyEvent(dayNumber, runSeed) {
       bonusPct: 0,
     };
   }
+  if (hash === 8 || hash === 9) {
+    return {
+      id: 'friggitora_distratta',
+      title: '👩 Debuff della Friggitora al Blackjack!',
+      desc: 'Oggi La Friggitora ha la testa ai fornelli: al tavolo del Blackjack è distratta e sballa molto più facilmente!',
+      bonusPct: 0,
+    };
+  }
   return null;
 }
 
@@ -750,6 +758,10 @@ export class GameState {
 
   isMercoldi() {
     return getWeekdayIndex(this.dayNumber) === 2;
+  }
+
+  isFriggitoraDebuffedToday() {
+    return this.dailyEvent?.id === 'friggitora_distratta';
   }
 
   getMercoldiMultiplier() {

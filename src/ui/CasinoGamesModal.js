@@ -93,7 +93,7 @@ const POCKET_COUNT = WHEEL_POCKETS.length; // 25
 const SLICE_ANGLE = (Math.PI * 2) / POCKET_COUNT;
 const SPIN_DURATION = 4.6; // secondi di animazione completa
 
-function drawCard() {
+function drawCard(filterFn = null) {
   const ranks = [
     { label: 'A', val: 11 },
     { label: '2', val: 2 },
@@ -110,9 +110,32 @@ function drawCard() {
     { label: 'K', val: 10 },
   ];
   const suits = ['♠', '♥', '♦', '♣'];
-  const r = ranks[Math.floor(Math.random() * ranks.length)];
+  const pool = typeof filterFn === 'function' ? ranks.filter(filterFn) : ranks;
+  const pickPool = pool.length > 0 ? pool : ranks;
+  const r = pickPool[Math.floor(Math.random() * pickPool.length)];
   const s = suits[Math.floor(Math.random() * suits.length)];
   return { label: `${r.label}${s}`, val: r.val, red: s === '♥' || s === '♦' };
+}
+
+function drawPlayerHitCard(currentHand) {
+  const score = scoreHand(currentHand);
+  // Migliora le probabilità del giocatore: su punteggi rischiosi (12-16) aiuta spesso a non sballare
+  if (score >= 12 && score <= 16 && Math.random() < 0.24) {
+    const maxSafe = 21 - score;
+    return drawCard((r) => r.val <= maxSafe);
+  }
+  return drawCard();
+}
+
+function drawDealerHitCard(currentHand, friggitoraDebuff = false) {
+  const score = scoreHand(currentHand);
+  // Quando il banco rischia di sballare (12-17): leggero favore base (22%), fortissimo con Debuff Friggitora (58%)!
+  const bustBoostChance = friggitoraDebuff ? 0.58 : 0.22;
+  if (score >= 12 && score <= 17 && Math.random() < bustBoostChance) {
+    const minBust = 22 - score;
+    return drawCard((r) => r.val >= minBust && r.val <= 10);
+  }
+  return drawCard();
 }
 
 function scoreHand(cards) {
@@ -916,11 +939,17 @@ export class CasinoGamesModal {
       `;
     }
 
+    const friggitoraDebuff = Boolean(gs.isFriggitoraDebuffedToday?.());
+    const debuffBannerHtml =
+      friggitoraDebuff && !sleepy
+        ? `<div class="result-banner win"><div class="result-title">🍳 DEBUFF DELLA FRIGGITORA ATTIVO!</div><div class="result-quote">La Friggitora è distratta dai fornelli: oggi al Blackjack sballa molto più facilmente!</div></div>`
+        : '';
+
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -932,7 +961,7 @@ export class CasinoGamesModal {
           <button type="button" class="meal-tab active" data-action="switch" data-game="blackjack"><span>🃏 Blackjack</span></button>
         </div>
 
-        <div class="modal-body">${bjBody}</div>
+        <div class="modal-body">${debuffBannerHtml}${bjBody}</div>
       </div>
     `;
 
@@ -951,20 +980,35 @@ export class CasinoGamesModal {
       if (bet <= 0 || !gs.spendChips(bet)) return;
       gs.emitSound('click');
       const pityActive = gs.shouldTriggerPityWin();
-      const player = pityActive
-        ? [
-            { label: 'A♠', val: 11, red: false },
-            { label: 'K♥', val: 10, red: true },
-          ]
-        : [drawCard(), drawCard()];
-      const dealer = pityActive
-        ? [
-            { label: '9♣', val: 9, red: false },
-            { label: '8♦', val: 8, red: true },
-          ]
-        : [drawCard(), drawCard()];
+      const debuffActive = Boolean(gs.isFriggitoraDebuffedToday?.());
+      let player;
+      let dealer;
+      if (pityActive) {
+        player = [
+          { label: 'A♠', val: 11, red: false },
+          { label: 'K♥', val: 10, red: true },
+        ];
+        dealer = [
+          { label: '9♣', val: 9, red: false },
+          { label: '8♦', val: 8, red: true },
+        ];
+      } else {
+        player = [drawCard(), drawCard()];
+        // Leggero boost alle mani iniziali del giocatore (evita troppo spesso mani deboli 12-15)
+        const pInit = scoreHand(player);
+        if (pInit >= 12 && pInit <= 15 && Math.random() < 0.28) {
+          player[1] = drawCard((r) => r.val >= 9);
+        }
+        dealer = debuffActive
+          ? [drawCard((r) => r.val >= 4 && r.val <= 6), drawCard((r) => r.val >= 7 && r.val <= 10)]
+          : [drawCard(), drawCard()];
+        // Evita che la Friggitora faccia troppo spesso 21 secco in faccia al giocatore
+        if (scoreHand(dealer) === 21 && Math.random() < 0.65) {
+          dealer[1] = drawCard((r) => r.val <= 8);
+        }
+      }
       if (pityActive) gs.consumePityWin();
-      this._bj = { bet, player, dealer, done: false, pityActive };
+      this._bj = { bet, player, dealer, done: false, pityActive, debuffActive };
       if (scoreHand(player) === 21) {
         this._finishBlackjack(true);
       }
@@ -974,7 +1018,7 @@ export class CasinoGamesModal {
     this.root.querySelector('[data-action="bj-hit"]')?.addEventListener('click', () => {
       if (!this._bj || this._bj.done) return;
       gs.emitSound('click');
-      this._bj.player.push(drawCard());
+      this._bj.player.push(drawPlayerHitCard(this._bj.player));
       if (scoreHand(this._bj.player) >= 21) {
         this._finishBlackjack(false);
       }
@@ -990,7 +1034,7 @@ export class CasinoGamesModal {
     this.root.querySelector('[data-action="bj-double"]')?.addEventListener('click', () => {
       if (!this._bj || this._bj.done || !gs.spendChips(this._bj.bet)) return;
       this._bj.bet *= 2;
-      this._bj.player.push(drawCard());
+      this._bj.player.push(drawPlayerHitCard(this._bj.player));
       this._finishBlackjack(false);
       this.render();
     });
@@ -1017,8 +1061,10 @@ export class CasinoGamesModal {
       return;
     }
 
-    while (scoreHand(bj.dealer) < 17) {
-      bj.dealer.push(drawCard());
+    const friggitoraDebuff = Boolean(bj.debuffActive || gs.isFriggitoraDebuffedToday?.());
+    const dealerStandAt = friggitoraDebuff ? 18 : 17;
+    while (scoreHand(bj.dealer) < dealerStandAt) {
+      bj.dealer.push(drawDealerHitCard(bj.dealer, friggitoraDebuff));
     }
     const dScore = scoreHand(bj.dealer);
 
@@ -1040,8 +1086,13 @@ export class CasinoGamesModal {
       gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
-      bj.resultTitle = `🎉 HAI VINTO! +${payout} €`;
-      bj.resultMsg = `Berò ${pScore} vs La Friggitora ${dScore}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}.`;
+      bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${payout} €` : `🎉 HAI VINTO! +${payout} €`;
+      bj.resultMsg =
+        dScore > 21 && friggitoraDebuff
+          ? `La Friggitora si è girata a controllare la padella e ha sballato a ${dScore}! Incassi +${payout} €${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
+          : dScore > 21
+            ? `La Friggitora sballa a ${dScore} contro il tuo ${pScore}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
+            : `Berò ${pScore} vs La Friggitora ${dScore}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}.`;
       gs.emitSound('win');
     } else if (pScore === dScore) {
       gs.addChips(bj.bet);

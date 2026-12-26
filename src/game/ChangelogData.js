@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.9.0';
+export const APP_VERSION = '2.10.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.10.0',
+    title: 'Blackjack Potenziato, Debuff Giornaliero della Friggitora & Soprannomi Curva Juventus 2026-27!',
+    tag: 'ATTUALE',
+    changes: [
+      '🃏 Blackjack migliorato: probabilità di vittoria più generose per il Berò (mani iniziali più solide, aiuto sulle pescate rischiose 12–16 e banco leggermente più soggetto a sballare)!',
+      '🍳 Nuovo Evento Giornaliero — Debuff della Friggitora al Blackjack: nei giorni in cui La Friggitora è distratta dai fornelli, al Blackjack sta fino a 18 e sballa molto più spesso (58% di carte alte su 12–17)!',
+      '⚫⚪ Soprannomi ufficiali da curva e social per i titolari della Juventus 2026-27 di Spalletti: Venom (Vicario), Il Muro (Bremer), Pierino (Kalulu), La Roccia (Lucumí), Il Jolly (Cambiaso), Il Turco (Çelik), RoboKoop (Koopmeiners), Il Texano (McKennie), Dougie (Douglas Luiz), Nico (Nicolás González), Chico (Conceição), RKM (Kolo Muani) e Il Gigante di Brema / Enzo Paolo Turchi (Woltemade, col coro "Trema, lo stadio trema: Woltemade!")!',
+    ],
+  },
+  {
     version: '2.9.0',
     title: 'Salto in Mappa (Spazio / Touch), Scarpe da Corsa Turbo & Ricettario Facilitato!',
-    tag: 'ATTUALE',
     changes: [
       '🦘 Ora puoi saltare in giro per tutta la mappa! Premi Barra Spaziatrice su PC oppure il nuovo pulsante ⬆️ SALTA su mobile.',
       '👟 Nuovo Power-Up nello Shop — Scarpe da Corsa Turbo (380 €): +45% velocità di movimento (camminata e corsa) in tutta la casa e stamina più resistente!',

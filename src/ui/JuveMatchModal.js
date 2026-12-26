@@ -100,7 +100,7 @@ export class JuveMatchModal {
           ? `
             <div class="juve-blame-card">
               <div class="juve-blame-kicker">🚨 COLPEVOLE DELLA SCONFITTA · -15% MORALE OGGI</div>
-              <div class="juve-blame-player">#${r.blame.player.number} ${r.blame.player.name} <span>(${r.blame.player.role})</span></div>
+              <div class="juve-blame-player">#${r.blame.player.number} ${r.blame.player.name}${r.blame.player.nickname && !r.blame.player.name.includes(r.blame.player.nickname) ? ` "${r.blame.player.nickname}"` : ''} <span>(${r.blame.player.role})</span></div>
               <div class="juve-blame-detail">${r.blame.detail}</div>
             </div>
           `
