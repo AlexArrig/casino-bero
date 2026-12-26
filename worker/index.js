@@ -1,3 +1,5 @@
+import { APP_VERSION } from '../src/game/ChangelogData.js';
+
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni
 const MAX_BODY_BYTES = 64 * 1024;
 const PBKDF2_ITERATIONS = 100000;
@@ -192,6 +194,11 @@ export default {
         return env.ASSETS.fetch(request);
       }
       return new Response('Not Found', { status: 404 });
+    }
+
+    // GET /api/version (Controllo leggero nuova versione per i player online)
+    if (pathname === '/api/version' && request.method === 'GET') {
+      return jsonResponse({ ok: true, version: APP_VERSION });
     }
 
     const db = env.DB;

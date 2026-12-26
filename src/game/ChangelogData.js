@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.10.0';
+export const APP_VERSION = '2.11.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.11.0',
+    title: 'Avviso Live Nuova Versione & Auto-Refresh per i Giocatori Online!',
+    tag: 'ATTUALE',
+    changes: [
+      '🚀 Aggiunto endpoint /api/version sul server Cloudflare e watcher live lato client: appena viene pubblicata una nuova versione, ogni giocatore online riceve subito l’avviso "Aggiorna alla nuova versione.", i progressi vengono salvati in automatico e la pagina si aggiorna!',
+    ],
+  },
+  {
     version: '2.10.0',
     title: 'Blackjack Potenziato, Debuff Giornaliero della Friggitora & Soprannomi Curva Juventus 2026-27!',
-    tag: 'ATTUALE',
     changes: [
       '🃏 Blackjack migliorato: probabilità di vittoria più generose per il Berò (mani iniziali più solide, aiuto sulle pescate rischiose 12–16 e banco leggermente più soggetto a sballare)!',
       '🍳 Nuovo Evento Giornaliero — Debuff della Friggitora al Blackjack: nei giorni in cui La Friggitora è distratta dai fornelli, al Blackjack sta fino a 18 e sballa molto più spesso (58% di carte alte su 12–17)!',

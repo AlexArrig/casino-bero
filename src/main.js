@@ -6,6 +6,7 @@ import { AssetLoader } from './core/AssetLoader.js';
 import { CloudSync } from './core/CloudSync.js';
 import { SoundManager } from './core/SoundManager.js';
 import { SettingsManager } from './core/SettingsManager.js';
+import { VersionWatcher } from './core/VersionWatcher.js';
 import { registerCustomDishes } from './game/DailyMenuSystem.js';
 import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
@@ -1063,7 +1064,73 @@ async function bootstrap() {
 
   engine.start();
 
+  // Rilevamento live di nuove versioni pubblicate: avvisa il player e ricarica la pagina
+  let updateReloadTimer = null;
+  let updateOverlayEl = null;
+  const triggerAppReload = () => {
+    if (updateReloadTimer) {
+      clearInterval(updateReloadTimer);
+      updateReloadTimer = null;
+    }
+    try {
+      gameState._saveLocal?.();
+    } catch {
+      // ignora
+    }
+    window.location.reload();
+  };
+
+  const showLiveUpdateBanner = (serverVersion) => {
+    if (updateOverlayEl) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    try {
+      gameState._saveLocal?.();
+      if (cloudSync.isLoggedIn()) {
+        cloudSync.pushSave(gameState.getSaveObject()).catch(() => {});
+      }
+    } catch {
+      // ignora
+    }
+    sound.playWhatsApp();
+
+    let secondsLeft = 4;
+    updateOverlayEl = document.createElement('div');
+    updateOverlayEl.className = 'update-overlay';
+    updateOverlayEl.innerHTML = `
+      <div class="update-card">
+        <div class="update-kicker">🚀 NUOVA VERSIONE DISPONIBILE · v${serverVersion}</div>
+        <h2 class="update-title">Aggiorna alla nuova versione.</h2>
+        <p class="update-desc">
+          I tuoi progressi sono stati salvati. Aggiornamento automatico tra <strong data-ref="updSec">${secondsLeft}</strong>s...
+        </p>
+        <button type="button" class="btn-primary" data-action="reload-now">
+          🔄 Aggiorna Ora
+        </button>
+      </div>
+    `;
+    document.body.appendChild(updateOverlayEl);
+
+    const secEl = updateOverlayEl.querySelector('[data-ref="updSec"]');
+    updateOverlayEl
+      .querySelector('[data-action="reload-now"]')
+      ?.addEventListener('click', () => triggerAppReload());
+
+    updateReloadTimer = setInterval(() => {
+      secondsLeft -= 1;
+      if (secEl) secEl.textContent = String(Math.max(0, secondsLeft));
+      if (secondsLeft <= 0) {
+        triggerAppReload();
+      }
+    }, 1000);
+  };
+
+  const versionWatcher = new VersionWatcher(showLiveUpdateBanner);
+  versionWatcher.init();
+
   window.addEventListener('beforeunload', () => {
+    if (updateReloadTimer) clearInterval(updateReloadTimer);
+    versionWatcher.dispose();
     window.removeEventListener('keydown', onGlobalKeyDown);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     phoneModal.dispose();
