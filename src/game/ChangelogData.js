@@ -1,10 +1,18 @@
-export const APP_VERSION = '4.1.0';
+export const APP_VERSION = '4.1.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.1.1',
+    title: '🎚️ Slider Volume Musica Anni ’30 + Suono Obiettivi Ammorbidito',
+    tag: 'ATTUALE',
+    changes: [
+      '🎚️ Aggiunto lo slider dedicato "🎵 Volume Musica Anni ’30" (0%–100%) nelle Opzioni dello Smartphone con regolazione live salvata in memoria!',
+      '🔈 Abbassato e reso molto più morbido il suono chime allo sblocco degli Obiettivi stile Steam.',
+    ],
+  },
+  {
     version: '4.1.0',
     title: '🏆 48 Obiettivi Totali + Popup Achievement Stile Steam!',
-    tag: 'ATTUALE',
     changes: [
       '🏅 Aggiunti 30 nuovi obiettivi (48 totali con rarità Comune, Raro, Epico e Leggendario!) su tutti i nuovi giochi e meccaniche: Plinko, Padella Bomba, Briscola, Calcio Balilla, Freccette, Corsa dei Mezzi, Dadi, Poker, Aviator, Slot, Gratta e Vinci IP, Ricettario 71/71, Nottata 05:00, Mutande allo Specchietto, Affinità NPC Lv.5, Patrimonio 100k e Prestigio P1–P5!',
       '✨ Nuovo popup Achievement in basso a destra stile Steam con badge, rarità, ricompensa in €, barra timer animata, coda multi-sblocco e suono chime cristallino dedicato!',

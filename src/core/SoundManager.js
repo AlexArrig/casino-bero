@@ -1,5 +1,7 @@
 const MUTE_KEY = 'casino_bero_muted_v1';
 const BGM_KEY = 'casino_bero_bgm_v1';
+const BGM_VOL_KEY = 'casino_bero_bgm_vol_v1';
+const BGM_MAX_GAIN = 0.15;
 
 function midiToHz(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -298,10 +300,12 @@ export class SoundManager {
     this.ctx = null;
     this.muted = this._loadFlag(MUTE_KEY, false);
     this.musicEnabled = this._loadFlag(BGM_KEY, true);
+    this.musicVolume = this._loadVolume(BGM_VOL_KEY, 0.7);
     this._unlockHandler = this._unlock.bind(this);
     this._visHandler = this._onVisibilityChange.bind(this);
 
     this._bgmBus = null;
+    this._bgmMasterGain = null;
     this._bgmTimer = null;
     this._bgmStep = 0;
     this._noiseBuffer = null;
@@ -314,6 +318,30 @@ export class SoundManager {
       return v === '1';
     } catch {
       return defaultVal;
+    }
+  }
+
+  _loadVolume(key, defaultVal) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw === null) return defaultVal;
+      const n = Number.parseFloat(raw);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : defaultVal;
+    } catch {
+      return defaultVal;
+    }
+  }
+
+  setMusicVolume(vol) {
+    const v = Math.max(0, Math.min(1, Number(vol) || 0));
+    this.musicVolume = v;
+    try {
+      window.localStorage.setItem(BGM_VOL_KEY, v.toFixed(2));
+    } catch {
+      // ignore
+    }
+    if (this._bgmMasterGain && this.ctx) {
+      this._bgmMasterGain.gain.setTargetAtTime(BGM_MAX_GAIN * v, this.ctx.currentTime, 0.025);
     }
   }
 
@@ -344,12 +372,13 @@ export class SoundManager {
     lp.Q.value = 0.65;
 
     const master = this.ctx.createGain();
-    master.gain.value = 0.15;
+    master.gain.value = BGM_MAX_GAIN * this.musicVolume;
 
     hp.connect(lp);
     lp.connect(master);
     master.connect(this.ctx.destination);
     this._bgmBus = hp;
+    this._bgmMasterGain = master;
 
     const len = Math.floor(this.ctx.sampleRate * 0.08);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -784,21 +813,21 @@ export class SoundManager {
 
   playAchievementUnlock() {
     if (!this._ready()) return;
-    // Chime cristallino stile Steam Achievement Unlock (accordo ascendente limpido)
+    // Chime delicato e morbido stile Steam Achievement Unlock (volume basso e mai invasivo)
     const now = this.ctx.currentTime;
     const notes = [
-      { freq: 587.33, t: 0.0, dur: 0.22, gain: 0.14 },  // D5
-      { freq: 880.0, t: 0.09, dur: 0.28, gain: 0.16 },  // A5
-      { freq: 1174.66, t: 0.18, dur: 0.55, gain: 0.18 }, // D6
-      { freq: 1479.98, t: 0.25, dur: 0.55, gain: 0.11 }, // F#6 shimmer
+      { freq: 587.33, t: 0.0, dur: 0.2, gain: 0.042 },   // D5
+      { freq: 880.0, t: 0.08, dur: 0.25, gain: 0.048 },  // A5
+      { freq: 1174.66, t: 0.16, dur: 0.45, gain: 0.052 }, // D6
+      { freq: 1479.98, t: 0.23, dur: 0.42, gain: 0.03 }, // F#6 shimmer
     ];
     for (const n of notes) {
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
-      osc.type = 'triangle';
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(n.freq, now + n.t);
       g.gain.setValueAtTime(0.0001, now + n.t);
-      g.gain.exponentialRampToValueAtTime(n.gain, now + n.t + 0.018);
+      g.gain.exponentialRampToValueAtTime(n.gain, now + n.t + 0.022);
       g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
       osc.connect(g);
       g.connect(this.ctx.destination);

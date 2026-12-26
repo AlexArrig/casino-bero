@@ -476,6 +476,23 @@ export class PhoneModal {
               </button>
             </div>
 
+            <div class="settings-box">
+              <div class="stake-header">
+                <span>🎵 Volume Musica Anni '30</span>
+                <strong data-ref="musicVolLabel">${Math.round((this.sound.musicVolume ?? 0.7) * 100)}%</strong>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value="${this.sound.musicVolume ?? 0.7}"
+                class="sens-slider"
+                data-ref="musicVolSlider"
+                ${this.sound.muted || !this.sound.musicEnabled ? 'disabled' : ''}
+              />
+            </div>
+
             <div class="shop-item">
               <div class="shop-item-left">
                 <span class="shop-icon">🗺️</span>
@@ -673,6 +690,16 @@ export class PhoneModal {
         this.render();
       });
     });
+
+    const musicVolSlider = this.root.querySelector('[data-ref="musicVolSlider"]');
+    if (musicVolSlider) {
+      musicVolSlider.addEventListener('input', () => {
+        const v = Number(musicVolSlider.value);
+        this.sound.setMusicVolume(v);
+        const lbl = this.root.querySelector('[data-ref="musicVolLabel"]');
+        if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
+      });
+    }
 
     const uiSlider = this.root.querySelector('[data-ref="uiScaleSlider"]');
     if (uiSlider) {
