@@ -3578,6 +3578,17 @@ body {
   flex-shrink: 0;
 }
 
+.gta-waypoint.juve-waypoint {
+  background: rgba(12, 14, 20, 0.92);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.45), 0 0 0 2px rgba(244, 196, 78, 0.55);
+}
+
+.gta-waypoint.juve-waypoint .gta-arrow {
+  color: #fde047;
+}
+
 .pointer-lock-hint {
   pointer-events: auto;
   position: fixed;

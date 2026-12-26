@@ -118,6 +118,47 @@ function createSslCrestTexture() {
   return tex;
 }
 
+function createJuveTvTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  // Strisce bianconere Juventus + fascia campo verde
+  const stripeW = 48;
+  for (let x = 0; x < 512; x += stripeW) {
+    ctx.fillStyle = (x / stripeW) % 2 === 0 ? '#111116' : '#f8fafc';
+    ctx.fillRect(x, 0, stripeW, 256);
+  }
+
+  ctx.fillStyle = 'rgba(10, 12, 18, 0.78)';
+  ctx.fillRect(24, 34, 464, 188);
+
+  ctx.strokeStyle = '#ffd43b';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(24, 34, 464, 188);
+
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(196, 48, 120, 32);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 20px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('● LIVE NOW', 256, 65);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 44px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('⚫⚪ JUVENTUS ⚪⚫', 256, 126);
+
+  ctx.fillStyle = '#fde047';
+  ctx.font = '800 24px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('PREMI [E] O CLICK PER GUARDARLA!', 256, 182);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createWoodFloorTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -164,6 +205,16 @@ export class BeroBedroom {
     this._gtaMarker = null;
     this._gtaArrow = null;
     this._gtaBeamMat = null;
+    this._juveMarker = null;
+    this._juveArrow = null;
+    this._juveBeamMat = null;
+    this._baseTvGroup = null;
+    this._baseTvScreenMat = null;
+    this._baseTvIdleTex = null;
+    this._tv85ScreenMat = null;
+    this._tv85IdleTex = null;
+    this._juveLiveTex = null;
+    this._juveScreenOn = false;
     this._ledRugMat = null;
     this._windowSkyMat = null;
     this._alarmMat = null;
@@ -714,9 +765,7 @@ export class BeroBedroom {
       name: 'PC da Gaming (3 Schermi)',
       getPrompt: (gameState, isTouch = false) => {
         if (gameState.isJuventusMatchActive?.()) {
-          return isTouch
-            ? '📺 GUARDA LA JUVENTUS!'
-            : `[E] o [Click] 📺 GUARDA JUVENTUS vs ${gameState.juveMatch.opponent}!`;
+          return '⚫⚪ Gioca la Juventus, corri alla TV in Camera!';
         }
         const done = gameState.todayFlags?.nerdedPc && gameState.todayFlags?.checkedDiscord;
         if (done) {
@@ -1021,20 +1070,158 @@ export class BeroBedroom {
     this.group.add(ledRug);
     this._upgradeMeshes.set('ledrug', ledRug);
 
-    // 4. TV 85" OLED a Parete (parete Nord-Ovest camera, -3.6, 2.2, 6.72)
+    // 4. TV di Berò sulla parete Nord-Ovest camera (-3.55, 2.05, 6.72):
+    // TV Base 42" SEMPRE presente dal Giorno 1 + Upgrade OLED 85" 4K quando acquistato!
+    this._juveLiveTex = createJuveTvTexture();
+
+    // Mobiletto porta-TV sotto lo schermo
+    const tvStand = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 0.56, 0.44),
+      new THREE.MeshStandardMaterial({ color: 0x24192e, roughness: 0.65, flatShading: true })
+    );
+    tvStand.position.set(-3.55, 0.28, 6.86);
+    tvStand.castShadow = true;
+    tvStand.receiveShadow = true;
+    this.group.add(tvStand);
+
+    const tvInteractable = {
+      stationType: 'tv',
+      name: 'TV di Berò',
+      getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) {
+          return isTouch
+            ? '📺 GUARDA LA JUVENTUS!'
+            : `[E] o [Click] 📺 GUARDA JUVENTUS vs ${gameState.juveMatch.opponent}!`;
+        }
+        if (gameState.juveMatch && !gameState.todayFlags?.juveWatched) {
+          return isTouch
+            ? `📺 TV · Juve alle ${gameState.juveMatch.kickoffLabel}`
+            : `[E] o [Click] TV di Berò (Juve stasera alle ${gameState.juveMatch.kickoffLabel})`;
+        }
+        return isTouch ? '📺 TV di Berò' : '[E] o [Click] Guarda la TV di Berò';
+      },
+      interact: () => this.callbacks.onWatchTv?.(),
+    };
+
+    // 4a. TV Base 42" (visibile di default finché non compri l'OLED 85")
+    const baseTvGroup = new THREE.Group();
+    baseTvGroup.position.set(-3.55, 2.0, 6.72);
+    const baseTvFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.98, 0.08), darkMat);
+    this._baseTvIdleTex = createScreenTexture(
+      'TV DI BERÒ',
+      'PARTITE JUVENTUS · SERIE TV · DIVANO',
+      '#101828',
+      '#1e293b',
+      '#38e8ff'
+    );
+    this._baseTvScreenMat = new THREE.MeshStandardMaterial({
+      map: this._baseTvIdleTex,
+      emissive: 0xffffff,
+      emissiveMap: this._baseTvIdleTex,
+      emissiveIntensity: 0.58,
+    });
+    const baseTvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.84), this._baseTvScreenMat);
+    baseTvScreen.position.z = 0.045;
+    baseTvGroup.add(baseTvFrame, baseTvScreen);
+    this.group.add(baseTvGroup);
+    this._baseTvGroup = baseTvGroup;
+
+    // 4b. TV 85" OLED a Parete (sostituisce la base quando sbloccata nello shop!)
     const tvGroup = new THREE.Group();
     tvGroup.position.set(-3.55, 2.15, 6.72);
     const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.42, 0.08), darkMat);
-    const tvTex = createScreenTexture('OLED 85" 4K', 'SERIE TV · CALCIO · CINEMA BERÒ', '#0d1b2a', '#231942', '#f4c44e');
-    const tvScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.36, 1.28),
-      new THREE.MeshStandardMaterial({ map: tvTex, emissive: 0xffffff, emissiveMap: tvTex, emissiveIntensity: 0.72 })
+    this._tv85IdleTex = createScreenTexture(
+      'OLED 85" 4K',
+      'SERIE TV · CALCIO · CINEMA BERÒ',
+      '#0d1b2a',
+      '#231942',
+      '#f4c44e'
     );
+    this._tv85ScreenMat = new THREE.MeshStandardMaterial({
+      map: this._tv85IdleTex,
+      emissive: 0xffffff,
+      emissiveMap: this._tv85IdleTex,
+      emissiveIntensity: 0.72,
+    });
+    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.28), this._tv85ScreenMat);
     tvScreen.position.z = 0.045;
     tvGroup.add(tvFrame, tvScreen);
     tvGroup.visible = false;
     this.group.add(tvGroup);
     this._upgradeMeshes.set('tv85', tvGroup);
+
+    for (const mesh of [tvStand, baseTvFrame, baseTvScreen, tvFrame, tvScreen]) {
+      mesh.userData.interactable = tvInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
+    // === SEGNALINO 3D WAYPOINT STILE GTA PER LA PARTITA DELLA JUVENTUS ALLA TV ===
+    const juveMarker = new THREE.Group();
+    juveMarker.position.set(-3.55, 0, 8.15);
+
+    this._juveBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const jBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.84, 0.84, 3.7, 24, 1, true),
+      this._juveBeamMat
+    );
+    jBeam.position.y = 1.85;
+    juveMarker.add(jBeam);
+
+    const jRingOuter = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.96, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.95,
+      })
+    );
+    jRingOuter.rotation.x = -Math.PI / 2;
+    jRingOuter.position.y = 0.04;
+    juveMarker.add(jRingOuter);
+
+    const jRingInner = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.66, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0x111116,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+      })
+    );
+    jRingInner.rotation.x = -Math.PI / 2;
+    jRingInner.position.y = 0.045;
+    juveMarker.add(jRingInner);
+
+    const jArrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.36, 0.68, 4),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffd43b,
+        emissiveIntensity: 1.35,
+        roughness: 0.2,
+        flatShading: true,
+      })
+    );
+    jArrow.rotation.x = Math.PI;
+    jArrow.position.y = 2.4;
+    juveMarker.add(jArrow);
+    this._juveArrow = jArrow;
+
+    const jLight = new THREE.PointLight(0xffffff, 14, 7.5, 1.5);
+    jLight.position.y = 1.6;
+    juveMarker.add(jLight);
+
+    juveMarker.visible = false;
+    this.group.add(juveMarker);
+    this._juveMarker = juveMarker;
 
     // 5. Mensola Souvenir Vacanze & Espositore Carte sulla parete Sud (-1.3, 1.32, 14.28)
     const shelfMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.6, flatShading: true });
@@ -1156,6 +1343,9 @@ export class BeroBedroom {
     for (const [id, mesh] of this._upgradeMeshes.entries()) {
       mesh.visible = gameState.hasRoomUpgrade(id);
     }
+    if (this._baseTvGroup) {
+      this._baseTvGroup.visible = !gameState.hasRoomUpgrade('tv85');
+    }
     for (const [id, mesh] of this._endgameMeshes.entries()) {
       mesh.visible = gameState.hasEndgameUpgrade(id);
     }
@@ -1210,9 +1400,49 @@ export class BeroBedroom {
         }
       }
     }
+
+    // Segnalino 3D stile GTA + schermo LIVE bianconero alla TV quando gioca la Juventus!
+    const juveLive = Boolean(gameState?.isJuventusMatchActive?.());
+    if (juveLive !== this._juveScreenOn) {
+      this._juveScreenOn = juveLive;
+      if (this._baseTvScreenMat) {
+        const tex = juveLive ? this._juveLiveTex : this._baseTvIdleTex;
+        this._baseTvScreenMat.map = tex;
+        this._baseTvScreenMat.emissiveMap = tex;
+        this._baseTvScreenMat.needsUpdate = true;
+      }
+      if (this._tv85ScreenMat) {
+        const tex = juveLive ? this._juveLiveTex : this._tv85IdleTex;
+        this._tv85ScreenMat.map = tex;
+        this._tv85ScreenMat.emissiveMap = tex;
+        this._tv85ScreenMat.needsUpdate = true;
+      }
+    }
+    if (this._juveMarker) {
+      this._juveMarker.visible = juveLive;
+      if (juveLive) {
+        const pulse = Math.sin(this._time * 7.5);
+        if (this._juveBeamMat) {
+          this._juveBeamMat.opacity = 0.32 + 0.16 * pulse;
+        }
+        if (this._juveArrow) {
+          this._juveArrow.position.y = 2.32 + 0.24 * Math.sin(this._time * 6.0);
+          this._juveArrow.rotation.y += dt * 3.0;
+        }
+        const tvGlow = 0.88 + 0.28 * pulse;
+        if (this._baseTvScreenMat) this._baseTvScreenMat.emissiveIntensity = tvGlow;
+        if (this._tv85ScreenMat) this._tv85ScreenMat.emissiveIntensity = tvGlow;
+      } else {
+        if (this._baseTvScreenMat) this._baseTvScreenMat.emissiveIntensity = 0.58;
+        if (this._tv85ScreenMat) this._tv85ScreenMat.emissiveIntensity = 0.72;
+      }
+    }
   }
 
   dispose() {
+    this._juveLiveTex?.dispose();
+    this._baseTvIdleTex?.dispose();
+    this._tv85IdleTex?.dispose();
     disposeObject3D(this.group);
     this.interactableMeshes.length = 0;
     this.colliders.length = 0;

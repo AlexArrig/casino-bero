@@ -87,9 +87,9 @@ export class HUD {
       <div class="inps-banner dad-banner hidden" data-ref="dadBanner">
         👨 ARRIVA IL BABBO! "Berò, vai a lavorare?!" CORRI A LETTO A FAR FINTA DI DORMIRE! (<span data-ref="dadTimer">12s</span>)
       </div>
-      <button type="button" class="inps-banner juve-banner hidden" data-ref="juveBanner">
-        ⚫⚪ LIVE: <span data-ref="juveBannerText">JUVENTUS</span> — 📺 CLICCA QUI PER GUARDARLA!
-      </button>
+      <div class="inps-banner juve-banner hidden" data-ref="juveBanner">
+        ⚫⚪ LIVE: <span data-ref="juveBannerText">JUVENTUS</span> — 📺 SEGUI IL WAYPOINT ALLA TV IN CAMERA!
+      </div>
       <button type="button" class="pointer-lock-hint hidden" data-ref="pointerLockHint">
         🖱️ Clicca sullo schermo per riagganciare il mouse
       </button>
@@ -155,12 +155,6 @@ export class HUD {
     };
     this._elements.overlayAuthBtn.addEventListener('click', this._onCloudClick);
 
-    this._onJuveBannerClick = (event) => {
-      event.stopPropagation();
-      this.callbacks.onWatchJuve?.();
-    };
-    this._elements.juveBanner.addEventListener('click', this._onJuveBannerClick);
-
     this._onChangelogClick = (event) => {
       event.stopPropagation();
       this.callbacks.onOpenChangelog?.();
@@ -205,15 +199,18 @@ export class HUD {
     }
   }
 
-  setGtaWaypoint(visible, angleDeg = 0, distanceMeters = 0) {
+  setGtaWaypoint(visible, angleDeg = 0, distanceMeters = 0, mode = 'bed') {
     if (!this._elements.gtaWaypoint) return;
     this._elements.gtaWaypoint.classList.toggle('hidden', !visible);
+    this._elements.gtaWaypoint.classList.toggle('juve-waypoint', mode === 'tv');
     if (visible) {
       if (this._elements.gtaArrow) {
         this._elements.gtaArrow.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
       }
       if (this._elements.gtaDist) {
-        this._elements.gtaDist.textContent = `🔴 LETTO · ${Math.max(1, Math.round(distanceMeters))}m`;
+        const d = Math.max(1, Math.round(distanceMeters));
+        this._elements.gtaDist.textContent =
+          mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : `🔴 LETTO · ${d}m`;
       }
     }
   }
@@ -309,6 +306,16 @@ export class HUD {
       drawDot(-1.95, 10.6, '#ff2a3c', pulse);
     } else {
       drawDot(-3.8, 11.4, '#93c5fd', 3.2);
+    }
+
+    // TV in Camera (lampeggiante bianconero durante la partita della Juventus!)
+    const juveLive = Boolean(gameState.isJuventusMatchActive?.());
+    if (juveLive) {
+      const pulse = 5.2 + Math.sin(performance.now() * 0.013) * 2.0;
+      drawDot(-3.55, 7.8, '#ffffff', pulse);
+      drawDot(-3.55, 7.8, '#111116', Math.max(2.2, pulse * 0.48));
+    } else {
+      drawDot(-3.55, 7.3, '#cbd5e1', 2.6);
     }
 
     // Babbo 3D in inseguimento!
@@ -426,7 +433,7 @@ export class HUD {
     if (gameState.isJuventusMatchActive?.()) {
       items.push({
         action: 'juve',
-        label: '⚫⚪ Guarda la Juventus LIVE!',
+        label: '📺 Vai alla TV in Camera (Juve LIVE!)',
         tone: 'urgent',
         key: '',
       });
@@ -662,7 +669,6 @@ export class HUD {
     this._elements.phoneBtn?.removeEventListener('click', this._onPhoneClick);
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
     this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);
-    this._elements.juveBanner?.removeEventListener('click', this._onJuveBannerClick);
     this._elements.overlayChangelogBtn?.removeEventListener('click', this._onChangelogClick);
     this._elements.pointerLockHint?.removeEventListener('click', this._onPointerLockHintClick);
     this._elements.todoPanel?.removeEventListener('click', this._onTodoClick);

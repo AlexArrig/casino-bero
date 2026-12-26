@@ -277,10 +277,6 @@ async function bootstrap() {
   };
 
   const openStation = (stationType) => {
-    if (stationType === 'pc' && gameState.isJuventusMatchActive()) {
-      openJuveMatch();
-      return;
-    }
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
@@ -334,6 +330,20 @@ async function bootstrap() {
     onOpenPoker: openPoker,
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
+    onWatchTv: () => {
+      if (gameState.isJuventusMatchActive()) {
+        openJuveMatch();
+        return;
+      }
+      if (gameState.juveMatch && !gameState.todayFlags?.juveWatched) {
+        gameState.notify(
+          `📺 Juventus vs ${gameState.juveMatch.opponent} inizia stasera alle ${gameState.juveMatch.kickoffLabel}!`,
+          'info'
+        );
+        return;
+      }
+      gameState.notify('📺 In TV adesso ci sono solo repliche di cucina: nessuna partita della Juve!', 'info');
+    },
     onTalkMom: () => {
       if (blockIfJuveLive()) return;
       if (gameState.isMomAway()) {
@@ -596,8 +606,9 @@ async function bootstrap() {
         }
       },
       onTodoAction: (action, mealId) => {
-        if (action === 'juve') openJuveMatch();
-        else if (action === 'scratch') openScratch();
+        if (action === 'juve') {
+          gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera di Berò!', 'info');
+        } else if (action === 'scratch') openScratch();
         else if (action === 'challenges') openSocial('challenges');
         else if (action === 'bills') openLifestyle('bills');
         else if (action === 'meal') openStation(mealId || 'pranzo');
@@ -657,6 +668,7 @@ async function bootstrap() {
   const confettiForward = new THREE.Vector3();
   const waypointForward = new THREE.Vector3();
   const bedWaypointTarget = new THREE.Vector3(-1.95, 0, 10.6);
+  const tvWaypointTarget = new THREE.Vector3(-3.55, 0, 8.15);
   gameState.on('confetti', () => {
     engine.camera.getWorldDirection(confettiForward);
     const burstPos = engine.camera.position
@@ -742,6 +754,16 @@ async function bootstrap() {
 
   input.on('interact', () => {
     if (gameState.mode === GameMode.PLAYING) {
+      if (gameState.isJuventusMatchActive()) {
+        const distToTv = Math.hypot(
+          player.position.x - tvWaypointTarget.x,
+          player.position.z - tvWaypointTarget.z
+        );
+        if (distToTv < 2.2) {
+          openJuveMatch();
+          return;
+        }
+      }
       player.triggerInteract(gameState);
     }
   });
@@ -867,11 +889,13 @@ async function bootstrap() {
         }
       }
 
-      // Segnalino direzionale stile GTA San Andreas verso il letto durante fuga dal Babbo o INPS
+      // Segnalino direzionale stile GTA San Andreas verso il letto (fuga Babbo/INPS) o verso la TV (partita Juventus)
       const escapeActive = gameState.dadAlert.active || gameState.inpsAlert.active;
-      if (escapeActive) {
-        const dx = bedWaypointTarget.x - player.position.x;
-        const dz = bedWaypointTarget.z - player.position.z;
+      const waypointMode = escapeActive ? 'bed' : juveLive ? 'tv' : null;
+      if (waypointMode) {
+        const wpTarget = waypointMode === 'bed' ? bedWaypointTarget : tvWaypointTarget;
+        const dx = wpTarget.x - player.position.x;
+        const dz = wpTarget.z - player.position.z;
         const dist = Math.hypot(dx, dz);
         engine.camera.getWorldDirection(waypointForward);
         const fLen = Math.hypot(waypointForward.x, waypointForward.z) || 1;
@@ -880,7 +904,7 @@ async function bootstrap() {
         const forwardDot = dx * fx + dz * fz;
         const rightDot = dx * -fz + dz * fx;
         const relDeg = (Math.atan2(rightDot, forwardDot) * 180) / Math.PI;
-        hud.setGtaWaypoint(true, relDeg, dist);
+        hud.setGtaWaypoint(true, relDeg, dist, waypointMode);
       } else {
         hud.setGtaWaypoint(false);
       }
@@ -894,6 +918,7 @@ async function bootstrap() {
         if (target) {
           if (target.stationType === 'shop') btnLabel = 'NEGOZIO';
           else if (target.stationType === 'pc') btnLabel = 'NERDA';
+          else if (target.stationType === 'tv') btnLabel = juveLive ? '📺 JUVE!' : '📺 TV';
           else if (target.stationType === 'bed')
             btnLabel = gameState.inpsAlert.active || gameState.dadAlert.active ? 'NASCONDITI!' : 'DORMI';
           else if (target.stationType === 'mom') btnLabel = 'PARLA';

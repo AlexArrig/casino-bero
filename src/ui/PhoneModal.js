@@ -115,9 +115,10 @@ export class PhoneModal {
           <div class="modal-body">
             ${
               gs.isJuventusMatchActive()
-                ? `<button type="button" class="btn-primary juve-watch-cta" data-app="juve">
-                    ⚫⚪ LIVE: JUVENTUS vs ${escapeHtml(gs.juveMatch.opponent)} — 📺 GUARDA ORA!
-                  </button>`
+                ? `<div class="result-banner juve-schedule">
+                    <div class="result-title">⚫⚪ LIVE: JUVENTUS vs ${escapeHtml(gs.juveMatch.opponent)}!</div>
+                    <div class="result-quote">Segui il waypoint e vai alla <strong>📺 TV in Camera di Berò</strong> per guardarla!</div>
+                  </div>`
                 : ''
             }
             <div class="phone-grid">

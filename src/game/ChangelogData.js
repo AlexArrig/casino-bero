@@ -1,10 +1,19 @@
-export const APP_VERSION = '1.16.0';
+export const APP_VERSION = '1.17.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '1.17.0',
+    title: 'Partita della Juventus alla TV 3D con Waypoint GTA',
+    tag: 'ATTUALE',
+    changes: [
+      '📺 Aggiunta la TV di Berò 3D interattiva sempre presente in Camera (che si aggiorna a OLED 85" 4K quando compri l’upgrade): quando gioca la Juventus lo schermo si accende in diretta bianconera!',
+      '🧭 Waypoint 3D bianconero stile GTA San Andreas davanti alla TV + freccia direzionale sull’HUD + segnalino lampeggiante sul Radar 2D per guidarti subito alla TV.',
+      '⚫⚪ Per guardare la Juventus ora vai fisicamente alla TV in Camera e premi [E] o Click (perfetto col cursore bloccato su PC e su mobile!).',
+    ],
+  },
+  {
     version: '1.16.0',
     title: 'Checklist "Da Fare" in HUD, UI Più Grande, Fix Mouse PC & PC Pulito',
-    tag: 'ATTUALE',
     changes: [
       '📋 Nuovo pannello "Da Fare" sempre in vista sull’HUD (Grattino gratis, Bollette da pagare, Sfide riscattabili, Pasto aperto, attività PC) cliccabile da mobile e con scorciatoie rapide da PC (G, U, L, M, K).',
       '🔍 Dimensione UI di default aumentata al 128% (regolabile tra 90% e 155% in Opzioni).',

@@ -371,6 +371,7 @@ export class World {
     this._bedroom = new BeroBedroom({
       onOpenPc: () => this.callbacks.onOpenPc?.(),
       onSleep: () => this.callbacks.onSleep?.(),
+      onWatchTv: () => this.callbacks.onWatchTv?.(),
     });
     this._bedroom.init();
     this.root.add(this._bedroom.group);
