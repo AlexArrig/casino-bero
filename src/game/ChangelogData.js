@@ -1,10 +1,18 @@
-export const APP_VERSION = '2.11.1';
+export const APP_VERSION = '2.11.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.11.2',
+    title: 'Rework Prestigio: Reset NPC & Premi Ricettario Riscattabili di Nuovo!',
+    tag: 'ATTUALE',
+    changes: [
+      '⭐ Attivando il Prestigio, i livelli di affinità degli NPC (La Friggitora, Il Polpo, Marika) ora si resettano a Lv.1 per riscoprire la progressione nella nuova run.',
+      '📖 Il Ricettario dei piatti scoperti resta intatto, ma i traguardi premio (10 / 25 / 45 / 71 piatti) si resettano così puoi riscattarli di nuovo come spinta iniziale!',
+    ],
+  },
+  {
     version: '2.11.1',
     title: 'Bilanciamento Lavoro in Serra: Meno Malattie e Infortuni!',
-    tag: 'ATTUALE',
     changes: [
       '🚜 Ridotte sensibilmente le probabilità di ammalarsi o infortunarsi durante il turno in Serra (guida pulita: 5% malattia / 3% infortunio invece di 14% / 8%; 1–2 urti: 9% / 5% invece di 35%; 3+ urti: 12% / 16% invece di 65%; incidente Liberty 150S: 5% invece di 11%) così puoi finalmente fare più giorni di lavoro di fila e maturare ferie!',
     ],

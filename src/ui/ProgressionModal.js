@@ -88,7 +88,7 @@ export class ProgressionModal {
           <div class="result-banner win">
             <div class="result-title">⭐ MODALITÀ PRESTIGIO SBLOCCATA! (Stelle attuali: ${gs.prestigeStars})</div>
             <div class="result-quote">
-              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, Ricettario, Carte, Affinità NPC e Obiettivi!
+              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, <strong>Ricettario</strong> (con i premi da 10/25/45/71 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
               ${
                 gs.prestigeStars === 0
                   ? '<br/>💳 <strong>PREMIO PRESTIGIO 1:</strong> sblocchi la <strong>Carta del Maffucci</strong> per pagare <strong>benzina e rate Jeep</strong> ogni tanto (occhio al Babbo!)'
