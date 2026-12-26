@@ -10,6 +10,7 @@ import {
   TROPHIES,
 } from '../game/ShopCatalog.js';
 import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
+import { RADIO_ITEM } from '../game/RadioCatalog.js';
 
 export class ShopModal {
   /**
@@ -99,6 +100,20 @@ export class ShopModal {
               </div>
             </div>
             <button type="button" class="shop-buy-btn trophy" data-action="buy-speed-shoes" ${money >= gs.getTechPrice(SPEED_SHOES_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(SPEED_SHOES_POWERUP.price)} €</button>
+          </div>
+        `
+        : '',
+      !gs.hasRadio
+        ? `
+          <div class="shop-item">
+            <div class="shop-item-left">
+              <span class="shop-icon">${RADIO_ITEM.icon}</span>
+              <div>
+                <div class="shop-item-title">${RADIO_ITEM.name} <span class="shop-bonus">+${RADIO_ITEM.bonusPct}% · Musica & MP3</span></div>
+                <div class="shop-item-desc">${RADIO_ITEM.description}</div>
+              </div>
+            </div>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-radio" ${money >= gs.getTechPrice(RADIO_ITEM.price) ? '' : 'disabled'}>${gs.getTechPrice(RADIO_ITEM.price)} €</button>
           </div>
         `
         : '',
@@ -411,6 +426,14 @@ export class ShopModal {
         }
         if (action === 'buy-speed-shoes') {
           this.gameState.buySpeedShoes();
+          this.render(true);
+          return;
+        }
+        if (action === 'buy-radio') {
+          const res = this.gameState.buyRadio();
+          if (res.ok) {
+            this.callbacks.onRadioBought?.();
+          }
           this.render(true);
           return;
         }

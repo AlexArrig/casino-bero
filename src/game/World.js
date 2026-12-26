@@ -401,6 +401,7 @@ export class World {
       onOpenPc: () => this.callbacks.onOpenPc?.(),
       onSleep: () => this.callbacks.onSleep?.(),
       onWatchTv: () => this.callbacks.onWatchTv?.(),
+      onOpenRadio: () => this.callbacks.onOpenRadio?.(),
     });
     this._bedroom.init();
     this.root.add(this._bedroom.group);

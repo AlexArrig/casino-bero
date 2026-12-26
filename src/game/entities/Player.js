@@ -156,12 +156,22 @@ export class Player {
     this.camera.rotation.x = this.pitch;
   }
 
+  _isMeshVisible(obj) {
+    let cur = obj;
+    while (cur) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
+
   _updateFocusedInteractable() {
     this.raycaster.setFromCamera(RAYCAST_CENTER, this.camera);
     const hits = this.raycaster.intersectObjects(this.world.interactableMeshes, false);
 
-    if (hits.length > 0 && hits[0].object?.userData?.interactable) {
-      this.focusedInteractable = hits[0].object.userData.interactable;
+    const visibleHit = hits.find((h) => h.object?.userData?.interactable && this._isMeshVisible(h.object));
+    if (visibleHit) {
+      this.focusedInteractable = visibleHit.object.userData.interactable;
     } else {
       this.focusedInteractable = null;
     }

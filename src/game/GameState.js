@@ -16,6 +16,7 @@ import {
   ROCKET_LEAGUE_RANKS,
   SPEED_SHOES_POWERUP,
 } from './ShopCatalog.js';
+import { RADIO_ITEM } from './RadioCatalog.js';
 import {
   BERO_CARDS,
   CARD_PACKS,
@@ -477,6 +478,7 @@ export class GameState {
     this.hasPityPerk = Boolean(saved?.hasPityPerk);
     this.hasCyclistStance = Boolean(saved?.hasCyclistStance);
     this.hasSpeedShoes = Boolean(saved?.hasSpeedShoes);
+    this.hasRadio = Boolean(saved?.hasRadio);
     this.vacationDays = Math.max(
       0,
       Math.round((Number(saved?.vacationDays) || 0) * 100) / 100
@@ -672,6 +674,7 @@ export class GameState {
       hasPityPerk: this.hasPityPerk,
       hasCyclistStance: this.hasCyclistStance,
       hasSpeedShoes: this.hasSpeedShoes,
+      hasRadio: this.hasRadio,
       vacationDays: this.vacationDays,
       gamblingLossStreak: this.gamblingLossStreak,
       rouletteLossStreak: this.rouletteLossStreak,
@@ -1239,6 +1242,9 @@ export class GameState {
     if (this.scooterOwned) {
       pct += LIBERTY_150S.bonusPct;
     }
+    if (this.hasRadio) {
+      pct += RADIO_ITEM.bonusPct;
+    }
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
     }
@@ -1655,6 +1661,7 @@ export class GameState {
       prestigeStars: nextStars,
       money: nextStars >= 3 ? 1500 : INITIAL_MONEY,
       hasSpeedShoes: nextStars >= 3,
+      hasRadio: Boolean(this.hasRadio),
       maffucciCardLastUsedDay: 0,
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [],
@@ -2364,6 +2371,30 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
     this.notify('👟 Scarpe da Corsa Turbo indossate! Ora sfrecci per tutta la casa (+45% velocità)!', 'win');
+    return { ok: true };
+  }
+
+  buyRadio() {
+    if (this.hasRadio) return { ok: false, reason: 'Hai già la Radio Hi-Fi del Berò!' };
+    const price = this.getTechPrice(RADIO_ITEM.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price} € per ${RADIO_ITEM.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.hasRadio = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    this._checkAchievements();
+    this.notify(
+      '📻 Radio Hi-Fi del Berò acquistata! Aprila dallo Smartphone o in Camera per ascoltare "Berò il Campione" e le stazioni online!',
+      'win'
+    );
     return { ok: true };
   }
 

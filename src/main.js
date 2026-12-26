@@ -39,6 +39,7 @@ import { ProgressionModal } from './ui/ProgressionModal.js';
 import { BirthdayModal } from './ui/BirthdayModal.js';
 import { SlotModal } from './ui/SlotModal.js';
 import { BarGamesModal } from './ui/BarGamesModal.js';
+import { RadioModal } from './ui/RadioModal.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 
 const MOM_QUOTES = [
@@ -72,6 +73,7 @@ async function bootstrap() {
 
   const cloudSync = new CloudSync();
   const gameState = new GameState();
+  sound.setRadioUnlocked(Boolean(gameState.hasRadio));
 
   let player = null;
   let bettingModal = null;
@@ -98,6 +100,7 @@ async function bootstrap() {
   let birthdayModal = null;
   let slotModal = null;
   let barGamesModal = null;
+  let radioModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -147,6 +150,7 @@ async function bootstrap() {
       birthdayModal,
       slotModal,
       barGamesModal,
+      radioModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -330,6 +334,15 @@ async function bootstrap() {
     tvHubModal?.open(tab);
   };
 
+  const openRadio = () => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    radioModal?.open();
+  };
+
   const openProgression = (tab = 'chapters') => {
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
@@ -406,6 +419,7 @@ async function bootstrap() {
     onOpenPoker: openPoker,
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
+    onOpenRadio: openRadio,
     onWatchTv: () => {
       if (gameState.isJuventusMatchActive()) {
         openJuveMatch();
@@ -505,6 +519,10 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
     onOpenMenu: () => openStation('pranzo'),
     onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+    onRadioBought: () => {
+      sound.setRadioUnlocked(true);
+      sound.selectRadioStation('bero_campione');
+    },
   });
   shopModal.init();
 
@@ -618,6 +636,12 @@ async function bootstrap() {
   });
   barGamesModal.init();
 
+  radioModal = new RadioModal(modalContainer, gameState, sound, {
+    onClose: () => resumeExploration(),
+    onOpenShop: () => openStation('shop'),
+  });
+  radioModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onOpenChangelog: openChangelog,
@@ -660,6 +684,7 @@ async function bootstrap() {
       else if (app === 'bills') openLifestyle('bills');
       else if (app === 'versilia') openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
       else if (app === 'tv') openTvHub('tg');
+      else if (app === 'radio') openRadio();
       else if (app === 'career') openProgression(gameState.hasClaimableRecipeMilestone() ? 'recipes' : 'chapters');
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
@@ -882,6 +907,7 @@ async function bootstrap() {
 
   gameState.on('unlocksChanged', () => {
     world.syncUnlocks(gameState);
+    sound.setRadioUnlocked(Boolean(gameState.hasRadio));
   });
 
   gameState.on('notification', ({ message, tone }) => {
@@ -964,6 +990,7 @@ async function bootstrap() {
     else if (progressionModal.isOpen) progressionModal.close();
     else if (slotModal.isOpen) slotModal.close();
     else if (barGamesModal.isOpen) barGamesModal.close();
+    else if (radioModal.isOpen) radioModal.close();
     else if (phoneModal.isOpen) phoneModal.close();
     else if (bettingModal.isOpen) bettingModal.close();
     else if (shopModal.isOpen) shopModal.close();
@@ -1151,6 +1178,7 @@ async function bootstrap() {
           if (target.stationType === 'shop') btnLabel = 'NEGOZIO';
           else if (target.stationType === 'pc') btnLabel = 'NERDA';
           else if (target.stationType === 'tv') btnLabel = juveLive ? '📺 JUVE!' : '📺 TV';
+          else if (target.stationType === 'radio') btnLabel = '📻 RADIO';
           else if (target.stationType === 'bed')
             btnLabel = gameState.inpsAlert.active || gameState.dadAlert.active ? 'NASCONDITI!' : 'DORMI';
           else if (target.stationType === 'mom') btnLabel = 'PARLA';
@@ -1279,6 +1307,7 @@ async function bootstrap() {
     birthdayModal.dispose();
     slotModal.dispose();
     barGamesModal.dispose();
+    radioModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

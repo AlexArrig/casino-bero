@@ -1,10 +1,21 @@
-export const APP_VERSION = '4.1.1';
+export const APP_VERSION = '4.2.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.2.0',
+    title: '📻 Radio Hi-Fi del Berò + Inno Ufficiale "Berò il Campione" & Stazioni Online!',
+    tag: 'ATTUALE',
+    changes: [
+      '📻 Nuovo strumento acquistabile in Negozio (450 €, +3% vincite menù, visibile in 3D sul mobiletto in Camera e accessibile anche dall’app 📻 Radio sullo Smartphone)!',
+      '👑 Inclusa la prima canzone ufficiale caricata nella Playlist del Berò: "Berò il Campione" (MP3 completo in loop come musica di sottofondo del gioco)!',
+      '📡 6 Stazioni Radio Online Pubbliche in streaming live (SomaFM Illinois Street Lounge, Groove Salad, DEF CON Radio, Lush, Radio Paradise Main Mix e Nightride FM) + selettore per tornare in qualsiasi momento alla Radio Anni ’30 di serie!',
+      '📂 Pulsante per caricare anche un file MP3/audio locale direttamente dal proprio PC o telefono + equalizzatore animato, Play/Pausa e slider volume sincronizzato!',
+      '🔧 La Radio si conserva anche salendo di Prestigio e abbassa automaticamente il volume durante l’inno della Champions League della Juventus.',
+    ],
+  },
+  {
     version: '4.1.1',
     title: '🎚️ Slider Volume Musica Anni ’30 + Suono Obiettivi Ammorbidito',
-    tag: 'ATTUALE',
     changes: [
       '🎚️ Aggiunto lo slider dedicato "🎵 Volume Musica Anni ’30" (0%–100%) nelle Opzioni dello Smartphone con regolazione live salvata in memoria!',
       '🔈 Abbassato e reso molto più morbido il suono chime allo sblocco degli Obiettivi stile Steam.',

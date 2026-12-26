@@ -5076,3 +5076,323 @@ body {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+/* ============================================================================
+   RADIO HI-FI DEL BERÒ
+   ============================================================================ */
+.radio-sheet {
+  max-width: 560px;
+}
+
+.radio-now-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(24, 18, 42, 0.96), rgba(38, 22, 56, 0.96));
+  border: 1.5px solid rgba(244, 196, 78, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  margin-bottom: 14px;
+}
+
+.radio-now-card.playing {
+  border-color: rgba(46, 213, 115, 0.7);
+  box-shadow: 0 0 22px rgba(46, 213, 115, 0.16), 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+.radio-now-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.radio-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
+  width: 28px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.radio-eq span {
+  display: block;
+  width: 5px;
+  height: 7px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fde047, #2ed573);
+  opacity: 0.45;
+}
+
+.radio-eq.anim span {
+  opacity: 1;
+  animation: radioEqBounce 0.75s ease-in-out infinite alternate;
+}
+
+.radio-eq.anim span:nth-child(2) {
+  animation-duration: 0.55s;
+  animation-delay: 0.12s;
+}
+
+.radio-eq.anim span:nth-child(3) {
+  animation-duration: 0.85s;
+  animation-delay: 0.24s;
+}
+
+.radio-eq.anim span:nth-child(4) {
+  animation-duration: 0.62s;
+  animation-delay: 0.08s;
+}
+
+@keyframes radioEqBounce {
+  0% { height: 5px; }
+  100% { height: 26px; }
+}
+
+.radio-now-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.radio-now-status {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde047;
+  margin-bottom: 2px;
+}
+
+.radio-now-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radio-now-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radio-power-btn {
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.radio-power-btn.on {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  border-color: rgba(134, 239, 172, 0.7);
+}
+
+.radio-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12.5px;
+  color: #e2e8f0;
+}
+
+.radio-vol-row .sens-slider {
+  flex: 1;
+}
+
+.radio-vol-row strong {
+  min-width: 38px;
+  text-align: right;
+  color: #fde047;
+}
+
+.radio-error-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.radio-station-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.radio-station-row:hover {
+  border-color: rgba(244, 196, 78, 0.55);
+  background: rgba(244, 196, 78, 0.08);
+}
+
+.radio-station-row.active {
+  border-color: rgba(46, 213, 115, 0.8);
+  background: rgba(46, 213, 115, 0.12);
+}
+
+.radio-st-icon {
+  font-size: 22px;
+  width: 32px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.radio-st-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.radio-st-info strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.radio-st-info small {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.radio-pill {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.radio-pill.live {
+  background: rgba(46, 213, 115, 0.22);
+  border: 1px solid rgba(46, 213, 115, 0.75);
+  color: #86efac;
+}
+
+.radio-pill.loading {
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #fde047;
+}
+
+.radio-pill.paused {
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  color: #e2e8f0;
+}
+
+.radio-pill.idle {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e2e8f0;
+}
+
+.radio-upload-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1.5px dashed rgba(56, 232, 255, 0.55);
+  background: rgba(56, 232, 255, 0.07);
+  color: #e0f2fe;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.radio-upload-btn:hover {
+  background: rgba(56, 232, 255, 0.14);
+  border-color: rgba(56, 232, 255, 0.9);
+}
+
+.radio-upload-btn span {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.radio-upload-btn small {
+  font-size: 11px;
+  color: #bae6fd;
+}
+
+.radio-locked-card {
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1.5px solid rgba(244, 196, 78, 0.35);
+  text-align: center;
+}
+
+.radio-locked-icon {
+  font-size: 46px;
+  margin-bottom: 6px;
+}
+
+.radio-locked-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 6px;
+}
+
+.radio-locked-desc {
+  font-size: 13px;
+  color: #e2e8f0;
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
+.radio-locked-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #f1f5f9;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.radio-locked-note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}

@@ -240,6 +240,13 @@ export class PhoneModal {
                 <small>PolpoCoin & Schedina</small>
               </button>
 
+              <button type="button" class="phone-app ${gs.hasRadio ? '' : 'has-badge'}" data-app="radio">
+                ${gs.hasRadio ? '' : '<span class="app-badge">NEW</span>'}
+                <span class="phone-app-icon">📻</span>
+                <strong>Radio</strong>
+                <small>${gs.hasRadio ? escapeHtml(this.sound.getRadioInfo().station?.name?.slice(0, 14) || 'Sintonizza') : 'MP3 & Live'}</small>
+              </button>
+
               <button type="button" class="phone-app" data-app="garage">
                 <span class="phone-app-icon">🚙</span>
                 <strong>Garage</strong>
@@ -467,8 +474,8 @@ export class PhoneModal {
               <div class="shop-item-left">
                 <span class="shop-icon">📻</span>
                 <div>
-                  <div class="shop-item-title">Musica Radio Anni '30</div>
-                  <div class="shop-item-desc">Marcetta & canzone leggera di varietà in sottofondo</div>
+                  <div class="shop-item-title">Musica & Radio di Sottofondo</div>
+                  <div class="shop-item-desc">${escapeHtml(this.sound.getRadioInfo().station?.name || "Radio Anni '30")}</div>
                 </div>
               </div>
               <button type="button" class="shop-buy-btn" data-action="toggle-music" ${this.sound.muted ? 'disabled' : ''}>
@@ -478,7 +485,7 @@ export class PhoneModal {
 
             <div class="settings-box">
               <div class="stake-header">
-                <span>🎵 Volume Musica Anni '30</span>
+                <span>🎵 Volume Musica / Radio</span>
                 <strong data-ref="musicVolLabel">${Math.round((this.sound.musicVolume ?? 0.7) * 100)}%</strong>
               </div>
               <input

@@ -251,6 +251,9 @@ export class BeroBedroom {
     this._juveLiveTex = null;
     this._juveScreenOn = false;
     this._ledRugMat = null;
+    this._radioGroup = null;
+    this._radioDialMat = null;
+    this._radioLedMat = null;
     this._windowSkyMat = null;
     this._alarmMat = null;
     this._time = 0;
@@ -1191,6 +1194,89 @@ export class BeroBedroom {
       this.interactableMeshes.push(mesh);
     }
 
+    // 4c. Radio Hi-Fi 3D del Berò sul lato destro del mobiletto TV (-2.88, 0.56, 6.88)
+    const radioGroup = new THREE.Group();
+    radioGroup.position.set(-2.88, 0.56, 6.88);
+    radioGroup.rotation.y = 0.22;
+
+    const rWoodMat = new THREE.MeshStandardMaterial({
+      color: 0x6c3d1e,
+      roughness: 0.52,
+      flatShading: true,
+    });
+    const rFrontMat = new THREE.MeshStandardMaterial({
+      color: 0x161822,
+      roughness: 0.4,
+      metalness: 0.45,
+    });
+    const rChromeMat = new THREE.MeshStandardMaterial({
+      color: 0xdbe2ee,
+      roughness: 0.2,
+      metalness: 0.9,
+    });
+    this._radioDialMat = new THREE.MeshStandardMaterial({
+      color: 0xffd56b,
+      emissive: 0xff9f1c,
+      emissiveIntensity: 1.15,
+      roughness: 0.25,
+    });
+    this._radioLedMat = new THREE.MeshStandardMaterial({
+      color: 0x2ed573,
+      emissive: 0x22c55e,
+      emissiveIntensity: 1.6,
+    });
+
+    const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.25, 0.22), rWoodMat);
+    rBody.position.y = 0.135;
+    rBody.castShadow = true;
+    const rFront = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.02), rFrontMat);
+    rFront.position.set(0, 0.135, 0.105);
+    const rDial = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.014), this._radioDialMat);
+    rDial.position.set(-0.06, 0.175, 0.116);
+    const rNeedle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.055, 0.018),
+      new THREE.MeshStandardMaterial({ color: 0xff3b5c, emissive: 0xff244c, emissiveIntensity: 0.9 })
+    );
+    rNeedle.position.set(-0.04, 0.175, 0.12);
+    const rSpeaker = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.08, 0.012),
+      new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.9 })
+    );
+    rSpeaker.position.set(-0.06, 0.085, 0.116);
+    const rKnob1 = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.028, 12), rChromeMat);
+    rKnob1.rotation.x = Math.PI / 2;
+    rKnob1.position.set(0.14, 0.17, 0.122);
+    const rKnob2 = rKnob1.clone();
+    rKnob2.position.set(0.14, 0.09, 0.122);
+    const rLed = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), this._radioLedMat);
+    rLed.position.set(0.14, 0.215, 0.118);
+    const rAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.008, 0.48, 6), rChromeMat);
+    rAntenna.position.set(0.18, 0.44, -0.05);
+    rAntenna.rotation.z = -0.26;
+
+    radioGroup.add(rBody, rFront, rDial, rNeedle, rSpeaker, rKnob1, rKnob2, rLed, rAntenna);
+    radioGroup.visible = false;
+    this.group.add(radioGroup);
+    this._radioGroup = radioGroup;
+
+    const radioInteractable = {
+      stationType: 'radio',
+      name: 'Radio Hi-Fi del Berò',
+      getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) {
+          return '⚫⚪ Gioca la Juventus, corri alla TV!';
+        }
+        return isTouch
+          ? '📻 Radio Hi-Fi · Cambia Musica / Stazione'
+          : '[E] o [Click] 📻 Radio Hi-Fi del Berò (Canzoni & Stazioni Online)';
+      },
+      interact: () => this.callbacks.onOpenRadio?.(),
+    };
+    for (const mesh of [rBody, rFront, rDial, rSpeaker, rKnob1, rKnob2]) {
+      mesh.userData.interactable = radioInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
     // === SEGNALINO 3D WAYPOINT STILE GTA PER LA PARTITA DELLA JUVENTUS ALLA TV ===
     const juveMarker = new THREE.Group();
     juveMarker.position.set(-3.55, 0, 8.15);
@@ -1490,6 +1576,9 @@ export class BeroBedroom {
     if (this._prestigeCrownGroup) {
       this._prestigeCrownGroup.visible = gameState.hasPrestige ? gameState.hasPrestige(5) : false;
     }
+    if (this._radioGroup) {
+      this._radioGroup.visible = Boolean(gameState.hasRadio);
+    }
   }
 
   update(dt, gameState) {
@@ -1523,6 +1612,10 @@ export class BeroBedroom {
     if (this._prestigeCrownPivot && this._prestigeCrownGroup?.visible) {
       this._prestigeCrownPivot.rotation.y += dt * 1.1;
       this._prestigeCrownPivot.position.y = 1.18 + Math.sin(this._time * 2.4) * 0.06;
+    }
+    if (this._radioGroup?.visible && this._radioDialMat && this._radioLedMat) {
+      this._radioDialMat.emissiveIntensity = 1.0 + 0.25 * Math.sin(this._time * 3.8);
+      this._radioLedMat.emissiveIntensity = 1.25 + 0.55 * Math.sin(this._time * 6.2);
     }
 
     // Segnalino 3D stile GTA San Andreas sul letto durante la fuga dal Babbo o INPS
