@@ -1415,7 +1415,7 @@ export class GameState {
     return LIFE_CHAPTERS.map((ch, idx) => {
       const prevClaimed = idx === 0 || this.claimedChapters.includes(LIFE_CHAPTERS[idx - 1].id);
       const reqs = ch.reqs.map((r) => ({
-        label: r.label,
+        label: typeof r.label === 'function' ? r.label(this) : r.label,
         progress: typeof r.progress === 'function' ? r.progress(this) : '',
         done: Boolean(r.check(this)),
       }));

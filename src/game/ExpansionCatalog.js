@@ -1,5 +1,16 @@
 // Catalogo Espansione v2.0.0: Capitoli di Vita, NPC, Calendario Mensile, Ricettario, Schedina & Versilia
 
+export const MAX_RECIPE_BOOK_DISHES = 71;
+
+/**
+ * Numero di piatti nel Ricettario richiesti per completare il Capitolo 5:
+ * 25 piatti per il 1° Prestigio, 30 per il 2°, 35 per il 3° (+5 ogni prestigio, max 71).
+ */
+export function getChapter5RecipeTarget(prestigeStars = 0) {
+  const p = Math.max(0, Math.floor(Number(prestigeStars) || 0));
+  return Math.min(MAX_RECIPE_BOOK_DISHES, 25 + p * 5);
+}
+
 export const LIFE_CHAPTERS = [
   {
     id: 'cap1',
@@ -104,9 +115,12 @@ export const LIFE_CHAPTERS = [
       },
       {
         key: 'recipes30',
-        label: 'Scopri 30 Piatti nel Ricettario',
-        progress: (gs) => `${Math.min(30, gs.discoveredDishes?.length || 0)}/30`,
-        check: (gs) => (gs.discoveredDishes?.length || 0) >= 30,
+        label: (gs) => `Scopri ${getChapter5RecipeTarget(gs.prestigeStars)} Piatti nel Ricettario`,
+        progress: (gs) => {
+          const target = getChapter5RecipeTarget(gs.prestigeStars);
+          return `${Math.min(target, gs.discoveredDishes?.length || 0)}/${target}`;
+        },
+        check: (gs) => (gs.discoveredDishes?.length || 0) >= getChapter5RecipeTarget(gs.prestigeStars),
       },
     ],
   },

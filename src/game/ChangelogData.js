@@ -1,10 +1,17 @@
-export const APP_VERSION = '3.3.0';
+export const APP_VERSION = '3.3.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.3.1',
+    title: '📖 Capitolo 5: Piatti del Ricettario Dinamici per Prestigio',
+    tag: 'ATTUALE',
+    changes: [
+      '📖 La missione del Ricettario del Capitolo 5 ora scala ad ogni Prestigio: 25 piatti per il 1° Prestigio, 30 per il 2°, 35 per il 3° (+5 a stella, fino al massimo di 71 piatti)!',
+    ],
+  },
+  {
     version: '3.3.0',
     title: '🚙 Nuovo Modello 3D Jeep Avenger Color Sabbia (Restyling HD)',
-    tag: 'ATTUALE',
     changes: [
       '🚙 Modello 3D della Jeep Avenger completamente rifatto: carrozzeria SUV scolpita, griglia iconica a 7 feritoie cromate, fari Full-LED con sopracciglio DRL, scritta Jeep sul cofano, targa AVENGER, passaruota trapezoidali, skid-plate satinato, interni visibili, antenna shark fin, fari posteriori LED a "X" e cerchi diamantati bicolore a 5 petali!',
       '🏜️ Colore di serie aggiornato a Sabbia (Stone Metallizzato) con tetto bicolore nero lucido, e sempre personalizzabile nel Garage con tutti i colori, vernici VIP e i 5 kit di tuning 3D (incluse Mutande allo Specchietto)!',
