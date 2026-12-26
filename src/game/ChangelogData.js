@@ -1,10 +1,17 @@
-export const APP_VERSION = '2.13.0';
+export const APP_VERSION = '2.13.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.13.1',
+    title: 'Fix Controlli Touch su PC (Schermi Touchscreen & Browser Desktop)',
+    tag: 'ATTUALE',
+    changes: [
+      '🖱️ Risolto il bug per cui alcuni PC desktop/laptop (es. con schermo touchscreen o driver touch di Windows) mostravano per errore i controlli touch del telefono: ora la rilevazione distingue correttamente smartphone/tablet da PC con mouse e tastiera!',
+    ],
+  },
+  {
     version: '2.13.0',
     title: '🎮 Supporto Completo Controller / Gamepad (Xbox, PlayStation, Switch Pro & Bluetooth)!',
-    tag: 'ATTUALE',
     changes: [
       '🎮 Aggiunto supporto nativo per controller: in 3D usi Stick SX per muoverti, Stick DX per guardarti intorno, L1/L2/L3 per correre, A/✕ per saltare, X/▢ o R2 per interagire, Y/△ per lo Smartphone, D-Pad per le scorciatoie rapide (Menù, Shop, PC, Versilia) e Start per la Pausa!',
       '🧭 Navigazione completa di tutti i Menu e Modali con il controller (D-Pad / Stick SX per muovere il focus, Stick DX per scrollare, L1/R1 per cambiare tab, A/✕ per cliccare anche nei minigiochi, B/○ per chiudere)!',

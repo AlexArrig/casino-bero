@@ -1,10 +1,19 @@
 export function detectTouchDevice() {
   if (typeof window === 'undefined') return false;
-  return Boolean(
-    window.matchMedia?.('(pointer: coarse)').matches ||
-      navigator.maxTouchPoints > 0 ||
-      'ontouchstart' in window
-  );
+  const ua = navigator.userAgent || '';
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  const isIpadDesktopUa =
+    navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+  const hasFinePointer = Boolean(window.matchMedia?.('(pointer: fine)').matches);
+  const hasHover = Boolean(window.matchMedia?.('(hover: hover)').matches);
+  const primaryCoarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+
+  // Su PC desktop/laptop con mouse o trackpad (anche con schermo touchscreen o maxTouchPoints > 0)
+  // usa sempre i controlli PC e NON mostrare i controlli touch mobile!
+  if (!isMobileUa && !isIpadDesktopUa && hasFinePointer && hasHover) {
+    return false;
+  }
+  return Boolean(isMobileUa || isIpadDesktopUa || (primaryCoarse && !hasHover));
 }
 
 export class InputManager {
