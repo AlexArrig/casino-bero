@@ -1,0 +1,1148 @@
+const BAR_STAKES = [10, 25, 50, 100, 250];
+const MAX_BAR_BET = 250;
+const BAR_STAKE_KEY = 'casino_bero_bar_stake_v1';
+
+const GAME_TABS = [
+  { id: 'mines', icon: '💣', label: 'Padella' },
+  { id: 'plinko', icon: '🟡', label: 'Plinko' },
+  { id: 'briscola', icon: '🃏', label: 'Briscola' },
+  { id: 'race', icon: '🐎', label: 'Corse' },
+  { id: 'dice', icon: '🎲', label: 'Dadi' },
+];
+
+// === 1. MINES: Moltiplicatore progressivo (griglia 5x5 = 25 coperchi) ===
+function computeMinesMultiplier(bombs, safeHits) {
+  if (safeHits <= 0) return 1.0;
+  let prob = 1;
+  for (let i = 0; i < safeHits; i += 1) {
+    prob *= (25 - bombs - i) / (25 - i);
+  }
+  const raw = (0.99 / Math.max(0.001, prob));
+  return Math.min(35, Math.round(raw * 100) / 100);
+}
+
+// === 2. PLINKO: 8 file di pioli -> 9 tasche ===
+const PLINKO_ROWS = 8;
+const PLINKO_MODES = {
+  low: {
+    label: 'Tranquillo',
+    slots: [3.6, 1.8, 1.3, 1.0, 0.7, 1.0, 1.3, 1.8, 3.6],
+  },
+  med: {
+    label: 'Caldo',
+    slots: [10.0, 3.5, 1.6, 0.8, 0.4, 0.8, 1.6, 3.5, 10.0],
+  },
+  high: {
+    label: 'Follia',
+    slots: [25.0, 6.0, 2.0, 0.5, 0.2, 0.5, 2.0, 6.0, 25.0],
+  },
+};
+
+// === 3. MINI-BRISCOLA DEL BAR (mazzo lampo 16 carte: 4 semi x 4 figure/carichi) ===
+const BRISCOLA_SUITS = [
+  { id: 'denari', icon: '🪙', name: 'Denari', color: '#facc15' },
+  { id: 'coppe', icon: '🏆', name: 'Coppe', color: '#f87171' },
+  { id: 'spade', icon: '⚔️', name: 'Spade', color: '#38bdf8' },
+  { id: 'bastoni', icon: '🪵', name: 'Bastoni', color: '#4ade80' },
+];
+const BRISCOLA_RANKS = [
+  { id: 'A', label: 'Asso', pts: 11, power: 4 },
+  { id: '3', label: '3', pts: 10, power: 3 },
+  { id: 'R', label: 'Re', pts: 4, power: 2 },
+  { id: 'F', label: 'Fante', pts: 2, power: 1 },
+];
+
+function createBriscolaDeck() {
+  const deck = [];
+  for (const s of BRISCOLA_SUITS) {
+    for (const r of BRISCOLA_RANKS) {
+      deck.push({
+        uid: `${s.id}-${r.id}`,
+        suit: s.id,
+        suitIcon: s.icon,
+        suitName: s.name,
+        color: s.color,
+        rank: r.label,
+        pts: r.pts,
+        power: r.power,
+      });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function doesSecondBeatFirst(first, second, briscolaSuit) {
+  if (second.suit === first.suit) {
+    return second.power > first.power;
+  }
+  return second.suit === briscolaSuit;
+}
+
+// === 4. CORSA DEI MEZZI IN VERSILIA ===
+const RACERS = [
+  { id: 'jeep', icon: '🚙', name: 'Jeep Avenger', mult: 2.2, baseSpeed: 1.06, weight: 40, color: '#facc15' },
+  { id: 'liberty', icon: '🛵', name: 'Liberty 150S', mult: 3.2, baseSpeed: 1.01, weight: 28, color: '#38bdf8' },
+  { id: 'muletto', icon: '🚜', name: 'Muletto Serra', mult: 5.0, baseSpeed: 0.96, weight: 19, color: '#f97316' },
+  { id: 'bici', icon: '🚲', name: 'Bici Ciclista', mult: 8.5, baseSpeed: 0.91, weight: 13, color: '#4ade80' },
+];
+
+// === 5. DADI DA BANCONE ===
+const DICE_BETS = [
+  { id: 'under7', label: '⬇️ Sotto 7 (2–6)', mult: 2.1, check: (a, b) => a + b < 7 },
+  { id: 'over7', label: '⬆️ Sopra 7 (8–12)', mult: 2.1, check: (a, b) => a + b > 7 },
+  { id: 'exact7', label: '🎯 Esatto 7', mult: 4.8, check: (a, b) => a + b === 7 },
+  { id: 'double', label: '👯 Coppia (Doppio)', mult: 5.2, check: (a, b) => a === b },
+];
+const DIE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+export class BarGamesModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {{ onClose: () => void, onSleep?: () => void }} callbacks
+   */
+  constructor(container, gameState, callbacks) {
+    this.container = container;
+    this.gameState = gameState;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+    this.gameType = 'mines'; // 'mines' | 'plinko' | 'briscola' | 'race' | 'dice'
+    this._savedStake = this._loadSavedStake();
+    this.stake = this._savedStake ?? 25;
+
+    this._rafId = null;
+    this._timers = [];
+
+    // Stati dei 5 giochi
+    this._mines = { bombsCount: 5, active: false, bet: 0, bombs: new Set(), revealed: new Set(), hitBomb: -1, result: null };
+    this._plinko = { risk: 'med', dropping: false, lastResult: null, lastSlot: -1 };
+    this._briscola = { opponent: 'polpo', active: false, bet: 0, deck: [], briscolaCard: null, playerHand: [], aiHand: [], playerPts: 0, aiPts: 0, table: null, turn: 'player', log: '', result: null };
+    this._race = { pick: 'jeep', running: false, positions: [0, 0, 0, 0], eventText: '', result: null };
+    this._dice = { pick: 'over7', rolling: false, d1: 4, d2: 5, result: null };
+  }
+
+  _loadSavedStake() {
+    try {
+      const v = Number.parseInt(window.localStorage.getItem(BAR_STAKE_KEY) || '', 10);
+      return BAR_STAKES.includes(v) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _setStake(val) {
+    const n = Number(val);
+    this.stake = Number.isFinite(n) ? n : 10;
+    if (BAR_STAKES.includes(this.stake)) {
+      this._savedStake = this.stake;
+      try {
+        window.localStorage.setItem(BAR_STAKE_KEY, String(this.stake));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  _validStake() {
+    if (this.gameState.money <= 0) return 0;
+    return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_BAR_BET));
+  }
+
+  _stopAsync() {
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+    for (const t of this._timers) clearTimeout(t);
+    this._timers.length = 0;
+  }
+
+  _addTimer(fn, ms) {
+    const id = setTimeout(() => {
+      this._timers = this._timers.filter((x) => x !== id);
+      fn();
+    }, ms);
+    this._timers.push(id);
+    return id;
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open(gameType = 'mines') {
+    this._stopAsync();
+    const valid = GAME_TABS.some((g) => g.id === gameType) ? gameType : 'mines';
+    this.gameType = valid;
+    const money = this.gameState.money;
+    if (this._savedStake && money >= this._savedStake) {
+      this.stake = this._savedStake;
+    } else {
+      const aff = [...BAR_STAKES].reverse().find((s) => money >= s);
+      this.stake = aff ?? Math.min(money, MAX_BAR_BET);
+    }
+    this._plinko.dropping = false;
+    this._race.running = false;
+    this._dice.rolling = false;
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  close() {
+    this._stopAsync();
+    if (!this.isOpen) return;
+    // Se il giocatore chiude mentre ha una partita attiva di Mines con almeno 1 coperchio sicuro, incassa automaticamente!
+    if (this._mines.active && this._mines.revealed.size > 0) {
+      this._cashoutMines(false);
+    } else if (this._mines.active) {
+      this._mines.active = false;
+    }
+    this._plinko.dropping = false;
+    this._race.running = false;
+    this._dice.rolling = false;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    this.callbacks.onClose?.();
+  }
+
+  _payoutWin(rawAmount, isBig = false) {
+    const gs = this.gameState;
+    const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
+    const payout = Math.max(1, Math.round(rawAmount * mult));
+    gs.addChips(payout);
+    gs.recordGamblingOutcome(true);
+    gs.recordMercoldiWinIfActive();
+    gs.emitSound(isBig ? 'jackpot' : 'win');
+    if (isBig) gs.emitConfetti();
+    return payout;
+  }
+
+  _isBusy() {
+    return Boolean(
+      this._mines.active ||
+        this._plinko.dropping ||
+        this._briscola.active ||
+        this._race.running ||
+        this._dice.rolling
+    );
+  }
+
+  _sleepyHtml() {
+    const gs = this.gameState;
+    const canNight = gs.canPullAllNighter();
+    return `
+      <div class="result-banner loss">
+        <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
+        <div class="result-quote">${canNight ? 'Puoi tirare tardi fino alle 05:00 oppure andare a dormire...' : 'Sala Giochi chiusa per oggi: vai a dormire!'}</div>
+      </div>
+      ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+      <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
+    `;
+  }
+
+  _stakeBarHtml(disabled = false) {
+    const gs = this.gameState;
+    const validStake = this._validStake();
+    this.stake = validStake;
+    const maxBet = Math.min(gs.money, MAX_BAR_BET);
+    return `
+      <div class="stake-section">
+        <div class="stake-header">
+          <span>Puntata: <strong>${validStake} €</strong></span>
+          <span>Max: ${MAX_BAR_BET} €</span>
+        </div>
+        <div class="stake-row">
+          ${BAR_STAKES.map(
+            (amt) =>
+              `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || disabled ? 'disabled' : ''}>${amt}€</button>`
+          ).join('')}
+          <button type="button" class="stake-btn ${validStake === maxBet && maxBet > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${maxBet <= 0 || disabled ? 'disabled' : ''}>MAX</button>
+        </div>
+      </div>
+    `;
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+
+    const gs = this.gameState;
+    const sleepy = gs.isSleepyTime();
+    const busy = this._isBusy();
+    const curTab = GAME_TABS.find((t) => t.id === this.gameType) || GAME_TABS[0];
+
+    let bodyHtml = '';
+    if (sleepy && !busy) {
+      bodyHtml = this._sleepyHtml();
+    } else if (this.gameType === 'mines') {
+      bodyHtml = this._buildMinesBody();
+    } else if (this.gameType === 'plinko') {
+      bodyHtml = this._buildPlinkoBody();
+    } else if (this.gameType === 'briscola') {
+      bodyHtml = this._buildBriscolaBody();
+    } else if (this.gameType === 'race') {
+      bodyHtml = this._buildRaceBody();
+    } else {
+      bodyHtml = this._buildDiceBody();
+    }
+
+    this.root.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ ${gs.clockText} · +10m${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <h2 class="modal-title">${curTab.icon} ${this._getTitle()}</h2>
+            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+          </div>
+          <button type="button" class="modal-close" data-action="close">✕</button>
+        </div>
+
+        <div class="meal-tabs">
+          ${GAME_TABS.map(
+            (t) =>
+              `<button type="button" class="meal-tab ${t.id === this.gameType ? 'active' : ''}" data-action="switch-tab" data-game="${t.id}" ${busy ? 'disabled' : ''}><span>${t.icon} ${t.label}</span></button>`
+          ).join('')}
+        </div>
+
+        <div class="modal-body">${bodyHtml}</div>
+      </div>
+    `;
+
+    this._bindEvents();
+    if (this.gameType === 'plinko' && !sleepy) {
+      this._drawPlinkoStatic();
+    }
+  }
+
+  _getTitle() {
+    if (this.gameType === 'mines') return 'Padella Bomba (Mines)';
+    if (this.gameType === 'plinko') return 'Plinko delle Patate Novelle';
+    if (this.gameType === 'briscola') return 'Mini-Briscola del Bar';
+    if (this.gameType === 'race') return 'Corsa dei Mezzi in Versilia';
+    return 'Dadi da Bancone';
+  }
+
+  // =========================================================================
+  // 1) PADELLA BOMBA (MINES 5x5)
+  // =========================================================================
+  _buildMinesBody() {
+    const m = this._mines;
+    const safeHits = m.revealed.size;
+    const curMult = computeMinesMultiplier(m.bombsCount, safeHits);
+    const nextMult = computeMinesMultiplier(m.bombsCount, safeHits + 1);
+    const curCashout = Math.round(m.bet * curMult);
+    const showAll = !m.active && m.result !== null;
+
+    const cellsHtml = Array.from({ length: 25 }, (_, i) => {
+      const isBomb = m.bombs.has(i);
+      const isRevealed = m.revealed.has(i);
+      const isBoom = m.hitBomb === i;
+      let cls = 'mines-cell';
+      let icon = '🍳';
+      if (isBoom) {
+        cls += ' boom';
+        icon = '💥';
+      } else if (isRevealed) {
+        cls += ' safe';
+        icon = '🥔';
+      } else if (showAll && isBomb) {
+        cls += ' reveal-bomb';
+        icon = '💣';
+      } else if (showAll) {
+        cls += ' reveal-dim';
+        icon = '✨';
+      }
+      return `<button type="button" class="${cls}" data-action="mines-cell" data-idx="${i}" ${!m.active || isRevealed ? 'disabled' : ''}>${icon}</button>`;
+    }).join('');
+
+    return `
+      ${m.result ? `<div class="result-banner ${m.result.won ? 'win' : 'loss'}"><div class="result-title">${m.result.title}</div><div class="result-quote">${m.result.text}</div></div>` : ''}
+      <div class="bar-info-row">
+        <span>💣 Padelle bruciate:</span>
+        <div class="stake-row" style="margin:0">
+          ${[3, 5, 8]
+            .map(
+              (n) =>
+                `<button type="button" class="stake-btn ${m.bombsCount === n ? 'active' : ''}" data-action="mines-bombs" data-val="${n}" ${m.active ? 'disabled' : ''}>${n} 💣</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="mines-grid">${cellsHtml}</div>
+
+      ${
+        m.active
+          ? `
+            <div class="morning-subcard" style="text-align:center">
+              Moltiplicatore attuale: <strong>${curMult.toFixed(2)}x</strong> · Prossimo coperchio: <strong>${nextMult.toFixed(2)}x</strong>
+            </div>
+            <button type="button" class="btn-primary aviator-cashout" data-action="mines-cashout" ${safeHits > 0 ? '' : 'disabled'}>
+              ${safeHits > 0 ? `💸 INCASSA ORA (${curCashout.toLocaleString('it-IT')} € · ${curMult.toFixed(2)}x)` : '👆 Scopri almeno 1 coperchio!'}
+            </button>
+          `
+          : `
+            ${this._stakeBarHtml(false)}
+            <button type="button" class="btn-primary" data-action="mines-start" ${this._validStake() > 0 ? '' : 'disabled'}>
+              🍳 Prepara le 25 Padelle (${this._validStake()} € · +10m)
+            </button>
+          `
+      }
+    `;
+  }
+
+  _startMines() {
+    const gs = this.gameState;
+    if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
+    const bet = this._validStake();
+    if (bet <= 0 || !gs.spendChips(bet)) return;
+
+    const bombs = new Set();
+    while (bombs.size < this._mines.bombsCount) {
+      bombs.add(Math.floor(Math.random() * 25));
+    }
+    this._mines = {
+      bombsCount: this._mines.bombsCount,
+      active: true,
+      bet,
+      bombs,
+      revealed: new Set(),
+      hitBomb: -1,
+      result: null,
+    };
+    gs.emitSound('sizzle');
+    this.render();
+  }
+
+  _pickMinesCell(idx) {
+    const m = this._mines;
+    if (!m.active || m.revealed.has(idx)) return;
+    const gs = this.gameState;
+
+    if (m.bombs.has(idx)) {
+      m.active = false;
+      m.hitBomb = idx;
+      gs.recordGamblingOutcome(false);
+      gs.emitSound('loss');
+      gs.advanceClock(10);
+      m.result = {
+        won: false,
+        title: '💥 PADELLA BRUCIATA!',
+        text: `Hai alzato il coperchio sbagliato e perso ${m.bet} €!`,
+      };
+      this.render();
+      return;
+    }
+
+    m.revealed.add(idx);
+    gs.emitSound('click');
+    const maxSafe = 25 - m.bombsCount;
+    if (m.revealed.size >= maxSafe) {
+      this._cashoutMines(true);
+      return;
+    }
+    this.render();
+  }
+
+  _cashoutMines(shouldRender = true) {
+    const m = this._mines;
+    if (!m.active || m.revealed.size <= 0) return;
+    const gs = this.gameState;
+    m.active = false;
+    const mult = computeMinesMultiplier(m.bombsCount, m.revealed.size);
+    const payout = this._payoutWin(m.bet * mult, mult >= 3.0);
+    gs.advanceClock(10);
+    m.result = {
+      won: true,
+      title: `🥔 INCASSATO +${payout.toLocaleString('it-IT')} € (${mult.toFixed(2)}x)!`,
+      text: `Hai trovato ${m.revealed.size} Finocchini/Patate d'Oro senza bruciarti!`,
+    };
+    if (shouldRender) this.render();
+  }
+
+  // =========================================================================
+  // 2) PLINKO DELLE PATATE NOVELLE (Canvas animato)
+  // =========================================================================
+  _buildPlinkoBody() {
+    const p = this._plinko;
+    const mode = PLINKO_MODES[p.risk] || PLINKO_MODES.med;
+    return `
+      ${p.lastResult ? `<div class="result-banner ${p.lastResult.won ? 'win' : 'loss'}"><div class="result-title">${p.lastResult.title}</div><div class="result-quote">${p.lastResult.text}</div></div>` : ''}
+      <div class="bar-info-row">
+        <span>🔥 Rischio:</span>
+        <div class="stake-row" style="margin:0">
+          ${Object.entries(PLINKO_MODES)
+            .map(
+              ([k, cfg]) =>
+                `<button type="button" class="stake-btn ${p.risk === k ? 'active' : ''}" data-action="plinko-risk" data-val="${k}" ${p.dropping ? 'disabled' : ''}>${cfg.label}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="plinko-wrap">
+        <canvas class="plinko-canvas" data-ref="plinkoCanvas"></canvas>
+        <div class="plinko-slots">
+          ${mode.slots
+            .map(
+              (mult, idx) =>
+                `<span class="plinko-slot ${mult >= 5 ? 'hot' : mult >= 1.5 ? 'warm' : 'cool'} ${p.lastSlot === idx ? 'hit' : ''}">${mult}x</span>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      ${this._stakeBarHtml(p.dropping)}
+      <button type="button" class="btn-primary" data-action="plinko-drop" ${p.dropping || this._validStake() <= 0 ? 'disabled' : ''}>
+        ${p.dropping ? '🥔 Patata in caduta...' : `🥔 Lascia Cadere la Patata (${this._validStake()} € · +10m)`}
+      </button>
+    `;
+  }
+
+  _drawPlinkoCanvas(ballPos = null) {
+    const canvas = this.root?.querySelector('[data-ref="plinkoCanvas"]');
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 340;
+    const h = canvas.clientHeight || 195;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#0c0a1d';
+    ctx.fillRect(0, 0, w, h);
+
+    const topY = 18;
+    const botY = h - 14;
+    const rowStep = (botY - topY) / PLINKO_ROWS;
+    const colGap = Math.min(34, (w - 32) / (PLINKO_ROWS + 1));
+
+    // Pioli dorati della piramide
+    for (let r = 0; r < PLINKO_ROWS; r += 1) {
+      const pegs = r + 3;
+      const rowW = (pegs - 1) * colGap;
+      const startX = (w - rowW) / 2;
+      const y = topY + r * rowStep;
+      for (let c = 0; c < pegs; c += 1) {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(startX + c * colGap, y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Patata/pallina in movimento
+    if (ballPos) {
+      const bx = w / 2 + ballPos.x * colGap;
+      const by = topY - 8 + ballPos.y * rowStep;
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(bx - 2, by - 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.restore();
+  }
+
+  _drawPlinkoStatic() {
+    this._drawPlinkoCanvas(null);
+  }
+
+  _dropPlinko() {
+    const gs = this.gameState;
+    if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
+    const bet = this._validStake();
+    if (bet <= 0 || !gs.spendChips(bet)) return;
+
+    this._plinko.dropping = true;
+    this._plinko.lastSlot = -1;
+    this.render();
+
+    // Genera il percorso di 8 rimbalzi (leggermente favorito verso i bordi per premi emozionanti)
+    const dirs = [];
+    let rights = 0;
+    for (let r = 0; r < PLINKO_ROWS; r += 1) {
+      const goRight = Math.random() < 0.5;
+      dirs.push(goRight ? 0.5 : -0.5);
+      if (goRight) rights += 1;
+    }
+    const slotIdx = rights; // 0..8
+    const mode = PLINKO_MODES[this._plinko.risk] || PLINKO_MODES.med;
+    const slotMult = mode.slots[slotIdx] ?? 1.0;
+
+    // Waypoints x (in unità colGap dal centro) e y (in righe 0..8)
+    const pts = [{ x: 0, y: 0 }];
+    let cx = 0;
+    for (let r = 0; r < PLINKO_ROWS; r += 1) {
+      cx += dirs[r];
+      pts.push({ x: cx, y: r + 1 });
+    }
+
+    const totalDur = 1450;
+    const startTs = performance.now();
+    let lastRowSound = -1;
+
+    const tick = (now) => {
+      if (!this.isOpen || !this._plinko.dropping) return;
+      const t = Math.min(1, (now - startTs) / totalDur);
+      const segFloat = t * PLINKO_ROWS;
+      const segIdx = Math.min(PLINKO_ROWS - 1, Math.floor(segFloat));
+      const localT = segFloat - segIdx;
+      const p0 = pts[segIdx];
+      const p1 = pts[segIdx + 1];
+
+      if (segIdx > lastRowSound) {
+        lastRowSound = segIdx;
+        gs.emitSound('rouletteTick');
+      }
+
+      const x = p0.x + (p1.x - p0.x) * localT;
+      const bounce = -Math.sin(localT * Math.PI) * 0.25;
+      const y = p0.y + (p1.y - p0.y) * (localT * localT) + bounce;
+      this._drawPlinkoCanvas({ x, y });
+
+      if (t < 1) {
+        this._rafId = requestAnimationFrame(tick);
+      } else {
+        this._plinko.dropping = false;
+        this._plinko.lastSlot = slotIdx;
+        const rawPayout = bet * slotMult;
+        const won = slotMult >= 1.0;
+        let payout = 0;
+        if (rawPayout >= 1) {
+          const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
+          payout = Math.max(1, Math.round(rawPayout * mult));
+          gs.addChips(payout);
+        }
+        gs.recordGamblingOutcome(won);
+        if (won) {
+          gs.recordMercoldiWinIfActive();
+          gs.emitSound(slotMult >= 3.5 ? 'jackpot' : 'win');
+          if (slotMult >= 3.5) gs.emitConfetti();
+        } else {
+          gs.emitSound('loss');
+        }
+        gs.advanceClock(10);
+        this._plinko.lastResult = {
+          won,
+          title: won ? `🥔 CENTRO ${slotMult}x! +${payout.toLocaleString('it-IT')} €` : `😅 Tasca ${slotMult}x (+${payout} €)`,
+          text: won
+            ? `La Patata Novella è rimbalzata nella tasca d’oro ${slotMult}x!`
+            : `Rimbalzo sfortunato al centro (${slotMult}x), riprova!`,
+        };
+        this.render();
+      }
+    };
+    this._rafId = requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 3) MINI-BRISCOLA DEL BAR (1v1 Lampo vs Il Polpo o La Friggitora)
+  // =========================================================================
+  _buildBriscolaBody() {
+    const b = this._briscola;
+    const oppName = b.opponent === 'polpo' ? '🐙 Il Polpo' : '👩 La Friggitora';
+
+    if (!b.active) {
+      return `
+        ${b.result ? `<div class="result-banner ${b.result.tone}"><div class="result-title">${b.result.title}</div><div class="result-quote">${b.result.text}</div></div>` : ''}
+        <div class="bar-info-row">
+          <span>Avversario (2.2x):</span>
+          <div class="stake-row" style="margin:0">
+            <button type="button" class="stake-btn ${b.opponent === 'polpo' ? 'active' : ''}" data-action="brisc-opp" data-val="polpo">🐙 Il Polpo</button>
+            <button type="button" class="stake-btn ${b.opponent === 'mom' ? 'active' : ''}" data-action="brisc-opp" data-val="mom">👩 Friggitora</button>
+          </div>
+        </div>
+        <div class="morning-subcard">
+          🃏 <strong>Mini-Briscola Lampo (16 carte):</strong> Asso (11pt), Tre (10pt), Re (4pt), Fante (2pt). Chi supera <strong>54 punti</strong> vince <strong>2.2x</strong>!
+        </div>
+        ${this._stakeBarHtml(false)}
+        <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
+          🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · +10m)
+        </button>
+      `;
+    }
+
+    const br = b.briscolaCard;
+    const renderCard = (c, clickable = false, idx = 0) => `
+      <button type="button" class="briscola-card ${c.suit === br.suit ? 'is-briscola' : ''}" style="--suit-c:${c.color}" ${clickable ? `data-action="brisc-play" data-idx="${idx}"` : 'disabled'}>
+        <span class="brisc-suit">${c.suitIcon}</span>
+        <strong>${c.rank}</strong>
+        <small>${c.pts}pt</small>
+      </button>
+    `;
+
+    const tableHtml = b.table
+      ? `
+        <div class="briscola-table-cards">
+          ${b.table.aiCard ? `<div><small>${oppName}</small>${renderCard(b.table.aiCard, false)}</div>` : ''}
+          ${b.table.playerCard ? `<div><small>Tu (Berò)</small>${renderCard(b.table.playerCard, false)}</div>` : ''}
+        </div>
+      `
+      : `<div class="morning-subcard" style="text-align:center">Tocca a te! Gioca una carta dalla mano.</div>`;
+
+    return `
+      <div class="briscola-hud">
+        <span>⭐ Briscola: <strong style="color:${br.color}">${br.suitIcon} ${br.suitName}</strong></span>
+        <span>Tu <strong>${b.playerPts}</strong> · ${oppName} <strong>${b.aiPts}</strong></span>
+        <span>Mazzo: <strong>${b.deck.length}</strong></span>
+      </div>
+      ${b.log ? `<div class="morning-subcard" style="text-align:center">${b.log}</div>` : ''}
+      ${tableHtml}
+      <div class="shop-section-title">La tua mano (clicca una carta)</div>
+      <div class="briscola-hand">
+        ${b.playerHand.map((c, idx) => renderCard(c, b.turn === 'player', idx)).join('')}
+      </div>
+    `;
+  }
+
+  _startBriscola() {
+    const gs = this.gameState;
+    if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
+    const bet = this._validStake();
+    if (bet <= 0 || !gs.spendChips(bet)) return;
+
+    const deck = createBriscolaDeck();
+    const playerHand = [deck.pop(), deck.pop(), deck.pop()];
+    const aiHand = [deck.pop(), deck.pop(), deck.pop()];
+    const briscolaCard = deck[0]; // Resta in fondo al mazzo (ultima carta pescata)
+
+    this._briscola = {
+      opponent: this._briscola.opponent,
+      active: true,
+      bet,
+      deck,
+      briscolaCard,
+      playerHand,
+      aiHand,
+      playerPts: 0,
+      aiPts: 0,
+      table: null,
+      turn: 'player',
+      log: `Briscola in tavola: ${briscolaCard.suitIcon} ${briscolaCard.suitName}! Inizi tu.`,
+      result: null,
+    };
+    gs.emitSound('click');
+    this.render();
+  }
+
+  _chooseAiBriscolaCard(leadCard) {
+    const b = this._briscola;
+    const brSuit = b.briscolaCard.suit;
+    const hand = b.aiHand;
+    if (!leadCard) {
+      // L'IA inizia: gioca una carta di basso valore non-briscola se possibile
+      let bestIdx = 0;
+      for (let i = 1; i < hand.length; i += 1) {
+        const curScore = hand[i].pts + (hand[i].suit === brSuit ? 15 : 0);
+        const bestScore = hand[bestIdx].pts + (hand[bestIdx].suit === brSuit ? 15 : 0);
+        if (curScore < bestScore) bestIdx = i;
+      }
+      return hand.splice(bestIdx, 1)[0];
+    }
+    // Risponde al giocatore: se ci sono tanti punti in tavola prova a prendere
+    const winningIndices = hand
+      .map((c, i) => ({ c, i }))
+      .filter(({ c }) => doesSecondBeatFirst(leadCard, c, brSuit));
+    if (winningIndices.length > 0 && (leadCard.pts >= 10 || Math.random() < 0.6)) {
+      winningIndices.sort((a, x) => a.c.pts - x.c.pts);
+      return hand.splice(winningIndices[0].i, 1)[0];
+    }
+    // Altrimenti scarta la più bassa
+    let lowIdx = 0;
+    for (let i = 1; i < hand.length; i += 1) {
+      if (hand[i].pts < hand[lowIdx].pts) lowIdx = i;
+    }
+    return hand.splice(lowIdx, 1)[0];
+  }
+
+  _playBriscolaCard(idx) {
+    const b = this._briscola;
+    if (!b.active || b.turn !== 'player') return;
+    const gs = this.gameState;
+    const playerCard = b.playerHand.splice(idx, 1)[0];
+    if (!playerCard) return;
+
+    gs.emitSound('click');
+    let aiCard;
+    let playerWonTrick;
+    if (b.table?.aiCard) {
+      // L'IA aveva giocato per prima
+      aiCard = b.table.aiCard;
+      playerWonTrick = doesSecondBeatFirst(aiCard, playerCard, b.briscolaCard.suit);
+    } else {
+      // Il giocatore ha giocato per primo
+      aiCard = this._chooseAiBriscolaCard(playerCard);
+      playerWonTrick = !doesSecondBeatFirst(playerCard, aiCard, b.briscolaCard.suit);
+    }
+
+    const trickPts = playerCard.pts + aiCard.pts;
+    if (playerWonTrick) b.playerPts += trickPts;
+    else b.aiPts += trickPts;
+
+    b.table = { playerCard, aiCard };
+    b.turn = 'wait';
+    b.log = playerWonTrick
+      ? `✅ Prendi la mano (+${trickPts} pt)!`
+      : `😅 Prende ${b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora'} (+${trickPts} pt).`;
+    this.render();
+
+    this._addTimer(() => {
+      if (!this.isOpen || !b.active) return;
+      // Pesca carte se restano nel mazzo
+      if (b.deck.length >= 2) {
+        if (playerWonTrick) {
+          b.playerHand.push(b.deck.pop());
+          b.aiHand.push(b.deck.pop());
+        } else {
+          b.aiHand.push(b.deck.pop());
+          b.playerHand.push(b.deck.pop());
+        }
+      }
+
+      // Fine partita?
+      if (b.playerHand.length === 0) {
+        b.active = false;
+        const oppName = b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora';
+        if (b.playerPts > b.aiPts) {
+          const payout = this._payoutWin(b.bet * 2.2, true);
+          b.result = {
+            tone: 'win',
+            title: `🏆 BRISCOLA VINTA (${b.playerPts}–${b.aiPts})! +${payout.toLocaleString('it-IT')} €`,
+            text: `Hai stracciato ${oppName} al tavolino del bar!`,
+          };
+        } else if (b.playerPts === b.aiPts) {
+          gs.addChips(b.bet);
+          gs.emitSound('click');
+          b.result = {
+            tone: 'info',
+            title: `🤝 PAREGGIO (${b.playerPts}–${b.aiPts})!`,
+            text: `Stessi punti! Puntata restituita (${b.bet} €).`,
+          };
+        } else {
+          gs.recordGamblingOutcome(false);
+          gs.emitSound('loss');
+          b.result = {
+            tone: 'loss',
+            title: `😤 PERSA (${b.playerPts}–${b.aiPts})!`,
+            text: `${oppName} ti ha fregato i carichi all'ultima mano!`,
+          };
+        }
+        gs.advanceClock(10);
+        this.render();
+        return;
+      }
+
+      if (playerWonTrick) {
+        b.table = null;
+        b.turn = 'player';
+      } else {
+        const nextAiCard = this._chooseAiBriscolaCard(null);
+        b.table = { aiCard: nextAiCard, playerCard: null };
+        b.turn = 'player';
+        b.log = `${b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora'} cala ${nextAiCard.suitIcon} ${nextAiCard.rank} (${nextAiCard.pts}pt): rispondi!`;
+      }
+      this.render();
+    }, 850);
+  }
+
+  // =========================================================================
+  // 4) CORSA DEI MEZZI IN VERSILIA (4 corsie animate 5 secondi!)
+  // =========================================================================
+  _buildRaceBody() {
+    const r = this._race;
+    const lanesHtml = RACERS.map((rc, idx) => {
+      const pct = Math.min(96, r.positions[idx] || 0);
+      const selected = r.pick === rc.id;
+      return `
+        <button type="button" class="race-lane ${selected ? 'selected' : ''}" data-action="race-pick" data-id="${rc.id}" ${r.running ? 'disabled' : ''}>
+          <div class="race-lane-head">
+            <span>${rc.icon} <strong>${rc.name}</strong></span>
+            <span class="dish-odds">${rc.mult}x</span>
+          </div>
+          <div class="race-track">
+            <div class="race-fill" style="width:${pct.toFixed(1)}%;background:${rc.color}"></div>
+            <div class="race-runner" data-ref="runner-${idx}" style="left:${pct.toFixed(1)}%">${rc.icon}</div>
+            <div class="race-finish">🏁</div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    return `
+      ${r.result ? `<div class="result-banner ${r.result.won ? 'win' : 'loss'}"><div class="result-title">${r.result.title}</div><div class="result-quote">${r.result.text}</div></div>` : ''}
+      ${r.eventText ? `<div class="morning-subcard" style="text-align:center">${r.eventText}</div>` : ''}
+      <div class="race-lanes">${lanesHtml}</div>
+      ${this._stakeBarHtml(r.running)}
+      <button type="button" class="btn-primary" data-action="race-start" ${r.running || this._validStake() <= 0 ? 'disabled' : ''}>
+        ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · +10m)`}
+      </button>
+    `;
+  }
+
+  _startRace() {
+    const gs = this.gameState;
+    if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
+    const bet = this._validStake();
+    if (bet <= 0 || !gs.spendChips(bet)) return;
+
+    this._race.running = true;
+    this._race.positions = [0, 0, 0, 0];
+    this._race.result = null;
+    this._race.eventText = '🚦 PARTITI! Tutti a gas aperto sul lungomare!';
+    gs.emitSound('honk');
+    this.render();
+
+    // Estrae il vincitore pesato coerente con le quote, poi anima una corsa avvincente con sorpassi!
+    const totalW = RACERS.reduce((acc, rc) => acc + rc.weight, 0);
+    let roll = Math.random() * totalW;
+    let winnerIdx = 0;
+    for (let i = 0; i < RACERS.length; i += 1) {
+      roll -= RACERS[i].weight;
+      if (roll <= 0) {
+        winnerIdx = i;
+        break;
+      }
+    }
+
+    const startTs = performance.now();
+    const raceDur = 4400;
+    const speeds = RACERS.map((_, i) => (i === winnerIdx ? 1.0 : 0.78 + Math.random() * 0.19));
+    const phase = RACERS.map(() => Math.random() * Math.PI * 2);
+
+    const tick = (now) => {
+      if (!this.isOpen || !this._race.running) return;
+      const t = Math.min(1, (now - startTs) / raceDur);
+
+      for (let i = 0; i < RACERS.length; i += 1) {
+        const wobble = Math.sin(t * 9 + phase[i]) * 5 * (1 - t);
+        const pos = Math.max(0, Math.min(96, t * 96 * speeds[i] + wobble));
+        this._race.positions[i] = pos;
+        const el = this.root?.querySelector(`[data-ref="runner-${i}"]`);
+        if (el) {
+          el.style.left = `${pos.toFixed(1)}%`;
+          const fill = el.previousElementSibling;
+          if (fill) fill.style.width = `${pos.toFixed(1)}%`;
+        }
+      }
+
+      if (t < 1) {
+        this._rafId = requestAnimationFrame(tick);
+      } else {
+        this._race.running = false;
+        const winner = RACERS[winnerIdx];
+        const won = winner.id === this._race.pick;
+        if (won) {
+          const payout = this._payoutWin(bet * winner.mult, winner.mult >= 5);
+          this._race.result = {
+            won: true,
+            title: `🏆 VINCE ${winner.icon} ${winner.name.toUpperCase()} (${winner.mult}x)! +${payout.toLocaleString('it-IT')} €`,
+            text: 'Volata pazzesca fino al traguardo! Hai azzeccato il mezzo giusto!',
+          };
+        } else {
+          gs.recordGamblingOutcome(false);
+          gs.emitSound('loss');
+          this._race.result = {
+            won: false,
+            title: `🏁 Ha vinto ${winner.icon} ${winner.name}!`,
+            text: `Il tuo mezzo è rimasto imbottigliato dietro un trattore (-${bet} €).`,
+          };
+        }
+        this._race.eventText = '';
+        gs.advanceClock(10);
+        this.render();
+      }
+    };
+    this._rafId = requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 5) DADI DA BANCONE (Tiro fulmineo 2 dadi)
+  // =========================================================================
+  _buildDiceBody() {
+    const d = this._dice;
+    const sum = d.d1 + d.d2;
+    return `
+      ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
+      <div class="dice-stage ${d.rolling ? 'rolling' : ''}">
+        <div class="dice-pair">
+          <span class="dice-face" data-ref="die1">${DIE_FACES[d.d1 - 1]}</span>
+          <span class="dice-face" data-ref="die2">${DIE_FACES[d.d2 - 1]}</span>
+        </div>
+        <div class="dice-sum" data-ref="diceSum">${d.rolling ? 'Rotolano...' : `Totale: ${sum}`}</div>
+      </div>
+
+      <div class="dish-list roulette-sectors-grid">
+        ${DICE_BETS.map(
+          (b) => `
+            <button type="button" class="dish-card roulette-sector-btn ${d.pick === b.id ? 'selected' : ''}" data-action="dice-pick" data-id="${b.id}" ${d.rolling ? 'disabled' : ''}>
+              <div class="dish-main"><div class="dish-name">${b.label}</div></div>
+              <div class="dish-odds">${b.mult}x</div>
+            </button>
+          `
+        ).join('')}
+      </div>
+
+      ${this._stakeBarHtml(d.rolling)}
+      <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || this._validStake() <= 0 ? 'disabled' : ''}>
+        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 Tira i Dadi! (${this._validStake()} € · +10m)`}
+      </button>
+    `;
+  }
+
+  _rollDice() {
+    const gs = this.gameState;
+    if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
+    const bet = this._validStake();
+    if (bet <= 0 || !gs.spendChips(bet)) return;
+
+    this._dice.rolling = true;
+    this._dice.result = null;
+    this.render();
+
+    const spec = DICE_BETS.find((b) => b.id === this._dice.pick) || DICE_BETS[0];
+    let ticks = 0;
+    const rollStep = () => {
+      if (!this.isOpen || !this._dice.rolling) return;
+      ticks += 1;
+      const f1 = 1 + Math.floor(Math.random() * 6);
+      const f2 = 1 + Math.floor(Math.random() * 6);
+      const e1 = this.root?.querySelector('[data-ref="die1"]');
+      const e2 = this.root?.querySelector('[data-ref="die2"]');
+      if (e1) e1.textContent = DIE_FACES[f1 - 1];
+      if (e2) e2.textContent = DIE_FACES[f2 - 1];
+      if (ticks % 2 === 0) gs.emitSound('rouletteTick');
+
+      if (ticks < 9) {
+        this._addTimer(rollStep, 65);
+      } else {
+        this._dice.rolling = false;
+        this._dice.d1 = f1;
+        this._dice.d2 = f2;
+        const won = spec.check(f1, f2);
+        if (won) {
+          const payout = this._payoutWin(bet * spec.mult, spec.mult >= 4.5);
+          this._dice.result = {
+            won: true,
+            title: `🎲 PRESO ${f1} + ${f2} = ${f1 + f2}! +${payout.toLocaleString('it-IT')} €`,
+            text: `Tiro magistrale sul bancone (${spec.label} · ${spec.mult}x)!`,
+          };
+        } else {
+          gs.recordGamblingOutcome(false);
+          gs.emitSound('loss');
+          this._dice.result = {
+            won: false,
+            title: `🎲 Uscito ${f1} + ${f2} = ${f1 + f2}`,
+            text: `Niente da fare stavolta su ${spec.label} (-${bet} €).`,
+          };
+        }
+        gs.advanceClock(10);
+        this.render();
+      }
+    };
+    this._addTimer(rollStep, 65);
+  }
+
+  _bindEvents() {
+    this.root.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'close') { this.close(); return; }
+        if (action === 'allnighter') {
+          if (this.gameState.startAllNighter().ok) this.render();
+          return;
+        }
+        if (action === 'sleep') {
+          this._stopAsync();
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onSleep?.();
+          return;
+        }
+        if (action === 'switch-tab') {
+          if (this._isBusy()) return;
+          this.gameType = btn.dataset.game;
+          this.render();
+          return;
+        }
+        if (action === 'stake') {
+          const amt = btn.dataset.amt;
+          const next = amt === 'max' ? Math.min(this.gameState.money, MAX_BAR_BET) : Number(amt);
+          this._setStake(next);
+          this.render();
+          return;
+        }
+        // Mines
+        if (action === 'mines-bombs') {
+          this._mines.bombsCount = Number(btn.dataset.val) || 5;
+          this.render();
+          return;
+        }
+        if (action === 'mines-start') { this._startMines(); return; }
+        if (action === 'mines-cell') { this._pickMinesCell(Number(btn.dataset.idx)); return; }
+        if (action === 'mines-cashout') { this._cashoutMines(true); return; }
+        // Plinko
+        if (action === 'plinko-risk') {
+          this._plinko.risk = btn.dataset.val;
+          this._plinko.lastSlot = -1;
+          this.render();
+          return;
+        }
+        if (action === 'plinko-drop') { this._dropPlinko(); return; }
+        // Briscola
+        if (action === 'brisc-opp') {
+          this._briscola.opponent = btn.dataset.val;
+          this.render();
+          return;
+        }
+        if (action === 'brisc-start') { this._startBriscola(); return; }
+        if (action === 'brisc-play') { this._playBriscolaCard(Number(btn.dataset.idx)); return; }
+        // Race
+        if (action === 'race-pick') {
+          this._race.pick = btn.dataset.id;
+          this.render();
+          return;
+        }
+        if (action === 'race-start') { this._startRace(); return; }
+        // Dice
+        if (action === 'dice-pick') {
+          this._dice.pick = btn.dataset.id;
+          this.render();
+          return;
+        }
+        if (action === 'dice-roll') { this._rollDice(); }
+      });
+    });
+  }
+
+  dispose() {
+    this._stopAsync();
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

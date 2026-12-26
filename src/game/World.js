@@ -115,10 +115,10 @@ export class World {
     this.callbacks = callbacks;
     this.root = new THREE.Group();
 
-    // Cucina/Casinò: x in [-11.5, 11.5], z in [-9.5, 6.5]
+    // Cucina/Casinò ampliata (con Ala Ovest Sala Giochi del Bar!): x in [-18.0, 11.5], z in [-9.5, 6.5]
     // Camera di Berò: x in [-5.5, 5.5], z in [6.5, 14.5]
     // Garage Jeep Avenger (Est): x in [11.5, 19.2], z in [-5.8, 1.2]
-    this.westX = -11.5;
+    this.westX = -18.0;
     this.eastKitchenX = 11.5;
     this.garageEastX = 19.2;
     this.kitchenNorthZ = -9.5;
@@ -204,7 +204,7 @@ export class World {
     this._dirLight.shadow.mapSize.set(shadowRes, shadowRes);
     this._dirLight.shadow.camera.near = 1;
     this._dirLight.shadow.camera.far = 40;
-    this._dirLight.shadow.camera.left = -16;
+    this._dirLight.shadow.camera.left = -22;
     this._dirLight.shadow.camera.right = 20;
     this._dirLight.shadow.camera.top = 15;
     this._dirLight.shadow.camera.bottom = -15;
@@ -220,9 +220,10 @@ export class World {
     this.root.add(warmLightSouth);
     this._warmLights.push(warmLightNorth, warmLightSouth);
 
-    const slotAccentWest = new THREE.PointLight(0xff4d88, 14, 11, 1.6);
-    slotAccentWest.position.set(-8.2, 3.2, -0.5);
+    const slotAccentWest = new THREE.PointLight(0xff4d88, 22, 16, 1.5);
+    slotAccentWest.position.set(-14.2, 4.4, -1.5);
     this.root.add(slotAccentWest);
+    this._warmLights.push(slotAccentWest);
 
     const garageLight = new THREE.PointLight(0xfff4d4, 28, 14, 1.4);
     garageLight.position.set(15.4, 3.8, -2.3);
@@ -230,12 +231,14 @@ export class World {
   }
 
   _buildKitchenCasinoRoom() {
-    const width = this.eastKitchenX - this.westX; // 23m
+    const width = this.eastKitchenX - this.westX; // 29.5m
+    const centerX = (this.westX + this.eastKitchenX) / 2; // -3.25
     const depth = this.dividerZ - this.kitchenNorthZ; // 16m
     const centerZ = (this.kitchenNorthZ + this.dividerZ) / 2; // -1.5
     const height = this.roomHeight;
 
     const carpetTex = createCarpetTexture();
+    carpetTex.repeat.set(9, 5);
     const floorMat = new THREE.MeshStandardMaterial({
       map: carpetTex,
       roughness: 0.92,
@@ -243,7 +246,7 @@ export class World {
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), floorMat);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0, centerZ);
+    floor.position.set(centerX, 0, centerZ);
     floor.receiveShadow = true;
     this.root.add(floor);
 
@@ -257,13 +260,19 @@ export class World {
     runner.receiveShadow = true;
     this.root.add(runner);
 
+    // Passatoia rossa verso la nuova Sala Giochi del Bar (Ala Ovest)
+    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.02, 2.2), runnerMat);
+    westRunner.position.set(-8.5, 0.01, -1.5);
+    westRunner.receiveShadow = true;
+    this.root.add(westRunner);
+
     const ceilingMat = new THREE.MeshStandardMaterial({
       color: 0x1a1024,
       roughness: 0.85,
     });
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), ceilingMat);
     ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(0, height, centerZ);
+    ceiling.position.set(centerX, height, centerZ);
     this.root.add(ceiling);
 
     const wallMat = new THREE.MeshStandardMaterial({
@@ -280,7 +289,7 @@ export class World {
 
     // Parete Nord e Ovest solide
     for (const spec of [
-      { w: width, h: height, x: 0, z: this.kitchenNorthZ, ry: 0 },
+      { w: width, h: height, x: centerX, z: this.kitchenNorthZ, ry: 0 },
       { w: depth, h: height, x: this.westX, z: centerZ, ry: Math.PI / 2 },
     ]) {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(spec.w, spec.h), wallMat);
@@ -294,6 +303,20 @@ export class World {
       trim.rotation.y = spec.ry;
       this.root.add(trim);
     }
+
+    // Insegna luminosa sulla nuova Ala Ovest (Sala Giochi del Bar)
+    const barSignTex = createSignTexture('🕹️ SALA GIOCHI DEL BAR', 'SLOT · MINES · PLINKO · BRISCOLA · CORSE · DADI', '#38e8ff');
+    const barSign = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 1.35, 7.6),
+      new THREE.MeshStandardMaterial({
+        map: barSignTex,
+        emissive: 0xffffff,
+        emissiveMap: barSignTex,
+        emissiveIntensity: 0.58,
+      })
+    );
+    barSign.position.set(this.westX + 0.14, 4.3, -1.5);
+    this.root.add(barSign);
 
     // Parete Est (x = 11.5) divisa con apertura Garage (z da -4.4 a -0.4)
     const eastNorthLen = -4.4 - this.kitchenNorthZ; // 5.1m
@@ -326,13 +349,15 @@ export class World {
     this.root.add(garageSign);
 
     // Parete divisoria Sud (z = 6.5) con apertura porta Camera di Berò (x da -1.6 a +1.6)
-    const sideSegmentW = 11.5 - 1.6;
+    const westSegmentW = Math.abs(this.westX) - 1.6;
+    const eastSegmentW = this.eastKitchenX - 1.6;
     const dividerMat = new THREE.MeshStandardMaterial({ color: 0x261733, roughness: 0.78, flatShading: true });
-    for (const side of [-1, 1]) {
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(sideSegmentW, height, 0.28), dividerMat);
-      seg.position.set(side * (1.6 + sideSegmentW / 2), height / 2, this.dividerZ);
-      this.root.add(seg);
-    }
+    const westDiv = new THREE.Mesh(new THREE.BoxGeometry(westSegmentW, height, 0.28), dividerMat);
+    westDiv.position.set(-1.6 - westSegmentW / 2, height / 2, this.dividerZ);
+    this.root.add(westDiv);
+    const eastDiv = new THREE.Mesh(new THREE.BoxGeometry(eastSegmentW, height, 0.28), dividerMat);
+    eastDiv.position.set(1.6 + eastSegmentW / 2, height / 2, this.dividerZ);
+    this.root.add(eastDiv);
     const topDoorWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, height - 3.4, 0.28), dividerMat);
     topDoorWall.position.set(0, 3.4 + (height - 3.4) / 2, this.dividerZ);
     this.root.add(topDoorWall);
@@ -340,10 +365,10 @@ export class World {
     // Collider dei muri perimetrali e divisori tra le 3 stanze
     this.colliders.push(
       // Divisorio Camera <-> Cucina
-      { minX: -11.5, maxX: -1.65, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
+      { minX: this.westX, maxX: -1.65, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
       { minX: 1.65, maxX: 19.5, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
       // Muri laterali Camera (z > 6.5)
-      { minX: -11.5, maxX: -5.45, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
+      { minX: this.westX, maxX: -5.45, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
       { minX: 5.45, maxX: 19.5, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
       // Parete Est Cucina <-> Garage (apertura z in [-4.4, -0.4])
       { minX: this.eastKitchenX - 0.2, maxX: this.eastKitchenX + 0.2, minZ: this.kitchenNorthZ, maxZ: -4.4 },
@@ -750,9 +775,11 @@ export class World {
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0be4a, roughness: 0.32, metalness: 0.72, flatShading: true });
 
     const pillarPositions = [
-      [-10.6, -8.6],
+      [-17.1, -8.6],
+      [-9.0, -8.6],
       [10.6, -8.6],
-      [-10.6, 5.6],
+      [-17.1, 5.6],
+      [-9.0, 5.6],
       [10.6, 5.6],
     ];
 
@@ -778,9 +805,13 @@ export class World {
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c44e, roughness: 0.25, metalness: 0.85, flatShading: true });
     const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffd07a, emissiveIntensity: 1.4, flatShading: true });
 
-    for (const z of [-3.6, 2.4]) {
+    for (const [cx, cz] of [
+      [0, -3.6],
+      [0, 2.4],
+      [-13.5, -1.5],
+    ]) {
       const ch = new THREE.Group();
-      ch.position.set(0, this.roomHeight - 1.15, z);
+      ch.position.set(cx, this.roomHeight - 1.15, cz);
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 6), goldMat);
       rod.position.y = 0.58;
       ch.add(rod);
@@ -1074,6 +1105,52 @@ export class World {
         rotationY: -0.95,
         onOpen: openStation,
       }),
+      // === NUOVA ALA OVEST: SALA GIOCHI DEL BAR DELLA VERSILIA ===
+      new BettingStation({
+        stationType: 'bar_mines',
+        name: 'Padella Bomba',
+        subtitle: 'MINES · FINO A 20x!',
+        accentColor: 0xef4444,
+        position: new THREE.Vector3(-16.2, 0, -1.6),
+        rotationY: Math.PI / 2,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'bar_plinko',
+        name: 'Plinko Patate',
+        subtitle: 'CASCATA FINO A 25x!',
+        accentColor: 0xeab308,
+        position: new THREE.Vector3(-16.2, 0, 2.6),
+        rotationY: Math.PI / 2,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'bar_race',
+        name: 'Corsa dei Mezzi',
+        subtitle: 'JEEP · LIBERTY · MULETTO',
+        accentColor: 0xf97316,
+        position: new THREE.Vector3(-12.6, 0, -7.2),
+        rotationY: 0,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'bar_briscola',
+        name: 'Briscola del Bar',
+        subtitle: '1v1 VS POLPO / MAMMA',
+        accentColor: 0x22c55e,
+        position: new THREE.Vector3(-12.4, 0, 4.0),
+        rotationY: Math.PI,
+        onOpen: openStation,
+      }),
+      new BettingStation({
+        stationType: 'bar_dice',
+        name: 'Dadi da Bancone',
+        subtitle: 'SOTTO 7 · ESATTO 7 · DOPPIO',
+        accentColor: 0x38bdf8,
+        position: new THREE.Vector3(-11.4, 0, -1.6),
+        rotationY: 0.35,
+        onOpen: openStation,
+      }),
     ];
 
     for (const station of stations) {
@@ -1084,36 +1161,21 @@ export class World {
       this.colliders.push(station.getColliderBounds());
     }
 
-    const slotConfigs = [
-      {
-        id: 'slot-friggitora',
-        name: 'Slot Friggitora',
-        betAmount: 10,
-        accentColor: 0xe84365,
-        position: new THREE.Vector3(-9.2, 0, -1.8),
-        rotationY: Math.PI / 2,
-      },
-      {
-        id: 'slot-divano-vip',
-        name: 'Slot Divano VIP',
-        betAmount: 25,
-        accentColor: 0xd99b26,
-        position: new THREE.Vector3(-9.2, 0, 1.6),
-        rotationY: Math.PI / 2,
-      },
-    ];
-
-    for (const cfg of slotConfigs) {
-      const slot = new SlotMachine({
-        ...cfg,
-        onOpenSlot: (machine) => this.callbacks.onOpenSlot?.(machine),
-      });
-      slot.init();
-      this.root.add(slot.group);
-      this.entities.push(slot);
-      this.interactableMeshes.push(...slot.interactableMeshes);
-      this.colliders.push(slot.getColliderBounds());
-    }
+    // Una sola Slot Machine (Slot Friggitora) nella Sala Giochi del Bar!
+    const slot = new SlotMachine({
+      id: 'slot-friggitora',
+      name: 'Slot Friggitora',
+      betAmount: 10,
+      accentColor: 0xe84365,
+      position: new THREE.Vector3(-16.4, 0, -5.6),
+      rotationY: Math.PI / 2,
+      onOpenSlot: (machine) => this.callbacks.onOpenSlot?.(machine),
+    });
+    slot.init();
+    this.root.add(slot.group);
+    this.entities.push(slot);
+    this.interactableMeshes.push(...slot.interactableMeshes);
+    this.colliders.push(slot.getColliderBounds());
   }
 
   resolveCollisions(x, z, radius) {

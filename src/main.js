@@ -38,6 +38,7 @@ import { TvHubModal } from './ui/TvHubModal.js';
 import { ProgressionModal } from './ui/ProgressionModal.js';
 import { BirthdayModal } from './ui/BirthdayModal.js';
 import { SlotModal } from './ui/SlotModal.js';
+import { BarGamesModal } from './ui/BarGamesModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -95,6 +96,7 @@ async function bootstrap() {
   let progressionModal = null;
   let birthdayModal = null;
   let slotModal = null;
+  let barGamesModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -143,6 +145,7 @@ async function bootstrap() {
       progressionModal,
       birthdayModal,
       slotModal,
+      barGamesModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -356,6 +359,8 @@ async function bootstrap() {
       shopModal?.open();
     } else if (stationType === 'pc') {
       pcModal?.open();
+    } else if (typeof stationType === 'string' && stationType.startsWith('bar_')) {
+      barGamesModal?.open(stationType.slice(4));
     } else {
       bettingModal?.open(stationType);
     }
@@ -605,6 +610,12 @@ async function bootstrap() {
     onSleep: handleBedInteraction,
   });
   slotModal.init();
+
+  barGamesModal = new BarGamesModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onSleep: handleBedInteraction,
+  });
+  barGamesModal.init();
 
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
@@ -938,6 +949,7 @@ async function bootstrap() {
     else if (tvHubModal.isOpen) tvHubModal.close();
     else if (progressionModal.isOpen) progressionModal.close();
     else if (slotModal.isOpen) slotModal.close();
+    else if (barGamesModal.isOpen) barGamesModal.close();
     else if (phoneModal.isOpen) phoneModal.close();
     else if (bettingModal.isOpen) bettingModal.close();
     else if (shopModal.isOpen) shopModal.close();
@@ -1133,6 +1145,7 @@ async function bootstrap() {
           else if (target.stationType === 'blackjack') btnLabel = '21';
           else if (target.stationType === 'poker') btnLabel = 'POKER';
           else if (target.stationType === 'garage') btnLabel = 'GARAGE';
+          else if (target.stationType?.startsWith('bar_')) btnLabel = '🕹️ GIOCA';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = '🎰 SLOT';
         }
@@ -1251,6 +1264,7 @@ async function bootstrap() {
     progressionModal.dispose();
     birthdayModal.dispose();
     slotModal.dispose();
+    barGamesModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

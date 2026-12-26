@@ -3934,6 +3934,295 @@ body {
   line-height: 1.38;
 }
 
+/* ===== Sala Giochi del Bar (Mines, Plinko, Briscola, Corse, Dadi) ===== */
+.bar-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.mines-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mines-cell {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.mines-cell:hover:not(:disabled) {
+  background: rgba(244, 196, 78, 0.22);
+  border-color: rgba(244, 196, 78, 0.7);
+  transform: scale(1.04);
+}
+
+.mines-cell.safe {
+  background: rgba(34, 197, 94, 0.25);
+  border-color: #4ade80;
+}
+
+.mines-cell.boom {
+  background: rgba(239, 68, 68, 0.42);
+  border-color: #f87171;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
+}
+
+.mines-cell.reveal-bomb {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.mines-cell.reveal-dim {
+  opacity: 0.45;
+}
+
+.plinko-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plinko-canvas {
+  display: block;
+  width: 100%;
+  height: 196px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(244, 196, 78, 0.4);
+  background: #0c0a1d;
+}
+
+.plinko-slots {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.plinko-slot {
+  padding: 5px 2px;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.plinko-slot.hot {
+  background: linear-gradient(180deg, #dc2626, #991b1b);
+}
+
+.plinko-slot.warm {
+  background: linear-gradient(180deg, #d97706, #92400e);
+}
+
+.plinko-slot.cool {
+  background: linear-gradient(180deg, #334155, #1e293b);
+}
+
+.plinko-slot.hit {
+  outline: 2px solid #fde047;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.75);
+  transform: scale(1.08);
+}
+
+.briscola-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.briscola-table-cards {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, rgba(21, 94, 58, 0.85), rgba(11, 52, 33, 0.92));
+  border: 1.5px solid rgba(244, 196, 78, 0.45);
+}
+
+.briscola-table-cards > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.briscola-hand {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.briscola-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--suit-c, #e2e8f0);
+  background: linear-gradient(160deg, #1e1933, #110d20);
+  color: #ffffff;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.briscola-card.is-briscola {
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+  background: linear-gradient(160deg, #352710, #19130a);
+}
+
+.briscola-card:hover:not(:disabled) {
+  transform: translateY(-4px);
+}
+
+.brisc-suit {
+  font-size: 24px;
+}
+
+.briscola-card strong {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.briscola-card small {
+  font-size: 11px;
+  color: #fde047;
+}
+
+.race-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.race-lane {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.race-lane.selected {
+  border-color: #fde047;
+  background: rgba(244, 196, 78, 0.16);
+}
+
+.race-lane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.race-track {
+  position: relative;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.race-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  opacity: 0.35;
+}
+
+.race-runner {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  z-index: 2;
+}
+
+.race-finish {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.dice-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 15px;
+  background: radial-gradient(circle at center, rgba(24, 58, 92, 0.65), rgba(10, 14, 28, 0.92));
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+}
+
+.dice-pair {
+  display: flex;
+  gap: 18px;
+}
+
+.dice-face {
+  font-size: 56px;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 4px 16px rgba(56, 189, 248, 0.45);
+}
+
+.dice-stage.rolling .dice-face {
+  animation: dice-shake 0.14s infinite alternate;
+}
+
+@keyframes dice-shake {
+  from { transform: rotate(-10deg) scale(1.04); }
+  to { transform: rotate(10deg) scale(0.96); }
+}
+
+.dice-sum {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fde047;
+}
+
 /* ===== Supporto Controller / Gamepad (Focus UI & Badge) ===== */
 .gamepad-focus {
   outline: 2.5px solid #fde047 !important;

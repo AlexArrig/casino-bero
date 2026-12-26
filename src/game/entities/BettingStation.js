@@ -102,6 +102,8 @@ export class BettingStation {
       this._buildShopLounge(woodMat, goldMat, accentHex);
     } else if (this.stationType === 'merenda') {
       this._buildMerendaCounter(woodMat, goldMat, accentHex);
+    } else if (this.stationType.startsWith('bar_')) {
+      this._buildBarGameStation(woodMat, goldMat, accentHex);
     } else {
       this._buildMealTable(woodMat, goldMat, accentHex);
     }
@@ -348,6 +350,97 @@ export class BettingStation {
     return signGroup;
   }
 
+  _buildBarGameStation(woodMat, goldMat, accentHex) {
+    const cabinetMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1328,
+      roughness: 0.45,
+      metalness: 0.3,
+      flatShading: true,
+    });
+    const neonMat = new THREE.MeshStandardMaterial({
+      color: this.accentColor,
+      emissive: this.accentColor,
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+      flatShading: true,
+    });
+
+    // Base bancone/cabinato bar
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.96, 1.3), cabinetMat);
+    base.position.set(0, 0.48, 0);
+    base.castShadow = true;
+    base.receiveShadow = true;
+    this.group.add(base);
+
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.08, 1.38), neonMat);
+    trim.position.set(0, 0.98, 0);
+    this.group.add(trim);
+
+    // Superficie di gioco
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.05, 1.18), woodMat);
+    top.position.set(0, 1.03, 0);
+    this.group.add(top);
+
+    // Oggetto 3D rotante sul tavolo a seconda del gioco
+    const prop = new THREE.Group();
+    prop.position.set(0, 1.32, 0);
+    if (this.stationType === 'bar_dice') {
+      const d1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.28, 0.28),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+      );
+      d1.position.set(-0.22, 0, 0);
+      d1.rotation.set(0.4, 0.5, 0.2);
+      const d2 = d1.clone();
+      d2.position.set(0.22, 0.06, 0.06);
+      d2.rotation.set(-0.3, 0.8, 0.5);
+      prop.add(d1, d2);
+    } else if (this.stationType === 'bar_plinko') {
+      const pyramid = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.62, 4), neonMat);
+      pyramid.rotation.y = Math.PI / 4;
+      prop.add(pyramid);
+    } else if (this.stationType === 'bar_mines') {
+      const bomb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35, metalness: 0.6 })
+      );
+      const fuse = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), goldMat);
+      fuse.position.y = 0.3;
+      prop.add(bomb, fuse);
+    } else if (this.stationType === 'bar_briscola') {
+      for (let i = -1; i <= 1; i += 1) {
+        const card = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.34, 0.03),
+          new THREE.MeshStandardMaterial({ color: i === 0 ? 0xfde047 : 0xf8fafc, roughness: 0.35 })
+        );
+        card.position.set(i * 0.2, 0, i * 0.04);
+        card.rotation.z = -i * 0.22;
+        prop.add(card);
+      }
+    } else {
+      // Corsa dei Mezzi: trofeo / bandiera a scacchi dorata
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.38, 8), goldMat);
+      prop.add(cup);
+    }
+    this.group.add(prop);
+    this._floatingProp = prop;
+
+    // Cartello luminoso
+    const sign = this._createSignMesh(this.name.toUpperCase(), this.subtitle, accentHex);
+    sign.position.set(0, 1.98, -0.52);
+    this.group.add(sign);
+
+    // Hitbox interazione invisibile
+    const hit = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 2.2, 1.5),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hit.position.set(0, 1.1, 0);
+    hit.userData.interactable = this;
+    this.group.add(hit);
+    this.interactableMeshes.push(hit);
+  }
+
   getPrompt(gameState, isTouch = false) {
     if (gameState.isJuventusMatchActive?.()) {
       return '⚫⚪ Gioca la Juventus, corri a guardarla!';
@@ -356,6 +449,9 @@ export class BettingStation {
       return isTouch
         ? 'Negozio di Berò · Power-Up & Premi'
         : '[E] o [Click] Apri Negozio dei Sogni del Berò';
+    }
+    if (this.stationType.startsWith('bar_')) {
+      return isTouch ? `Gioca a ${this.name}` : `[E] o [Click] Gioca a ${this.name}`;
     }
 
     const progress = gameState.mealProgress?.[this.stationType];

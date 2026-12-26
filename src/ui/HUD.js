@@ -294,8 +294,8 @@ export class HUD {
     ctx.fillStyle = '#0c1816';
     ctx.fillRect(0, 0, size, size);
 
-    // Le 3 stanze del mondo
-    drawRoomRect(-11.5, 11.5, -9.5, 6.5, 'rgba(92, 26, 48, 0.72)', 'rgba(244, 196, 78, 0.55)');
+    // Le 3 stanze del mondo (Cucina ampliata con Ala Ovest Sala Giochi!)
+    drawRoomRect(-18.0, 11.5, -9.5, 6.5, 'rgba(92, 26, 48, 0.72)', 'rgba(244, 196, 78, 0.55)');
     drawRoomRect(-5.5, 5.5, 6.5, 14.5, 'rgba(30, 32, 68, 0.8)', 'rgba(56, 232, 255, 0.6)');
     drawRoomRect(11.5, 19.2, -5.8, 1.2, 'rgba(42, 46, 58, 0.8)', 'rgba(244, 196, 78, 0.5)');
 
@@ -308,6 +308,7 @@ export class HUD {
       ctx.fill();
     };
 
+    drawDot(-14.2, -1.6, '#38e8ff', 3.4); // Sala Giochi del Bar (Ovest)
     drawDot(-4.2, -2.5, '#f4c44e', 3); // Pranzo
     drawDot(0, -4.8, '#f4a236', 3); // Merenda
     drawDot(4.2, -2.5, '#2ed573', 3); // Cena

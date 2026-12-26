@@ -1,10 +1,23 @@
-export const APP_VERSION = '2.14.0';
+export const APP_VERSION = '3.0.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.0.0',
+    title: '🏛️ Grande Espansione Cucina-Casinò (Ala Ovest) + 5 Nuovi Giochi del Bar!',
+    tag: 'ATTUALE',
+    changes: [
+      '🏛️ Cucina-Casinò ampliata di +6.5 metri verso Ovest con nuova Ala "Sala Giochi del Bar", insegna neon, lampadario extra, passatoia rossa e Radar 2D aggiornato!',
+      '🎰 Rimossa la seconda slot doppione: ora c’è 1 sola Slot Friggitora affiancata da 5 nuovi tavoli/cabinati 3D interattivi:',
+      '💣 Padella Bomba (Mines 5×5): scegli 3, 5 o 8 padelle bruciate, scopri Finocchini/Patate d’Oro e incassa quando vuoi fino a 35x!',
+      '🟡 Plinko delle Patate Novelle: piramide di pioli animata su canvas con rischio Tranquillo / Caldo / Follia fino a 25x!',
+      '🃏 Mini-Briscola del Bar (1v1 Lampo): sfida Il Polpo o La Friggitora a Briscola a 16 carte per vincere 2.2x!',
+      '🐎 Corsa dei Mezzi in Versilia: 4 corsie animate live tra Jeep Avenger (2.2x), Liberty 150S (3.2x), Muletto (5x) e Bici da Ciclista (8.5x)!',
+      '🎲 Dadi da Bancone: tiro fulmineo di 2 dadi su Sotto 7 (2.1x), Sopra 7 (2.1x), Esatto 7 (4.8x) o Coppia (5.2x)!',
+    ],
+  },
+  {
     version: '2.14.0',
     title: '🛋️ Negozio Ripulito: Perk Casinò in Cima, Via gli Oggetti Comprati & Scroll Fisso!',
-    tag: 'ATTUALE',
     changes: [
       '📌 Posizione fissa allo scroll nel Negozio: quando compri un oggetto o un power-up la finestra resta esattamente dov’eri senza tornare in cima!',
       '🍀 La sezione Perk Casinò & Power-Up è ora sempre la prima in alto nel Negozio.',
