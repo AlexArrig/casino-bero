@@ -600,10 +600,10 @@ export class BarGamesModal {
 
     const tick = (now) => {
       if (!this.isOpen || !this._plinko.dropping) return;
-      const t = Math.min(1, (now - startTs) / totalDur);
+      const t = Math.max(0, Math.min(1, (now - startTs) / totalDur));
       const segFloat = t * PLINKO_ROWS;
-      const segIdx = Math.min(PLINKO_ROWS - 1, Math.floor(segFloat));
-      const localT = segFloat - segIdx;
+      const segIdx = Math.max(0, Math.min(PLINKO_ROWS - 1, Math.floor(segFloat)));
+      const localT = Math.max(0, Math.min(1, segFloat - segIdx));
       const p0 = pts[segIdx];
       const p1 = pts[segIdx + 1];
 
@@ -928,7 +928,7 @@ export class BarGamesModal {
 
     const tick = (now) => {
       if (!this.isOpen || !this._race.running) return;
-      const t = Math.min(1, (now - startTs) / raceDur);
+      const t = Math.max(0, Math.min(1, (now - startTs) / raceDur));
 
       for (let i = 0; i < RACERS.length; i += 1) {
         const wobble = Math.sin(t * 9 + phase[i]) * 5 * (1 - t);

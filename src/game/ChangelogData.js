@@ -1,10 +1,17 @@
-export const APP_VERSION = '3.0.2';
+export const APP_VERSION = '3.0.3';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '3.0.3',
+    title: 'Fix Plinko delle Patate Novelle (Caduta Sempre Fluida)',
+    tag: 'ATTUALE',
+    changes: [
+      '🥔 Risolto il bug del Plinko per cui un timestamp negativo sul primo frame di animazione bloccava la caduta della patata (clamped `t` in `[0, 1]` anche sulla Corsa dei Mezzi)!',
+    ],
+  },
+  {
     version: '3.0.2',
     title: 'Immersione Sala Giochi: Ogni Tavolo Apre Solo il Suo Gioco!',
-    tag: 'ATTUALE',
     changes: [
       '🕹️ Rimosso il selettore tab interno dai 5 nuovi giochi del bar (Padella Bomba, Plinko, Briscola, Corsa dei Mezzi, Dadi): per cambiare gioco ora ti sposti fisicamente al tavolo/cabinato 3D dedicato nella Sala Giochi!',
     ],
