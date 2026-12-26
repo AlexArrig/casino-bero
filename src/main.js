@@ -31,6 +31,9 @@ import { LifestyleModal } from './ui/LifestyleModal.js';
 import { JuveMatchModal } from './ui/JuveMatchModal.js';
 import { DaySummaryModal } from './ui/DaySummaryModal.js';
 import { ChangelogModal } from './ui/ChangelogModal.js';
+import { VersiliaModal } from './ui/VersiliaModal.js';
+import { TvHubModal } from './ui/TvHubModal.js';
+import { ProgressionModal } from './ui/ProgressionModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -83,6 +86,9 @@ async function bootstrap() {
   let juveModal = null;
   let daySummaryModal = null;
   let changelogModal = null;
+  let versiliaModal = null;
+  let tvHubModal = null;
+  let progressionModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -121,6 +127,9 @@ async function bootstrap() {
       juveModal,
       daySummaryModal,
       changelogModal,
+      versiliaModal,
+      tvHubModal,
+      progressionModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -266,6 +275,36 @@ async function bootstrap() {
     lifestyleModal?.open(tab);
   };
 
+  const openVersilia = (tab = 'q8') => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    versiliaModal?.open(tab);
+  };
+
+  const openTvHub = (tab = 'tg') => {
+    if (gameState.isJuventusMatchActive()) {
+      openJuveMatch();
+      return;
+    }
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    tvHubModal?.open(tab);
+  };
+
+  const openProgression = (tab = 'chapters') => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    progressionModal?.open(tab);
+  };
+
   const openConsoleMiniGame = (consoleId, fromMorning = false) => {
     if (blockIfJuveLive()) return;
     returnToMorningAfterMiniGame = fromMorning;
@@ -335,14 +374,8 @@ async function bootstrap() {
         openJuveMatch();
         return;
       }
-      if (gameState.juveMatch && !gameState.todayFlags?.juveWatched) {
-        gameState.notify(
-          `📺 Juventus vs ${gameState.juveMatch.opponent} inizia stasera alle ${gameState.juveMatch.kickoffLabel}!`,
-          'info'
-        );
-        return;
-      }
-      gameState.notify('📺 In TV adesso ci sono solo repliche di cucina: nessuna partita della Juve!', 'info');
+      const sched = gameState.getWeekendSchedinaData();
+      openTvHub(sched.canResolveNow ? 'schedina' : 'tg');
     },
     onTalkMom: () => {
       if (blockIfJuveLive()) return;
@@ -450,6 +483,7 @@ async function bootstrap() {
   garageModal = new GarageModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onOpenShop: () => openStation('shop'),
+    onOpenVersilia: (tab) => openVersilia(tab),
   });
   garageModal.init();
 
@@ -501,6 +535,28 @@ async function bootstrap() {
   });
   changelogModal.init();
 
+  versiliaModal = new VersiliaModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onOpenGarage: openGarage,
+  });
+  versiliaModal.init();
+
+  tvHubModal = new TvHubModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onOpenPolpo: () => openLifestyle('polpo'),
+  });
+  tvHubModal.init();
+
+  progressionModal = new ProgressionModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onPrestiged: () => {
+      world.syncUnlocks(gameState);
+      player.teleportToBedroom();
+      openMorningRoutine();
+    },
+  });
+  progressionModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     onClose: () => resumeExploration(),
     onOpenChangelog: openChangelog,
@@ -541,6 +597,9 @@ async function bootstrap() {
       else if (app === 'cards') openCards('packs');
       else if (app === 'polpo') openLifestyle('polpo');
       else if (app === 'bills') openLifestyle('bills');
+      else if (app === 'versilia') openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
+      else if (app === 'tv') openTvHub('tg');
+      else if (app === 'career') openProgression(gameState.hasClaimableRecipeMilestone() ? 'recipes' : 'chapters');
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
     },
@@ -608,7 +667,13 @@ async function bootstrap() {
       onTodoAction: (action, mealId) => {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera di Berò!', 'info');
-        } else if (action === 'scratch') openScratch();
+        } else if (action === 'progression') openProgression('chapters');
+        else if (action === 'recipes') openProgression('recipes');
+        else if (action === 'tv-tg') openTvHub('tg');
+        else if (action === 'tv-schedina') openTvHub('schedina');
+        else if (action === 'versilia-vip') openVersilia('vip');
+        else if (action === 'versilia-mech') openVersilia('mechanic');
+        else if (action === 'scratch') openScratch();
         else if (action === 'challenges') openSocial('challenges');
         else if (action === 'bills') openLifestyle('bills');
         else if (action === 'meal') openStation(mealId || 'pranzo');
@@ -795,6 +860,9 @@ async function bootstrap() {
       else if (juveModal.isOpen) juveModal.close();
       else if (daySummaryModal.isOpen) daySummaryModal.close();
       else if (changelogModal.isOpen) changelogModal.close();
+      else if (versiliaModal.isOpen) versiliaModal.close();
+      else if (tvHubModal.isOpen) tvHubModal.close();
+      else if (progressionModal.isOpen) progressionModal.close();
       else if (phoneModal.isOpen) phoneModal.close();
       else if (bettingModal.isOpen) bettingModal.close();
       else if (shopModal.isOpen) shopModal.close();
@@ -814,6 +882,9 @@ async function bootstrap() {
       else if (event.code === 'KeyG') openScratch();
       else if (event.code === 'KeyU') openLifestyle('bills');
       else if (event.code === 'KeyK') openStation('pc');
+      else if (event.code === 'KeyC') openProgression('chapters');
+      else if (event.code === 'KeyV') openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
+      else if (event.code === 'KeyT') openTvHub('tg');
     }
   };
   window.addEventListener('keydown', onGlobalKeyDown);
@@ -853,7 +924,7 @@ async function bootstrap() {
         !gameState.todayFlags.dadTriggeredToday &&
         !gameState.isSleepyTime() &&
         player.position.z < 4.5 &&
-        Math.random() < dt * 0.025
+        Math.random() < dt * (0.012 + ((gameState.dadSuspicion || 20) / 100) * 0.045)
       ) {
         gameState.triggerDadVisit();
       } else if (
@@ -949,6 +1020,9 @@ async function bootstrap() {
     juveModal.dispose();
     daySummaryModal.dispose();
     changelogModal.dispose();
+    versiliaModal.dispose();
+    tvHubModal.dispose();
+    progressionModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

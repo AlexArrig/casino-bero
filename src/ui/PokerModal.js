@@ -137,6 +137,8 @@ export class PokerModal {
       if (!this._celebratedHand) {
         this._celebratedHand = true;
         this.gameState.advanceClock(POKER_HAND_MINUTES);
+        this.gameState.recordActivityCategory('casino');
+        this.gameState.addNpcXp('polpo', 14);
         if (this.engine.winners.includes(0)) {
           this.gameState.emitSound(this.engine.pot >= this.engine.bigBlind * 12 ? 'jackpot' : 'win');
           this.gameState.emitConfetti();
@@ -301,6 +303,13 @@ export class PokerModal {
 
         const dealerBtnHtml = isDealer ? `<div class="ps-dealer-btn">D</div>` : '';
 
+        const showPolpoTell =
+          b.id === 'polpo' &&
+          !eng.handOver &&
+          !b.folded &&
+          Boolean(b.isBluffingNow) &&
+          this.gameState.getNpcLevel('polpo') >= 3;
+
         return `
           <div class="ps-seat seat-${b.index} ${isTurn ? 'is-turn' : ''} ${b.folded ? 'is-folded' : ''} ${isWinner ? 'is-winner' : ''}">
             ${cardsHtml}
@@ -316,6 +325,7 @@ export class PokerModal {
                 ? `<div class="ps-action-pill ${actionBadgeClass(b.lastAction)}">${b.lastAction}</div>`
                 : ''
             }
+            ${showPolpoTell ? `<div class="ps-tell-pill">👁️ Sembra un bluff!</div>` : ''}
             ${isWinner && b.bestHandName ? `<div class="ps-win-hand">${b.bestHandName}</div>` : ''}
             ${betChipHtml}
             ${dealerBtnHtml}

@@ -1,10 +1,22 @@
-export const APP_VERSION = '1.17.1';
+export const APP_VERSION = '2.0.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '2.0.0',
+    title: 'Espansione Vita in Versilia — Capitoli, NPC, Ricettario, TG & Versilia!',
+    tag: 'ATTUALE',
+    changes: [
+      '🏆 La Scalata al Sogno del Berò: 5 Capitoli di Carriera con premi in €, sblocchi progressivi e modalità Prestigio ⭐ Stellina d’Oro (+10% permanente per stella in Classifica D1)!',
+      '🗺️ Esci in Versilia (dal Garage o tasto V): Q8 da Marika (Caffè + Grattino d’Oro VIP fino a 2.500 €), Officina del Meccanico (micro-gioco Bullone Turbo per dimezzare i giorni di fermo Jeep) e Sala VIP Clandestina (Ruota VIP + High-Roller + Torneo "Il Polpo Invitational")!',
+      '📺 TV Hub Vivo (tasto T o TV 3D): TG della Versilia giornaliero con previsioni reali sul trend di domani di PolpoCoin + Schedina del Weekend (3 partite Serie A fino a 10x)!',
+      '🤝 Livelli di Affinità NPC (Lv.1–5) per La Friggitora (indizi gratis & +10% piatti), Il Polpo (Tell al Poker 👁️ quando bluffa!), Marika Q8 (caffè gratis & sconti) + Barra Sospetto del Babbo.',
+      '📖 Ricettario della Friggitora (collezione di tutti i 71 piatti con premi fino a +6.000 €) + Combo Varietà "Flow del Berò" (+15% su tutto facendo 3 attività diverse oggi!).',
+      '📅 Calendario Mensile (28 giorni: Sagra della Versilia 1.45x, Black Friday Tech -30%, Torneo del Polpo, Febbre PolpoCoin) + Classifica "Settimana Uguale" con Seme Comune su Cloud D1!',
+    ],
+  },
+  {
     version: '1.17.1',
     title: 'Fix Pulsante "Torna in Casa" Juve & Insegna Casinò Berò',
-    tag: 'ATTUALE',
     changes: [
       '🐛 Risolto il pulsante giallo "Torna in Casa" al termine della partita della Juventus (ora chiude correttamente la finestra e ti riporta subito in casa).',
       '🏷️ Aggiornata l’insegna 3D luminosa nella sala da "Cucina / Casinò Berò" a "★ CASINÒ BERÒ ★".',

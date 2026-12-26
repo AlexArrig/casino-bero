@@ -157,20 +157,21 @@ export class ShopModal {
     const consolesHtml = CONSOLES.map((c) => {
       const owned = gs.hasConsole(c.id);
       const playsLeft = gs.getConsolePlaysLeft(c.id);
-      const canBuy = !owned && money >= c.price;
+      const price = gs.getTechPrice(c.price);
+      const canBuy = !owned && money >= price;
       return `
         <div class="shop-item ${owned ? 'unlocked' : ''}">
           <div class="shop-item-left">
             <span class="shop-icon">${c.icon}</span>
             <div>
-              <div class="shop-item-title">${c.name} <span class="shop-bonus">+${c.bonusPct}%</span></div>
+              <div class="shop-item-title">${c.name} <span class="shop-bonus">+${c.bonusPct}%${price < c.price ? ' · -30%!' : ''}</span></div>
               <div class="shop-item-desc">${c.description}</div>
             </div>
           </div>
           ${
             owned
               ? `<button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}" ${playsLeft > 0 && !gs.isSleepyTime() ? '' : 'disabled'}>${gs.isSleepyTime() ? '😴' : `▶ ${playsLeft}/3`}</button>`
-              : `<button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${c.price} €</button>`
+              : `<button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${price} €</button>`
           }
         </div>
       `;
@@ -179,20 +180,21 @@ export class ShopModal {
     // === SEZIONE UPGRADE CAMERA 3D ===
     const upgradesHtml = ROOM_UPGRADES.map((u) => {
       const owned = gs.hasRoomUpgrade(u.id);
-      const canBuy = !owned && money >= u.price;
+      const price = gs.getTechPrice(u.price);
+      const canBuy = !owned && money >= price;
       return `
         <div class="shop-item ${owned ? 'unlocked' : ''}">
           <div class="shop-item-left">
             <span class="shop-icon">${u.icon}</span>
             <div>
-              <div class="shop-item-title">${u.name} <span class="shop-bonus">+${u.bonusPct}%</span></div>
+              <div class="shop-item-title">${u.name} <span class="shop-bonus">+${u.bonusPct}%${price < u.price ? ' · -30%!' : ''}</span></div>
               <div class="shop-item-desc">${u.description}</div>
             </div>
           </div>
           ${
             owned
               ? `<span class="shop-badge-owned">IN CAMERA ✓</span>`
-              : `<button type="button" class="shop-buy-btn" data-action="buy-upgrade" data-id="${u.id}" ${canBuy ? '' : 'disabled'}>${u.price} €</button>`
+              : `<button type="button" class="shop-buy-btn" data-action="buy-upgrade" data-id="${u.id}" ${canBuy ? '' : 'disabled'}>${price} €</button>`
           }
         </div>
       `;
@@ -221,20 +223,21 @@ export class ShopModal {
     // === SEZIONE MEGA-ACQUISTI ENDGAME ===
     const endgameHtml = ENDGAME_UPGRADES.map((item) => {
       const unlocked = gs.hasEndgameUpgrade(item.id);
-      const canBuy = !unlocked && money >= item.price;
+      const price = item.room3d ? gs.getTechPrice(item.price) : item.price;
+      const canBuy = !unlocked && money >= price;
       return `
         <div class="shop-item ${unlocked ? 'unlocked' : ''}">
           <div class="shop-item-left">
             <span class="shop-icon">${item.icon}</span>
             <div>
-              <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%</span></div>
+              <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%${price < item.price ? ' · -30%!' : ''}</span></div>
               <div class="shop-item-desc">${item.description}</div>
             </div>
           </div>
           ${
             unlocked
               ? `<span class="shop-badge-owned">INSTALLATO ✓</span>`
-              : `<button type="button" class="shop-buy-btn trophy" data-action="buy-endgame" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${item.price.toLocaleString('it-IT')} €</button>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="buy-endgame" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
           }
         </div>
       `;

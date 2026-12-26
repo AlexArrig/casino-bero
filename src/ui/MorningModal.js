@@ -143,6 +143,15 @@ export class MorningModal {
           </button>
         `;
 
+      const calEventBanner = gs.calendarEvent
+        ? `
+          <div class="result-banner win">
+            <div class="result-title">📅 ${gs.calendarEvent.title}</div>
+            <div class="result-quote">${gs.calendarEvent.desc}</div>
+          </div>
+        `
+        : '';
+
       const eventBanner = gs.dailyEvent
         ? `
           <div class="result-banner win">
@@ -190,6 +199,7 @@ export class MorningModal {
 
       bodyHtml = `
         ${juveScheduleBanner}
+        ${calEventBanner}
         ${momAwayBanner}
         ${eventBanner}
         ${lazyBanner}

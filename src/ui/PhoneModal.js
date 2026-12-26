@@ -172,6 +172,26 @@ export class PhoneModal {
                 <small>Roulette & 21</small>
               </button>
 
+              <button type="button" class="phone-app ${gs.hasClaimableChapter() || gs.hasClaimableRecipeMilestone() ? 'has-badge' : ''}" data-app="career">
+                ${gs.hasClaimableChapter() || gs.hasClaimableRecipeMilestone() ? '<span class="app-badge">PREMIO!</span>' : ''}
+                <span class="phone-app-icon">🌟</span>
+                <strong>Carriera</strong>
+                <small>Cap.${gs.getCurrentChapter().num} · NPC · Ricette</small>
+              </button>
+
+              <button type="button" class="phone-app ${gs.canPlayPolpoInvitational() ? 'has-badge' : ''}" data-app="versilia">
+                ${gs.canPlayPolpoInvitational() ? '<span class="app-badge">TORNEO!</span>' : ''}
+                <span class="phone-app-icon">🗺️</span>
+                <strong>Versilia</strong>
+                <small>Q8 · Officina · VIP</small>
+              </button>
+
+              <button type="button" class="phone-app" data-app="tv">
+                <span class="phone-app-icon">📺</span>
+                <strong>TV & TG</strong>
+                <small>PolpoCoin & Schedina</small>
+              </button>
+
               <button type="button" class="phone-app" data-app="garage">
                 <span class="phone-app-icon">🚙</span>
                 <strong>Garage</strong>

@@ -103,11 +103,12 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
     typeof save.activeVipTitleLabel === 'string'
       ? save.activeVipTitleLabel.trim().slice(0, 40)
       : '';
+  const prestigeStars = Math.max(0, Math.round(Number(save.prestigeStars) || 0));
 
   await db
     .prepare(
-      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
        ON CONFLICT(user_id) DO UPDATE SET
          username = excluded.username,
          money = excluded.money,
@@ -117,10 +118,42 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
          day_number = excluded.day_number,
          achievements_count = excluded.achievements_count,
          vip_title = excluded.vip_title,
+         prestige_stars = excluded.prestige_stars,
          updated_at = excluded.updated_at`
     )
-    .bind(userId, username, money, daysOff, giaguaroCount, hasJeep, dayNumber, achievementsCount, vipTitle, now)
+    .bind(
+      userId,
+      username,
+      money,
+      daysOff,
+      giaguaroCount,
+      hasJeep,
+      dayNumber,
+      achievementsCount,
+      vipTitle,
+      prestigeStars,
+      now
+    )
     .run();
+
+  if (typeof save.isoWeekId === 'string' && /^\d{4}-W\d{2}$/.test(save.isoWeekId)) {
+    const weekProfit = Math.max(0, Math.round(Number(save.isoWeekProfit) || 0));
+    const sameSeed = save.isSameSeedMode ? 1 : 0;
+    await db
+      .prepare(
+        `INSERT INTO weekly_seed_scores (week_id, user_id, username, profit, same_seed, prestige_stars, day_number, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT(week_id, user_id) DO UPDATE SET
+           username = excluded.username,
+           profit = MAX(weekly_seed_scores.profit, excluded.profit),
+           same_seed = MAX(weekly_seed_scores.same_seed, excluded.same_seed),
+           prestige_stars = excluded.prestige_stars,
+           day_number = excluded.day_number,
+           updated_at = excluded.updated_at`
+      )
+      .bind(save.isoWeekId, userId, username, weekProfit, sameSeed, prestigeStars, dayNumber, now)
+      .run();
+  }
 }
 
 async function getAuthenticatedUser(request, db) {
@@ -363,7 +396,7 @@ export default {
 
         const { results } = await db
           .prepare(
-            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title
+            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars
              FROM leaderboard
              ORDER BY ${orderBy}
              LIMIT 25`
@@ -382,6 +415,37 @@ export default {
             dayNumber: r.day_number,
             achievementsCount: r.achievements_count,
             vipTitle: r.vip_title || '',
+            prestigeStars: r.prestige_stars || 0,
+          })),
+        });
+      }
+
+      // GET /api/weekly-seed?weekId=YYYY-WXX
+      if (pathname === '/api/weekly-seed' && request.method === 'GET') {
+        const weekId = url.searchParams.get('weekId') || '';
+        if (!/^\d{4}-W\d{2}$/.test(weekId)) {
+          return jsonResponse({ ok: false, error: 'weekId non valido' }, 400);
+        }
+        const { results } = await db
+          .prepare(
+            `SELECT username, profit, same_seed, prestige_stars, day_number
+             FROM weekly_seed_scores
+             WHERE week_id = ?1
+             ORDER BY profit DESC, updated_at DESC
+             LIMIT 25`
+          )
+          .bind(weekId)
+          .all();
+
+        return jsonResponse({
+          ok: true,
+          weekId,
+          entries: (results || []).map((r) => ({
+            username: r.username,
+            profit: r.profit || 0,
+            sameSeed: Boolean(r.same_seed),
+            prestigeStars: r.prestige_stars || 0,
+            dayNumber: r.day_number || 1,
           })),
         });
       }

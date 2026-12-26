@@ -185,6 +185,17 @@ export class CloudSync {
     }
   }
 
+  async fetchWeeklySeedLeaderboard(weekId) {
+    try {
+      const res = await fetch(`/api/weekly-seed?weekId=${encodeURIComponent(weekId)}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, entries: [] };
+      return { ok: true, entries: data.entries || [] };
+    } catch {
+      return { ok: false, entries: [] };
+    }
+  }
+
   async fetchWall() {
     try {
       const res = await fetch('/api/wall');

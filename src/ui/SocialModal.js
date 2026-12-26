@@ -1,4 +1,5 @@
 import { ACHIEVEMENTS } from '../game/AchievementsCatalog.js';
+import { getIsoWeekId } from '../game/ExpansionCatalog.js';
 
 function escapeHtml(text) {
   return String(text)
@@ -70,8 +71,13 @@ export class SocialModal {
     if (this.tab === 'leaderboard') {
       this.loading = true;
       this.render();
-      const res = await this.cloudSync.fetchLeaderboard(this.sort);
-      this.entries = res.entries || [];
+      if (this.sort === 'weekly_seed') {
+        const res = await this.cloudSync.fetchWeeklySeedLeaderboard(getIsoWeekId());
+        this.entries = res.entries || [];
+      } else {
+        const res = await this.cloudSync.fetchLeaderboard(this.sort);
+        this.entries = res.entries || [];
+      }
       this.loading = false;
       this.render();
     } else if (this.tab === 'wall') {
@@ -102,20 +108,27 @@ export class SocialModal {
                 const isMe = myUser && entry.username.toLowerCase() === myUser.toLowerCase();
                 const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
                 const statValue =
-                  this.sort === 'days_off'
-                    ? `🩹 ${entry.daysOff}g a casa`
-                    : this.sort === 'giaguaro'
-                      ? `🐆 ${entry.giaguaroCount} giaguari`
-                      : `${entry.money.toLocaleString('it-IT')} €`;
+                  this.sort === 'weekly_seed'
+                    ? `+${(entry.profit || 0).toLocaleString('it-IT')} €`
+                    : this.sort === 'days_off'
+                      ? `🩹 ${entry.daysOff}g a casa`
+                      : this.sort === 'giaguaro'
+                        ? `🐆 ${entry.giaguaroCount} giaguari`
+                        : `${entry.money.toLocaleString('it-IT')} €`;
+                const starsHtml =
+                  (entry.prestigeStars || 0) > 0
+                    ? `<span class="lb-vip-pill">${'⭐'.repeat(Math.min(5, entry.prestigeStars))}</span>`
+                    : '';
                 return `
                   <div class="lb-row ${isMe ? 'lb-me' : ''}">
                     <div class="lb-rank">${medal}</div>
                     <div class="lb-info">
                       <div class="lb-name">
-                        @${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}
+                        @${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}${entry.sameSeed ? ' 📅' : ''}
+                        ${starsHtml}
                         ${entry.vipTitle ? `<span class="lb-vip-pill">${escapeHtml(entry.vipTitle)}</span>` : ''}
                       </div>
-                      <div class="lb-meta">Giorno ${entry.dayNumber} · 🏅 ${entry.achievementsCount} obiettivi</div>
+                      <div class="lb-meta">Giorno ${entry.dayNumber}${this.sort === 'weekly_seed' ? (entry.sameSeed ? ' · Seme Comune ✓' : ' · Classica') : ` · 🏅 ${entry.achievementsCount} obiettivi`}</div>
                     </div>
                     <div class="lb-val">${statValue}</div>
                   </div>
@@ -123,12 +136,29 @@ export class SocialModal {
               })
               .join('');
 
+      const isoWeek = getIsoWeekId();
+      const sameSeedCard =
+        this.sort === 'weekly_seed'
+          ? `
+            <div class="morning-subcard">
+              📅 <strong>Settimana Uguale (${isoWeek})</strong>: tutti gli amici giocano con lo stesso menù e gli stessi eventi! Tuo profitto settimanale: <strong>+${(gs.isoWeekProfit || 0).toLocaleString('it-IT')} €</strong>.
+            </div>
+            ${
+              !gs.isSameSeedMode
+                ? `<button type="button" class="btn-primary" data-action="activate-same-seed">📅 Attiva Seme Comune "${isoWeek}"</button>`
+                : `<div class="result-banner win"><div class="result-quote">✅ Seme Comune ${isoWeek} attivo! Il tuo punteggio si aggiorna automaticamente su Cloud D1.</div></div>`
+            }
+          `
+          : '';
+
       bodyHtml = `
-        <div class="sort-row">
+        <div class="sort-row" style="grid-template-columns:repeat(2,1fr)">
           <button type="button" class="stake-btn ${this.sort === 'money' ? 'active' : ''}" data-action="sort" data-sort="money">💶 Patrimonio</button>
+          <button type="button" class="stake-btn ${this.sort === 'weekly_seed' ? 'active' : ''}" data-action="sort" data-sort="weekly_seed">📅 Settimana Uguale</button>
           <button type="button" class="stake-btn ${this.sort === 'days_off' ? 'active' : ''}" data-action="sort" data-sort="days_off">🩹 Giorni a Casa</button>
           <button type="button" class="stake-btn ${this.sort === 'giaguaro' ? 'active' : ''}" data-action="sort" data-sort="giaguaro">🐆 Giaguari</button>
         </div>
+        ${sameSeedCard}
         ${
           !myUser
             ? `<button type="button" class="btn-secondary" data-action="open-auth">☁️ Accedi per apparire in classifica!</button>`
@@ -292,6 +322,15 @@ export class SocialModal {
         if (action === 'claim-weekly') {
           this.gameState.claimWeeklyChallenge(btn.dataset.id);
           this.render();
+          return;
+        }
+        if (action === 'activate-same-seed') {
+          this.gameState.activateSameSeedWeek();
+          if (this.cloudSync.isLoggedIn()) {
+            this.cloudSync.pushSaveNow(this.gameState.exportSaveData()).then(() => this._refreshData());
+          } else {
+            this.render();
+          }
         }
       });
     });

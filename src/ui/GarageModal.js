@@ -59,10 +59,15 @@ export class GarageModal {
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
           <div class="modal-body">
+            ${
+              gs.scooterOwned
+                ? `<button type="button" class="btn-primary" data-action="versilia" data-tab="q8">🗺️ Esci in Versilia col Liberty 150S (Q8 Marika · Sala VIP)</button>`
+                : ''
+            }
             <div class="morning-subcard">
               Il posto auto è pronto! Compra la <strong>Jeep Avenger</strong> al Negozio (27.000 € cash oppure 45.000 € a rate da 250 €/giorno) per vederla parcheggiata qui e personalizzarla!
             </div>
-            <button type="button" class="btn-primary" data-action="shop">🛋️ Vai in Concessionaria</button>
+            <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai in Concessionaria</button>
           </div>
         </div>
       `;
@@ -107,7 +112,10 @@ export class GarageModal {
                 ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
                 : ''
             }
-            <button type="button" class="btn-primary" data-action="close">Torna al Garage</button>
+            <button type="button" class="btn-primary" data-action="versilia" data-tab="mechanic">
+              🛠️ Vai in Officina a Contrattare (Dimezza i giorni!)
+            </button>
+            <button type="button" class="btn-secondary" data-action="close">Torna al Garage</button>
           </div>
         </div>
       `;
@@ -147,20 +155,21 @@ export class GarageModal {
 
       const tuningHtml = JEEP_TUNING_PARTS.map((part) => {
         const owned = gs.hasJeepTuning(part.id);
-        const canBuy = !owned && gs.money >= part.price;
+        const price = gs.getTechPrice(part.price);
+        const canBuy = !owned && gs.money >= price;
         return `
           <div class="shop-item ${owned ? 'unlocked' : ''}">
             <div class="shop-item-left">
               <span class="shop-icon">${part.icon}</span>
               <div>
-                <div class="shop-item-title">${part.name}</div>
+                <div class="shop-item-title">${part.name}${price < part.price ? ' <span class="shop-bonus">-30%!</span>' : ''}</div>
                 <div class="shop-item-desc">${part.description}</div>
               </div>
             </div>
             ${
               owned
                 ? `<span class="shop-badge-owned">MONTATO ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="buy-tuning" data-id="${part.id}" ${canBuy ? '' : 'disabled'}>${part.price.toLocaleString('it-IT')} €</button>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="buy-tuning" data-id="${part.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
             }
           </div>
         `;
@@ -193,6 +202,9 @@ export class GarageModal {
           </div>
 
           <div class="modal-body">
+            <button type="button" class="btn-primary" data-action="versilia" data-tab="q8">
+              🗺️ Esci in Versilia con la Jeep (Q8 Marika · Sala VIP · Torneo Polpo)
+            </button>
             ${
               jeepBill > 0
                 ? `<div class="shop-item bill-due">
@@ -263,6 +275,12 @@ export class GarageModal {
           this.isOpen = false;
           this.root.classList.add('hidden');
           this.callbacks.onOpenShop?.();
+          return;
+        }
+        if (action === 'versilia') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenVersilia?.(btn.dataset.tab || 'q8');
           return;
         }
         if (action === 'color') {

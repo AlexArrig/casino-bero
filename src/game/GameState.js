@@ -30,6 +30,15 @@ import {
   ROUND_FOR_FRIENDS_PRICE,
 } from './MoneySinkCatalog.js';
 import { ACHIEVEMENTS } from './AchievementsCatalog.js';
+import {
+  generateWeekendSchedinaFixtures,
+  getIsoWeekId,
+  getIsoWeekSeed,
+  getMonthlyCalendarEvent,
+  LIFE_CHAPTERS,
+  NPC_PROFILES,
+  RECIPE_MILESTONES,
+} from './ExpansionCatalog.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -201,6 +210,7 @@ function createDefaultPolpoState() {
     avgCost: 0,
     lastNews: '🐙 Il Polpo ha appena quotato PolpoCoin sul mercato del bar!',
     profitedOnce: false,
+    nextTrend: 'flat',
   };
 }
 
@@ -226,6 +236,14 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     rlPlaysToday: 0,
     dayStartMoney: startMoney,
     consolePlays: { switch: 0, ps5: 0, steamdeck: 0 },
+    tgWatchedToday: false,
+    q8CoffeeToday: false,
+    q8GoldScratchToday: false,
+    q8GossipToday: false,
+    mechanicHaggledToday: false,
+    vipHighRollerToday: false,
+    activityCategories: [],
+    flowNotified: false,
   };
 }
 
@@ -392,6 +410,9 @@ export class GameState {
         steamdeck: 0,
         ...(saved?.todayFlags?.consolePlays || {}),
       },
+      activityCategories: Array.isArray(saved?.todayFlags?.activityCategories)
+        ? [...saved.todayFlags.activityCategories]
+        : [],
     };
     const curWeek = this.getWeekNumber();
     this.weekly =
@@ -402,6 +423,30 @@ export class GameState {
             claimedIds: Array.isArray(saved.weekly.claimedIds) ? [...saved.weekly.claimedIds] : [],
           }
         : createDefaultWeeklyState(curWeek);
+
+    // Espansione v2.0.0: Capitoli, Prestigio, Affinità NPC, Ricettario, Schedina, Eventi & Settimana Uguale
+    this.claimedChapters = Array.isArray(saved?.claimedChapters) ? [...saved.claimedChapters] : ['cap1'];
+    if (!this.claimedChapters.includes('cap1')) this.claimedChapters.unshift('cap1');
+    this.prestigeStars = Math.max(0, Math.round(Number(saved?.prestigeStars) || 0));
+    this.npcXp = {
+      friggitora: Math.max(0, Math.round(Number(saved?.npcXp?.friggitora) || 0)),
+      polpo: Math.max(0, Math.round(Number(saved?.npcXp?.polpo) || 0)),
+      marika: Math.max(0, Math.round(Number(saved?.npcXp?.marika) || 0)),
+    };
+    this.dadSuspicion = Math.max(0, Math.min(100, Math.round(Number(saved?.dadSuspicion) || 20)));
+    this.discoveredDishes = Array.isArray(saved?.discoveredDishes) ? [...saved.discoveredDishes] : [];
+    this.claimedRecipeMilestones = Array.isArray(saved?.claimedRecipeMilestones)
+      ? [...saved.claimedRecipeMilestones]
+      : [];
+    this.lastVipWheelWeek = Math.max(0, Math.round(Number(saved?.lastVipWheelWeek) || 0));
+    this.lastPolpoTourneyWeek = Math.max(0, Math.round(Number(saved?.lastPolpoTourneyWeek) || 0));
+    this.schedina =
+      saved?.schedina && typeof saved.schedina === 'object' ? { ...saved.schedina } : null;
+    const curIsoWeek = getIsoWeekId();
+    this.isoWeekId = curIsoWeek;
+    this.isoWeekProfit =
+      saved?.isoWeekId === curIsoWeek ? Math.max(0, Math.round(Number(saved?.isoWeekProfit) || 0)) : 0;
+    this.isSameSeedMode = Boolean(saved?.isSameSeedMode);
 
     this.inventory = {
       sniff: 1,
@@ -448,7 +493,11 @@ export class GameState {
     this.tripleteClaimed = Boolean(saved?.tripleteClaimed);
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    if (!this.polpo.nextTrend) {
+      this.polpo.nextTrend = this._rollNextPolpoTrend();
+    }
     this.inpsAlert = { active: false, timeLeft: 0 };
     this.dadAlert = { active: false, timeLeft: 0 };
 
@@ -525,6 +574,18 @@ export class GameState {
       jeep: this.jeep,
       mealProgress: this.mealProgress,
       tripleteClaimed: this.tripleteClaimed,
+      claimedChapters: this.claimedChapters,
+      prestigeStars: this.prestigeStars,
+      npcXp: this.npcXp,
+      dadSuspicion: this.dadSuspicion,
+      discoveredDishes: this.discoveredDishes,
+      claimedRecipeMilestones: this.claimedRecipeMilestones,
+      lastVipWheelWeek: this.lastVipWheelWeek,
+      lastPolpoTourneyWeek: this.lastPolpoTourneyWeek,
+      schedina: this.schedina,
+      isoWeekId: this.isoWeekId,
+      isoWeekProfit: this.isoWeekProfit,
+      isSameSeedMode: this.isSameSeedMode,
     };
   }
 
@@ -914,7 +975,655 @@ export class GameState {
   }
 
   getEffortMultiplier() {
-    return this.lazyPenaltyActive ? 0.75 : 1;
+    const lazyMult = this.lazyPenaltyActive ? 0.75 : 1;
+    const flowMult = this.isFlowActive() ? 1.15 : 1;
+    const prestigeMult = 1 + (this.prestigeStars || 0) * 0.1;
+    return lazyMult * flowMult * prestigeMult;
+  }
+
+  getTechPrice(basePrice) {
+    const isBlackFriday = this.calendarEvent?.id === 'black_friday_tech';
+    return isBlackFriday ? Math.max(10, Math.round(basePrice * 0.7)) : basePrice;
+  }
+
+  isFlowActive() {
+    return (this.todayFlags?.activityCategories?.length || 0) >= 3;
+  }
+
+  recordActivityCategory(cat) {
+    if (!cat || !this.todayFlags) return;
+    if (!Array.isArray(this.todayFlags.activityCategories)) {
+      this.todayFlags.activityCategories = [];
+    }
+    if (!this.todayFlags.activityCategories.includes(cat)) {
+      this.todayFlags.activityCategories.push(cat);
+      if (this.todayFlags.activityCategories.length >= 3 && !this.todayFlags.flowNotified) {
+        this.todayFlags.flowNotified = true;
+        this._emit('sound', 'win');
+        this.notify('🔥 FLOW DEL BERÒ ATTIVO! Hai variato 3 attività: +15% su tutti i guadagni oggi!', 'win');
+      }
+    }
+  }
+
+  // === AFFINITÀ NPC & SOSPETTO DEL BABBO ===
+
+  getNpcLevel(npcId) {
+    const profile = NPC_PROFILES.find((p) => p.id === npcId);
+    const step = profile?.xpPerLevel || 100;
+    const xp = this.npcXp?.[npcId] || 0;
+    return Math.min(5, 1 + Math.floor(xp / step));
+  }
+
+  getNpcProgress(npcId) {
+    const profile = NPC_PROFILES.find((p) => p.id === npcId);
+    const step = profile?.xpPerLevel || 100;
+    const xp = this.npcXp?.[npcId] || 0;
+    const level = Math.min(5, 1 + Math.floor(xp / step));
+    const intoLevel = level >= 5 ? step : xp % step;
+    return { level, xp, intoLevel, needed: step, pct: Math.round((intoLevel / step) * 100) };
+  }
+
+  addNpcXp(npcId, amount) {
+    if (!this.npcXp || !(npcId in this.npcXp) || amount <= 0) return;
+    const prevLv = this.getNpcLevel(npcId);
+    this.npcXp[npcId] = Math.min(5000, (this.npcXp[npcId] || 0) + amount);
+    const nextLv = this.getNpcLevel(npcId);
+    if (nextLv > prevLv) {
+      const p = NPC_PROFILES.find((n) => n.id === npcId);
+      const unlockedPerk = p?.perks?.find((pk) => pk.lv === nextLv);
+      this._emit('sound', 'rankUp');
+      this.notify(
+        `${p?.icon || '🤝'} Affinità con ${p?.name || npcId} salita al Lv.${nextLv}!${unlockedPerk ? ` Perk: ${unlockedPerk.text}` : ''}`,
+        'win'
+      );
+    }
+  }
+
+  adjustDadSuspicion(delta) {
+    this.dadSuspicion = Math.max(0, Math.min(100, (this.dadSuspicion || 0) + delta));
+  }
+
+  // === CAPITOLI DI VITA & PRESTIGIO ===
+
+  getChapterStatuses() {
+    return LIFE_CHAPTERS.map((ch, idx) => {
+      const prevClaimed = idx === 0 || this.claimedChapters.includes(LIFE_CHAPTERS[idx - 1].id);
+      const reqs = ch.reqs.map((r) => ({ label: r.label, done: Boolean(r.check(this)) }));
+      const allMet = reqs.every((r) => r.done);
+      const claimed = this.claimedChapters.includes(ch.id);
+      return {
+        ...ch,
+        reqs,
+        allMet,
+        claimed,
+        claimable: !claimed && prevClaimed && allMet,
+        locked: !prevClaimed,
+      };
+    });
+  }
+
+  getCurrentChapter() {
+    const statuses = this.getChapterStatuses();
+    let current = statuses[0];
+    for (const s of statuses) {
+      if (s.claimed) current = s;
+    }
+    return current;
+  }
+
+  hasClaimableChapter() {
+    return this.getChapterStatuses().some((c) => c.claimable);
+  }
+
+  claimChapter(chapterId) {
+    const st = this.getChapterStatuses().find((c) => c.id === chapterId);
+    if (!st || !st.claimable) return { ok: false, message: 'Requisiti capitolo non ancora completati!' };
+    this.claimedChapters.push(st.id);
+    if (st.rewardEuro > 0) {
+      this.money += st.rewardEuro;
+      this.totalWon += st.rewardEuro;
+      this._recordIsoWeekProfit(st.rewardEuro);
+    }
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: st.rewardEuro });
+    this._emit('stateChange');
+    this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${st.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
+    return { ok: true, chapter: st };
+  }
+
+  canPrestige() {
+    return this.claimedChapters.includes('cap5');
+  }
+
+  triggerPrestige() {
+    if (!this.canPrestige()) {
+      return { ok: false, message: 'Completa prima il Capitolo 5 (Leggenda Assoluta del Berò)!' };
+    }
+    const nextStars = (this.prestigeStars || 0) + 1;
+    const kept = {
+      prestigeStars: nextStars,
+      discoveredDishes: [...this.discoveredDishes],
+      claimedRecipeMilestones: [...this.claimedRecipeMilestones],
+      cardCollection: { ...this.cardCollection },
+      achievements: [...this.achievements],
+      vipTitles: [...this.vipTitles],
+      activeVipTitle: this.activeVipTitle,
+      npcXp: { ...this.npcXp },
+      isoWeekId: this.isoWeekId,
+      isoWeekProfit: this.isoWeekProfit,
+    };
+    this._applySaveObject(kept, true);
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this.notify(
+      `⭐ PRESTIGIO ATTIVATO! Ora hai ${nextStars} ${nextStars === 1 ? 'Stellina' : 'Stelline'} d'Oro (+${nextStars * 10}% permanente su tutto)!`,
+      'win'
+    );
+    return { ok: true, prestigeStars: nextStars };
+  }
+
+  // === RICETTARIO DELLA FRIGGITORA (POKÉDEX 71 PIATTI) ===
+
+  recordDiscoveredDish(dishId) {
+    if (!dishId || String(dishId).startsWith('junk-') || String(dishId).startsWith('custom-')) return false;
+    if (!this.discoveredDishes.includes(dishId)) {
+      this.discoveredDishes.push(dishId);
+      return true;
+    }
+    return false;
+  }
+
+  getRecipeMilestonesStatus() {
+    const count = this.discoveredDishes.length;
+    return RECIPE_MILESTONES.map((m) => {
+      const claimed = this.claimedRecipeMilestones.includes(m.count);
+      return {
+        ...m,
+        current: count,
+        claimed,
+        claimable: !claimed && count >= m.count,
+      };
+    });
+  }
+
+  hasClaimableRecipeMilestone() {
+    return this.getRecipeMilestonesStatus().some((m) => m.claimable);
+  }
+
+  claimRecipeMilestone(targetCount) {
+    const m = this.getRecipeMilestonesStatus().find((x) => x.count === targetCount);
+    if (!m || !m.claimable) return { ok: false };
+    this.claimedRecipeMilestones.push(m.count);
+    this.money += m.rewardEuro;
+    this.totalWon += m.rewardEuro;
+    this._recordIsoWeekProfit(m.rewardEuro);
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: m.rewardEuro });
+    this._emit('stateChange');
+    this.notify(`📖 Traguardo Ricettario: ${m.icon} ${m.title} (+${m.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
+    return { ok: true };
+  }
+
+  // === TV HUB: TG DELLA VERSILIA (FORECAST POLPOCOIN) & SCHEDINA WEEKEND ===
+
+  _rollNextPolpoTrend() {
+    const r = Math.random();
+    if (r < 0.34) return 'pump';
+    if (r < 0.66) return 'dump';
+    return 'flat';
+  }
+
+  watchDailyTg() {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) {
+      return { ok: false, message: 'Il TG della Versilia ha chiuso le trasmissioni: vai a dormire!' };
+    }
+    const trend = this.polpo.nextTrend || 'flat';
+    const polpoLv = this.getNpcLevel('polpo');
+    const isFever = this.calendarEvent?.id === 'polpo_fever';
+
+    const forecastMap = {
+      pump: isFever
+        ? '🚀 FEBBRE POLPOCOIN: domani è atteso un RALLY ESPLOSIVO (+40% / +80%)! Il Polpo sta comprando a mani basse!'
+        : '📈 TG FINANZA: domani PolpoCoin è dato in FORTE RIALZO (+18% / +48%)! Ottimo momento per comprare!',
+      dump: isFever
+        ? '📉 ALLARME ROSSO FEBBRE: domani PolpoCoin rischia un CROLLO PESANTE (-35% / -55%)! Vendi prima di dormire!'
+        : '📉 TG FINANZA: aria di ribasso su PolpoCoin domani (-18% / -38%)! Meglio incassare eventuali profitti!',
+      flat: '📊 TG FINANZA: domani mercato PolpoCoin laterale e tranquillo (-10% / +12%).',
+    };
+
+    const extraPolpoTip =
+      polpoLv >= 2
+        ? ` 🐙 Dritta del Polpo (Lv.${polpoLv}): "${trend === 'pump' ? 'Metti tutto dentro amico mio!' : trend === 'dump' ? 'Scappa finché sei in tempo!' : 'Giornata da caffè al bar.'}"`
+        : '';
+
+    const firstTime = !this.todayFlags.tgWatchedToday;
+    if (firstTime) {
+      this.todayFlags.tgWatchedToday = true;
+      this.markGameplayAction();
+      this.recordActivityCategory('tv');
+      this.todayFlags.dailyBonusPct += 3;
+      this.advanceClock(15);
+      this._emit('sound', 'whatsapp');
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+
+    return {
+      ok: true,
+      firstTime,
+      trend,
+      forecastText: forecastMap[trend] + extraPolpoTip,
+    };
+  }
+
+  getWeekendSchedinaData() {
+    const weekNum = this.getWeekNumber();
+    const fixtures = generateWeekendSchedinaFixtures(weekNum, this.runSeed);
+    const activeTicket = this.schedina && this.schedina.weekNumber === weekNum ? this.schedina : null;
+    const weekdayIdx = getWeekdayIndex(this.dayNumber);
+    const isWeekendDay = weekdayIdx === 5 || weekdayIdx === 6;
+    const canResolveNow =
+      Boolean(activeTicket && !activeTicket.resolved) &&
+      (weekdayIdx === 6 && this.currentMinutes >= 18 * 60);
+    return { weekNum, fixtures, activeTicket, isWeekendDay, canResolveNow };
+  }
+
+  placeWeekendSchedina(picks, stakeAmount) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    const { weekNum, fixtures, activeTicket, isWeekendDay } = this.getWeekendSchedinaData();
+    if (!isWeekendDay) return { ok: false, message: 'La Schedina si gioca solo Sabato e Domenica!' };
+    if (activeTicket) return { ok: false, message: 'Hai già giocato la Schedina di questo weekend!' };
+    const stake = Math.max(20, Math.min(200, Math.floor(Number(stakeAmount) || 0)));
+    if (!this.canAfford(stake)) return { ok: false, message: `Ti servono ${stake} € per la Schedina!` };
+
+    let totalOdds = 1;
+    for (const f of fixtures) {
+      const p = picks[f.id];
+      if (!['1', 'X', '2'].includes(p)) {
+        return { ok: false, message: 'Seleziona 1, X o 2 su tutte e 3 le partite!' };
+      }
+      totalOdds *= f.odds[p];
+    }
+    totalOdds = +Math.min(10, totalOdds).toFixed(2);
+
+    this.money -= stake;
+    this.markGameplayAction();
+    this.recordActivityCategory('tv');
+    this.schedina = {
+      weekNumber: weekNum,
+      picks: { ...picks },
+      stake,
+      totalOdds,
+      resolved: false,
+      won: false,
+      payout: 0,
+    };
+    this.advanceClock(15);
+    this._emit('sound', 'click');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -stake });
+    this._emit('stateChange');
+    this.notify(`⚽ Schedina Weekend piazzata (${stake} € × ${totalOdds}x)! Controlla la TV Domenica dalle 18:00!`, 'info');
+    return { ok: true, ticket: this.schedina };
+  }
+
+  resolveWeekendSchedina() {
+    const { fixtures, activeTicket, canResolveNow } = this.getWeekendSchedinaData();
+    if (!activeTicket || activeTicket.resolved) return { ok: false, message: 'Nessuna schedina da verificare.' };
+    if (!canResolveNow) {
+      return { ok: false, message: 'Le partite terminano Domenica alle 18:00! Torna alla TV più tardi.' };
+    }
+    const allHit = fixtures.every((f) => activeTicket.picks[f.id] === f.result);
+    activeTicket.resolved = true;
+    activeTicket.won = allHit;
+    if (allHit) {
+      const payout = Math.round(activeTicket.stake * activeTicket.totalOdds * this.getEffortMultiplier());
+      activeTicket.payout = payout;
+      this.money += payout;
+      this.totalWon += payout;
+      this._recordIsoWeekProfit(payout);
+      this._emit('sound', 'jackpot');
+      this._emit('confetti');
+      this.notify(`⚽ SCHEDINA PRESA! 3 su 3 centrati: vinci +${payout.toLocaleString('it-IT')} €!`, 'win');
+    } else {
+      activeTicket.payout = 0;
+      this._emit('sound', 'loss');
+      this.notify('⚽ Schedina saltata per un soffio! Ci si riprova il prossimo weekend.', 'loss');
+    }
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: activeTicket.payout });
+    this._emit('stateChange');
+    return { ok: true, won: allHit, payout: activeTicket.payout, fixtures };
+  }
+
+  // === ESCI IN VERSILIA (Q8 DA MARIKA, OFFICINA MECCANICO, SALA VIP & TORNEO POLPO) ===
+
+  canGoOutToVersilia() {
+    if (this.isHouseboundByCrash()) {
+      return { ok: false, reason: `🚑 Bloccato a casa per infortunio Liberty 150S (${this.leaveDaysLeft}g rimasti)!` };
+    }
+    if (this.isSleepyTime()) {
+      return { ok: false, reason: `😴 Sono le ${this.clockText}: troppo tardi per uscire!` };
+    }
+    const hasJeepReady = this.jeep.owned && !this.isJeepAtMechanic();
+    const hasScooter = Boolean(this.scooterOwned);
+    if (!hasJeepReady && !hasScooter) {
+      return { ok: false, reason: 'Serve almeno il Motorino Liberty 150S o la Jeep Avenger funzionante!' };
+    }
+    return { ok: true, hasJeepReady, hasScooter };
+  }
+
+  visitQ8Coffee() {
+    const check = this.canGoOutToVersilia();
+    if (!check.ok) return { ok: false, message: check.reason };
+    if (this.todayFlags.q8CoffeeToday) return { ok: false, message: 'Hai già fatto colazione/caffè alla Q8 oggi!' };
+    const marikaLv = this.getNpcLevel('marika');
+    const cost = marikaLv >= 2 ? 0 : 15;
+    if (cost > 0 && !this.canAfford(cost)) return { ok: false, message: 'Ti servono 15 € per caffè e brioche!' };
+
+    this.money -= cost;
+    this.todayFlags.q8CoffeeToday = true;
+    this.todayFlags.dailyBonusPct += marikaLv >= 5 ? 12 : 8;
+    this.markGameplayAction();
+    this.recordActivityCategory('versilia');
+    this.addNpcXp('marika', 32);
+    this.advanceClock(20);
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -cost });
+    this._emit('stateChange');
+    const msg =
+      cost === 0
+        ? `⛽ Caffè & brioche offerti da Marika (Lv.${marikaLv} GRATIS)! +${marikaLv >= 5 ? 12 : 8}% morale oggi!`
+        : `⛽ Caffè e brioche alla Q8 da Marika (-15 €)! +8% morale oggi!`;
+    this.notify(msg, 'win');
+    return { ok: true, message: msg };
+  }
+
+  playQ8GoldScratch() {
+    const check = this.canGoOutToVersilia();
+    if (!check.ok) return { ok: false, message: check.reason };
+    if (!this.claimedChapters.includes('cap2')) {
+      return { ok: false, message: 'Sblocca prima il Capitolo 2 (Re del Mercoldì) per il Grattino d’Oro!' };
+    }
+    if (this.todayFlags.q8GoldScratchToday) {
+      return { ok: false, message: 'Hai già grattato il Grattino d’Oro di oggi alla Q8!' };
+    }
+    const marikaLv = this.getNpcLevel('marika');
+    const cost = marikaLv >= 3 ? 80 : 100;
+    if (!this.canAfford(cost)) return { ok: false, message: `Ti servono ${cost} € per il Grattino d’Oro VIP!` };
+
+    this.money -= cost;
+    this.todayFlags.q8GoldScratchToday = true;
+    this.markGameplayAction();
+    this.recordActivityCategory('versilia');
+    this.addNpcXp('marika', 24);
+    this.advanceClock(15);
+
+    const luckBoost = marikaLv >= 5 ? 0.05 : 0;
+    const r = Math.random() - luckBoost;
+    let rawWin = 0;
+    let label = '';
+    if (r < 0.025) {
+      rawWin = 2500;
+      label = '🌟 SUPER JACKPOT D’ORO ALLA Q8!';
+    } else if (r < 0.1) {
+      rawWin = 750;
+      label = '💎 COLPACCIO AL GRATTINO D’ORO!';
+    } else if (r < 0.28) {
+      rawWin = 260;
+      label = '🎉 OTTIMA VINCITA ALLA Q8!';
+    } else if (r < 0.56) {
+      rawWin = 120;
+      label = '✨ Recuperato con interesse!';
+    } else {
+      rawWin = 0;
+      label = '😅 Biglietto sfortunato stavolta!';
+    }
+
+    const payout = rawWin > 0 ? Math.round(rawWin * this.getMercoldiMultiplier() * this.getEffortMultiplier()) : 0;
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += payout;
+      this._recordIsoWeekProfit(payout);
+      this._emit('sound', payout >= 500 ? 'jackpot' : 'win');
+      if (payout >= 500) this._emit('confetti');
+    } else {
+      this._emit('sound', 'loss');
+    }
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: payout - cost });
+    this._emit('stateChange');
+    const msg =
+      payout > 0
+        ? `${label} Hai vinto +${payout.toLocaleString('it-IT')} €!`
+        : `${label} Marika ti offre un sorriso di consolazione.`;
+    this.notify(msg, payout > 0 ? 'win' : 'loss');
+    return { ok: true, won: payout > 0, payout, cost, message: msg };
+  }
+
+  haggleMechanicRepair(successHits = 3) {
+    if (!this.jeep.owned || !this.isJeepAtMechanic()) {
+      return { ok: false, message: 'La tua Jeep Avenger non è dal meccanico!' };
+    }
+    if (this.todayFlags.mechanicHaggledToday) {
+      return { ok: false, message: 'Hai già trattato con il meccanico oggi!' };
+    }
+    this.todayFlags.mechanicHaggledToday = true;
+    this.markGameplayAction();
+    this.recordActivityCategory('versilia');
+    this.advanceClock(25);
+
+    const daysCut = successHits >= 3 ? Math.max(2, Math.ceil(this.jeep.mechanicDaysLeft / 2)) : 1;
+    this.jeep.mechanicDaysLeft = Math.max(0, this.jeep.mechanicDaysLeft - daysCut);
+    const billDiscount = Math.round((this.bills.jeepDue || 0) * (successHits >= 3 ? 0.3 : 0.15));
+    this.bills.jeepDue = Math.max(0, (this.bills.jeepDue || 0) - billDiscount);
+
+    let msg = '';
+    if (this.jeep.mechanicDaysLeft === 0) {
+      this.jeep.mechanicReason = '';
+      this.jeep.daysSinceLastBreakdown = 0;
+      this._emit('unlocksChanged');
+      msg = `🔧 MIRACOLO IN OFFICINA! Jeep pronta SUBITO e -${billDiscount} € sulla fattura!`;
+    } else {
+      msg = `🔧 Contrattazione riuscita! -${daysCut}g di attesa (${this.jeep.mechanicDaysLeft}g rimasti) e -${billDiscount} € di sconto!`;
+    }
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(msg, 'win');
+    return { ok: true, message: msg, daysLeft: this.jeep.mechanicDaysLeft };
+  }
+
+  spinVipWheel() {
+    const check = this.canGoOutToVersilia();
+    if (!check.ok) return { ok: false, message: check.reason };
+    if (!check.hasJeepReady) return { ok: false, message: 'In Sala VIP si entra solo arrivando in Jeep Avenger!' };
+    if (!this.claimedChapters.includes('cap3')) {
+      return { ok: false, message: 'Sblocca prima il Capitolo 3 (Signore della Versilia) per la Sala VIP!' };
+    }
+    const curWeek = this.getWeekNumber();
+    if (this.lastVipWheelWeek === curWeek) {
+      return { ok: false, message: 'Hai già girato la Ruota VIP questa settimana! Torna lunedì.' };
+    }
+    const cost = 250;
+    if (!this.canAfford(cost)) return { ok: false, message: 'Servono 250 € per girare la Ruota VIP!' };
+
+    this.money -= cost;
+    this.lastVipWheelWeek = curWeek;
+    this.markGameplayAction();
+    this.recordActivityCategory('versilia');
+    this.advanceClock(20);
+
+    const r = Math.random();
+    let payout = 0;
+    let label = '';
+    if (r < 0.08) {
+      payout = 3000;
+      label = '👑 JACKPOT SALA VIP! +3.000 €!';
+    } else if (r < 0.26) {
+      payout = 1000;
+      label = '💎 PREMIO PLATINO VIP!';
+    } else if (r < 0.56) {
+      payout = 450;
+      label = '✨ VINCITA D’ORO VIP!';
+    } else if (r < 0.78) {
+      this.inventory.oil2x = (this.inventory.oil2x || 0) + 2;
+      this.inventory.whatsapp = (this.inventory.whatsapp || 0) + 2;
+      payout = 250;
+      label = '🎁 KIT VIP: 250 € + 2 Olio 2x + 2 WhatsApp!';
+    } else {
+      payout = 0;
+      label = '😅 Casella vuota alla Ruota VIP!';
+    }
+
+    const finalPay = payout > 0 ? Math.round(payout * this.getMercoldiMultiplier() * this.getEffortMultiplier()) : 0;
+    if (finalPay > 0) {
+      this.money += finalPay;
+      this.totalWon += finalPay;
+      this._recordIsoWeekProfit(finalPay);
+      this._emit('sound', finalPay >= 1000 ? 'jackpot' : 'win');
+      if (finalPay >= 1000) this._emit('confetti');
+    } else {
+      this._emit('sound', 'loss');
+    }
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: finalPay - cost });
+    this._emit('stateChange');
+    const msg = finalPay > 0 ? `${label} (+${finalPay.toLocaleString('it-IT')} €)` : label;
+    this.notify(msg, finalPay > 0 ? 'win' : 'loss');
+    return { ok: true, payout: finalPay, message: msg };
+  }
+
+  playVipHighRoller(mode = 'color') {
+    const check = this.canGoOutToVersilia();
+    if (!check.ok) return { ok: false, message: check.reason };
+    if (!check.hasJeepReady) return { ok: false, message: 'Serve la Jeep Avenger attiva per la Sala VIP!' };
+    if (!this.claimedChapters.includes('cap3')) {
+      return { ok: false, message: 'Sblocca prima il Capitolo 3 (Signore della Versilia)!' };
+    }
+    if (this.todayFlags.vipHighRollerToday) {
+      return { ok: false, message: 'Hai già giocato il tuo colpo High-Roller di oggi!' };
+    }
+    const bet = 500;
+    if (!this.canAfford(bet)) return { ok: false, message: 'Servono 500 € per il Tavolo High-Roller!' };
+
+    this.money -= bet;
+    this.todayFlags.vipHighRollerToday = true;
+    this.markGameplayAction();
+    this.recordActivityCategory('versilia');
+    this.advanceClock(25);
+
+    const isNumber = mode === 'number';
+    const won = Math.random() < (isNumber ? 0.18 : 0.48);
+    const mult = isNumber ? 5.5 : 2.0;
+    const payout = won ? Math.round(bet * mult * this.getMercoldiMultiplier() * this.getEffortMultiplier()) : 0;
+    if (won) {
+      this.money += payout;
+      this.totalWon += payout;
+      this._recordIsoWeekProfit(payout);
+      this._emit('sound', isNumber ? 'jackpot' : 'win');
+      if (isNumber) this._emit('confetti');
+    } else {
+      this._emit('sound', 'loss');
+    }
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: payout - bet });
+    this._emit('stateChange');
+    const msg = won
+      ? `💎 COLPO HIGH-ROLLER RIUSCITO! Incassi +${payout.toLocaleString('it-IT')} €!`
+      : '💸 Il banco VIP vince stavolta (-500 €)!';
+    this.notify(msg, won ? 'win' : 'loss');
+    return { ok: true, won, payout, message: msg };
+  }
+
+  canPlayPolpoInvitational() {
+    const curWeek = this.getWeekNumber();
+    const isTourneyDay = this.calendarEvent?.id === 'polpo_invitational';
+    const hasCap4 = this.claimedChapters.includes('cap4');
+    return (isTourneyDay || hasCap4) && this.lastPolpoTourneyWeek !== curWeek && !this.isSleepyTime();
+  }
+
+  playPolpoInvitational() {
+    if (!this.canPlayPolpoInvitational()) {
+      return { ok: false, message: 'Torneo disponibile al Giorno 21 del mese oppure sbloccando il Capitolo 4 (1/sett.)!' };
+    }
+    const buyIn = 300;
+    if (!this.canAfford(buyIn)) return { ok: false, message: 'Servono 300 € di buy-in per Il Polpo Invitational!' };
+
+    this.money -= buyIn;
+    this.lastPolpoTourneyWeek = this.getWeekNumber();
+    this.markGameplayAction();
+    this.recordActivityCategory('casino');
+    this.addNpcXp('polpo', 45);
+    this.advanceClock(45);
+
+    const polpoLv = this.getNpcLevel('polpo');
+    const skillBoost = polpoLv >= 3 ? 0.08 : 0;
+    const roll = Math.random() + skillBoost;
+    let rawPrize = 0;
+    let place = '';
+    if (roll > 0.72) {
+      rawPrize = 2200;
+      place = '🥇 1° POSTO! HAI BATTUTO IL POLPO IN HEADS-UP!';
+    } else if (roll > 0.44) {
+      rawPrize = 750;
+      place = '🥈 2° POSTO! Tavolo finale spettacolare!';
+    } else if (roll > 0.25) {
+      rawPrize = 300;
+      place = '🥉 3° POSTO! Buy-in recuperato!';
+    } else {
+      rawPrize = 0;
+      place = '💥 Eliminato dal bluff tentacolare del Polpo!';
+    }
+
+    const lv5Mult = polpoLv >= 5 ? 1.15 : 1;
+    const payout = rawPrize > 0 ? Math.round(rawPrize * lv5Mult * this.getEffortMultiplier()) : 0;
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += payout;
+      this._recordIsoWeekProfit(payout);
+      this._emit('sound', rawPrize >= 2000 ? 'jackpot' : 'win');
+      if (rawPrize >= 2000) this._emit('confetti');
+    } else {
+      this._emit('sound', 'loss');
+    }
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: payout - buyIn });
+    this._emit('stateChange');
+    const msg = payout > 0 ? `🐙 ${place} (+${payout.toLocaleString('it-IT')} €)` : `🐙 ${place}`;
+    this.notify(msg, payout > 0 ? 'win' : 'loss');
+    return { ok: true, payout, place, message: msg };
+  }
+
+  _recordIsoWeekProfit(amount) {
+    if (amount <= 0) return;
+    const curIso = getIsoWeekId();
+    if (this.isoWeekId !== curIso) {
+      this.isoWeekId = curIso;
+      this.isoWeekProfit = 0;
+    }
+    this.isoWeekProfit += Math.round(amount);
+  }
+
+  activateSameSeedWeek() {
+    const curIso = getIsoWeekId();
+    this.runSeed = getIsoWeekSeed(curIso);
+    this.isoWeekId = curIso;
+    this.isSameSeedMode = true;
+    this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
+    this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
+    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(`📅 Seme Comune "${curIso}" attivato! Ora giochi lo stesso menù e gli stessi eventi degli amici!`, 'win');
+    return { ok: true, weekId: curIso };
   }
 
   markGameplayAction() {
@@ -972,6 +1681,7 @@ export class GameState {
 
   recordGamblingOutcome(won) {
     this.markGameplayAction();
+    this.recordActivityCategory('casino');
     if (won) {
       this.gamblingLossStreak = 0;
     } else {
@@ -1017,6 +1727,7 @@ export class GameState {
     this.todayFlags.rlPlaysToday = (this.todayFlags.rlPlaysToday || 0) + 1;
     if (this.weekly) this.weekly.gamesPlayed += 1;
     this.markGameplayAction();
+    this.recordActivityCategory('pc');
 
     const prevIdx = this.rocketLeague.rankIndex;
     const maxIdx = ROCKET_LEAGUE_RANKS.length - 1;
@@ -1227,15 +1938,16 @@ export class GameState {
     const item = getEndgameUpgradeById(id);
     if (!item) return { ok: false, reason: 'Upgrade non trovato' };
     if (this.hasEndgameUpgrade(id)) return { ok: false, reason: 'Già acquistato' };
-    if (!this.canAfford(item.price)) {
-      this.notify(`Ti servono ${item.price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
+    const price = item.room3d ? this.getTechPrice(item.price) : item.price;
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= item.price;
+    this.money -= price;
     this.endgameUpgrades.push(id);
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
@@ -1278,15 +1990,16 @@ export class GameState {
     const part = getJeepTuningById(partId);
     if (!part) return { ok: false, reason: 'Accessorio non trovato' };
     if (this.hasJeepTuning(partId)) return { ok: false, reason: 'Già montato' };
-    if (!this.canAfford(part.price)) {
-      this.notify(`Servono ${part.price.toLocaleString('it-IT')} € per ${part.name}.`, 'error');
+    const price = this.getTechPrice(part.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Servono ${price.toLocaleString('it-IT')} € per ${part.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= part.price;
+    this.money -= price;
     this.jeep.tuningParts.push(partId);
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -part.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
@@ -1360,6 +2073,7 @@ export class GameState {
     }
     this.money -= tier.price;
     this.todayFlags.gourmetTier = tierId;
+    this.addNpcXp('friggitora', 45);
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -tier.price });
     this._emit('sound', 'sizzle');
@@ -1540,25 +2254,20 @@ export class GameState {
 
   _tickPolpoPriceInternal() {
     const prev = this.polpo.price || 100;
-    const roll = Math.random();
+    const isFever = this.calendarEvent?.id === 'polpo_fever';
+    const trend = this.polpo.nextTrend || this._rollNextPolpoTrend();
     let pctChange = 0;
-    let bucket = 'flat';
+    let bucket = trend;
 
-    if (roll < 0.24) {
-      // Crollo del Polpo (-18% .. -40%)
-      pctChange = -(0.18 + Math.random() * 0.22);
-      bucket = 'dump';
-    } else if (roll < 0.48) {
-      // Pump del Polpo (+18% .. +48%)
-      pctChange = 0.18 + Math.random() * 0.3;
-      bucket = 'pump';
+    if (trend === 'dump') {
+      pctChange = -(0.18 + Math.random() * 0.2) * (isFever ? 1.45 : 1);
+    } else if (trend === 'pump') {
+      pctChange = (0.18 + Math.random() * 0.28) * (isFever ? 1.55 : 1);
     } else {
-      // Movimento moderato (-12% .. +13%)
-      pctChange = -0.12 + Math.random() * 0.25;
+      pctChange = (-0.1 + Math.random() * 0.22) * (isFever ? 1.4 : 1);
       bucket = pctChange >= 0.04 ? 'pump' : pctChange <= -0.04 ? 'dump' : 'flat';
     }
 
-    // Leggero richiamo verso fascia 40..450 per evitare overflow o zero assoluto
     if (prev > 420 && pctChange > 0) pctChange *= 0.45;
     if (prev < 28 && pctChange < 0) pctChange = 0.22;
 
@@ -1566,6 +2275,7 @@ export class GameState {
     this.polpo.price = nextPrice;
     this.polpo.history = [...this.polpo.history.slice(-13), nextPrice];
     this.polpo.lastNews = randomFrom(POLPO_NEWS[bucket]);
+    this.polpo.nextTrend = this._rollNextPolpoTrend();
     return { prev, nextPrice, pctChange };
   }
 
@@ -1597,6 +2307,7 @@ export class GameState {
     this.money -= spend;
     this.polpo.holdings = Number(newHoldings.toFixed(4));
     this.polpo.avgCost = Number(((prevValue + spend) / newHoldings).toFixed(2));
+    this.addNpcXp('polpo', 12);
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -spend });
@@ -1651,15 +2362,16 @@ export class GameState {
     const item = getRoomUpgradeById(upgradeId);
     if (!item) return { ok: false, reason: 'Upgrade non trovato' };
     if (this.hasRoomUpgrade(upgradeId)) return { ok: false, reason: 'Già installato' };
-    if (!this.canAfford(item.price)) {
-      this.notify(`Ti servono ${item.price} € per ${item.name}.`, 'error');
+    const price = this.getTechPrice(item.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= item.price;
+    this.money -= price;
     this.roomUpgrades.push(upgradeId);
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
@@ -1908,15 +2620,16 @@ export class GameState {
     const consoleItem = getConsoleById(consoleId);
     if (!consoleItem) return { ok: false, reason: 'Console non trovata' };
     if (this.hasConsole(consoleId)) return { ok: false, reason: 'Già acquistata' };
-    if (!this.canAfford(consoleItem.price)) {
-      this.notify(`Ti servono ${consoleItem.price} € per ${consoleItem.name}.`, 'error');
+    const price = this.getTechPrice(consoleItem.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${consoleItem.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= consoleItem.price;
+    this.money -= price;
     this.consoles.push(consoleId);
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -consoleItem.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'win');
     this._emit('stateChange');
@@ -2028,6 +2741,7 @@ export class GameState {
 
   chooseGiaguaro(excuseResult = null) {
     this.giaguaroCount += 1;
+    this.adjustDadSuspicion(18);
     if (this.weekly) this.weekly.specialEvents += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
@@ -2159,7 +2873,10 @@ export class GameState {
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
     const pay = Math.round((basePay + vehicleExtra + overtimeExtra) * effortMult);
     this.daysWorked += 1;
+    this.adjustDadSuspicion(-22);
+    this.recordActivityCategory('work');
     this.money += pay;
+    this._recordIsoWeekProfit(pay);
     this.dayPhase = DayPhase.AFTER_WORK;
     this.setClockMinutes(16 * 60 + 30);
 
@@ -2381,6 +3098,7 @@ export class GameState {
     }
     this.todayFlags.nerdedPc = true;
     this.markGameplayAction();
+    this.recordActivityCategory('pc');
     const pcExtra =
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
@@ -2632,12 +3350,22 @@ export class GameState {
     } else {
       this.daysUntilNextMomAway = (this.daysUntilNextMomAway || 10) - 1;
       if (this.daysUntilNextMomAway <= 0) {
-        this.momAwayDaysLeft = 2 + Math.floor(Math.random() * 3); // 2-4 giorni
+        const frigLv = this.getNpcLevel('friggitora');
+        const baseAway = 2 + Math.floor(Math.random() * 3);
+        this.momAwayDaysLeft = Math.max(1, baseAway - (frigLv >= 2 ? 1 : 0));
         this.momAwayReason = randomFrom(MOM_AWAY_REASONS);
-        this.daysUntilNextMomAway = 7 + Math.floor(Math.random() * 15); // prossima volta tra 1-3 settimane
+        this.daysUntilNextMomAway = 7 + Math.floor(Math.random() * 15);
         unlocksDirty = true;
         momMsg = `🧳 LA FRIGGITORA È VIA PER ${this.momAwayDaysLeft} GIORNI! (${this.momAwayReason}) Cucina cibo spazzatura o ordina da asporto!`;
       }
+    }
+
+    // Paghetta del Babbo ogni Domenica se il sospetto è basso (<= 25)!
+    let dadGiftMsg = null;
+    if (getWeekdayIndex(this.dayNumber + 1) === 6 && (this.dadSuspicion || 0) <= 25) {
+      this.money += 35;
+      this.totalWon += 35;
+      dadGiftMsg = '👨 Il Babbo è fiero del tuo impegno: +35 € di paghetta domenicale!';
     }
 
     // Aggiorna la quotazione giornaliera di PolpoCoin
@@ -2655,7 +3383,13 @@ export class GameState {
     this.tripleteClaimed = false;
     this.dayMenu = generateGameDayMenu(this.dayNumber, this.runSeed, this.momAwayDaysLeft > 0);
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
+    this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+
+    // Affinità Friggitora Lv.3+: indizio WhatsApp gratis automatico sul Pranzo nei giorni dispari!
+    if (this.getNpcLevel('friggitora') >= 3 && this.dayNumber % 2 === 1 && this.momAwayDaysLeft <= 0) {
+      this.mealProgress.pranzo.hintRevealed = true;
+    }
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: 0 });
@@ -2676,6 +3410,8 @@ export class GameState {
       this.notify(jeepRateMsg, jeepRateMsg.startsWith('⚠️') ? 'error' : 'info');
     } else if (billsMsg) {
       this.notify(billsMsg, 'error');
+    } else if (dadGiftMsg) {
+      this.notify(dadGiftMsg, 'win');
     }
     return true;
   }
@@ -2695,6 +3431,7 @@ export class GameState {
     if (amount <= 0) return;
     this.money += amount;
     this.totalWon += amount;
+    this._recordIsoWeekProfit(amount);
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: amount });
     this._emit('stateChange');
@@ -2967,9 +3704,11 @@ export class GameState {
 
     this.money -= cappedBet;
     this.markGameplayAction();
+    this.recordActivityCategory('meal');
     progress.resolved = true;
     progress.pickedId = dishId;
     progress.bet = cappedBet;
+    const newlyDiscovered = this.recordDiscoveredDish(meal.winnerId);
 
     // Ogni pasto fa avanzare il tempo (almeno +35 min, rispettando gli orari del pasto)
     if (mealId === 'pranzo') {
@@ -3002,6 +3741,14 @@ export class GameState {
         : 1;
       const passiveMult = this.getPassiveMultiplier();
       const effortMult = this.getEffortMultiplier();
+      const sagraMult =
+        this.calendarEvent?.id === 'sagra_versilia' &&
+        (picked.tag === 'Fritto' || picked.tag === 'Tradizione' || picked.tag === 'Primo')
+          ? 1.45
+          : 1;
+      const friggitoraLvMult = this.getNpcLevel('friggitora') >= 5 ? 1.1 : 1;
+      const marikaLvMult =
+        mealId === 'merenda' && this.getNpcLevel('marika') >= 5 ? 1.08 : 1;
       let payout = Math.round(
         cappedBet *
           picked.odds *
@@ -3011,6 +3758,9 @@ export class GameState {
           fornoEventMult *
           mercoldiMult *
           gourmetMult *
+          sagraMult *
+          friggitoraLvMult *
+          marikaLvMult *
           effortMult
       );
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
@@ -3023,10 +3773,15 @@ export class GameState {
       progress.payout = payout;
       this.money += payout;
       this.totalWon += payout;
+      this._recordIsoWeekProfit(payout);
       this.totalMealWins += 1;
+      this.addNpcXp('friggitora', 18);
+      if (picked.id === 'merenda-q8-marika') this.addNpcXp('marika', 28);
       if (this.weekly) this.weekly.mealsWon += 1;
       if (picked.isSignature) this.finocchiniWins += 1;
-      quote = randomFrom(BERO_QUOTES.win);
+      quote =
+        randomFrom(BERO_QUOTES.win) +
+        (newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : '');
 
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
       if (allWon && !this.tripleteClaimed) {

@@ -314,6 +314,7 @@ export class PokerEngine {
       p.totalBet = 0;
       p.acted = false;
       p.lastAction = '';
+      p.isBluffingNow = false;
     }
 
     if (this.getHuman().stack <= 0) {
@@ -477,10 +478,12 @@ export class PokerEngine {
     const potOdds = toCall / Math.max(1, this.pot + toCall);
     const bluffRoll = Math.random();
     const isBluffing = bluffRoll < (bot.bluffChance || 0.15);
+    bot.isBluffingNow = false;
 
     // Decisione AI con personalità (Il Polpo bluffa spesso, La Friggitora è solida)
     if (toCall === 0) {
       if ((strength > 0.68 || isBluffing) && bot.stack > this.bigBlind) {
+        bot.isBluffingNow = strength <= 0.48 && isBluffing;
         const sizing = Math.max(this.bigBlind * 2, Math.round(this.pot * (0.45 + Math.random() * 0.35)));
         return this.applyAction(bot.index, 'raise', bot.betThisStreet + sizing);
       }
@@ -493,6 +496,7 @@ export class PokerEngine {
     }
 
     if (isBluffing && toCall <= this.bigBlind * 4 && bot.stack > toCall + this.minRaise) {
+      bot.isBluffingNow = strength <= 0.48;
       return this.applyAction(bot.index, 'raise', this.currentBet + this.minRaise * 2);
     }
 

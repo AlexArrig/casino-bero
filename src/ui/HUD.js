@@ -379,7 +379,9 @@ export class HUD {
           : `⏰ ${gameState.clockText}`;
       }
       if (this._elements.clockDay) {
-        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${leaveTxt}`;
+        const calTxt = gameState.calendarEvent ? ` · ${gameState.calendarEvent.shortLabel}` : '';
+        const flowTxt = gameState.isFlowActive?.() ? ' · 🔥FLOW' : '';
+        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${calTxt}${flowTxt}${leaveTxt}`;
       }
       this._elements.dayBadge.classList.toggle('sleepy', Boolean(sleepy));
       this._elements.dayBadge.classList.toggle('mercoldi', Boolean(isMercoldi && !sleepy));
@@ -398,7 +400,9 @@ export class HUD {
       const hasNotice =
         !gameState.todayFlags?.scratchedToday ||
         (gameState.getTotalBillsDue?.() || 0) > 0 ||
-        Boolean(gameState.hasClaimableWeeklyChallenge?.());
+        Boolean(gameState.hasClaimableWeeklyChallenge?.()) ||
+        Boolean(gameState.hasClaimableChapter?.()) ||
+        Boolean(gameState.hasClaimableRecipeMilestone?.());
       this._elements.phoneDot.classList.toggle('hidden', !hasNotice);
     }
 
@@ -438,6 +442,22 @@ export class HUD {
         key: '',
       });
     } else {
+      if (gameState.hasClaimableChapter?.()) {
+        items.push({
+          action: 'progression',
+          label: '🏆 Sblocca nuovo Capitolo (+€!)',
+          tone: 'win',
+          key: 'C',
+        });
+      }
+      if (gameState.hasClaimableRecipeMilestone?.()) {
+        items.push({
+          action: 'recipes',
+          label: '📖 Premio Ricettario pronto!',
+          tone: 'win',
+          key: 'C',
+        });
+      }
       if (!gameState.todayFlags?.scratchedToday && !sleepy) {
         items.push({
           action: 'scratch',
@@ -461,6 +481,37 @@ export class HUD {
           label: `🧾 Paga Bollette (${billsDue.toLocaleString('it-IT')} €)`,
           tone: 'urgent',
           key: 'U',
+        });
+      }
+      const schedData = gameState.getWeekendSchedinaData?.();
+      if (schedData?.canResolveNow) {
+        items.push({
+          action: 'tv-schedina',
+          label: '⚽ Incassa Schedina alla TV!',
+          tone: 'gold',
+          key: 'T',
+        });
+      } else if (!sleepy && !gameState.todayFlags?.tgWatchedToday) {
+        items.push({
+          action: 'tv-tg',
+          label: '📡 TG PolpoCoin alla TV',
+          tone: 'normal',
+          key: 'T',
+        });
+      }
+      if (gameState.canPlayPolpoInvitational?.()) {
+        items.push({
+          action: 'versilia-vip',
+          label: '🐙 Torneo del Polpo (+2.200€)!',
+          tone: 'purple',
+          key: 'V',
+        });
+      } else if (gameState.isJeepAtMechanic?.() && !gameState.todayFlags?.mechanicHaggledToday && !sleepy) {
+        items.push({
+          action: 'versilia-mech',
+          label: '🔧 Contrattazione Officina Jeep!',
+          tone: 'gold',
+          key: 'V',
         });
       }
       if (!sleepy) {

@@ -3619,3 +3619,96 @@ body {
     font-size: 11px;
   }
 }
+
+/* ===== Espansione v2.0.0: Capitoli, Ricettario, Schedina & Poker Tell ===== */
+.ch-req-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ch-req {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ch-req.done {
+  color: #86efac;
+}
+
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.recipe-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+}
+
+.recipe-chip.found {
+  border-color: rgba(46, 213, 115, 0.4);
+  background: rgba(46, 213, 115, 0.1);
+}
+
+.recipe-chip.locked {
+  opacity: 0.52;
+}
+
+.recipe-chip > span {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.recipe-chip strong {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.recipe-chip small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.schedina-row {
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.schedina-match {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.schedina-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ps-tell-pill {
+  margin-top: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.92);
+  color: #1c1917;
+  font-size: 9px;
+  font-weight: 900;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+}
