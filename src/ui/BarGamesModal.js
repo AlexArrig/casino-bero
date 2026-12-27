@@ -6,7 +6,8 @@ import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import {
   BRISCOLA_MULTS,
   DARTS_TIERS,
-  FOOSBALL_MULT,
+  FOOSBALL_MODES,
+  foosballMode,
   GAME_MINUTES,
   PLINKO_MODES,
   PLINKO_ROWS,
@@ -134,7 +135,7 @@ export class BarGamesModal {
     this._briscola = { opponent: 'polpo', mode: 'classic', active: false, bet: 0, deck: [], briscolaCard: null, playerHand: [], aiHand: [], playerPts: 0, aiPts: 0, table: null, turn: 'player', log: '', result: null };
     this._race = { pick: 'jeep', running: false, positions: [0, 0, 0, 0], eventText: '', result: null };
     this._dice = { pick: 'over7', nDice: 2, tables: null, rolling: false, faces: [[4, 5]], wins: [], result: null };
-    this._foosball = { opponent: 'polpo', active: false, bet: 0, pScore: 0, aiScore: 0, result: null };
+    this._foosball = { opponent: 'polpo', mode: 'medium', active: false, bet: 0, pScore: 0, aiScore: 0, result: null };
     this._darts = { active: false, bet: 0, darts: [], total: 0, lastHit: '', result: null };
   }
 
@@ -456,6 +457,7 @@ export class BarGamesModal {
           onMatchEnd: (won, p, ai) => this._finishFoosball(won, p, ai),
         });
         this._foosballEngine.autoKeeper = Boolean(this.gameState.hasMasterPerk?.('foosball'));
+        this._foosballEngine.mode = this._foosball.mode;
       }
     }
     if (this.gameType === 'darts' && this._darts.active) {
@@ -1764,11 +1766,18 @@ export class BarGamesModal {
   _buildFoosballBody() {
     const f = this._foosball;
     const oppName = f.opponent === 'polpo' ? '🐙 Il Polpo' : '👩 La Friggitora';
+    const mode = foosballMode(f.mode);
     if (!f.active) {
       return `
         <div class="game-action-bar">
           <div class="bar-info-row">
-            <span>Avversario (${this._rankQuote(FOOSBALL_MULT)}x):</span>
+            <span>Difficoltà:</span>
+            <div class="stake-row" style="margin:0">
+              ${Object.values(FOOSBALL_MODES).map((m) => `<button type="button" class="stake-btn ${mode.id === m.id ? 'active' : ''}" data-action="foos-mode" data-val="${m.id}">${m.label} · ${this._rankQuote(m.mult, m.id === 'easy' ? 'easy' : undefined)}x</button>`).join('')}
+            </div>
+          </div>
+          <div class="bar-info-row">
+            <span>Avversario:</span>
             <div class="stake-row" style="margin:0">
               <button type="button" class="stake-btn ${f.opponent === 'polpo' ? 'active' : ''}" data-action="foos-opp" data-val="polpo">🐙 Il Polpo</button>
               <button type="button" class="stake-btn ${f.opponent === 'mom' ? 'active' : ''}" data-action="foos-opp" data-val="mom">👩 Friggitora</button>
@@ -1781,7 +1790,7 @@ export class BarGamesModal {
         </div>
         ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
         <div class="game-note">
-          ⚽ Al meglio dei 3 gol: muovi le stecche rosse col mouse/dito (o <code>W/S</code>), clicca o premi <code>Spazio</code> per tirare. Vinci <strong>${this._rankQuote(FOOSBALL_MULT)}x</strong>!
+          ⚽ Al meglio dei 3 gol: muovi le stecche rosse col mouse/dito (o <code>W/S</code>), clicca o premi <code>Spazio</code> per tirare. Vinci <strong>${this._rankQuote(mode.mult, mode.id === 'easy' ? 'easy' : undefined)}x</strong>!${mode.id === 'easy' ? ' 🧸 In Facile l’avversario è lento e distratto, e ogni tanto un tuo tiro parte dritto in porta da solo ✨.' : ''}
         </div>
       `;
     }
@@ -1806,6 +1815,7 @@ export class BarGamesModal {
 
     this._foosball = {
       opponent: this._foosball.opponent,
+      mode: this._foosball.mode,
       active: true,
       bet,
       pScore: 0,
@@ -1826,7 +1836,7 @@ export class BarGamesModal {
     const oppName = f.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora';
 
     if (won) {
-      const payout = this._payoutWin(f.bet * FOOSBALL_MULT, true);
+      const payout = this._payoutWin(f.bet * foosballMode(f.mode).mult, true, f.mode === 'easy' ? 'easy' : undefined);
       gs.recordLedger('foosball', { spent: f.bet, won: payout, play: true });
       gs.submitRecord('foosball', payout, `${pScore}–${aiScore} vs ${oppName}`);
       f.result = this._withCrazy('foosball', {
@@ -2051,6 +2061,12 @@ export class BarGamesModal {
           return;
         }
         // Calcio Balilla
+        if (action === 'foos-mode') {
+          this._foosball.mode = foosballMode(btn.dataset.val).id;
+          this.gameState.emitSound?.('click');
+          this.render();
+          return;
+        }
         if (action === 'foos-opp') {
           this._foosball.opponent = btn.dataset.val;
           this.render();

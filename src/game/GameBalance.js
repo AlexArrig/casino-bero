@@ -169,6 +169,13 @@ export const BRISCOLA_MULTS = { classic: 2.6, fast: 2.25 };
 export const FOOSBALL_MULT = 1.83;
 // Velocità delle stecche dell'avversario (campo al secondo): più bassa = avversario più battibile.
 export const FOOSBALL_RULES = { aiSpeed: 0.45 };
+// Difficoltà del Balilla. Facile: avversario lento e in ritardo, pallina più lenta e ogni tanto
+// un tuo tiro va in rete da solo (autoGoal = probabilità a tocco). La quota è più bassa.
+export const FOOSBALL_MODES = {
+  easy: { id: 'easy', label: '🧸 Facile', aiSpeed: 0.3, aiLag: 0.35, ballScale: 0.85, autoGoal: 0.1, mult: 1.1 },
+  medium: { id: 'medium', label: '⚽ Media', aiSpeed: FOOSBALL_RULES.aiSpeed, aiLag: 0, ballScale: 1, autoGoal: 0, mult: FOOSBALL_MULT },
+};
+export const foosballMode = (id) => FOOSBALL_MODES[id] || FOOSBALL_MODES.medium;
 // Tarati (v5.14.0) sulla mira a mouse: il giocatore medio mira al Triplo 20 senza
 // aspettare il mirino; chi aspetta che il mirino si fermi fa molto di più.
 export const DARTS_TIERS = [
@@ -408,6 +415,8 @@ export function rankRtp(key, rank, mode) {
 export function rankWinMultiplier(key, rank, { mode, progression = 1 } = {}) {
   // Freccette: il rank rende il mirino più fermo (dartsSwayScale) invece di alzare le quote.
   if (key === 'darts') return 1;
+  // Balilla Facile: quota fissa, il rank non la cambia.
+  if (key === 'foosball' && mode === 'easy') return 1;
   const target = tableRtp(rankGameMinutes(key, mode));
   const base = RANK_RULES.rank1Rtp;
   const edge = rankRtp(key, rank, mode) - base;

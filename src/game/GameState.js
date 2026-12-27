@@ -777,6 +777,7 @@ export class GameState {
       gamingDue: Math.max(0, Math.round(Number(saved?.bills?.gamingDue) || 0)),
       jeepDue: Math.max(0, Math.round(Number(saved?.bills?.jeepDue) || 0)),
       inpsFineDue: Math.max(0, Math.round(Number(saved?.bills?.inpsFineDue) || 0)),
+      scamDue: Math.max(0, Math.round(Number(saved?.bills?.scamDue) || 0)),
     };
     this.polpo = {
       ...createDefaultPolpoState(),
@@ -2007,6 +2008,7 @@ export class GameState {
     if (talentId === 'tax_exempt') {
       this.bills.gamingDue = 0;
       this.bills.jeepDue = 0;
+      this.bills.scamDue = 0;
     }
     this._saveLocal();
     this._emit('sound', 'jackpot');
@@ -2443,6 +2445,7 @@ export class GameState {
     }
     this._emit('stateChange');
     this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${st.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
+    this._ensureQuestBill();
     return { ok: true, chapter: st };
   }
 
@@ -3767,7 +3770,24 @@ export class GameState {
 
   getTotalBillsDue() {
 
-    return (this.bills.gamingDue || 0) + (this.bills.jeepDue || 0) + (this.bills.inpsFineDue || 0);
+    return (this.bills.gamingDue || 0) + (this.bills.jeepDue || 0) + (this.bills.inpsFineDue || 0) + (this.bills.scamDue || 0);
+  }
+
+  /**
+   * Missione "Paga una bolletta" senza bollette da pagare: arriva la Bolletta truffa dell'ENEL,
+   * il doppio di una Bolletta Gaming normale. Mai con l'Esenzione Totale (missione già fatta).
+   */
+  _ensureQuestBill() {
+    if (this.hasPatronTalent('tax_exempt') || this.getTotalBillsDue() > 0) return false;
+    const quest = this.getNextChapterQuest();
+    if (quest.type !== 'chapter' || !quest.reqs.some((r) => r.key === 'story_bill' && !r.done)) return false;
+    const amount = this.getWeeklyGamingBill() * 2;
+    if (amount <= 0) return false;
+    this.bills.scamDue = amount;
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(`🧾⚡ È arrivata una bolletta dell'ENEL… da ${amount.toLocaleString('it-IT')} €! Puzza di truffa, ma va pagata (📱 Bollette).`, 'error');
+    return true;
   }
 
   // === MONEY-SINKS: ENDGAME, TUNING, BOLLETTE, GOURMET, VACANZE, CARTE, VIP, POLPOCOIN ===
@@ -3885,7 +3905,7 @@ export class GameState {
   }
 
   payBill(billType) {
-    const key = billType === 'jeep' ? 'jeepDue' : billType === 'inps' ? 'inpsFineDue' : 'gamingDue';
+    const key = billType === 'jeep' ? 'jeepDue' : billType === 'inps' ? 'inpsFineDue' : billType === 'scam' ? 'scamDue' : 'gamingDue';
     const due = this.bills[key] || 0;
     if (due <= 0) return { ok: false, reason: 'Nessuna bolletta da pagare!' };
     if (!this.canAfford(due)) {
@@ -3899,7 +3919,9 @@ export class GameState {
     this._emit('sound', 'win');
     this._emit('stateChange');
     this.notify(
-      billType === 'inps'
+      billType === 'scam'
+        ? `⚡ Bolletta dell'ENEL pagata (${due} €). Truffa o no, adesso sei in regola!`
+        : billType === 'inps'
         ? `🧾 Multa INPS pagata (${due} €). La prossima volta stai a letto!`
         : billType === 'jeep'
         ? `🚙 Bollo & Manutenzione Jeep saldati (${due} €)! Bonus Jeep riattivo!`
@@ -5908,6 +5930,7 @@ export class GameState {
     }
     this._emit('dayChanged', { dayNumber: this.dayNumber });
     this._emit('stateChange');
+    this._ensureQuestBill();
     this._checkAchievements();
 
     if (allNighterWakeMsg) {

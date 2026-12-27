@@ -40,6 +40,7 @@ import {
   DARTS_TIERS,
   pokerTables,
   FOOSBALL_MULT,
+  foosballMode,
   aviatorClimbSpeed,
   aviatorCrashPoint,
   computeMinesMultiplier,
@@ -265,12 +266,14 @@ const FOOS_ROWS = [
   { x: 0.36, offs: [-0.19, 0.19] },
   { x: 0.66, offs: [-0.14, 0.14] },
 ];
-function foosballMatch(skill) {
+function foosballMatch(skill, mode = 'medium') {
   const e = Object.create(FoosballTableEngine.prototype);
   let simNow = 0;
   let result = null;
   Object.assign(e, {
     _running: true,
+    mode,
+    _aiSeenY: 0.5,
     _playerScore: 0,
     _aiScore: 0,
     _targetGoals: 3,
@@ -328,17 +331,17 @@ function foosballMatch(skill) {
   }
   return { won: result === true, seconds: simNow / 1000 };
 }
-function foosballRtp(skillId) {
+function foosballRtp(skillId, mode = 'medium') {
   const games = Math.max(3000, Math.floor(N / 50));
   let wins = 0;
   let secs = 0;
   for (let g = 0; g < games; g += 1) {
-    const r = foosballMatch(SKILLS[skillId].foos);
+    const r = foosballMatch(SKILLS[skillId].foos, mode);
     if (r.won) wins += 1;
     secs += r.seconds;
   }
   return {
-    rtp: (wins / games) * FOOSBALL_MULT,
+    rtp: (wins / games) * foosballMode(mode).mult,
     note: `vittorie ${Math.round((wins / games) * 100)}%, partita ~${Math.round(secs / games)} s`,
   };
 }
@@ -652,6 +655,7 @@ add('briscolaClassic', 'classica 40', briscolaRtp(false));
 add('briscolaFast', 'lampo 16', briscolaRtp(true));
 // Giochi di abilità: l'obiettivo vale per il giocatore "medio"; novizio e bravo sono di riferimento.
 for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { seconds: '—', inModel: sk === 'medio' });
+for (const sk of Object.keys(SKILLS)) add('foosball', `${sk} · facile`, foosballRtp(sk, 'easy'), { seconds: '—', inModel: false });
 for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false });
 // Poker: il rank cambia i bot. Rank 1 deve stare in pari; oltre il rank 7 i bot non si allargano più.

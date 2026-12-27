@@ -2,7 +2,7 @@
 // 1) Calcio Balilla del Bar (Biliardino 1v1 al meglio dei 3 gol)
 // 2) Freccette da Bar (Bersaglio 20 spicchi + Tripli/Doppi/Bullseye, 3 frecce)
 
-import { DARTS_AIM, FOOSBALL_RULES } from '../game/GameBalance.js';
+import { DARTS_AIM, foosballMode } from '../game/GameBalance.js';
 
 /** Ondeggiamento del mirino delle Freccette dopo `ms` millisecondi (in raggi del bersaglio). */
 export function dartsSway(ms, scale = 1) {
@@ -44,6 +44,9 @@ export class FoosballTableEngine {
     // Portiere di ferro (Perk Maestro): il portiere rosso gioca da solo ed è bravo.
     this.autoKeeper = false;
     this._keeperY = 0.5;
+    // Difficoltà (FOOSBALL_MODES): 'medium' come sempre, 'easy' a prova di bambino.
+    this.mode = 'medium';
+    this._aiSeenY = 0.5;
     this._aiKick = 0;
 
     this._ball = { x: 0.5, y: 0.5, vx: 0.42, vy: 0.22 };
@@ -150,15 +153,17 @@ export class FoosballTableEngine {
     if (this._aiKick > 0) this._aiKick = Math.max(0, this._aiKick - dt);
 
     // IA equilibrata e divertente (insegue la pallina con leggero ritardo umano)
-    const targetAiY = Math.max(0.16, Math.min(0.84, this._ball.y + Math.sin(now * 0.0028) * 0.04));
+    const mode = foosballMode(this.mode);
+    this._aiSeenY = mode.aiLag > 0 ? this._aiSeenY + (this._ball.y - this._aiSeenY) * Math.min(1, dt / mode.aiLag) : this._ball.y;
+    const targetAiY = Math.max(0.16, Math.min(0.84, this._aiSeenY + Math.sin(now * 0.0028) * 0.04));
     const aiDiff = targetAiY - this._aiY;
-    this._aiY += Math.sign(aiDiff) * Math.min(Math.abs(aiDiff), dt * FOOSBALL_RULES.aiSpeed);
+    this._aiY += Math.sign(aiDiff) * Math.min(Math.abs(aiDiff), dt * mode.aiSpeed);
 
     if (now < this._pauseUntil) return;
 
     const b = this._ball;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
+    b.x += b.vx * dt * mode.ballScale;
+    b.y += b.vy * dt * mode.ballScale;
 
     // Rimbalzo sponde superiore/inferiore
     if (b.y < 0.06) {
@@ -218,13 +223,21 @@ export class FoosballTableEngine {
         b.vx = Math.min(1.18, Math.max(0.54, Math.abs(b.vx) * boost));
         b.vy = Math.max(-0.85, Math.min(0.85, b.vy + dy * 5.2 + (Math.random() - 0.5) * 0.14));
         b.x = fig.x + 0.038;
+        // Facile: ogni tanto il tiro parte dritto in porta e gli omini blu non lo prendono.
+        if (mode.autoGoal > 0 && Math.random() < mode.autoGoal) {
+          const goalY = 0.42 + Math.random() * 0.16;
+          b.vx = Math.max(b.vx, 0.8);
+          b.vy = ((goalY - b.y) * b.vx) / Math.max(0.05, 0.975 - b.x);
+          b.auto = true;
+          this._banner = { text: '✨ TIRO MAGICO!', color: '#fde047', until: now + 700 };
+        }
         this.callbacks.onSound?.('click');
         break;
       }
     }
 
     // Collisione con omini blu (avversario)
-    for (const fig of this._getAiFigures()) {
+    for (const fig of b.auto ? [] : this._getAiFigures()) {
       const dx = b.x - fig.x;
       const dy = b.y - fig.y;
       if (Math.abs(dx) < 0.036 && Math.abs(dy) < 0.068) {

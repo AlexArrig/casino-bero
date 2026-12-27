@@ -195,6 +195,21 @@ export class LifestyleModal {
               : ''
           }
           ${
+            (gs.bills.scamDue || 0) > 0
+              ? `
+                <div class="shop-item bill-due">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">⚡</span>
+                    <div>
+                      <div class="shop-item-title">Bolletta ENEL (sospetta truffa)</div>
+                      <div class="shop-item-desc">Il doppio del solito, numero verde che non risponde… ma se non paghi ti staccano la luce del PC.</div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="scam" ${gs.money >= gs.bills.scamDue ? '' : 'disabled'}>Paga ${gs.bills.scamDue} €</button>
+                </div>`
+              : ''
+          }
+          ${
             (gs.bills.inpsFineDue || 0) > 0
               ? `
                 <div class="shop-item bill-due">

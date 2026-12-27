@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.26.0';
+export const APP_VERSION = '5.27.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.27.0',
+    title: '🧸 Balilla Facile e Bolletta ENEL',
+    tag: 'ATTUALE',
+    changes: [
+      '⚽ Calcio Balilla con due difficoltà. 🧸 Facile: avversario lento e distratto, pallina più lenta e ogni tanto un tuo tiro parte dritto in porta da solo (✨ TIRO MAGICO). Quota fissa ×1,1, il rank non la cambia.',
+      '⚽ Media: è il Balilla di prima, con la quota ×1,83 che sale col rank.',
+      '🧾 Se la missione chiede di pagare una bolletta e non ne hai, arriva la Bolletta ENEL (sospetta truffa): il doppio di una Bolletta Gaming. Con l’Esenzione Totale non arriva, la missione è già fatta.',
+    ],
+  },
+  {
     version: '5.26.0',
     title: '🗿 La Statua d’Oro saluta in Sala Giochi',
-    tag: 'ATTUALE',
     changes: [
       '🗿 La Statua d’Oro del Berò ora sta al centro della Sala Giochi: si gira verso chi si avvicina e saluta con la mano.',
       '✈️ La missione "Fai tutte e 3 le Vacanze da Sogno" diventa "Fai 3 Vacanze da Sogno": vale anche rifare la stessa meta.',
