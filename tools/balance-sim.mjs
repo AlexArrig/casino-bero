@@ -46,6 +46,10 @@ import {
   computeMinesMultiplier,
   minigameWinMultiplier,
   targetRtp,
+  IP_SCRATCH,
+  VIP_HIGH_ROLLER,
+  VIP_WHEEL,
+  pickPrize,
 } from '../src/game/GameBalance.js';
 import { DartsBoardEngine, FoosballTableEngine } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
@@ -544,10 +548,17 @@ function pokerRtp(style) {
   };
 }
 
-// Gratta e Vinci IP (GameState): costo fisso 100 € (80 € dal livello Marika 3), premi fissi.
-function scratchRtp(cost = 100) {
-  const ev = 0.028 * 2500 + 0.077 * 750 + 0.185 * 260 + 0.29 * 130;
-  return ev / cost;
+// Versilia (GameState): premi = multipli del costo pieno, estratti con pickPrize.
+// luck = fortuna di Marika Lv.5 (abbassa il tiro), costRatio = sconto di Marika Lv.3.
+function prizeTableRtp(prizes, { luck = 0, costRatio = 1 } = {}) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) won += pickPrize(prizes, rand() - luck)?.mult || 0;
+  return won / N / costRatio;
+}
+function highRollerRtp(spec) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) if (rand() < spec.chance) won += spec.mult;
+  return won / N;
 }
 
 // ---------------------------------------------------------------------------
@@ -592,8 +603,13 @@ for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { sec
 for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false });
 for (const c of [1.5, 2, 5, 20]) add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—' });
-// Gratta e Vinci IP (1 al giorno) resta fuori dal modello: impatto limitato.
-add('scratch', 'IP 100 €, 1 al giorno', scratchRtp(100), { minutes: 15, seconds: 8, inModel: false });
+// Versilia: Gratta e Vinci d’Oro IP (1/giorno), Ruota VIP (1/sett.), High-Roller (1/giorno).
+const lv3Ratio = IP_SCRATCH.marikaLv3Cost / IP_SCRATCH.baseCost;
+add('ipScratch', 'normale', prizeTableRtp(IP_SCRATCH.prizes), { seconds: 8 });
+add('ipScratch', 'Marika Lv.3 (sconto)', prizeTableRtp(IP_SCRATCH.prizes, { costRatio: lv3Ratio }), { seconds: 8, inModel: false });
+add('ipScratch', 'Marika Lv.5 (sconto + fortuna)', prizeTableRtp(IP_SCRATCH.prizes, { costRatio: lv3Ratio, luck: IP_SCRATCH.marikaLv5LuckBoost }), { seconds: 8, inModel: false });
+add('vipWheel', 'normale', prizeTableRtp(VIP_WHEEL.prizes), { seconds: 6, note: '+ 2 Olio 2x + 2 WhatsApp col kit' });
+for (const [mode, spec] of Object.entries(VIP_HIGH_ROLLER.modes)) add('vipHighRoller', mode, highRollerRtp(spec), { seconds: 3 });
 
 console.log(`\nSimulazione bilanciamento — ${N.toLocaleString('it-IT')} giocate per variante\n`);
 console.table(rows);

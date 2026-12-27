@@ -48,6 +48,8 @@ export const LEDGER_CATEGORIES = [
   { id: 'poker', icon: '♠️', label: 'Texas Hold’em' },
   { id: 'aviator', icon: '✈️', label: 'Aviator' },
   { id: 'scratch', icon: '🎟️', label: 'Gratta e Vinci IP' },
+  { id: 'vipWheel', icon: '🎡', label: 'Ruota VIP' },
+  { id: 'vipHighRoller', icon: '💎', label: 'Tavolo High-Roller' },
   { id: 'juve', icon: '⚫', label: 'Scommesse Juventus' },
   { id: 'console', icon: '🎮', label: 'PC & Console' },
   { id: 'work', icon: '🚜', label: 'Lavoro & Indennità' },

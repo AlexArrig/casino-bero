@@ -1,5 +1,6 @@
 import { IpScratchCardCanvas } from './ScratchCardWidget.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
+import { GAME_MINUTES, IP_SCRATCH, VIP_HIGH_ROLLER, VIP_WHEEL } from '../game/GameBalance.js';
 
 export class VersiliaModal {
   /**
@@ -80,7 +81,8 @@ export class VersiliaModal {
 
     if (this.tab === 'q8') {
       const coffeeCost = marikaProg.level >= 2 ? 0 : 15;
-      const goldCost = marikaProg.level >= 3 ? 80 : 100;
+      const goldCost = gs.getIpScratchCost();
+      const goldTop = Math.round(gs.getScaledPrice(IP_SCRATCH.baseCost) * IP_SCRATCH.prizes[0].mult);
       bodyHtml = `
         <div class="morning-subcard">
           ⛽ <strong>Stazione IP da Marika</strong> · Affinità Marika: <strong>Lv.${marikaProg.level}</strong> (${marikaProg.pct}%)
@@ -107,14 +109,14 @@ export class VersiliaModal {
             <div class="shop-item-left">
               <span class="shop-icon">🎟️</span>
               <div>
-                <div class="shop-item-title">Gratta e Vinci d’Oro IP <span class="shop-bonus">fino a 2.500 €!</span></div>
-                <div class="shop-item-desc">${cap2 ? "Vero biglietto da grattare alla cassa dell'IP (⏱️ +15m) — trova 3 simboli uguali!" : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
+                <div class="shop-item-title">Gratta e Vinci d’Oro IP <span class="shop-bonus">fino a ${goldTop.toLocaleString('it-IT')} €!</span></div>
+                <div class="shop-item-desc">${cap2 ? `Vero biglietto da grattare alla cassa dell'IP (⏱️ +${GAME_MINUTES.ipScratch}m) — trova 3 simboli uguali!` : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
               </div>
             </div>
             ${
               gs.todayFlags.q8GoldScratchToday
                 ? `<span class="shop-badge-owned">GRATTATO ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="q8-scratch" ${travel.ok && cap2 && gs.money >= goldCost ? '' : 'disabled'}>${goldCost} €</button>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="q8-scratch" ${travel.ok && cap2 && gs.money >= goldCost ? '' : 'disabled'}>${goldCost.toLocaleString('it-IT')} €</button>`
             }
           </div>
           ${
@@ -206,6 +208,11 @@ export class VersiliaModal {
           </div>
         `;
     } else {
+      const wheelCost = gs.getVipWheelCost();
+      const wheelTop = Math.round(wheelCost * VIP_WHEEL.prizes[0].mult);
+      const hrBet = gs.getVipHighRollerBet();
+      const hrColor = VIP_HIGH_ROLLER.modes.color.mult;
+      const hrNumber = VIP_HIGH_ROLLER.modes.number.mult;
       bodyHtml = `
         <div class="morning-subcard">
           🎰 <strong>Sala VIP Clandestina della Versilia</strong> — Riservata a chi arriva in <strong>Jeep Avenger</strong> (Capitolo 3+) + Torneo mensile <strong>Il Polpo Invitational</strong> (Giorno 21 o Cap. 4 · Polpo Lv.${polpoProg.level}).
@@ -216,14 +223,14 @@ export class VersiliaModal {
             <div class="shop-item-left">
               <span class="shop-icon">🎡</span>
               <div>
-                <div class="shop-item-title">Ruota della Fortuna VIP (1/sett.) <span class="shop-bonus">fino a 3.000 €!</span></div>
-                <div class="shop-item-desc">${cap3 && travel.hasJeepReady ? 'Puntata 250 €: vinci premi platino o kit Power-Up!' : '🔒 Richiede Capitolo 3 + Jeep Avenger pronta.'}</div>
+                <div class="shop-item-title">Ruota della Fortuna VIP (1/sett.) <span class="shop-bonus">fino a ${wheelTop.toLocaleString('it-IT')} €!</span></div>
+                <div class="shop-item-desc">${cap3 && travel.hasJeepReady ? `Puntata ${wheelCost.toLocaleString('it-IT')} € (⏱️ +${GAME_MINUTES.vipWheel}m): vinci premi platino o kit Power-Up!` : '🔒 Richiede Capitolo 3 + Jeep Avenger pronta.'}</div>
               </div>
             </div>
             ${
               !vipWheelReady
                 ? `<span class="shop-badge-owned">GIRATA ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="vip-wheel" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= 250 ? '' : 'disabled'}>250 €</button>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="vip-wheel" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= wheelCost ? '' : 'disabled'}>${wheelCost.toLocaleString('it-IT')} €</button>`
             }
           </div>
 
@@ -231,8 +238,8 @@ export class VersiliaModal {
             <div class="shop-item-left">
               <span class="shop-icon">💎</span>
               <div>
-                <div class="shop-item-title">Tavolo High-Roller (1/giorno · 500 €)</div>
-                <div class="shop-item-desc">${cap3 && travel.hasJeepReady ? 'Colpo secco da veri ricchi: Colore (2x) o Numero Secco (5.5x)!' : '🔒 Richiede Capitolo 3 + Jeep Avenger pronta.'}</div>
+                <div class="shop-item-title">Tavolo High-Roller (1/giorno · ${hrBet.toLocaleString('it-IT')} €)</div>
+                <div class="shop-item-desc">${cap3 && travel.hasJeepReady ? `Colpo secco da veri ricchi (⏱️ +${GAME_MINUTES.vipHighRoller}m): Colore (${hrColor}x) o Numero Secco (${hrNumber}x)!` : '🔒 Richiede Capitolo 3 + Jeep Avenger pronta.'}</div>
               </div>
             </div>
             ${
@@ -240,8 +247,8 @@ export class VersiliaModal {
                 ? `<span class="shop-badge-owned">FATTO ✓</span>`
                 : `
                   <div style="display:flex;gap:4px">
-                    <button type="button" class="shop-buy-btn" data-action="vip-hr-color" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= 500 ? '' : 'disabled'}>2x</button>
-                    <button type="button" class="shop-buy-btn trophy" data-action="vip-hr-num" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= 500 ? '' : 'disabled'}>5.5x</button>
+                    <button type="button" class="shop-buy-btn" data-action="vip-hr-color" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= hrBet ? '' : 'disabled'}>${hrColor}x</button>
+                    <button type="button" class="shop-buy-btn trophy" data-action="vip-hr-num" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= hrBet ? '' : 'disabled'}>${hrNumber}x</button>
                   </div>
                 `
             }

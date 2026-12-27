@@ -1,4 +1,13 @@
-import { GAME_MINUTES, SLOT_RULES, SLOT_SYMBOLS, minigameWinMultiplier } from './GameBalance.js';
+import {
+  GAME_MINUTES,
+  IP_SCRATCH,
+  SLOT_RULES,
+  SLOT_SYMBOLS,
+  VIP_HIGH_ROLLER,
+  VIP_WHEEL,
+  minigameWinMultiplier,
+  pickPrize,
+} from './GameBalance.js';
 import {
   BERO_QUOTES,
   MEAL_SLOTS,
@@ -2475,6 +2484,20 @@ export class GameState {
     return { ok: true, message: msg };
   }
 
+  /** Costo del Gratta e Vinci d’Oro IP (scalato col livello, scontato da Marika Lv.3). */
+  getIpScratchCost() {
+    const base = this.getNpcLevel('marika') >= 3 ? IP_SCRATCH.marikaLv3Cost : IP_SCRATCH.baseCost;
+    return this.getScaledPrice(base);
+  }
+
+  getVipWheelCost() {
+    return this.getScaledPrice(VIP_WHEEL.baseCost);
+  }
+
+  getVipHighRollerBet() {
+    return this.getScaledPrice(VIP_HIGH_ROLLER.baseBet);
+  }
+
   buyIpScratchTicket() {
     const check = this.canGoOutToVersilia();
     if (!check.ok) return { ok: false, message: check.reason };
@@ -2485,9 +2508,9 @@ export class GameState {
       return { ok: false, message: "Hai già grattato il Gratta e Vinci d’Oro di oggi all'IP!" };
     }
     const marikaLv = this.getNpcLevel('marika');
-    const cost = marikaLv >= 3 ? 80 : 100;
+    const cost = this.getIpScratchCost();
     if (!this.canAfford(cost)) {
-      return { ok: false, message: `Ti servono ${cost} € per il Gratta e Vinci d’Oro dell'IP!` };
+      return { ok: false, message: `Ti servono ${cost.toLocaleString('it-IT')} € per il Gratta e Vinci d’Oro dell'IP!` };
     }
 
     this.money -= cost;
@@ -2495,25 +2518,21 @@ export class GameState {
     this.markGameplayAction();
     this.recordActivityCategory('versilia');
     this.addNpcXp('marika', 24);
-    this.advanceClock(15);
+    this.advanceClock(GAME_MINUTES.ipScratch);
 
-    const luckBoost = marikaLv >= 5 ? 0.05 : 0;
+    const luckBoost = marikaLv >= 5 ? IP_SCRATCH.marikaLv5LuckBoost : 0;
     const r = Math.random() - luckBoost;
     const symbols = [
-      { id: 'finocchini', icon: '🥔', name: 'Finocchini d’Oro', rawWin: 2500, label: "🌟 SUPER JACKPOT D’ORO ALL'IP!" },
-      { id: 'jeep', icon: '🚙', name: 'Jeep Avenger', rawWin: 750, label: '💎 COLPACCIO AL GRATTA E VINCI IP!' },
-      { id: 'polpo', icon: '🐙', name: 'Il Polpo', rawWin: 260, label: "🎉 OTTIMA VINCITA ALL'IP!" },
-      { id: 'fuel', icon: '⛽', name: 'Pieno IP', rawWin: 130, label: '✨ Recuperato con interesse!' },
-      { id: 'pizza', icon: '🍕', name: 'Focaccia', rawWin: 0, label: '' },
-      { id: 'lemon', icon: '🍋', name: 'Limone', rawWin: 0, label: '' },
+      { id: 'finocchini', icon: '🥔', name: 'Finocchini d’Oro', label: "🌟 SUPER JACKPOT D’ORO ALL'IP!" },
+      { id: 'jeep', icon: '🚙', name: 'Jeep Avenger', label: '💎 COLPACCIO AL GRATTA E VINCI IP!' },
+      { id: 'polpo', icon: '🐙', name: 'Il Polpo', label: "🎉 OTTIMA VINCITA ALL'IP!" },
+      { id: 'fuel', icon: '⛽', name: 'Pieno IP', label: '✨ Biglietto rimborsato!' },
+      { id: 'pizza', icon: '🍕', name: 'Focaccia', label: '' },
+      { id: 'lemon', icon: '🍋', name: 'Limone', label: '' },
     ];
 
-    let winSym = null;
-    if (r < 0.028) winSym = symbols[0];
-    else if (r < 0.105) winSym = symbols[1];
-    else if (r < 0.29) winSym = symbols[2];
-    else if (r < 0.58) winSym = symbols[3];
-
+    const prize = pickPrize(IP_SCRATCH.prizes, r);
+    const winSym = prize ? symbols.find((s) => s.id === prize.id) : null;
     const cells = [];
     if (winSym) {
       cells.push(winSym, winSym, winSym);
@@ -2541,8 +2560,9 @@ export class GameState {
       [cells[i], cells[j]] = [cells[j], cells[i]];
     }
 
-    const payout = winSym
-      ? Math.round(winSym.rawWin * this.getMercoldiMultiplier() * this.getEffortMultiplier())
+    // Premi calcolati sul prezzo pieno: lo sconto di Marika non li riduce.
+    const payout = prize
+      ? Math.round(this.getScaledPrice(IP_SCRATCH.baseCost) * prize.mult * this.getMinigameWinMultiplier())
       : 0;
     const ticket = {
       cost,
@@ -2640,38 +2660,30 @@ export class GameState {
     if (this.lastVipWheelWeek === curWeek) {
       return { ok: false, message: 'Hai già girato la Ruota VIP questa settimana! Torna lunedì.' };
     }
-    const cost = 250;
-    if (!this.canAfford(cost)) return { ok: false, message: 'Servono 250 € per girare la Ruota VIP!' };
+    const cost = this.getVipWheelCost();
+    if (!this.canAfford(cost)) {
+      return { ok: false, message: `Servono ${cost.toLocaleString('it-IT')} € per girare la Ruota VIP!` };
+    }
 
     this.money -= cost;
     this.lastVipWheelWeek = curWeek;
     this.markGameplayAction();
     this.recordActivityCategory('versilia');
-    this.advanceClock(20);
-
-    const r = Math.random();
-    let payout = 0;
-    let label = '';
-    if (r < 0.08) {
-      payout = 3000;
-      label = '👑 JACKPOT SALA VIP! +3.000 €!';
-    } else if (r < 0.26) {
-      payout = 1000;
-      label = '💎 PREMIO PLATINO VIP!';
-    } else if (r < 0.56) {
-      payout = 450;
-      label = '✨ VINCITA D’ORO VIP!';
-    } else if (r < 0.78) {
+    this.advanceClock(GAME_MINUTES.vipWheel);
+    const prize = pickPrize(VIP_WHEEL.prizes, Math.random());
+    const finalPay = prize ? Math.round(cost * prize.mult * this.getMinigameWinMultiplier()) : 0;
+    const labels = {
+      jackpot: '👑 JACKPOT SALA VIP!',
+      platino: '💎 PREMIO PLATINO VIP!',
+      oro: '✨ VINCITA D’ORO VIP!',
+      kit: '🎁 KIT VIP: premio + 2 Olio 2x + 2 WhatsApp!',
+    };
+    const label = prize ? labels[prize.id] : '😅 Casella vuota alla Ruota VIP!';
+    if (prize?.id === 'kit') {
       this.inventory.oil2x = (this.inventory.oil2x || 0) + 2;
       this.inventory.whatsapp = (this.inventory.whatsapp || 0) + 2;
-      payout = 250;
-      label = '🎁 KIT VIP: 250 € + 2 Olio 2x + 2 WhatsApp!';
-    } else {
-      payout = 0;
-      label = '😅 Casella vuota alla Ruota VIP!';
     }
-
-    const finalPay = payout > 0 ? Math.round(payout * this.getMercoldiMultiplier() * this.getEffortMultiplier()) : 0;
+    this.recordLedger('vipWheel', { spent: cost, won: finalPay, play: true });
     if (finalPay > 0) {
       this.money += finalPay;
       this.totalWon += finalPay;
@@ -2699,19 +2711,21 @@ export class GameState {
     if (this.todayFlags.vipHighRollerToday) {
       return { ok: false, message: 'Hai già giocato il tuo colpo High-Roller di oggi!' };
     }
-    const bet = 500;
-    if (!this.canAfford(bet)) return { ok: false, message: 'Servono 500 € per il Tavolo High-Roller!' };
+    const bet = this.getVipHighRollerBet();
+    if (!this.canAfford(bet)) {
+      return { ok: false, message: `Servono ${bet.toLocaleString('it-IT')} € per il Tavolo High-Roller!` };
+    }
 
     this.money -= bet;
     this.todayFlags.vipHighRollerToday = true;
     this.markGameplayAction();
     this.recordActivityCategory('versilia');
-    this.advanceClock(25);
-
+    this.advanceClock(GAME_MINUTES.vipHighRoller);
     const isNumber = mode === 'number';
-    const won = Math.random() < (isNumber ? 0.18 : 0.48);
-    const mult = isNumber ? 5.5 : 2.0;
-    const payout = won ? Math.round(bet * mult * this.getMercoldiMultiplier() * this.getEffortMultiplier()) : 0;
+    const spec = VIP_HIGH_ROLLER.modes[isNumber ? 'number' : 'color'];
+    const won = Math.random() < spec.chance;
+    const payout = won ? Math.round(bet * spec.mult * this.getMinigameWinMultiplier()) : 0;
+    this.recordLedger('vipHighRoller', { spent: bet, won: payout, play: true });
     if (won) {
       this.money += payout;
       this.totalWon += payout;
@@ -2726,7 +2740,7 @@ export class GameState {
     this._emit('stateChange');
     const msg = won
       ? `💎 COLPO HIGH-ROLLER RIUSCITO! Incassi +${payout.toLocaleString('it-IT')} €!`
-      : '💸 Il banco VIP vince stavolta (-500 €)!';
+      : `💸 Il banco VIP vince stavolta (-${bet.toLocaleString('it-IT')} €)!`;
     this.notify(msg, won ? 'win' : 'loss');
     return { ok: true, won, payout, message: msg };
   }

@@ -33,6 +33,10 @@ export const GAME_MINUTES = {
   darts: 6, // 3 freccette: ~10-15 s reali
   aviator: 5, // un volo: ~5-8 s reali
   poker: 8, // una mano: ~15-20 s reali
+  // Uscite in Versilia (1 al giorno / 1 a settimana): il tempo comprende il viaggio.
+  ipScratch: 15,
+  vipWheel: 20,
+  vipHighRoller: 25,
 };
 
 // -----------------------------------------------------------------------------
@@ -203,6 +207,51 @@ export function pokerTables(stakes) {
     const bb = Math.max(2, Math.round(buyIn / POKER_RULES.bigBlindsPerBuyIn));
     return { ...t, stake, buyIn, bb, sb: Math.max(1, Math.floor(bb / 2)) };
   });
+}
+
+// -----------------------------------------------------------------------------
+// Versilia: Gratta e Vinci d’Oro IP, Ruota VIP e Tavolo High-Roller
+// -----------------------------------------------------------------------------
+// Costi in euro "base" (Prestigio 0): crescono con getScaledPrice come le puntate.
+// I premi sono multipli del costo; le probabilità sono cumulative nell'ordine.
+export const IP_SCRATCH = {
+  baseCost: 100,
+  marikaLv3Cost: 80, // sconto di Marika (Lv.3)
+  marikaLv5LuckBoost: 0.01, // fortuna di Marika (Lv.5): +1 punto sul jackpot
+  prizes: [
+    { id: 'finocchini', mult: 15, chance: 0.025 },
+    { id: 'jeep', mult: 4, chance: 0.07 },
+    { id: 'polpo', mult: 1.5, chance: 0.17 },
+    { id: 'fuel', mult: 1, chance: 0.22 },
+  ],
+};
+
+export const VIP_WHEEL = {
+  baseCost: 250,
+  prizes: [
+    { id: 'jackpot', mult: 10, chance: 0.04 },
+    { id: 'platino', mult: 3, chance: 0.1 },
+    { id: 'oro', mult: 1.5, chance: 0.22 },
+    { id: 'kit', mult: 0.6, chance: 0.24 }, // + 2 Olio 2x + 2 WhatsApp
+  ],
+};
+
+export const VIP_HIGH_ROLLER = {
+  baseBet: 500,
+  modes: {
+    color: { chance: 0.48, mult: 2.55 },
+    number: { chance: 0.18, mult: 6.8 },
+  },
+};
+
+/** Estrae un premio da una tabella { chance } cumulativa; null se non vince. */
+export function pickPrize(prizes, roll) {
+  let acc = 0;
+  for (const p of prizes) {
+    acc += p.chance;
+    if (roll < acc) return p;
+  }
+  return null;
 }
 
 export function briscolaMinutes(mode) {

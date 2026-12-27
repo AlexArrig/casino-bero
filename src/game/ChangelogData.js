@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.9.0';
+export const APP_VERSION = '5.10.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.10.0',
+    title: '🎰 Sala VIP e Gratta e Vinci IP ribilanciati: crescono con te!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎟️ Gratta e Vinci d’Oro IP: costo e premi crescono con Prestigio e Ascensione (premio massimo 15 volte il biglietto). Ritorno medio dal 213% al 113%, in linea con i 15 minuti che costa.',
+      '🎡 Ruota VIP: puntata e premi crescono col livello (jackpot 10 volte la puntata). Ritorno medio dal 244% al 118%.',
+      '💎 Tavolo High-Roller: puntata scalata col livello, Colore paga 2.55x (era 2x) e Numero Secco 6.8x (era 5.5x). Ritorno medio dal 96–99% al 123%.',
+      '⛽ Marika Lv.3 continua a scontare il biglietto senza ridurre i premi; la sua fortuna a Lv.5 è più contenuta (prima rendeva il biglietto più che doppio).',
+      '📒 Ruota VIP e High-Roller compaiono ora nell’Estratto Conto.',
+    ],
+  },
+  {
     version: '5.9.0',
     title: '♠️ BeròStars Poker ribilanciato: tavoli che crescono con te e piatti laterali veri!',
-    tag: 'ATTUALE',
     changes: [
       '♠️ I tre tavoli ora seguono le tue puntate (Amici, Serra e VIP Friggitora crescono con Prestigio e Ascensione): buy-in pari a 2 puntate e 20 bui grandi di stack.',
       '⏱️ Ogni mano costa +8m invece di +10m.',
