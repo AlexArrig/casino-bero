@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
+import { RANKED_GAMES } from '../GameBalance.js';
 
 function createBoardTexture(title, subtitle, accentHex) {
   return createHdBannerTexture({
@@ -45,6 +46,7 @@ export class KitchenExtras {
     this._buildRouletteTable();
     this._buildBlackjackTable();
     this._buildPokerTable();
+    this._buildCrazyWheel();
   }
 
   _buildLaFriggitora() {
@@ -197,6 +199,117 @@ export class KitchenExtras {
       minZ: -8.6,
       maxZ: -6.5,
     });
+  }
+
+  _buildCrazyWheel() {
+    // === RUOTA PAZZA DEL BERÒ (v5.23.0): Cucina, muro della Sala Giochi a sud dell'arco (-8.15, 0, 3.4), guarda +X ===
+    const zone = new THREE.Group();
+    zone.position.set(-8.12, 0, 3.4);
+    zone.rotation.y = Math.PI / 2;
+
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c44e, emissive: 0x7c4a00, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.22 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a0f24, roughness: 0.5, metalness: 0.3, flatShading: true });
+
+    // Disco della ruota disegnato su canvas (16 spicchi con i moltiplicatori)
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    const labels = ['×2', '×50', '×5', '×10', '×3', '×100', '×7', '×20', '×4', '×75', '×6', '×15', '×8', '×40', '×9', '×25'];
+    const colors = ['#1d4ed8', '#d97706', '#0e7490', '#be123c', '#7c3aed', '#facc15', '#15803d', '#b45309'];
+    const n = labels.length;
+    for (let i = 0; i < n; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(256, 256);
+      ctx.arc(256, 256, 250, (i / n) * Math.PI * 2 - Math.PI / 2, ((i + 1) / n) * Math.PI * 2 - Math.PI / 2);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.strokeStyle = '#f4c44e';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(256, 256);
+      ctx.rotate(((i + 0.5) / n) * Math.PI * 2);
+      ctx.fillStyle = labels[i] === '×100' ? '#1a1020' : '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], 0, -170);
+      ctx.restore();
+    }
+    const wheelTex = new THREE.CanvasTexture(canvas);
+    wheelTex.colorSpace = THREE.SRGBColorSpace;
+    const wheel = new THREE.Mesh(
+      new THREE.CircleGeometry(1.05, 48),
+      new THREE.MeshStandardMaterial({ map: wheelTex, emissive: 0xffffff, emissiveMap: wheelTex, emissiveIntensity: 0.55, roughness: 0.4 })
+    );
+    wheel.position.set(0, 2.05, 0.2);
+    this._crazyWheel = wheel;
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.07, 10, 48), goldMat);
+    rim.position.copy(wheel.position);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 24), goldMat);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(0, 2.05, 0.24);
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.12, 40), darkMat);
+    back.rotation.x = Math.PI / 2;
+    back.position.set(0, 2.05, 0.1);
+    // Lampadine attorno alla ruota
+    this._crazyBulbs = [];
+    for (let i = 0; i < 20; i += 1) {
+      const a = (i / 20) * Math.PI * 2;
+      const mat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd76a, emissiveIntensity: 0.6 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat);
+      bulb.position.set(Math.cos(a) * 1.16, 2.05 + Math.sin(a) * 1.16, 0.2);
+      zone.add(bulb);
+      this._crazyBulbs.push(mat);
+    }
+    // Lancetta in alto
+    const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 3), goldMat);
+    pointer.rotation.z = Math.PI;
+    pointer.position.set(0, 3.12, 0.26);
+    // Base e cartello
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.6), darkMat);
+    base.position.set(0, 0.45, 0.2);
+    const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.06, 0.64), goldMat);
+    baseTrim.position.set(0, 0.92, 0.2);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.6, 0.16), goldMat);
+    post.position.set(0, 1.0, 0.1);
+    const signTex = createHdBannerTexture({ title: '🎡 RUOTA PAZZA', subtitle: '1 GIRO AL GIORNO · ×2 – ×100', accentHex: '#f4c44e' });
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.4, 0.42),
+      new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.6 })
+    );
+    sign.position.set(0, 0.55, 0.505);
+
+    zone.add(back, wheel, rim, hub, pointer, base, baseTrim, post, sign);
+    for (const m of zone.children) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+    }
+    this.group.add(zone);
+
+    const interactable = {
+      stationType: 'crazyWheel',
+      name: 'Ruota Pazza del Berò',
+      getPrompt: (gameState, isTouch = false) => {
+        const cw = gameState.getCrazyWheelToday?.();
+        if (cw) {
+          const left = Math.max(0, cw.winsLeft || 0);
+          const g = RANKED_GAMES.find((x) => x.key === cw.game);
+          const txt = left > 0 ? `×${cw.mult} su ${g ? `${g.icon} ${g.name}` : cw.game} · ${left} vincite` : 'già usata oggi';
+          return isTouch ? `🎡 Ruota: ${txt}` : `[E] o [Click] 🎡 Ruota Pazza: ${txt}`;
+        }
+        return isTouch ? '🎡 Gira la Ruota Pazza' : '[E] o [Click] 🎡 Gira la Ruota Pazza (1 al giorno)';
+      },
+      interact: () => this.callbacks.onOpenCrazyWheel?.(),
+    };
+    for (const m of [back, wheel, rim, hub, base, sign]) {
+      m.userData.interactable = interactable;
+      this.interactableMeshes.push(m);
+    }
+
+    this.colliders.push({ minX: -8.5, maxX: -7.7, minZ: 2.65, maxZ: 4.15 });
   }
 
   _buildSocialBoard() {
@@ -786,6 +899,15 @@ export class KitchenExtras {
     }
     if (this._rouletteRotor) {
       this._rouletteRotor.rotation.y += dt * 1.6;
+    }
+    if (this._crazyWheel) {
+      // Gira piano finché non l'hai girata oggi, poi si ferma.
+      const idle = !gameState?.getCrazyWheelToday?.();
+      this._crazyWheel.rotation.z -= dt * (idle ? 0.45 : 0.06);
+      const phase = Math.floor(this._time * (idle ? 8 : 2));
+      for (let i = 0; i < this._crazyBulbs.length; i += 1) {
+        this._crazyBulbs[i].emissiveIntensity = (i + phase) % 4 === 0 ? 2.2 : 0.5;
+      }
     }
     if (this._polpoGroup) {
       this._polpoGroup.position.y = 0.72 + Math.sin(this._time * 2.8) * 0.05;

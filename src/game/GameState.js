@@ -2,6 +2,8 @@ import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { questHintFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
+  CRAZY_WHEEL,
+  rollCrazyWheel,
   GAME_MINUTES,
   IP_SCRATCH,
   RANK_PERKS,
@@ -756,6 +758,7 @@ export class GameState {
     this.endgameUpgrades = Array.isArray(saved?.endgameUpgrades) ? [...saved.endgameUpgrades] : [];
     this.vacations = Array.isArray(saved?.vacations) ? [...saved.vacations] : [];
     this.dayTripsVisited = Array.isArray(saved?.dayTripsVisited) ? [...saved.dayTripsVisited] : [];
+    this.crazyWheel = saved?.crazyWheel && typeof saved.crazyWheel === 'object' ? { ...saved.crazyWheel } : null;
     this.inpsTripFines = saved?.inpsTripFines ?? 0;
     this.vipTitles = Array.isArray(saved?.vipTitles) ? [...saved.vipTitles] : [];
     this.activeVipTitle = typeof saved?.activeVipTitle === 'string' ? saved.activeVipTitle : null;
@@ -914,6 +917,7 @@ export class GameState {
       endgameUpgrades: this.endgameUpgrades,
       vacations: this.vacations,
       dayTripsVisited: this.dayTripsVisited,
+      crazyWheel: this.crazyWheel,
       inpsTripFines: this.inpsTripFines,
       vipTitles: this.vipTitles,
       activeVipTitle: this.activeVipTitle,
@@ -2697,10 +2701,69 @@ export class GameState {
     cur.spent = Math.max(0, Math.round((cur.spent || 0) + (Number(spent) || 0)));
     cur.won = Math.max(0, Math.round((cur.won || 0) + (Number(won) || 0)));
     if (play) cur.plays = (cur.plays || 0) + 1;
+    // Ruota Pazza: il bonus finisce anche nell'Estratto Conto.
+    cur.won += this._applyCrazyWheelBonus(category, spent, won);
     this.ledger[category] = cur;
   }
 
+  // === RUOTA PAZZA DEL BERÒ (v5.23.0) ===
+
+  /** Risultato della Ruota Pazza di oggi, se è già stata girata. */
+  getCrazyWheelToday() {
+    const cw = this.crazyWheel;
+    return cw && cw.day === this.dayNumber ? cw : null;
+  }
+
+  canSpinCrazyWheel() {
+    if (this.getCrazyWheelToday()) return { ok: false, reason: '🎡 La Ruota Pazza l’hai già girata oggi: torna domani!' };
+    if (this.dayPhase === DayPhase.MORNING) return { ok: false, reason: '☀️ Prima finisci la routine del mattino!' };
+    if (this.isJuventusMatchActive()) return { ok: false, reason: '⚫⚪ C’è la Juve in TV: la Ruota aspetta!' };
+    return { ok: true, reason: '' };
+  }
+
+  spinCrazyWheel() {
+    const can = this.canSpinCrazyWheel();
+    if (!can.ok) {
+      this.notify(can.reason, 'error');
+      return { ok: false, reason: can.reason };
+    }
+    // Lo stesso minigioco non può uscire due giorni di fila.
+    const prev = this.crazyWheel;
+    const exclude = prev && prev.day === this.dayNumber - 1 ? prev.game : '';
+    const roll = rollCrazyWheel(exclude);
+    this.crazyWheel = { day: this.dayNumber, ...roll, winsLeft: CRAZY_WHEEL.boostedWins };
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, ...this.crazyWheel };
+  }
+
+  /** Vincite nette di un minigioco: le prime 5 del giorno sul gioco della Ruota valgono × moltiplicatore. */
+  _applyCrazyWheelBonus(category, spent, won) {
+    const cw = this.getCrazyWheelToday();
+    if (!cw || cw.game !== category || cw.winsLeft <= 0) return 0;
+    const stake = Number(spent) || 0;
+    // Vincita netta potenziata al massimo 2× la puntata: vale uguale su ogni gioco.
+    const profit = Math.min(Math.round((Number(won) || 0) - stake), Math.round(stake * CRAZY_WHEEL.maxProfitPerStake));
+    if (profit <= 0) return 0;
+    const extra = profit * (cw.mult - 1);
+    cw.winsLeft -= 1;
+    this.money += extra;
+    this.totalWon += extra;
+    const meta = RANKED_GAMES.find((g) => g.key === category);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: extra });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      `🎡 RUOTA PAZZA ×${cw.mult} su ${meta?.icon || ''} ${meta?.name || category}: +${extra.toLocaleString('it-IT')} € extra!${cw.winsLeft > 0 ? ` (ancora ${cw.winsLeft} ${cw.winsLeft === 1 ? 'vincita' : 'vincite'})` : ' (finito per oggi)'}`,
+      'win'
+    );
+    return extra;
+  }
+
   submitRecord(gameId, score, detail = '') {
+
     const num = Math.round(Number(score) || 0);
     if (!gameId || num <= 0) return false;
     if (!this.personalRecords || typeof this.personalRecords !== 'object') {
@@ -4806,6 +4869,7 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
     if (label) this.notify(label, delta >= 0 ? 'win' : 'loss');
+    this._applyCrazyWheelBonus('aviator', stake, payout);
     return { ok: true, stake, payout, delta };
   }
 

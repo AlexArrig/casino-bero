@@ -23,6 +23,12 @@ export function rankBadgeHtml(gameState, key, mode) {
       ? `prossimo tra ${info.playsToNext} ${playsWord(key, info.playsToNext)}${info.boosted ? ' ⚡' : ''}`
       : 'rank massimo (sali di Ascensione)';
   const perk = rankPerkInfo(key, info.rank);
+  // Ruota Pazza di oggi su questo gioco: quante vincite potenziate restano.
+  const cw = gameState.getCrazyWheelToday?.();
+  const crazy =
+    cw && cw.game === key && cw.winsLeft > 0
+      ? `<div class="cw-badge">🎡 Ruota Pazza ×${cw.mult}: ancora ${cw.winsLeft} ${cw.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'} oggi</div>`
+      : '';
   return `
     <div class="game-rank-badge" title="${info.boosted ? '⚡ Gioco in promozione: il rank sale più in fretta' : ''}">
       <div class="game-rank-row">
@@ -31,6 +37,7 @@ export function rankBadgeHtml(gameState, key, mode) {
         <span>${effect}</span>
       </div>
       <div class="game-rank-next">${next}${perk ? ` · <b>🎁 ${perk.now}</b>${perk.next && info.rank < info.max ? ` <span>(${perk.next})</span>` : ''}` : ''}</div>
+      ${crazy}
     </div>
   `;
 }

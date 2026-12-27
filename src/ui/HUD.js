@@ -724,6 +724,13 @@ export class HUD {
           key: 'G',
         });
       }
+      if (!sleepy && gameState.canSpinCrazyWheel?.().ok) {
+        items.push({
+          action: 'crazy-wheel',
+          label: '🎡 Gira la Ruota Pazza',
+          tone: 'gold',
+        });
+      }
       if (gameState.hasClaimableWeeklyChallenge?.()) {
         items.push({
           action: 'challenges',

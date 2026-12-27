@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.22.0';
+export const APP_VERSION = '5.23.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.23.0',
+    title: '🎡 La Ruota Pazza del Berò',
+    tag: 'ATTUALE',
+    changes: [
+      '🎡 Nuova Ruota Pazza in Cucina, sul muro della Sala Giochi a sinistra dell’arco: 1 giro gratis al giorno.',
+      '🔢 Escono un moltiplicatore basso (×2–×10) e uno alto (×10–×100), poi il Giro Pazzo sceglie quale vale (alto 1 volta su 4) e la ruota dei giochi sceglie il minigioco.',
+      '🕹️ Le prime 5 vincite di oggi su quel gioco valgono il moltiplicatore sulla vincita netta, fino a 2 volte la puntata per vincita. Le perdite non consumano i colpi.',
+      '🚫 Lo stesso minigioco non può uscire due giorni di fila. Poker e giochi della Sala VIP/IP restano fuori.',
+      '🏅 Nel riquadro del Rank del gioco estratto vedi quante vincite potenziate ti restano; la Ruota compare anche nel Da Fare.',
+    ],
+  },
+  {
     version: '5.22.0',
     title: '✈️ Aviator più rapido e Monty più giusto',
-    tag: 'ATTUALE',
     changes: [
       '✈️ Aviator: a fine volo non si apre più la classifica, c’è subito il pulsante grande "⚡ Rigioca subito!". I Record del Gruppo restano nel 🏆 in alto.',
       '📟 Lo Steam Deck nel PC e al risveglio non mostra più le "3/3" partite: Aviator è illimitato.',

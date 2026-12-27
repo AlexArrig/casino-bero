@@ -28,6 +28,7 @@ import { CasinoGamesModal } from './ui/CasinoGamesModal.js';
 import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
 import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
+import { CrazyWheelModal } from './ui/CrazyWheelModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
 import { PokerModal } from './ui/PokerModal.js';
 import { CardsModal } from './ui/CardsModal.js';
@@ -103,6 +104,7 @@ async function bootstrap() {
   let workModal = null;
   let garageModal = null;
   let scratchModal = null;
+  let crazyWheelModal = null;
   let phoneModal = null;
   let pokerModal = null;
   let cardsModal = null;
@@ -156,6 +158,7 @@ async function bootstrap() {
       casinoGamesModal,
       garageModal,
       scratchModal,
+      crazyWheelModal,
       phoneModal,
       cardsModal,
       lifestyleModal,
@@ -329,6 +332,15 @@ async function bootstrap() {
     cardsModal?.open(tab);
   };
 
+  const openCrazyWheel = () => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    crazyWheelModal?.open();
+  };
+
   const openLifestyle = (tab = 'polpo') => {
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
@@ -466,6 +478,7 @@ async function bootstrap() {
     onOpenSlot: openSlotMachine,
     onOpenPoker: openPoker,
     onOpenSocial: () => openSocial('leaderboard'),
+    onOpenCrazyWheel: () => openCrazyWheel(),
     onOpenGarage: openGarage,
     onOpenRadio: openRadio,
     onOpenWardrobe: () => openWardrobe('shirt'),
@@ -629,6 +642,9 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
   });
   scratchModal.init();
+
+  crazyWheelModal = new CrazyWheelModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  crazyWheelModal.init();
 
   pokerModal = new PokerModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
@@ -881,6 +897,7 @@ async function bootstrap() {
         else if (action === 'versilia-vip') openVersilia('vip');
         else if (action === 'versilia-mech') openVersilia('mechanic');
         else if (action === 'scratch') openScratch();
+        else if (action === 'crazy-wheel') openCrazyWheel();
         else if (action === 'challenges') openSocial('challenges');
         else if (action === 'bills') openLifestyle('bills');
         else if (action === 'meal') openStation(mealId || 'pranzo');
@@ -1049,6 +1066,7 @@ async function bootstrap() {
     if (radioModal.isOpen) return '📻 Alla Radio';
     if (wardrobeModal.isOpen) return '👔 All’Armadio';
     if (socialModal.isOpen) return '🏅 Classifica';
+    if (crazyWheelModal.isOpen) return '🎡 Alla Ruota Pazza';
     return '';
   };
 
@@ -1262,6 +1280,7 @@ async function bootstrap() {
     else if (casinoGamesModal.isOpen) casinoGamesModal.close();
     else if (garageModal.isOpen) garageModal.close();
     else if (scratchModal.isOpen) scratchModal.close();
+    else if (crazyWheelModal.isOpen) crazyWheelModal.close();
     else if (pokerModal.isOpen) pokerModal.close();
     else if (cardsModal.isOpen) cardsModal.close();
     else if (lifestyleModal.isOpen) lifestyleModal.close();
@@ -1655,6 +1674,7 @@ async function bootstrap() {
     wardrobeModal.dispose();
     playerInspectModal.dispose();
     scratchModal.dispose();
+    crazyWheelModal.dispose();
     workModal.dispose();
     socialModal.dispose();
     casinoGamesModal.dispose();

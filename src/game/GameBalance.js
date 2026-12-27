@@ -593,3 +593,33 @@ export function diceBetsFor(n) {
 // lento; al lancio la freccia devia con un errore gaussiano (scatter). Chi aspetta che
 // il mirino passi sul punto voluto fa di più: è la bravura che il rank premia.
 export const DARTS_AIM = { sway: 0.12, swaySpeed: 0.0021, scatter: 0.09 };
+
+// -----------------------------------------------------------------------------
+// Ruota Pazza del Berò (v5.23.0): in Cucina, 1 giro al giorno.
+// Estrae un moltiplicatore basso (2–10x) e uno alto (10–100x), poi il giro "Pazzo" sceglie
+// quale vale e una seconda ruota sceglie il minigioco: le prime `boostedWins` vincite di
+// quel gioco nella giornata valgono la vincita netta × moltiplicatore.
+// -----------------------------------------------------------------------------
+export const CRAZY_WHEEL = {
+  low: [2, 10],
+  high: [10, 100],
+  highStep: 5,
+  highChance: 0.25,
+  boostedWins: 5,
+  maxProfitPerStake: 2,
+  // Niente Poker (si vince contro i bot) né giochi della Sala VIP o dell'IP.
+  games: ['plinko', 'slots', 'roulette', 'blackjack', 'mines', 'briscola', 'race', 'dice', 'foosball', 'darts', 'aviator'],
+};
+
+/** Estrazione della Ruota Pazza. excludeGame = gioco uscito ieri (non può ripetersi). */
+export function rollCrazyWheel(excludeGame = '', random = Math.random) {
+  const [lo0, lo1] = CRAZY_WHEEL.low;
+  const [hi0, hi1] = CRAZY_WHEEL.high;
+  const low = lo0 + Math.floor(random() * (lo1 - lo0 + 1));
+  const steps = Math.floor((hi1 - hi0) / CRAZY_WHEEL.highStep);
+  const high = hi0 + CRAZY_WHEEL.highStep * Math.floor(random() * (steps + 1));
+  const isHigh = random() < CRAZY_WHEEL.highChance;
+  const pool = CRAZY_WHEEL.games.filter((g) => g !== excludeGame);
+  const game = pool[Math.floor(random() * pool.length)];
+  return { low, high, isHigh, mult: isHigh ? high : low, game };
+}

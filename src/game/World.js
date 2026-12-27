@@ -714,6 +714,7 @@ export class World {
       onOpenBlackjack: () => this.callbacks.onOpenCasinoGame?.('blackjack'),
       onOpenPoker: () => this.callbacks.onOpenPoker?.(),
       onOpenSocial: () => this.callbacks.onOpenSocial?.(),
+      onOpenCrazyWheel: () => this.callbacks.onOpenCrazyWheel?.(),
       onTalkMom: () => this.callbacks.onTalkMom?.(),
     });
     this._extras.init();

@@ -6840,3 +6840,35 @@ body.mobile-ui .chat-log {
   25% { transform: rotate(-1.2deg); }
   75% { transform: rotate(1.2deg); }
 }
+
+/* === Ruota Pazza del Berò (v5.23.0) === */
+.cw-sheet { max-width: 480px; }
+.cw-steps { display: grid; gap: 6px; font-size: 0.86rem; margin-bottom: 10px; }
+.cw-steps > div { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
+.cw-steps p { margin: 0; flex: 1; }
+.cw-steps span { flex: 0 0 22px; height: 22px; border-radius: 50%; background: #f4c44e; color: #1a1020; font-weight: 800; display: grid; place-items: center; font-size: 0.8rem; }
+.cw-note { font-size: 0.82rem; opacity: 0.85; margin-bottom: 10px; }
+.cw-mults { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.cw-mult-box { border: 2px solid rgba(56, 189, 248, 0.6); background: rgba(14, 116, 144, 0.25); border-radius: 14px; padding: 8px; text-align: center; transition: opacity 0.3s, transform 0.3s, box-shadow 0.3s; }
+.cw-mult-box.high { border-color: rgba(244, 196, 78, 0.8); background: rgba(217, 119, 6, 0.22); }
+.cw-mult-box small { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+.cw-mult-box b { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.cw-mult-box.dim { opacity: 0.35; transform: scale(0.94); }
+.cw-mult-box.win { transform: scale(1.06); box-shadow: 0 0 22px rgba(244, 196, 78, 0.7); }
+.cw-stage-title { text-align: center; font-weight: 900; letter-spacing: 0.06em; color: #f4c44e; margin: 4px 0 6px; }
+.cw-wheel-wrap { position: relative; width: min(280px, 70vw); aspect-ratio: 1; margin: 0 auto 8px; }
+.cw-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); z-index: 2; color: #f4c44e; font-size: 1.7rem; text-shadow: 0 2px 4px #000; }
+.cw-wheel { position: absolute; inset: 0; border-radius: 50%; border: 6px solid #f4c44e; box-shadow: 0 0 0 3px #3b1e42, 0 8px 30px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.35); }
+.cw-label { position: absolute; inset: 0; display: flex; justify-content: center; padding-top: 9%; pointer-events: none; }
+.cw-label b { font-size: 1.15rem; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.cw-hub { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, #fde68a, #b45309); display: grid; place-items: center; font-size: 1.3rem; box-shadow: 0 0 10px rgba(0, 0, 0, 0.6); }
+.cw-result { text-align: center; border: 2px solid rgba(56, 189, 248, 0.6); border-radius: 16px; padding: 14px; margin-bottom: 10px; background: rgba(14, 116, 144, 0.18); }
+.cw-result.is-high { border-color: #f4c44e; background: rgba(217, 119, 6, 0.2); box-shadow: 0 0 26px rgba(244, 196, 78, 0.35); }
+.cw-result-mult { font-size: 3rem; font-weight: 900; color: #f4c44e; line-height: 1; }
+.cw-result-game { font-size: 1.3rem; font-weight: 800; margin: 6px 0; }
+.cw-result-note { font-size: 0.88rem; opacity: 0.9; }
+.cw-pips { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.cw-pips span { width: 14px; height: 14px; border-radius: 50%; background: #f4c44e; box-shadow: 0 0 6px rgba(244, 196, 78, 0.8); }
+.cw-pips span.used { background: rgba(255, 255, 255, 0.18); box-shadow: none; }
+.cw-badge { margin-top: 6px; font-size: 0.8rem; font-weight: 700; color: #f4c44e; }
+.cw-sheet .modal-body { overflow-x: hidden; }
