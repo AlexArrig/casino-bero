@@ -40,7 +40,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino alla griglia e patatine novelle', "Pollo alla brace co' le patatine novelle"],
       icon: '🍗',
       tag: 'Secondo',
-      hint: 'Profumo di rosmarino e patate croccanti in teglia!',
+      hint: 'Odore di piastra calda, erbe aromatiche e un contorno bello dorato!',
     },
     {
       id: 'finocchini-p',
@@ -48,7 +48,7 @@ export const DISH_CATALOG = {
       altNames: ['Coscettini di pollino e finocchini gratinatini', 'Pollo al fornino co’ i finocchini dorati'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Crosta dorata al forno con besciamella bollente e coscettini!',
+      hint: 'Il forno lavora a pieno ritmo: piatto di terra con contorno gratinato!',
     },
     {
       id: 'pollo-carotine-p',
@@ -56,7 +56,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino alla griglia e carotine al fornino', "Pollo alla brace co' le carotine dorate"],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Carne alla piastra e carotine dolci arrostite in teglia!',
+      hint: 'Secondo leggero di terra con un contorno arrostito dal tocco dolciastro.',
     },
     {
       id: 'pollo-patatine-p',
@@ -64,7 +64,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino arrosto e patatine belle fritte', 'Pollo dorato co’ le patatine croccanti'],
       icon: '🍟',
       tag: 'Al forno',
-      hint: 'Pelle croccante dal forno e padella di patatine sfrigolanti!',
+      hint: 'Mix micidiale: rosolatura in teglia e contorno croccante da far invidia!',
     },
     {
       id: 'cotoletta-fritta-p',
@@ -72,7 +72,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina fritta e patatine croccantine', 'Cotolettina dorata della mamma co’ le patatine'],
       icon: '🍳',
       tag: 'Fritto',
-      hint: 'Si sente sfrigolare l’olio fino in Camera del Berò!',
+      hint: 'Si sente sfrigolare l’olio bollente fino in Camera del Berò!',
     },
     {
       id: 'cotoletta-carotine-p',
@@ -80,7 +80,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina fritta e carotine al fornino'],
       icon: '🥕',
       tag: 'Fritto',
-      hint: 'Panatura dorata della Friggitora con teglia di carotine al forno!',
+      hint: 'Panatura bella croccante accompagnata da una teglia leggera uscita dal forno!',
     },
     {
       id: 'cotoletta-finocchini-p',
@@ -88,7 +88,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina fritta e finocchini belli gratinatini'],
       icon: '🥬',
       tag: 'Fritto',
-      hint: 'Doppia mossa della mamma: fritto croccante e finocchini gratinati!',
+      hint: 'Doppia mossa della mamma: qualcosa di croccante in padella e un contorno filante!',
     },
     {
       id: 'spezzatino-patate-p',
@@ -96,7 +96,7 @@ export const DISH_CATALOG = {
       altNames: ["Spezzatinino co' le patatine", 'Spezzatino bello tenerino co’ le patate'],
       icon: '🥘',
       tag: 'Secondo',
-      hint: 'Carne tenerissima cotta lentamente in pentola con le patate.',
+      hint: 'Cottura lenta in pentola da stamattina: roba tenerissima col suo sughetto!',
     },
     {
       id: 'spezzatino-pure-p',
@@ -104,7 +104,7 @@ export const DISH_CATALOG = {
       altNames: ['Spezzatinino col purè bello cremosino'],
       icon: '🥘',
       tag: 'Secondo',
-      hint: 'Sughetto denso di carne sopra una montagna di purè caldo!',
+      hint: 'Secondo in umido ricco di fondo di cottura con un contorno super cremoso!',
     },
     {
       id: 'polpette-sugo-p',
@@ -112,7 +112,7 @@ export const DISH_CATALOG = {
       altNames: ['Polpettine al sughetto col purè', "Polpettine della mamma co' la scarpetta"],
       icon: '🧆',
       tag: 'Secondo',
-      hint: 'Scarpetta obbligatoria tra sugo della mamma e purè morbido!',
+      hint: 'Secondo di terra immerso nel rosso della mamma con un contorno morbidissimo!',
     },
     {
       id: 'polpette-patate-p',
@@ -120,7 +120,7 @@ export const DISH_CATALOG = {
       altNames: ["Polpettine al sughetto co' le patatine al fornino"],
       icon: '🧆',
       tag: 'Secondo',
-      hint: 'Polpette morbide al pomodoro e teglia di patate rosolate.',
+      hint: 'Un grande classico di terra col pomodoro abbinato a una teglia rosolata.',
     },
     {
       id: 'arista-forno-p',
@@ -128,7 +128,7 @@ export const DISH_CATALOG = {
       altNames: ["Aristina al fornino co' le patatine"],
       icon: '🍖',
       tag: 'Al forno',
-      hint: 'Profumo di rosmarino, aglio e finocchietto selvatico!',
+      hint: 'Profumo toscano di rosmarino, aglio ed erbe selvatiche dalla teglia!',
     },
     {
       id: 'arista-carotine-p',
@@ -136,7 +136,7 @@ export const DISH_CATALOG = {
       altNames: ["Aristina al fornino co' le carotine dorate"],
       icon: '🥕',
       tag: 'Al forno',
-      hint: 'Fette di arista succose col sughetto e carotine arrosto!',
+      hint: 'Tutto cotto in forno: secondo di terra a fette con contorno caldo e dolce.',
     },
     {
       id: 'arista-finocchini-p',
@@ -144,7 +144,7 @@ export const DISH_CATALOG = {
       altNames: ['Aristina al forno e finocchini gratinatini'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Doppio giro di forno: arista profumata e finocchini filanti!',
+      hint: 'Doppio giro di forno: aroma d’arrosto della domenica e crosticina filante!',
     },
     {
       id: 'scaloppine-limone-p',
@@ -152,7 +152,7 @@ export const DISH_CATALOG = {
       altNames: ['Scaloppinine al limoncino e patatine novelle'],
       icon: '🍋',
       tag: 'Secondo',
-      hint: 'Cremina al limone da fare subito la scarpetta con le patate!',
+      hint: 'Profumo agrumato e cremina chiara in padella, con un contorno dorato!',
     },
     {
       id: 'scaloppine-carotine-p',
@@ -160,7 +160,7 @@ export const DISH_CATALOG = {
       altNames: ['Scaloppinine al limoncino e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Fettine tenere al limone accompagnate dalle carotine al forno!',
+      hint: 'Cottura veloce in padella con nota fresca e un contorno arrosto dal forno.',
     },
     {
       id: 'coniglio-fritto-p',
@@ -168,7 +168,7 @@ export const DISH_CATALOG = {
       altNames: ['Cunigliuro fritto bello doratino', "Cunigliuro della Friggitora co' le patatine"],
       icon: '🍳',
       tag: 'Fritto',
-      hint: 'Panatura dorata camaiorese DOC e pentola piena d’olio bollente!',
+      hint: 'Ricetta camaiorese DOC immersa nell’olio bollente: croccantezza pura!',
     },
     {
       id: 'salsiccia-patate-p',
@@ -176,7 +176,7 @@ export const DISH_CATALOG = {
       altNames: ["Sarciccetta in padella co' le patatine novelle", 'Sarciccia rosolata e patate'],
       icon: '🌭',
       tag: 'Secondo',
-      hint: 'Profumo di sarciccia toscana rosolata in padella e patate!',
+      hint: 'Profumo rustico e saporito dalla padella, grande classico toscano!',
     },
     {
       id: 'svizzerina-patate-p',
@@ -184,7 +184,7 @@ export const DISH_CATALOG = {
       altNames: ["Svizzerina del macellaio co' le patatine al fornino"],
       icon: '🥩',
       tag: 'Secondo',
-      hint: 'Svizzerina succosa sulla piastra e patate belle croccanti!',
+      hint: 'Carne tritata appena passata sulla piastra con un contorno bello croccante!',
     },
     {
       id: 'svizzerina-finocchini-p',
@@ -192,7 +192,7 @@ export const DISH_CATALOG = {
       altNames: ['Svizzerina fresca e finocchini belli gratinatini'],
       icon: '🥬',
       tag: 'Secondo',
-      hint: 'Piastra rovente per la svizzerina e teglia di finocchini!',
+      hint: 'Un giro veloce sulla piastra rovente più una teglia con la crosticina!',
     },
     {
       id: 'tacchino-carotine-p',
@@ -200,7 +200,7 @@ export const DISH_CATALOG = {
       altNames: ['Tacchinino alla piastra e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Secondo leggero ma saporito con carotine dolci dal forno.',
+      hint: 'Secondo bianco leggero sulla piastra con contorno dolce passato in forno.',
     },
 
     // --- Pesce + Contorno (10) ---
@@ -210,7 +210,7 @@ export const DISH_CATALOG = {
       altNames: ["Oratina al fornino co' le patatine novelle"],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Profumo di mare versiliese, olio bono e patate in teglia!',
+      hint: 'Profumo di mare versiliese, olio bono e teglia calda dal forno!',
     },
     {
       id: 'orata-carotine-p',
@@ -218,7 +218,7 @@ export const DISH_CATALOG = {
       altNames: ['Oratina al forno e carotine arrostite'],
       icon: '🥕',
       tag: 'Al forno',
-      hint: 'Pesce fresco al forno accompagnato dalle carotine dorate.',
+      hint: 'Piatto di mare delicato in teglia con un contorno arrostito dal tocco dolce.',
     },
     {
       id: 'branzino-patate-p',
@@ -226,7 +226,7 @@ export const DISH_CATALOG = {
       altNames: ["Branzinino al fornino co' le patatine"],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Filetto di branzino con limone, prezzemolo e patate al forno.',
+      hint: 'Aria di costa in cucina: cottura in teglia con prezzemolo e una spruzzata fresca!',
     },
     {
       id: 'branzino-finocchini-p',
@@ -234,7 +234,7 @@ export const DISH_CATALOG = {
       altNames: ['Branzinino al forno e finocchini gratinatini'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Pesce bianco delicato con la crosticina dei finocchini!',
+      hint: 'Secondo di mare bianco e delicato abbinato a un contorno gratinato!',
     },
     {
       id: 'salmone-patate-p',
@@ -242,7 +242,7 @@ export const DISH_CATALOG = {
       altNames: ["Salmoncino al fornino co' le patatine novelle"],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Trancio di salmone morbido e patate rosolate col rosmarino.',
+      hint: 'Dal forno arriva un profumo intenso di mare con un contorno bello rosolato.',
     },
     {
       id: 'salmone-carotine-p',
@@ -250,7 +250,7 @@ export const DISH_CATALOG = {
       altNames: ['Salmoncino al forno e carotine dorate'],
       icon: '🥕',
       tag: 'Al forno',
-      hint: 'Doppia teglia dal forno: salmone succoso e carotine!',
+      hint: 'Doppia teglia dal forno: mare morbido e contorno caldo colorato!',
     },
     {
       id: 'merluzzo-patate-p',
@@ -258,7 +258,7 @@ export const DISH_CATALOG = {
       altNames: ['Merluzzino fritto croccante e patatine fritte'],
       icon: '🐟',
       tag: 'Fritto',
-      hint: 'Fish & chips versione Friggitora: croccantezza illegale!',
+      hint: 'Fritto di mare stile pub inglese ma fatto in casa dalla Friggitora!',
     },
     {
       id: 'merluzzo-pure-p',
@@ -266,7 +266,7 @@ export const DISH_CATALOG = {
       altNames: ['Merluzzino gratinato col purè caldo'],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Panatura dorata sopra il pesce e purè morbido di patate.',
+      hint: 'Mare leggero con crosticina dorata e un contorno caldo e cremoso.',
     },
     {
       id: 'calamari-patatine-p',
@@ -274,7 +274,7 @@ export const DISH_CATALOG = {
       altNames: ['Calamarini fritti e patatine belle croccanti'],
       icon: '🦑',
       tag: 'Fritto',
-      hint: 'Anelli dorati nell’olio bollente e spruzzata di limone!',
+      hint: 'Fritto di mare croccante nell’olio bollente che chiede una spruzzata d’agrume!',
     },
     {
       id: 'gamberi-patate-p',
@@ -282,7 +282,7 @@ export const DISH_CATALOG = {
       altNames: ["Gamberoni sulla brace co' le patatine al fornino"],
       icon: '🍤',
       tag: 'Secondo',
-      hint: 'Profumo di griglia di mare e patate belle dorate!',
+      hint: 'Profumo di brace di mare e contorno dorato: pranzo quasi da ristorante!',
     },
 
     // --- Primi di Pasta & Riso (16) ---
@@ -292,7 +292,7 @@ export const DISH_CATALOG = {
       altNames: ['Tordellini al ragù della mamma', 'Tortellini col sughetto bono'],
       icon: '🥟',
       tag: 'Primo',
-      hint: 'Il ragù sobbolle lentamente dalle 9 di mattina!',
+      hint: 'Il sugo di carne sobbolle piano piano in cucina dalle 9 di mattina!',
     },
     {
       id: 'tordelli-versiliesi-p',
@@ -300,7 +300,7 @@ export const DISH_CATALOG = {
       altNames: ['Tordellini camaiorese DOC', "Tordelli belli unti co' tanto ragù"],
       icon: '🥟',
       tag: 'Primo',
-      hint: 'Ricetta camaiorese DOC col ripieno saporito e tanto ragù!',
+      hint: 'Tradizione locale della festa con ripieno ricco e sugo della domenica!',
     },
     {
       id: 'pasta-pesto-p',
@@ -308,7 +308,7 @@ export const DISH_CATALOG = {
       altNames: ['Pastina col pestino fresco', 'Pasta col pesto bono della mamma'],
       icon: '🌿',
       tag: 'Primo',
-      hint: 'Profumo intenso di basilico fresco e pinoli.',
+      hint: 'Profumo verde, fresco e aromatico che sa subito d’estate!',
     },
     {
       id: 'pasta-tonno-p',
@@ -316,7 +316,7 @@ export const DISH_CATALOG = {
       altNames: ['Pastina al tonno di fiducia', 'Spaghettini col tonno bono'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Il grande classico quotidiano che Berò mangia sempre volentieri!',
+      hint: 'Il grande classico rapido da dispensa che salva sempre la giornata!',
     },
     {
       id: 'pici-cacio-pepe-p',
@@ -324,7 +324,7 @@ export const DISH_CATALOG = {
       altNames: ['Picini cacio e pepino', 'Pici belli carichi di pecorino'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Pasta toscana fatta a mano e tanto pecorino!',
+      hint: 'Primo toscano corposo, cremoso e bello carico di formaggio stagionato!',
     },
     {
       id: 'gnocchi-pomodoro-p',
@@ -332,7 +332,7 @@ export const DISH_CATALOG = {
       altNames: ['Gnocchetti al sughetto', 'Gnocchini col pomodorino'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Morbidi, rossi e con una montagna di parmigiano.',
+      hint: 'Primo morbido e rosso vivo con una pioggia di formaggio grattugiato.',
     },
     {
       id: 'gnocchi-ragu-p',
@@ -340,7 +340,7 @@ export const DISH_CATALOG = {
       altNames: ['Gnocchetti belli carichi di ragù'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Gnocchi fatti a mano affogati nel ragù della mamma!',
+      hint: 'Primo fatto a mano bello soffice, affogato in un sugo di carne corposo!',
     },
     {
       id: 'ragu-bianco-p',
@@ -348,7 +348,7 @@ export const DISH_CATALOG = {
       altNames: ['Pastina al ragù bianchino'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Ragù di carne rosolato lento senza pomodoro ma pienissimo di gusto.',
+      hint: 'Condimento di carne rosolato piano senza pomodoro, ma pienissimo di gusto.',
     },
     {
       id: 'spaghetti-carbonara-p',
@@ -356,7 +356,7 @@ export const DISH_CATALOG = {
       altNames: ['Spaghettini alla carbonarina', 'Carbonara bella cremosina'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Guanciale rosolato in padella, uovo cremoso e pecorino!',
+      hint: 'Sfrigola la padella, cremina gialla avvolgente e spolverata decisa!',
     },
     {
       id: 'penne-arrabbiata-p',
@@ -364,7 +364,7 @@ export const DISH_CATALOG = {
       altNames: ['Pennette belle arrabbiatine', 'Penne col peperoncino bono'],
       icon: '🌶️',
       tag: 'Primo',
-      hint: 'Sugo rosso piccante che sveglia pure il Berò!',
+      hint: 'Sugo rosso dal carattere piccante che ti sveglia subito!',
     },
     {
       id: 'bucatini-amatriciana-p',
@@ -372,7 +372,7 @@ export const DISH_CATALOG = {
       altNames: ['Bucatini belli carichi di guanciale e pecorino'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Guanciale croccante, sugo rosso corposo e pioggia di pecorino!',
+      hint: 'Primo rosso alla romana, saporito e deciso con nota croccante!',
     },
     {
       id: 'pasta-panna-prosciutto-p',
@@ -380,7 +380,7 @@ export const DISH_CATALOG = {
       altNames: ['Tortellini panna e presciuttino cotto'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Cremosi, golosi e con dadini di presciutto cotto rosolato!',
+      hint: 'Primo bianco, avvolgente e super goloso: zero dieta oggi!',
     },
     {
       id: 'tortellini-brodo-p',
@@ -388,7 +388,7 @@ export const DISH_CATALOG = {
       altNames: ['Tortellini in brodo belli fumanti', 'Tortellini nel brodino della mamma'],
       icon: '🍲',
       tag: 'Primo',
-      hint: 'Non li contare: li vuole tutti quanti fino all’ultima cucchiaiata!',
+      hint: 'Piatto fumante da mangiare col cucchiaio fino all’ultima goccia!',
     },
     {
       id: 'penne-salsiccia-panna-p',
@@ -396,7 +396,7 @@ export const DISH_CATALOG = {
       altNames: ['Pennette sarciccetta e panna cremosa'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Padellata cremosa con sarciccia sbriciolata e parmigiano!',
+      hint: 'Padellata cremosa e bella carica di sapore rustico toscano!',
     },
     {
       id: 'spaghetti-vongole-p',
@@ -404,7 +404,7 @@ export const DISH_CATALOG = {
       altNames: ['Spaghettini alle vongole veraci', 'Spaghetto alle vongole della domenica'],
       icon: '🐚',
       tag: 'Primo',
-      hint: 'Profumo di mare, aglio, olio e prezzemolo — il re della domenica a pranzo!',
+      hint: 'Profumo di mare, aglio e olio bono: aria di pranzo della festa!',
     },
     {
       id: 'risotto-milanese-p',
@@ -412,7 +412,7 @@ export const DISH_CATALOG = {
       altNames: ['Risottino giallo allo zafferano'],
       icon: '🍚',
       tag: 'Primo',
-      hint: 'Giallo oro cremoso mantecato col burro bono.',
+      hint: 'Primo caldo dal colore dorato mantecato col burro bono.',
     },
 
     // --- Porzioni al Forno (5) ---
@@ -422,7 +422,7 @@ export const DISH_CATALOG = {
       altNames: ['Lasagnina al forno bella doratina', 'Teglietta di lasagne'],
       icon: '🧀',
       tag: 'Al forno',
-      hint: 'Strati su strati: oggi la Friggitora fa sul serio.',
+      hint: 'Strati su strati in teglia: oggi la Friggitora fa sul serio!',
     },
     {
       id: 'cannelloni-forno-p',
@@ -430,7 +430,7 @@ export const DISH_CATALOG = {
       altNames: ['Cannelloncini al ragù belli filanti'],
       icon: '🧀',
       tag: 'Al forno',
-      hint: 'Ripieni di ragù, besciamella e crosticina dorata in teglia!',
+      hint: 'Teglia ricca della domenica con ripieno sostanzioso e crosticina dorata!',
     },
     {
       id: 'pasta-forno-p',
@@ -438,7 +438,7 @@ export const DISH_CATALOG = {
       altNames: ["Pastina al fornino co' le polpettine"],
       icon: '🧀',
       tag: 'Al forno',
-      hint: 'Crosticina croccante agli angoli della teglia!',
+      hint: 'Tutti litigano per gli angoli più croccanti della teglia!',
     },
     {
       id: 'riso-forno-p',
@@ -446,7 +446,7 @@ export const DISH_CATALOG = {
       altNames: ['Risino al fornino bello filante'],
       icon: '🍚',
       tag: 'Al forno',
-      hint: 'Teglia fumante uscita dal forno proprio ora.',
+      hint: 'Teglia fumante dal cuore filante appena sfornata.',
     },
     {
       id: 'gnocchi-sorrentina-p',
@@ -454,7 +454,7 @@ export const DISH_CATALOG = {
       altNames: ['Gnocchetti al fornino con tanta mozzarella filante'],
       icon: '🧀',
       tag: 'Al forno',
-      hint: 'Sugo, basilico e mozzarella che fila fino al soffitto!',
+      hint: 'Teglia rossa e profumata che fila fino al soffitto!',
     },
 
     // --- Verdure controvoglia del Berò (3) — Debuff -5% ---
@@ -465,7 +465,7 @@ export const DISH_CATALOG = {
       icon: '🥣',
       tag: 'Verdure',
       isVeggieSoup: true,
-      hint: 'Oh no... odore di pentolone di verdure bollite in cucina!',
+      hint: 'Oh no... odore di pentolone salutista che fa già sbuffare il Berò!',
     },
     {
       id: 'passato-verdure-p',
@@ -474,7 +474,7 @@ export const DISH_CATALOG = {
       icon: '🥣',
       tag: 'Verdure',
       isVeggieSoup: true,
-      hint: 'La Friggitora ha acceso il frullatore a immersione sulle verdure...',
+      hint: 'Si sente ronzare il frullatore a immersione in cucina... brutti presagi!',
     },
     {
       id: 'passato-verdure-crostini-p',
@@ -483,7 +483,7 @@ export const DISH_CATALOG = {
       icon: '🥣',
       tag: 'Verdure',
       isVeggieSoup: true,
-      hint: 'Passato di verdure con manciata di crostini per renderlo sopportabile...',
+      hint: 'Piatto col cucchiaio "salutare" ma con un piccolo aiuto croccante sopra...',
     },
   ],
 
@@ -496,8 +496,8 @@ export const DISH_CATALOG = {
       name: "Merenda all'IP da Marika",
       altNames: ["Merendina all'IP da Marika", "Caffeino e brioscina all'IP da Marika"],
       icon: '⛽',
-      tag: 'Bar IP',
-      hint: "Tappa sacra alla stazione IP da Marika tra caffè, brioche e chiacchiere!",
+      tag: 'Bar',
+      hint: 'Berò ha già preso le chiavi di casa: spuntino fuori porta col sorriso!',
     },
     {
       id: 'toast-prosciutto-formaggio',
@@ -505,7 +505,7 @@ export const DISH_CATALOG = {
       altNames: ['Toastino caldo presciutto cotto e formaggio filante', 'Toast bello croccante al presciutto'],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Piastra bollente, pane croccante, formaggio filante e presciutto cotto!',
+      hint: 'Piastra accesa in cucina: spuntino salato caldo, croccante e filante!',
     },
     {
       id: 'cecina-calda',
@@ -513,7 +513,7 @@ export const DISH_CATALOG = {
       altNames: ["Cecinina calda co' una spolveratina di pepe", 'Torta di ceci bella croccantina'],
       icon: '🫓',
       tag: 'Salato',
-      hint: 'Sottile, croccante sui bordi e carica di pepe nero!',
+      hint: 'Specialità versiliese sottile, calda e con bordi croccantissimi!',
     },
     {
       id: 'schiacciata-finocchiona',
@@ -521,7 +521,7 @@ export const DISH_CATALOG = {
       altNames: ["Schiacciatina co' la finocchiona", "Schiaccia unta co' la finocchiona"],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Profumo di finocchietto e olio buono del fornaio.',
+      hint: 'Profumo di fornaio, olio buono e un affettato toscano aromatico.',
     },
     {
       id: 'pane-nutella',
@@ -529,7 +529,7 @@ export const DISH_CATALOG = {
       altNames: ['Panino con il nutellino', 'Fetta di pane col nutellino'],
       icon: '🍫',
       tag: 'Dolce',
-      hint: 'Il grande classico pomeridiano sul divano.',
+      hint: 'Il grande classico goloso spalmato al volo per il pomeriggio!',
     },
     {
       id: 'frittelle-mele',
@@ -537,7 +537,7 @@ export const DISH_CATALOG = {
       altNames: ['Frittelline di mela calde calde'],
       icon: '🍎',
       tag: 'Fritto',
-      hint: 'Zucchero a velo e olio bollente alle 17:00!',
+      hint: 'Olio bollente alle 17:00 e profumo dolce che invade tutta casa!',
     },
     {
       id: 'crostata-mamma',
@@ -545,7 +545,7 @@ export const DISH_CATALOG = {
       altNames: ["Crostatina co' la marmellatina"],
       icon: '🥧',
       tag: 'Dolce',
-      hint: 'Marmellata fatta in casa e pasta frolla morbida.',
+      hint: 'Dolce casalingo friabile dal gusto fruttato fatto in cucina.',
     },
     {
       id: 'panino-crudo',
@@ -553,7 +553,7 @@ export const DISH_CATALOG = {
       altNames: ['Panino con il Presciutto', 'Paninino col presciutto toscano'],
       icon: '🥖',
       tag: 'Salato',
-      hint: 'Pane croccante e presciutto toscano tagliato fine.',
+      hint: 'Crosta croccante e affettato stagionato tagliato bello fine.',
     },
     {
       id: 'schiacciata-olio',
@@ -561,7 +561,7 @@ export const DISH_CATALOG = {
       altNames: ["Schiacciatina bella untina all'olio", "Schiaccia calda co' l'olio bono"],
       icon: '🫓',
       tag: 'Salato',
-      hint: 'Semplice, calda e untissima sulle dita.',
+      hint: 'Semplice, calda, salata al punto giusto e untissima sulle dita.',
     },
     {
       id: 'tiramisu-avanzato',
@@ -569,7 +569,7 @@ export const DISH_CATALOG = {
       altNames: ['Tiramisùino avanzato in frigo'],
       icon: '🍰',
       tag: 'Dolce',
-      hint: 'Era rimasta mezza teglia in frigo da domenica...',
+      hint: 'Era rimasta mezza teglia da domenica... stavolta non si resiste!',
     },
     {
       id: 'torta-mele',
@@ -577,7 +577,7 @@ export const DISH_CATALOG = {
       altNames: ['Tortina di mele bella morbidina'],
       icon: '🍰',
       tag: 'Dolce',
-      hint: 'Soffice e profumata di cannella appena sfornata.',
+      hint: 'Fetta soffice e profumata di cannella appena uscita dal forno.',
     },
     {
       id: 'biscotti-latte',
@@ -585,7 +585,7 @@ export const DISH_CATALOG = {
       altNames: ['Biscottini e tazzona di latte'],
       icon: '🍪',
       tag: 'Dolce',
-      hint: 'Berò non si è nemmeno alzato dal divano.',
+      hint: 'Merenda da inzuppo totale: Berò non si è nemmeno alzato dal divano.',
     },
     {
       id: 'schiacciata-mortadella',
@@ -593,7 +593,7 @@ export const DISH_CATALOG = {
       altNames: ["Schiacciatina co' la mortadellina", 'Schiaccia e mortazza bona'],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Profumo inconfondibile che arriva dalla dispensa.',
+      hint: 'Profumo inconfondibile di salumeria che arriva dalla dispensa.',
     },
     {
       id: 'bombolone-crema',
@@ -601,7 +601,7 @@ export const DISH_CATALOG = {
       altNames: ["Bomboloncino caldo co' la cremina"],
       icon: '🍩',
       tag: 'Fritto',
-      hint: 'Zucchero dappertutto sulle dita e crema pasticcera bollente!',
+      hint: 'Dita sporche di zucchero e ripieno giallo bollente da pasticceria!',
     },
     {
       id: 'focaccia-stracchino',
@@ -609,7 +609,7 @@ export const DISH_CATALOG = {
       altNames: ['Focaccina calda collo stracchino'],
       icon: '🧀',
       tag: 'Salato',
-      hint: 'Presa calda al fornaio sotto casa, morbida e filante.',
+      hint: 'Presa calda sotto casa: salata, morbida e cremosa dentro.',
     },
     {
       id: 'trancio-pizza-rossa',
@@ -617,7 +617,7 @@ export const DISH_CATALOG = {
       altNames: ['Pizzettina rossa unta del fornaio'],
       icon: '🍕',
       tag: 'Salato',
-      hint: 'Avvolta nella carta gialla unta al punto giusto!',
+      hint: 'Avvolto nella carta gialla unta al punto giusto, profumo di forno!',
     },
     {
       id: 'cornetto-pistacchio',
@@ -625,7 +625,7 @@ export const DISH_CATALOG = {
       altNames: ['Cornettino carico di pistacchino'],
       icon: '🥐',
       tag: 'Dolce',
-      hint: 'Crema al pistacchio che trabocca al primo morso.',
+      hint: 'Sfoglia da bar con un ripieno verde super goloso che trabocca!',
     },
     {
       id: 'coppone-gelato',
@@ -633,7 +633,7 @@ export const DISH_CATALOG = {
       altNames: ['Gelatino preso dalla vaschettina'],
       icon: '🍨',
       tag: 'Dolce',
-      hint: 'Cucchiaiate generose davanti ai 3 schermi del PC.',
+      hint: 'Cucchiaiate generose e freschissime direttamente davanti al PC.',
     },
     {
       id: 'cantucci-toscani',
@@ -641,7 +641,7 @@ export const DISH_CATALOG = {
       altNames: ['Cantuccini belli croccantini'],
       icon: '🍪',
       tag: 'Dolce',
-      hint: 'Croccantissimi, presi direttamente dal sacchetto di carta.',
+      hint: 'Dolce secco della tradizione preso direttamente dal sacchetto di carta.',
     },
     {
       id: 'panino-salame',
@@ -649,7 +649,7 @@ export const DISH_CATALOG = {
       altNames: ['Paninino col salamino toscano', 'Panino col salamone bono'],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Pane sciocco croccante e fette tagliate belle spesse.',
+      hint: 'Spuntino rustico con pane sciocco e fette tagliate belle spesse.',
     },
     {
       id: 'pane-olio-sale',
@@ -657,15 +657,15 @@ export const DISH_CATALOG = {
       altNames: ["Panino co' l'olio novo e un pizzichino di sale"],
       icon: '🥖',
       tag: 'Tradizione',
-      hint: 'La merenda toscana di una volta che non sbaglia mai!',
+      hint: 'La merenda toscana più semplice di una volta, che non sbaglia mai!',
     },
     {
       id: 'yogurt-miele',
       name: 'Yogurt greco e miele (finta dieta)',
       altNames: ['Yogurtino col mielino (finta dieta)'],
       icon: '🥣',
-      tag: 'Fresco',
-      hint: '"Oggi sto leggero"... ma la sera si recupera!',
+      tag: 'Dolce',
+      hint: '"Oggi sto leggero con qualcosa di fresco"... ma stasera si recupera!',
     },
     {
       id: 'panino-cotto-fontina',
@@ -673,7 +673,7 @@ export const DISH_CATALOG = {
       altNames: ['Paninino col presciutto cotto e formaggino'],
       icon: '🥖',
       tag: 'Salato',
-      hint: 'Semplice, morbido e perfetto prima della sessione su Rocket League.',
+      hint: 'Spuntino salato morbido e veloce prima di mettersi al PC.',
     },
     {
       id: 'schiacciata-porchetta',
@@ -681,7 +681,7 @@ export const DISH_CATALOG = {
       altNames: ["Schiacciatina calda co' la porchetta bona"],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Profumo di rosmarino, pepe e crosta croccante di porchetta!',
+      hint: 'Profumo intenso di rosmarino, pepe e carne arrosto da sagra!',
     },
     {
       id: 'schiacciata-crudo-pecorino',
@@ -689,7 +689,7 @@ export const DISH_CATALOG = {
       altNames: ['Schiacciatina col presciutto e pecorino toscano'],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Accoppiata toscana che non tradisce mai alle 5 del pomeriggio.',
+      hint: 'Accoppiata salata toscana di affettato e formaggio stagionato!',
     },
     {
       id: 'panino-mortadella-calda',
@@ -697,7 +697,7 @@ export const DISH_CATALOG = {
       altNames: ['Paninino scaldato co’ la mortazza'],
       icon: '🥖',
       tag: 'Salato',
-      hint: 'Pane leggermente tostato che fa sciogliere il profumo della mortadella!',
+      hint: 'Scaldato un attimo così il profumo del salume si sprigiona tutto!',
     },
     {
       id: 'pizzetta-fornaio',
@@ -705,7 +705,7 @@ export const DISH_CATALOG = {
       altNames: ['Pizzettina margherita calda calda'],
       icon: '🍕',
       tag: 'Salato',
-      hint: 'Appena uscita dal forno sotto casa con mozzarella ancora filante.',
+      hint: 'Appena presa sotto casa: rossa, calda e ancora filante.',
     },
     {
       id: 'bombolone-cioccolato',
@@ -713,7 +713,7 @@ export const DISH_CATALOG = {
       altNames: ['Bomboloncino pieno di cioccolatino'],
       icon: '🍩',
       tag: 'Fritto',
-      hint: 'Fritto soffice ripieno di cioccolato fino all’orlo!',
+      hint: 'Dolce fritto sofficissimo dal ripieno scuro fino all’orlo!',
     },
     {
       id: 'crepes-nutella',
@@ -721,7 +721,7 @@ export const DISH_CATALOG = {
       altNames: ['Creppina calda piena di nutellino'],
       icon: '🥞',
       tag: 'Dolce',
-      hint: 'Padella antiaderente calda e valanga di Nutella fusa!',
+      hint: 'Padella antiaderente calda e valanga di crema scura fusa!',
     },
     {
       id: 'ciambella-zucchero',
@@ -729,7 +729,7 @@ export const DISH_CATALOG = {
       altNames: ['Ciambellina fritta co’ lo zuccherino'],
       icon: '🍩',
       tag: 'Fritto',
-      hint: 'Classica ciambella da bar calda e ricoperta di zucchero.',
+      hint: 'Classico fritto da bar col buco, caldo e coperto di granelli dolci.',
     },
     {
       id: 'cornetto-crema',
@@ -737,7 +737,7 @@ export const DISH_CATALOG = {
       altNames: ['Cornettino pieno di crema pasticcera'],
       icon: '🥐',
       tag: 'Dolce',
-      hint: 'Sfoglia croccante e ripieno di crema gialla bollente.',
+      hint: 'Sfoglia dorata da pasticceria col ripieno giallo bollente.',
     },
     {
       id: 'cornetto-nutella',
@@ -745,7 +745,7 @@ export const DISH_CATALOG = {
       altNames: ['Cornettino carico di nutellino'],
       icon: '🥐',
       tag: 'Dolce',
-      hint: 'Profumo di pasticceria che conquista subito il divano!',
+      hint: 'Profumo di sfoglia calda e ripieno scuro che conquista il divano!',
     },
     {
       id: 'torta-cioccolato',
@@ -753,7 +753,7 @@ export const DISH_CATALOG = {
       altNames: ['Tortina al cioccolato bella morbidina'],
       icon: '🍫',
       tag: 'Dolce',
-      hint: 'Fetta bella alta di torta fatta in casa dalla Friggitora.',
+      hint: 'Fetta alta, scura e morbida preparata in casa dalla Friggitora.',
     },
     {
       id: 'budino-cioccolato',
@@ -761,7 +761,7 @@ export const DISH_CATALOG = {
       altNames: ['Budinino al cioccolato co’ la panna'],
       icon: '🍮',
       tag: 'Dolce',
-      hint: 'Fresco dal frigo con ciuffo generoso di panna montata!',
+      hint: 'Dolce al cucchiaio fresco dal frigo col ciuffo bianco sopra!',
     },
     {
       id: 'pane-burro-marmellata',
@@ -769,7 +769,7 @@ export const DISH_CATALOG = {
       altNames: ['Fettina di pane col burrino e marmellata'],
       icon: '🍞',
       tag: 'Dolce',
-      hint: 'Merenda di una volta preparata al volo dalla mamma.',
+      hint: 'Merenda semplice di una volta preparata al volo dalla mamma.',
     },
     {
       id: 'tramezzino-tonno',
@@ -777,7 +777,7 @@ export const DISH_CATALOG = {
       altNames: ['Tramezzinino morbido col tonno'],
       icon: '🥪',
       tag: 'Salato',
-      hint: 'Pane morbido senza crosta e ripieno abbondante di tonno!',
+      hint: 'Spuntino soffice senza crosta con ripieno cremoso di mare!',
     },
     {
       id: 'focaccia-cotto-mozzarella',
@@ -785,7 +785,7 @@ export const DISH_CATALOG = {
       altNames: ['Focaccina calda col presciutto cotto e mozzarella'],
       icon: '🧀',
       tag: 'Salato',
-      hint: 'Passata 2 minuti in forno così la mozzarella fila tutta!',
+      hint: 'Ripassata 2 minuti in forno così il ripieno fila tutto!',
     },
     {
       id: 'schiacciata-sarciccia-stracchino',
@@ -793,7 +793,7 @@ export const DISH_CATALOG = {
       altNames: ['Schiacciatina calda sarciccetta e stracchino'],
       icon: '🥖',
       tag: 'Salato',
-      hint: 'Schiacciata bollente farcita con sarciccia toscana e stracchino!',
+      hint: 'Merenda bollente del fornaio con ripieno rustico e cremoso!',
     },
     {
       id: 'gelato-stecco',
@@ -801,7 +801,7 @@ export const DISH_CATALOG = {
       altNames: ['Gelatino biscotto preso dal freezer'],
       icon: '🍦',
       tag: 'Dolce',
-      hint: 'Spedizione lampo al freezer tra un match e l’altro!',
+      hint: 'Spedizione lampo in cucina per qualcosa di ghiacciato tra un match e l’altro!',
     },
     {
       id: 'patatine-bibita-divano',
@@ -809,7 +809,7 @@ export const DISH_CATALOG = {
       altNames: ['Patatine in ciotola e bibitina ghiacciata'],
       icon: '🍟',
       tag: 'Salato',
-      hint: 'Scrocchiolio costante sul divano con la bibita fredda.',
+      hint: 'Scrocchiolio costante sul divano con qualcosa di ghiacciato da bere.',
     },
   ],
 
@@ -824,7 +824,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino alla griglia e patatine novelle', "Pollo alla brace co' le patatine novelle"],
       icon: '🍗',
       tag: 'Secondo',
-      hint: 'Leggero ma saporito, grande classico della sera!',
+      hint: 'Leggero ma saporito, profumo di piastra: grande classico della sera!',
     },
     {
       id: 'finocchini-c',
@@ -832,7 +832,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino alla piastra e finocchini belli gratinatini'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Gratinatura croccante di finocchini e pollo caldo in tavola!',
+      hint: 'Carne bianca leggera accompagnata da una teglia calda con crosticina!',
     },
     {
       id: 'pollo-carotine-c',
@@ -840,7 +840,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino alla griglia e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Pollo arrostito bene e teglia di carotine al forno!',
+      hint: 'Secondo di terra sulla piastra con un contorno dolce arrostito in teglia.',
     },
     {
       id: 'pollo-fritto-c',
@@ -848,7 +848,7 @@ export const DISH_CATALOG = {
       altNames: ['Pollino fritto croccantino e patatine della Friggitora'],
       icon: '🍗',
       tag: 'Fritto',
-      hint: 'La Friggitora sfodera la sua mossa finale ai fornelli!',
+      hint: 'La Friggitora sfodera la sua mossa finale nell’olio bollente!',
     },
     {
       id: 'pollo-forno-finocchini-c',
@@ -856,7 +856,7 @@ export const DISH_CATALOG = {
       altNames: ['Coscettini di pollino e finocchini al fornino'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Tutto dal forno: cosce dorate e finocchini bollenti!',
+      hint: 'Tutto dal forno: carne rosolata bene e contorno gratinato bollente!',
     },
     {
       id: 'bistecca-patate-c',
@@ -864,7 +864,7 @@ export const DISH_CATALOG = {
       altNames: ["Bistecchina sulla piastra co' le patatine al fornino"],
       icon: '🥩',
       tag: 'Secondo',
-      hint: 'Carne sulla piastra con olio nuovo toscano e patate croccanti.',
+      hint: 'Carne rossa sulla piastra con olio nuovo toscano e contorno croccante.',
     },
     {
       id: 'bistecca-carotine-c',
@@ -872,7 +872,7 @@ export const DISH_CATALOG = {
       altNames: ['Bistecchina alla piastra e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Bistecca succosa e carotine dolci uscite dal forno!',
+      hint: 'Cottura viva sulla piastra abbinata a un contorno dolce dal forno!',
     },
     {
       id: 'bistecca-finocchini-c',
@@ -880,7 +880,7 @@ export const DISH_CATALOG = {
       altNames: ['Bistecchina alla piastra e finocchini gratinatini'],
       icon: '🥬',
       tag: 'Secondo',
-      hint: 'Profumo di carne sulla piastra e besciamella gratinata!',
+      hint: 'Profumo di carne sulla piastra e teglia fumante con besciamella!',
     },
     {
       id: 'fiorentina-brace-c',
@@ -888,7 +888,7 @@ export const DISH_CATALOG = {
       altNames: ["Fiorentinona al sangue co' le patatine arrosto"],
       icon: '🥩',
       tag: 'Secondo',
-      hint: 'Alta tre dita e al sangue con patate arrosto: serata da re!',
+      hint: 'Taglio monumentale sulla brace: stasera in cucina si festeggia da re!',
     },
     {
       id: 'tagliata-patate-c',
@@ -896,7 +896,7 @@ export const DISH_CATALOG = {
       altNames: ["Tagliatina di manzo co' le patatine al fornino"],
       icon: '🥩',
       tag: 'Secondo',
-      hint: 'Carne tenerissima a fette con sale grosso, olio bono e patate!',
+      hint: 'Carne rossa tenerissima servita a fette con sale grosso e contorno caldo!',
     },
     {
       id: 'tagliata-carotine-c',
@@ -904,7 +904,7 @@ export const DISH_CATALOG = {
       altNames: ['Tagliatina tenera e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Tagliata al sangue accompagnata dalle carotine arrostite!',
+      hint: 'Carne tenera al sangue accompagnata da una teglia arrostita e dolce!',
     },
     {
       id: 'salsiccia-patate-c',
@@ -912,7 +912,7 @@ export const DISH_CATALOG = {
       altNames: ['Sarciccetta e patatine al fornino'],
       icon: '🌭',
       tag: 'Al forno',
-      hint: 'Teglia unta al punto giusto col rosmarino e sarciccia toscana.',
+      hint: 'Teglia rustica unta al punto giusto col profumo di rosmarino.',
     },
     {
       id: 'salsiccia-finocchini-c',
@@ -920,7 +920,7 @@ export const DISH_CATALOG = {
       altNames: ['Sarciccetta sulla brace e finocchini gratinatini'],
       icon: '🥬',
       tag: 'Secondo',
-      hint: 'Sarciccia bella rosolata e finocchini fumanti dal forno!',
+      hint: 'Sapore rustico dalla brace più contorno gratinato fumante!',
     },
     {
       id: 'salsiccia-carotine-c',
@@ -928,7 +928,7 @@ export const DISH_CATALOG = {
       altNames: ['Sarciccetta alla griglia e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Sarciccia saporita e carotine dolci cotte in teglia!',
+      hint: 'Secondo saporito sulla brace abbinato a un contorno dolce dal forno!',
     },
     {
       id: 'svizzerina-patate-c',
@@ -936,7 +936,7 @@ export const DISH_CATALOG = {
       altNames: ["Svizzerina bona del macellaio co' le patatine novelle"],
       icon: '🍔',
       tag: 'Secondo',
-      hint: 'Svizzerina fresca sulla piastra con patate novelle dorate!',
+      hint: 'Carne fresca sulla piastra con un contorno bello dorato!',
     },
     {
       id: 'svizzerina-carotine-c',
@@ -944,7 +944,7 @@ export const DISH_CATALOG = {
       altNames: ['Svizzerina fresca e carotine al fornino'],
       icon: '🥕',
       tag: 'Secondo',
-      hint: 'Svizzerina succosa accompagnata dalle carotine al forno.',
+      hint: 'Secondo succoso del macellaio accompagnato da una teglia dal forno.',
     },
     {
       id: 'svizzerina-finocchini-c',
@@ -952,7 +952,7 @@ export const DISH_CATALOG = {
       altNames: ['Svizzerina fresca e finocchini belli gratinatini'],
       icon: '🥬',
       tag: 'Secondo',
-      hint: 'Piatto unico da campione: svizzerina e finocchini gratinati!',
+      hint: 'Piatto unico da campione: piastra veloce e contorno con crosticina!',
     },
     {
       id: 'hamburger-casa-c',
@@ -960,7 +960,7 @@ export const DISH_CATALOG = {
       altNames: ["Hamburgerino della mamma co' le patatine al fornino"],
       icon: '🍔',
       tag: 'Secondo',
-      hint: 'Niente fast food: lo prepara la Friggitora in padella!',
+      hint: 'Stile paninoteca ma niente fast food: lo prepara la Friggitora in casa!',
     },
     {
       id: 'hamburger-patatine-c',
@@ -968,7 +968,7 @@ export const DISH_CATALOG = {
       altNames: ['Hamburgerino caldo e patatine belle fritte'],
       icon: '🍟',
       tag: 'Fritto',
-      hint: 'Carne succosa e valanga di patatine appena scolate dall’olio!',
+      hint: 'Carne succosa fatta in casa e contorno croccante appena scolato dall’olio!',
     },
     {
       id: 'cotoletta-patatine-c',
@@ -976,7 +976,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina e patatine belle fritte'],
       icon: '🍟',
       tag: 'Fritto',
-      hint: 'Olio bollente e croccantezza a livelli illegali!',
+      hint: 'Olio bollente, panatura dorata e croccantezza a livelli illegali!',
     },
     {
       id: 'cotoletta-finocchini-c',
@@ -984,7 +984,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina fritta e finocchini belli gratinatini'],
       icon: '🥬',
       tag: 'Fritto',
-      hint: 'La combo regina della Friggitora per chiudere la giornata!',
+      hint: 'La combo regina della Friggitora: croccante in padella e morbido dal forno!',
     },
     {
       id: 'cotoletta-carotine-c',
@@ -992,7 +992,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina dorata e carotine al fornino'],
       icon: '🥕',
       tag: 'Fritto',
-      hint: 'Cotoletta croccante con contorno di carotine arrostite.',
+      hint: 'Secondo impanato bello croccante con un contorno arrostito e leggero.',
     },
     {
       id: 'wurstel-patate-c',
@@ -1000,7 +1000,7 @@ export const DISH_CATALOG = {
       altNames: ["Wurstelini sulla piastra co' le patatine"],
       icon: '🌭',
       tag: 'Secondo',
-      hint: 'Cena veloce e goduriosa con patate croccanti e salse!',
+      hint: 'Cena veloce e goduriosa che chiama subito maionese e ketchup!',
     },
     {
       id: 'arista-pure-c',
@@ -1008,7 +1008,7 @@ export const DISH_CATALOG = {
       altNames: ['Aristina al forno col purè bello morbido'],
       icon: '🍖',
       tag: 'Al forno',
-      hint: 'Fette di arista col fondo di cottura versato sopra il purè!',
+      hint: 'Arrosto tagliato a fette col fondo di cottura versato su un contorno cremoso!',
     },
     {
       id: 'rosticciana-patate-c',
@@ -1016,7 +1016,7 @@ export const DISH_CATALOG = {
       altNames: ["Rosticcianina alla brace co' le patatine novelle"],
       icon: '🍖',
       tag: 'Secondo',
-      hint: 'Costine di maiale belle rosolate e patate novelle al rosmarino!',
+      hint: 'Carne con l’osso bella rosolata: stasera ci si sporca le mani!',
     },
     {
       id: 'polpette-patatine-c',
@@ -1024,7 +1024,7 @@ export const DISH_CATALOG = {
       altNames: ['Polpettine fritte croccanti e patatine fritte'],
       icon: '🧆',
       tag: 'Fritto',
-      hint: 'Polpette fritte una dietro l’altra e patatine bollenti!',
+      hint: 'Bocconcini fritti uno dietro l’altro e contorno bollente!',
     },
 
     // --- Pesce + Contorno (14) ---
@@ -1034,7 +1034,7 @@ export const DISH_CATALOG = {
       altNames: ['Frittino misto della Friggitora e patatine', 'Fritto misto bello croccantino'],
       icon: '🍤',
       tag: 'Fritto',
-      hint: 'La cappa della cucina sta lavorando al 200%!',
+      hint: 'La cappa della cucina sta lavorando al 200% e profuma di mare!',
     },
     {
       id: 'cacciucco-c',
@@ -1042,7 +1042,7 @@ export const DISH_CATALOG = {
       altNames: ['Cacciucchino bello piccantino'],
       icon: '🦑',
       tag: 'Tradizione',
-      hint: 'Pane agliato sul fondo del piatto e profumo di mare!',
+      hint: 'Pane agliato sul fondo e profumo intenso di cucina di mare toscana!',
     },
     {
       id: 'pesce-forno-patate-c',
@@ -1050,7 +1050,7 @@ export const DISH_CATALOG = {
       altNames: ['Branzinino al fornino e patatine novelle'],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Filetto senza spine cotto al forno con le patate novelle!',
+      hint: 'Mare delicato senza spine cotto in teglia con un contorno rosolato!',
     },
     {
       id: 'branzino-carotine-c',
@@ -1058,7 +1058,7 @@ export const DISH_CATALOG = {
       altNames: ['Branzinino al forno e carotine al fornino'],
       icon: '🥕',
       tag: 'Al forno',
-      hint: 'Pesce leggero al forno accompagnato da carotine dorate.',
+      hint: 'Secondo di mare bianco e leggero con contorno arrostito dal forno.',
     },
     {
       id: 'orata-finocchini-c',
@@ -1066,7 +1066,7 @@ export const DISH_CATALOG = {
       altNames: ['Oratina al forno e finocchini gratinatini'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Profumo di orata al forno e teglia di finocchini!',
+      hint: 'Profumo di mare dal forno abbinato a una teglia con la crosticina!',
     },
     {
       id: 'orata-patate-c',
@@ -1074,7 +1074,7 @@ export const DISH_CATALOG = {
       altNames: ["Oratina al fornino co' le patatine"],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Pesce intero al forno circondato da patate croccanti.',
+      hint: 'Secondo di mare intero in teglia circondato da contorno croccante.',
     },
     {
       id: 'salmone-patate-c',
@@ -1082,7 +1082,7 @@ export const DISH_CATALOG = {
       altNames: ["Salmoncino al fornino co' le patatine"],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Trancio di salmone dorato e patate croccanti in teglia.',
+      hint: 'Secondo di mare morbido e succoso con contorno bello croccante in teglia.',
     },
     {
       id: 'salmone-finocchini-c',
@@ -1090,7 +1090,7 @@ export const DISH_CATALOG = {
       altNames: ['Salmoncino al forno e finocchini belli gratinatini'],
       icon: '🥬',
       tag: 'Al forno',
-      hint: 'Salmone morbido e finocchini gratinati con la crosticina!',
+      hint: 'Teglia di mare ricca di gusto con contorno gratinato e filante!',
     },
     {
       id: 'salmone-carotine-c',
@@ -1098,7 +1098,7 @@ export const DISH_CATALOG = {
       altNames: ['Salmoncino al fornino e carotine arrostite'],
       icon: '🥕',
       tag: 'Al forno',
-      hint: 'Salmone al forno abbinato alle carotine dolci arrosto.',
+      hint: 'Cottura morbida di mare al forno con contorno caldo dal gusto dolce.',
     },
     {
       id: 'calamari-fritti-c',
@@ -1106,7 +1106,7 @@ export const DISH_CATALOG = {
       altNames: ['Calamarini fritti dorati e patatine croccanti'],
       icon: '🦑',
       tag: 'Fritto',
-      hint: 'Fritto di mare leggero e croccante con montagna di patatine!',
+      hint: 'Fritto di mare leggero e croccante che profuma di riviera!',
     },
     {
       id: 'merluzzo-patate-c',
@@ -1114,7 +1114,7 @@ export const DISH_CATALOG = {
       altNames: ['Merluzzino gratinato e patatine novelle'],
       icon: '🐟',
       tag: 'Al forno',
-      hint: 'Filetto di merluzzo con pangrattato croccante e patate!',
+      hint: 'Secondo di mare bianco con panatura dorata e contorno arrosto!',
     },
     {
       id: 'merluzzo-carotine-c',
@@ -1122,7 +1122,7 @@ export const DISH_CATALOG = {
       altNames: ['Merluzzino gratinato e carotine al fornino'],
       icon: '🥕',
       tag: 'Al forno',
-      hint: 'Pesce gratinato leggero e carotine dolci dal forno.',
+      hint: 'Mare leggero con crosticina dal forno e contorno arrostito dolce.',
     },
     {
       id: 'gamberi-patatine-c',
@@ -1130,7 +1130,7 @@ export const DISH_CATALOG = {
       altNames: ['Gamberetti fritti croccanti e patatine fritte'],
       icon: '🍤',
       tag: 'Fritto',
-      hint: 'Uno tira l’altro: gamberi croccanti e patatine bollenti!',
+      hint: 'Uno tira l’altro: bocconcini di mare bollenti appena fritti!',
     },
     {
       id: 'pesce-spada-patate-c',
@@ -1138,7 +1138,7 @@ export const DISH_CATALOG = {
       altNames: ["Spada sulla piastra co' le patatine novelle"],
       icon: '🐟',
       tag: 'Secondo',
-      hint: 'Fetta alta di pesce spada alla griglia con olio, limone e patate.',
+      hint: 'Trancio alto di mare passato sulla piastra con olio, erbe e contorno caldo.',
     },
 
     // --- Pasta & Porzioni Serali (12) ---
@@ -1148,7 +1148,7 @@ export const DISH_CATALOG = {
       altNames: ['Pizzina in teglia della mamma'],
       icon: '🍕',
       tag: 'Al forno',
-      hint: 'Teglia rettangolare alta e soffice della mamma.',
+      hint: 'Teglia rettangolare alta, rossa e soffice appena sfornata dalla mamma.',
     },
     {
       id: 'pizza-wurstel-patatine-c',
@@ -1156,7 +1156,7 @@ export const DISH_CATALOG = {
       altNames: ['Pizzina della mamma co’ wurstel e patatine'],
       icon: '🍕',
       tag: 'Al forno',
-      hint: 'La pizza preferita del Berò: teglia carica di wurstel e patatine!',
+      hint: 'Teglia da serata festa super carica: la versione preferita del Berò!',
     },
     {
       id: 'calzone-forno-c',
@@ -1164,15 +1164,15 @@ export const DISH_CATALOG = {
       altNames: ['Calzoncino al forno col presciutto e mozzarella filante'],
       icon: '🥟',
       tag: 'Al forno',
-      hint: 'Chiuso a mezzaluna, bollente dentro e pieno di presciutto!',
+      hint: 'Chiuso a mezzaluna, dorato fuori e bollente e filante dentro!',
     },
     {
       id: 'crostini-affettati-c',
       name: 'Crostini toscani e affettati',
       altNames: ['Crostinini toscani e presciutto', 'Taglierino di crostini e presciutto'],
       icon: '🥖',
-      tag: 'Tagliere',
-      hint: 'Tagliere ricco di crostini caldi e affettati della tradizione.',
+      tag: 'Tradizione',
+      hint: 'Niente fornelli stasera: cena rustica sul legno con sapori toscani!',
     },
     {
       id: 'trippa-fiorentina-c',
@@ -1180,7 +1180,7 @@ export const DISH_CATALOG = {
       altNames: ['Trippina alla fiorentina col parmigianino'],
       icon: '🍲',
       tag: 'Tradizione',
-      hint: 'Ricetta fiorentina doc con sugo e parmigiano.',
+      hint: 'Ricetta antica della tradizione col sugo rosso e tanto formaggio.',
     },
     {
       id: 'pasta-tonno-c',
@@ -1188,7 +1188,7 @@ export const DISH_CATALOG = {
       altNames: ['Pastina al tonno lampo', 'Spaghettini col tonno della sera'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Cena lampo di fiducia mentre Berò guarda la TV!',
+      hint: 'Cena lampo di fiducia da dispensa mentre Berò guarda la TV!',
     },
     {
       id: 'tortelli-ragu-c',
@@ -1196,7 +1196,7 @@ export const DISH_CATALOG = {
       altNames: ['Tordellini al ragù della sera'],
       icon: '🥟',
       tag: 'Primo',
-      hint: 'Avanzati o fatti freschi: comunque una festa!',
+      hint: 'Primo ripieno bello ricco col sugo di carne: comunque una festa!',
     },
     {
       id: 'tortellini-brodo-c',
@@ -1204,7 +1204,7 @@ export const DISH_CATALOG = {
       altNames: ['Tortellini in brodo belli caldi per la sera'],
       icon: '🍲',
       tag: 'Primo',
-      hint: 'Brodo bollente e tortellini a volontà per scaldare la serata!',
+      hint: 'Scodella fumante col cucchiaio per scaldare subito la serata!',
     },
     {
       id: 'pasta-pesto-c',
@@ -1212,7 +1212,7 @@ export const DISH_CATALOG = {
       altNames: ['Pastina col pestino bono della sera'],
       icon: '🌿',
       tag: 'Primo',
-      hint: 'Profumo di basilico fresco e parmigiano anche a cena!',
+      hint: 'Primo verde e profumato di erbe fresche anche a cena!',
     },
     {
       id: 'pasta-olio-parmigiano-c',
@@ -1220,7 +1220,7 @@ export const DISH_CATALOG = {
       altNames: ['Pastina in bianco co’ una montagna di parmigianino'],
       icon: '🍝',
       tag: 'Primo',
-      hint: 'Semplice, veloce e con mezzo chilo di parmigiano sopra!',
+      hint: 'Semplicissimo, veloce e sommerso da una montagna di formaggio!',
     },
     {
       id: 'lasagne-forno-c',
@@ -1228,7 +1228,7 @@ export const DISH_CATALOG = {
       altNames: ['Porzioncina di lasagne avanzate da mezzogiorno'],
       icon: '🧀',
       tag: 'Al forno',
-      hint: 'Riscaldate in forno con la crosticina ancora più croccante!',
+      hint: 'Strati riscaldati bene così la crosticina diventa ancora più croccante!',
     },
     {
       id: 'pasta-forno-c',
@@ -1236,7 +1236,7 @@ export const DISH_CATALOG = {
       altNames: ['Porzioncina di pasta al fornino filante'],
       icon: '🧀',
       tag: 'Al forno',
-      hint: 'Teglia fumante appena scaldata: cena da re!',
+      hint: 'Teglia fumante appena ripassata al grill: cena da re!',
     },
 
     // --- Verdure controvoglia del Berò (3) — Debuff -5% ---
@@ -1247,7 +1247,7 @@ export const DISH_CATALOG = {
       icon: '🥣',
       tag: 'Verdure',
       isVeggieSoup: true,
-      hint: 'Stasera si sta leggeri con le verdure... dice la Friggitora.',
+      hint: 'Stasera la Friggitora impone la serata leggera col cucchiaio...',
     },
     {
       id: 'passato-verdure-c',
@@ -1256,7 +1256,7 @@ export const DISH_CATALOG = {
       icon: '🥣',
       tag: 'Verdure',
       isVeggieSoup: true,
-      hint: 'Passato bollente di verdure: Berò storce già il naso dal corridoio...',
+      hint: 'Scodella cremosa e salutista: Berò storce già il naso dal corridoio...',
     },
     {
       id: 'minestrone-pastina-c',
@@ -1265,7 +1265,7 @@ export const DISH_CATALOG = {
       icon: '🥣',
       tag: 'Verdure',
       isVeggieSoup: true,
-      hint: 'Almeno c’è la pastina in mezzo alle verdure... magra consolazione!',
+      hint: 'Serata salutista col cucchiaio, ma con una magra consolazione dentro...',
     },
   ],
 };
@@ -1337,21 +1337,21 @@ export const JUNK_FOOD_CATALOG = {
       name: 'Wurstel crudi col ketchup',
       icon: '🌭',
       tag: 'Spazzatura',
-      hint: 'Direttamente dalla confezione del frigo!',
+      hint: 'Presi direttamente dalla confezione del frigo!',
     },
     {
       id: 'junk-toast-p',
       name: 'Toast bruciato con sottiletta',
       icon: '🥪',
       tag: 'Spazzatura',
-      hint: 'Il tostapane ha fatto fumo fino in camera.',
+      hint: 'Odore di bruciacchiato arrivato fino in camera!',
     },
     {
       id: 'junk-findus-p',
       name: 'Bastoncini surgelati mollicci',
       icon: '🐟',
       tag: 'Spazzatura',
-      hint: 'Cotti a caso senza preriscaldare il forno.',
+      hint: 'Cotti a caso senza nemmeno preriscaldare il forno.',
     },
     {
       id: 'junk-patatine-p',
@@ -1365,7 +1365,7 @@ export const JUNK_FOOD_CATALOG = {
       name: 'Pizza surgelata carbonizzata',
       icon: '🍕',
       tag: 'Spazzatura',
-      hint: 'Dimenticata in forno durante una partita a Rocket League.',
+      hint: 'Dimenticata troppo a lungo durante una partita al PC.',
     },
   ],
   merenda: [
@@ -1402,14 +1402,14 @@ export const JUNK_FOOD_CATALOG = {
       name: 'Popcorn al microonde mezzo bruciati',
       icon: '🍿',
       tag: 'Spazzatura',
-      hint: 'Metà chicchi esplosi, metà carbone puro.',
+      hint: 'Metà esplosi, metà carbone puro.',
     },
     {
       id: 'junk-cracker-m',
       name: 'Cracker sbriciolati col formaggino',
       icon: '🧈',
       tag: 'Spazzatura',
-      hint: 'Spalmati col coltello del burro al buio.',
+      hint: 'Spalmati col coltello al buio davanti allo schermo.',
     },
   ],
   cena: [
@@ -1425,14 +1425,14 @@ export const JUNK_FOOD_CATALOG = {
       name: 'Wurstel e patatine fritte surgelate',
       icon: '🌭',
       tag: 'Spazzatura',
-      hint: 'Un mare di maionese e ketchup sopra tutto.',
+      hint: 'Un mare di salse rosse e bianche sopra tutto.',
     },
     {
       id: 'junk-toast-c',
       name: 'Toast bruciato con sottiletta',
       icon: '🥪',
       tag: 'Spazzatura',
-      hint: 'Cena da 3 minuti netti davanti al triplo monitor.',
+      hint: 'Cena da 3 minuti netti davanti al PC.',
     },
     {
       id: 'junk-ramen-c',
@@ -1446,7 +1446,7 @@ export const JUNK_FOOD_CATALOG = {
       name: 'Sofficini bruciacchiati al microonde',
       icon: '🥟',
       tag: 'Spazzatura',
-      hint: 'Formaggio fuso che esplode al primo morso.',
+      hint: 'Ripieno bollente che esplode al primo morso.',
     },
     {
       id: 'junk-tonno-c',

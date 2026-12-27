@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.2.0';
+export const APP_VERSION = '5.2.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.2.1',
+    title: '🕵️ Indizi Piatti Riscritti: Aiutano Davvero Senza Spoilerare il Piatto Esatto!',
+    tag: 'ATTUALE',
+    changes: [
+      '🕵️ Riscritti tutti gli indizi WhatsApp e Discord dei 150 piatti (e spazzatura): ora suggeriscono cottura, profumo, terra/mare o stile senza mai nominare il piatto preciso né gli ingredienti diretti!',
+      '🏷️ Resi meno spoilerosi anche alcuni tag di categoria usati negli indizi Discord.',
+    ],
+  },
+  {
     version: '5.2.0',
     title: '✨ Banner 3D HD, Tooltip Trofei, Playtime nel Telefono, Divano Allineato & Testi Rifiniti!',
-    tag: 'ATTUALE',
     changes: [
       '🎨 Rifatta la grafica di TUTTI i banner e insegne 3D (Casinò Berò, Sala Giochi, Garage, Camera del Berò, Negozio, tavoli Cucina e giochi da bar) in alta definizione stile Art-Deco con gradienti, doppia cornice illuminata, lampadine marquee, borchie dorate e tipografia metallica!',
       '🏆 Tooltip interattivi sull’Espositore Trofei in Camera del Berò: puntando il mirino su qualsiasi statua o trofeo sbloccato (Polpo d’Oro, Corona Reale, Statua d’Oro, Ciabatte, Cuscino, Padella, Diploma, Stele del Patron e Stemma SSL) vedi subito cos’è e quale bonus offre!',
