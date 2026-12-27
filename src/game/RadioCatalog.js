@@ -5,7 +5,7 @@ export const RADIO_ITEM = {
   price: 450,
   bonusPct: 3,
   description:
-    'Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (7 brani) con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
+    'Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (8 brani) con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
 };
 
 export const DEFAULT_RADIO_STATION_ID = 'retro30';
@@ -79,6 +79,15 @@ export const RADIO_STATIONS = [
     name: 'Alto Rischio',
     subtitle: 'Profilo finanziario & Jeep Avenger · Soundtrack Casinò Berò',
     src: './audio/alto-rischio.mp3',
+  },
+  {
+    id: 'trenta_gradi',
+    category: 'tracks',
+    type: 'track',
+    icon: '🌡️',
+    name: 'Trenta Gradi',
+    subtitle: 'Il bunker tropicale a 32° · Soundtrack Casinò Berò',
+    src: './audio/trenta-gradi.mp3',
   },
 
   // === 2. STAZIONI RADIO ONLINE PUBBLICHE (LIVE STREAM HTTPS) ===

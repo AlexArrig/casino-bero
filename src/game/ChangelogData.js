@@ -1,10 +1,17 @@
-export const APP_VERSION = '4.3.3';
+export const APP_VERSION = '4.3.4';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.3.4',
+    title: '🌡️ Nuovo brano nella Soundtrack Casinò Berò: "Trenta Gradi"!',
+    tag: 'ATTUALE',
+    changes: [
+      '🌡️ Aggiunto l’8° brano alla Soundtrack Casinò Berò nella Radio Hi-Fi: "Trenta Gradi" (30°... 31°... 32°, ora si ragiona)!',
+    ],
+  },
+  {
     version: '4.3.3',
     title: '🚙 Nuovo brano nella Soundtrack Casinò Berò: "Alto Rischio"!',
-    tag: 'ATTUALE',
     changes: [
       '🚙 Aggiunto il 7° brano alla Soundtrack Casinò Berò nella Radio Hi-Fi: "Alto Rischio" (dedicato al leggendario finanziamento della Jeep Avenger)!',
       '🎵 Puliti tutti i testi ed etichette della Radio: ora la raccolta si chiama ufficialmente "Soundtrack Casinò Berò".',

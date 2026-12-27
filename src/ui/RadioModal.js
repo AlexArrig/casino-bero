@@ -108,7 +108,7 @@ export class RadioModal {
               <div class="radio-locked-title">${escapeHtml(RADIO_ITEM.name)}</div>
               <p class="radio-locked-desc">${escapeHtml(RADIO_ITEM.description)}</p>
               <ul class="radio-locked-list">
-                <li>👑 <strong>Soundtrack Casinò Berò</strong> (Berò il Campione, Amore e Ottani, Il Maffucci può aspettare, La Friggitora, Posizione da combattente, PEC del peccato, Alto Rischio)</li>
+                <li>👑 <strong>Soundtrack Casinò Berò</strong> (Berò il Campione, Amore e Ottani, Il Maffucci può aspettare, La Friggitora, Posizione da combattente, PEC del peccato, Alto Rischio, Trenta Gradi)</li>
                 <li>🎛️ <strong>Comandi Player completi</strong>: Replay, Indietro, Skip/Next, Shuffle & Auto-Playlist</li>
                 <li>📡 <strong>6 Stazioni Radio Online Pubbliche</strong> in streaming live + caricamento MP3 locali</li>
                 <li>🏠 <strong>Radio 3D interattiva</strong> sul mobiletto in Camera + <strong>+${RADIO_ITEM.bonusPct}% vincite menù</strong></li>
