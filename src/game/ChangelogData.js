@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.6.0';
+export const APP_VERSION = '5.6.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.6.1',
+    title: '🥔 Plinko delle Patate Novelle Ribilanciato',
+    tag: 'ATTUALE',
+    changes: [
+      '🟡 Ridotti i moltiplicatori del Plinko in tutte e tre le modalità: Tranquillo ora arriva a 2x (prima 3x), Caldo a 5x (prima 8x) e Follia a 10x (prima 20x).',
+      '⚖️ Ritoccate anche le tasche centrali e intermedie: le raffiche di patate non sono più una fonte di guadagno sicuro.',
+    ],
+  },
+  {
     version: '5.6.0',
     title: '🏆 16 Nuove Personalizzazioni 3D Sbloccabili via Missioni, Obiettivi, Prestigio & Ascensione!',
-    tag: 'ATTUALE',
     changes: [
       '👕 4 Nuovi Outfit Esclusivi: ⚔️ Armatura degli Spettri (Raid WoW), 🐆 Giacca del Giaguaro (10 Mosse del Giaguaro), 👨‍🍳 Giacca da Chef Stellato (40 Piatti Ricettario) e 🔇 Giacca Intoccabile P3 (Prestigio 3)!',
       '🎩 3 Nuovi Cappelli Esclusivi: 🪣 Cappello Pescatore VIP (Capitolo 2), 🦉 Cappuccio Gufo delle 05:00 (Nottata) e 🚀 Diadema Supersonic Legend (SSL su Rocket League)!',
