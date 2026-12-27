@@ -8,6 +8,7 @@ import {
   rouletteBallsForRank,
 } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
+import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
 const TABLE_STAKE_KEY = 'casino_bero_table_stake_v1';
 
 // Ruota da 25 tasche (v5.14.0): tasca 0 Verde, poi 12 Rosse e 12 Nere alternate.
@@ -143,6 +144,7 @@ export class CasinoGamesModal {
       if (e.target === this.root) this.close();
     });
     this.container.appendChild(this.root);
+    registerGameSheet(this.root);
   }
 
   open(gameType = 'roulette') {
@@ -339,32 +341,32 @@ export class CasinoGamesModal {
         ? `🎡 Lancia ${balls} Palline (${(validStake * balls).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette * balls}m)`
         : `🎡 Lancia la Pallina (⏱️ +${GAME_MINUTES.roulette}m)`;
 
+    const recordsKey = 'roulette';
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette}m/pallina${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
-        </div>
-
-        <div class="meal-tabs auth-tabs">
-          <button type="button" class="meal-tab active" data-action="switch" data-game="roulette" ${isSpinning ? 'disabled' : ''}><span>🎡 Roulette</span></button>
-          <button type="button" class="meal-tab" data-action="switch" data-game="blackjack" ${isSpinning ? 'disabled' : ''}><span>🃏 Blackjack</span></button>
+          <div class="modal-header-actions">
+            ${recordsHeaderButton('toggle-casino-records', this._showRecords, isSpinning)}
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
         </div>
 
         <div class="modal-body">
-          ${rankBadgeHtml(gs, 'roulette')}
-          ${wheelBlockHtml}
-          ${resHtml}
+          ${
+            this._showRecords
+              ? '<div data-ref="casinoRecordsMount"></div>'
+              : `
+          ${rankBadgeHtml(gs, recordsKey)}
           ${
             sleepy && !isSpinning
               ? this._sleepyCardHtml()
               : `
-                <div class="dish-list roulette-sectors-grid">${sectorsHtml}</div>
-                <div class="stake-section">
+                <div class="stake-section game-action-bar">
                   <div class="stake-header">
                     <span>Puntata a pallina: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
                     <span>Max tavolo: ${maxCap.toLocaleString('it-IT')} €</span>
@@ -382,13 +384,17 @@ export class CasinoGamesModal {
                 </div>
               `
           }
-          <button type="button" class="btn-secondary" data-action="toggle-casino-records" ${isSpinning ? 'disabled' : ''}>
-            ${this._showRecords ? '✕ Nascondi Record Roulette' : '🏆 Record del Gruppo — Roulette'}
-          </button>
-          ${this._showRecords ? '<div data-ref="casinoRecordsMount"></div>' : ''}
+          ${resHtml}
+          <div class="roulette-layout">
+            ${wheelBlockHtml}
+            ${sleepy && !isSpinning ? '' : `<div class="dish-list roulette-sectors-grid">${sectorsHtml}</div>`}
+          </div>
+          `
+          }
         </div>
       </div>
     `;
+    fitGameSheet(this.root);
 
     this._bindCommon();
     this._setupRouletteCanvas();
@@ -443,8 +449,9 @@ export class CasinoGamesModal {
     const cssSize = 268;
     canvas.width = Math.round(cssSize * dpr);
     canvas.height = Math.round(cssSize * dpr);
-    canvas.style.width = `${cssSize}px`;
-    canvas.style.height = `${cssSize}px`;
+    // Dimensione a video decisa dal CSS (si adatta alla scheda); il disegno resta a 268.
+    canvas.style.width = '';
+    canvas.style.height = '';
 
     const ctx = canvas.getContext('2d');
     if (ctx) {
@@ -941,10 +948,7 @@ export class CasinoGamesModal {
       const handsHtml = maxHands > 1 ? `<div class="multi-count-row"><span>🃏 Mani insieme:</span>${handBtns}</div>` : '';
       const dealCost = hands > 1 ? `${hands} mani · ${(validStake * hands).toLocaleString('it-IT')} € · ` : '';
       bjBody = `
-        <div class="morning-subcard">
-          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> a mano · ogni mano fa passare <strong>⏱️ +${GAME_MINUTES.blackjack}m</strong>.
-        </div>
-        <div class="stake-section">
+        <div class="stake-section game-action-bar">
           <div class="stake-header">
             <span>Puntata mano: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
             <span>Max: ${maxCap.toLocaleString('it-IT')} €</span>
@@ -958,6 +962,7 @@ export class CasinoGamesModal {
             🃏 Dai le Carte (${dealCost}⏱️ +${GAME_MINUTES.blackjack * hands}m)
           </button>
         </div>
+        <div class="game-note">Sfida <strong>La Friggitora</strong> a 21: chi si avvicina di più senza sballare vince.</div>
       `;
     } else {
       const bj = this._bj;
@@ -987,61 +992,61 @@ export class CasinoGamesModal {
           ? `<button type="button" class="btn-secondary" data-action="bj-double">⚡ Raddoppia (+${curHand.bet} €)</button>`
           : '';
       bjBody = `
+        ${
+          bj.done
+            ? `
+              <div class="game-action-bar">
+                <div class="jeep-actions">${doneHtml}</div>
+              </div>
+              <div class="result-banner ${bj.tone}">
+                <div class="result-title">${bj.resultTitle}</div>
+                <div class="result-quote">${bj.resultMsg}</div>
+              </div>`
+            : `
+              <div class="game-action-bar jeep-actions bj-actions">
+                <button type="button" class="btn-primary" data-action="bj-hit">➕ Carta</button>
+                <button type="button" class="btn-secondary" data-action="bj-stand">✋ Stai</button>
+                ${doubleHtml}
+              </div>`
+        }
         <div class="bj-table">
           <div class="bj-hand">
             <div class="bj-label">👩 La Friggitora (${bj.done ? dScore : `${dScore} + ?`})</div>
             <div class="bj-cards">${renderCards(bj.dealer, !bj.done)}</div>
           </div>
-          ${handsHtml}
+          ${multi ? `<div class="bj-hands-grid">${handsHtml}</div>` : handsHtml}
         </div>
-        ${
-          bj.done
-            ? `
-              <div class="result-banner ${bj.tone}">
-                <div class="result-title">${bj.resultTitle}</div>
-                <div class="result-quote">${bj.resultMsg}</div>
-              </div>
-              ${doneHtml}`
-            : `
-              <div class="jeep-actions">
-                <button type="button" class="btn-primary" data-action="bj-hit">➕ Carta</button>
-                <button type="button" class="btn-secondary" data-action="bj-stand">✋ Stai</button>
-              </div>
-              ${doubleHtml}`
-        }
       `;
     }
 
     const friggitoraDebuff = Boolean(gs.isFriggitoraDebuffedToday?.());
     const debuffBannerHtml =
       friggitoraDebuff && !sleepy
-        ? '<div class="result-banner win"><div class="result-title">🍳 DEBUFF DELLA FRIGGITORA ATTIVO!</div><div class="result-quote">La Friggitora è distratta dai fornelli: oggi al Blackjack sballa molto più facilmente!</div></div>'
+        ? '<div class="game-note win">🍳 <strong>Friggitora distratta:</strong> oggi al Blackjack sballa molto più facilmente!</div>'
         : '';
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.blackjack}m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
+          <div class="modal-header-actions">
+            ${recordsHeaderButton('toggle-casino-records', this._showRecords, Boolean(this._bj && !this._bj.done))}
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
         </div>
 
-        <div class="meal-tabs auth-tabs">
-          <button type="button" class="meal-tab" data-action="switch" data-game="roulette"><span>🎡 Roulette</span></button>
-          <button type="button" class="meal-tab active" data-action="switch" data-game="blackjack"><span>🃏 Blackjack</span></button>
-        </div>
-
-        <div class="modal-body">${rankBadgeHtml(gs, 'blackjack')}${debuffBannerHtml}${bjBody}
-          <button type="button" class="btn-secondary" data-action="toggle-casino-records">
-            ${this._showRecords ? '✕ Nascondi Record Blackjack' : '🏆 Record del Gruppo — Blackjack'}
-          </button>
-          ${this._showRecords ? '<div data-ref="casinoRecordsMount"></div>' : ''}
-        </div>
+        <div class="modal-body">${
+          this._showRecords
+            ? '<div data-ref="casinoRecordsMount"></div>'
+            : `${rankBadgeHtml(gs, 'blackjack')}${debuffBannerHtml}${bjBody}`
+        }</div>
       </div>
     `;
+    fitGameSheet(this.root);
 
     this._bindCommon();
 

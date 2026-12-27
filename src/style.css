@@ -2536,8 +2536,8 @@ body {
 }
 
 .ps-sheet {
-  width: min(760px, 98vw);
-  max-height: 94vh;
+  width: min(760px, calc(98vw / var(--ui-scale)));
+  max-height: calc(94vh / var(--ui-scale));
   background: radial-gradient(circle at 50% 25%, #1a2130 0%, #0b0e15 72%, #07090e 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
@@ -6343,4 +6343,276 @@ body.mobile-ui .chat-panel.open {
 }
 body.mobile-ui .chat-log {
   max-height: 120px;
+}
+
+/* ===== Schede dei minigiochi tutte in pagina (v5.16.0) ===== */
+.modal-header-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.modal-records-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 196, 78, 0.45);
+  background: rgba(244, 196, 78, 0.1);
+  font-size: 16px;
+  cursor: pointer;
+}
+.modal-records-btn.active {
+  background: rgba(244, 196, 78, 0.3);
+  border-color: var(--gold);
+}
+.modal-records-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.game-sheet .modal-header {
+  padding: 10px 14px 8px;
+  align-items: center;
+}
+.game-sheet .modal-kicker {
+  font-size: 10px;
+  margin-bottom: 1px;
+}
+.game-sheet .modal-title {
+  font-size: 17px;
+}
+.game-sheet .modal-sub {
+  margin-top: 1px;
+  font-size: 11px;
+}
+.game-sheet .modal-close {
+  width: 32px;
+  height: 32px;
+}
+.game-sheet .modal-records-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+.game-sheet .meal-tabs {
+  padding: 6px 12px;
+}
+.game-sheet .meal-tab {
+  padding: 6px 8px;
+}
+.game-sheet .modal-body {
+  padding: 8px 12px 12px;
+  gap: 8px;
+}
+.game-sheet .game-rank-badge {
+  margin: 0;
+  padding: 5px 9px;
+}
+.game-sheet .game-rank-row {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.game-sheet .game-rank-row > strong,
+.game-sheet .game-rank-row > span {
+  white-space: nowrap;
+}
+.game-sheet .game-rank-bar {
+  flex: 1 1 auto;
+  margin: 0 4px;
+  min-width: 40px;
+}
+.game-sheet .game-rank-next {
+  margin-top: 2px;
+}
+.game-sheet .game-rank-next b {
+  color: #fde68a;
+}
+.game-sheet .game-rank-next span {
+  opacity: 0.75;
+}
+.game-sheet .stake-section {
+  gap: 6px;
+  padding-top: 0;
+  border-top: none;
+}
+.game-sheet .stake-header {
+  font-size: 12px;
+}
+.game-sheet .stake-btn {
+  padding: 7px 4px;
+}
+.game-sheet .multi-count-row {
+  margin: 0;
+  font-size: 12px;
+}
+.game-sheet .btn-primary {
+  padding: 11px 16px;
+  font-size: 15px;
+}
+.game-sheet .btn-secondary {
+  padding: 9px 14px;
+}
+.game-sheet .result-banner {
+  padding: 8px 11px;
+}
+.game-sheet .result-title {
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+.game-sheet .result-quote {
+  font-size: 12px;
+}
+.game-action-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.game-action-bar.jeep-actions,
+.game-action-bar .jeep-actions {
+  flex-direction: row;
+  gap: 8px;
+}
+.game-action-bar .jeep-actions > *,
+.game-action-bar.jeep-actions > * {
+  flex: 1 1 0;
+  margin: 0;
+}
+.game-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.game-note.win {
+  color: #c9f7dc;
+  border-color: rgba(46, 213, 115, 0.45);
+  background: rgba(46, 213, 115, 0.1);
+}
+.game-note strong {
+  color: var(--gold);
+}
+.game-note.win strong {
+  color: #7bf0a5;
+}
+/* Roulette: ruota accanto alle scelte */
+.roulette-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.roulette-layout:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+.roulette-layout .roulette-stage {
+  padding: 6px;
+  gap: 6px;
+}
+.roulette-layout .roulette-canvas {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  aspect-ratio: 1;
+}
+.roulette-layout .roulette-sectors-grid {
+  gap: 6px;
+}
+.roulette-layout .roulette-sector-btn {
+  padding: 8px 9px;
+}
+.game-sheet .bj-table {
+  gap: 6px;
+}
+/* Griglie e piste più compatte dentro le schede dei giochi */
+.game-sheet .mines-grid {
+  width: min(100%, 290px);
+  margin: 0 auto;
+  gap: 5px;
+}
+.game-sheet .mines-cell {
+  font-size: 19px;
+  border-radius: 8px;
+}
+.game-sheet .race-lanes {
+  gap: 5px;
+}
+.game-sheet .race-lane {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+}
+.game-sheet .race-lane-head {
+  flex: 0 0 42%;
+  min-width: 0;
+}
+.game-sheet .race-lane .race-track {
+  flex: 1 1 auto;
+  height: 20px;
+}
+.game-sheet .dice-stage {
+  padding: 10px 8px;
+}
+.game-sheet .slot-stage {
+  padding: 10px;
+  gap: 8px;
+}
+.game-sheet .bar-info-row {
+  flex-wrap: nowrap;
+}
+.game-sheet .bar-info-row > span {
+  white-space: nowrap;
+}
+.game-sheet .bar-info-row > .stake-row {
+  flex: 1 1 auto;
+}
+.game-sheet .slot-multi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 6px;
+}
+.game-sheet .bj-table {
+  padding: 10px;
+  gap: 8px;
+}
+.bj-hands-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bj-hands-grid .bj-hand {
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.bj-hands-grid .bj-card {
+  min-width: 36px;
+  height: 50px;
+  font-size: 15px;
+}
+.game-sheet .slot-multi-grid .slot-stage {
+  padding: 6px;
+  gap: 4px;
+}
+.game-sheet .slot-multi-grid .slot-reel-cell {
+  height: 40px;
+  font-size: 1.25em;
+}
+.game-sheet .slot-multi-grid .slot-adv-grid .slot-reel-cell {
+  height: 30px;
+  font-size: 1.05em;
+}
+.game-sheet .slot-multi-grid .slot-adv-grid {
+  gap: 3px;
+}
+@media (max-width: 560px) {
+  .roulette-layout .roulette-sector-btn {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 6px 8px;
+  }
+  .roulette-layout .dish-name {
+    font-size: 12px;
+  }
 }

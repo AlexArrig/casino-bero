@@ -2,6 +2,7 @@ import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
+import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
 
 const POKER_HAND_MINUTES = GAME_MINUTES.poker;
 
@@ -62,6 +63,7 @@ export class PokerModal {
     this.root = document.createElement('div');
     this.root.className = 'modal-backdrop hidden';
     this.container.appendChild(this.root);
+    registerGameSheet(this.root);
   }
 
   open() {
@@ -207,6 +209,7 @@ export class PokerModal {
           </div>
         </div>
       `;
+      fitGameSheet(this.root);
       this.root.querySelector('[data-action="allnighter"]')?.addEventListener('click', () => {
         if (this.gameState.startAllNighter().ok) this.render();
       });
@@ -225,9 +228,7 @@ export class PokerModal {
             <span>♠️ ${t.name}</span>
             <span class="decision-tag">Buy-in ${t.buyIn.toLocaleString('it-IT')} €</span>
           </div>
-          <div class="decision-desc">
-            Blinds ${t.sb.toLocaleString('it-IT')}/${t.bb.toLocaleString('it-IT')} € · ⏱️ +${POKER_HAND_MINUTES}m/mano · 6-Max con <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
-          </div>
+          <div class="decision-desc">Blinds ${t.sb.toLocaleString('it-IT')}/${t.bb.toLocaleString('it-IT')} € · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
         </button>
       `;
     }).join('');
@@ -246,20 +247,24 @@ export class PokerModal {
         : '';
 
     this.root.innerHTML = `
-      <div class="modal-sheet ps-lobby-sheet">
+      <div class="modal-sheet ps-lobby-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
             <h2 class="modal-title">♠️ BeròStars Poker</h2>
             <div class="modal-sub">Saldo disponibile: <strong>${money.toLocaleString('it-IT')} €</strong></div>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
+          <div class="modal-header-actions">
+            ${recordsHeaderButton('toggle-poker-records', this._showRecords)}
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
         </div>
         <div class="modal-body">
+          ${
+            this._showRecords
+              ? '<div data-ref="pokerRecordsMount"></div>'
+              : `
           ${rankBadgeHtml(this.gameState, 'poker')}
-          <div class="morning-subcard">
-            Siediti al tavolo ovale da 6 contro <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima) e gli altri! Quando ti alzi, le tue fiches tornano subito nel tuo saldo.
-          </div>
           <div class="decision-stack">
             ${tiersHtml}
             ${lowStackBtn}
@@ -269,13 +274,13 @@ export class PokerModal {
               ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+50 €)</button>`
               : ''
           }
-          <button type="button" class="btn-secondary" data-action="toggle-poker-records">
-            ${this._showRecords ? '✕ Nascondi Record Poker' : '🏆 Record del Gruppo — Texas Hold’em'}
-          </button>
-          ${this._showRecords ? '<div data-ref="pokerRecordsMount"></div>' : ''}
+          <div class="game-note">Tavolo da 6 con <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima), 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista. Quando ti alzi, le fiches tornano nel saldo.</div>
+          `
+          }
         </div>
       </div>
     `;
+    fitGameSheet(this.root);
 
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
     this.root.querySelector('[data-action="toggle-poker-records"]')?.addEventListener('click', () => {
@@ -549,6 +554,7 @@ export class PokerModal {
         ${dockHtml}
       </div>
     `;
+    fitGameSheet(this.root);
 
     this.root.querySelectorAll('[data-action="cashout"]').forEach((b) =>
       b.addEventListener('click', () => this.close())

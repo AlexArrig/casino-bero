@@ -1,5 +1,6 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
+import { fitGameSheet, registerGameSheet } from './GameSheetFit.js';
 
 const AVIATOR_META = { icon: '✈️', name: 'Cabinato Aviator del Berò' };
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
@@ -61,6 +62,7 @@ export class ConsoleGameModal {
       if (e.target === this.root) this.close();
     });
     this.container.appendChild(this.root);
+    registerGameSheet(this.root);
   }
 
   open(consoleId) {
@@ -118,6 +120,7 @@ export class ConsoleGameModal {
           .join('');
 
     return `
+      ${this.consoleId === 'aviator' ? rankBadgeHtml(this.gameState, 'aviator') : ''}
       <div class="stake-section ${locked ? 'locked-stake' : ''}">
         <div class="stake-header">
           <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake.toLocaleString('it-IT')} €` : 'Gratis (0 €)'}</strong></span>
@@ -129,7 +132,6 @@ export class ConsoleGameModal {
         </div>
         <div class="stake-row">${buttons}</div>
       </div>
-      ${this.consoleId === 'aviator' ? rankBadgeHtml(this.gameState, 'aviator') : ''}
     `;
   }
 
@@ -175,7 +177,6 @@ export class ConsoleGameModal {
           <div class="morning-subcard">
             Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong>${isAviator ? '' : ` · Partite rimaste oggi: <strong>${playsLeft}/3</strong>`}
           </div>
-          ${isAviator ? rankBadgeHtml(this.gameState, 'aviator') : ''}
           <div class="result-actions">
             ${
               playsLeft > 0 && !this.gameState.isSleepyTime()
@@ -192,6 +193,7 @@ export class ConsoleGameModal {
         </div>
       </div>
     `;
+    fitGameSheet(this.root);
 
     this.root.querySelectorAll('[data-action="close"]').forEach((el) =>
       el.addEventListener('click', () => this.close())
@@ -228,6 +230,11 @@ export class ConsoleGameModal {
           </div>
           <div class="modal-body">
             ${this._stakeSelectorHtml(running)}
+            ${
+              running
+                ? `<button type="button" class="btn-primary big-tap-btn" data-action="stop">🛑 FRENA ORA!</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="go">🚀 PARTI! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+            }
 
             <div class="timing-stage">
               <div class="timing-bar">
@@ -245,14 +252,10 @@ export class ConsoleGameModal {
               </div>
             </div>
 
-            ${
-              running
-                ? `<button type="button" class="btn-primary big-tap-btn" data-action="stop">🛑 FRENA ORA!</button>`
-                : `<button type="button" class="btn-primary big-tap-btn" data-action="go">🚀 PARTI! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
-            }
           </div>
         </div>
       `;
+      fitGameSheet(this.root);
 
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
@@ -366,6 +369,7 @@ export class ConsoleGameModal {
           </div>
         </div>
       `;
+      fitGameSheet(this.root);
 
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
@@ -633,6 +637,11 @@ export class ConsoleGameModal {
           </div>
           <div class="modal-body">
             ${this._stakeSelectorHtml(flying)}
+            ${
+              flying
+                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 INCASSA ORA! (<span data-ref="btnVal">${potential.toLocaleString('it-IT')}</span> €)</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly">✈️ DECOLLA! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+            }
 
             <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''}">
               <canvas class="aviator-canvas" data-ref="aviatorCanvas"></canvas>
@@ -647,14 +656,10 @@ export class ConsoleGameModal {
               </div>
             </div>
 
-            ${
-              flying
-                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 INCASSA ORA! (<span data-ref="btnVal">${potential.toLocaleString('it-IT')}</span> €)</button>`
-                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly">✈️ DECOLLA! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
-            }
           </div>
         </div>
       `;
+      fitGameSheet(this.root);
 
       const canvas = this.root.querySelector('[data-ref="aviatorCanvas"]');
       drawAviatorCanvas(canvas, mult, elapsed, flying, crashed, flyAwayT);

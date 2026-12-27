@@ -1,5 +1,6 @@
 import { BriscolaTableEngine } from './BriscolaRenderer.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
+import { fitGameSheet, registerGameSheet } from './GameSheetFit.js';
 import { DartsBoardEngine, FoosballTableEngine } from './FoosballAndDartsEngines.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import {
@@ -214,6 +215,7 @@ export class BarGamesModal {
       if (e.target === this.root) this.close();
     });
     this.container.appendChild(this.root);
+    registerGameSheet(this.root);
   }
 
   open(gameType = 'mines') {
@@ -391,19 +393,17 @@ export class BarGamesModal {
 
     this._destroyBriscolaEngine();
     this.root.innerHTML = `
-      <div class="modal-sheet ${(this.gameType === 'briscola' && this._briscola.active) || (this.gameType === 'foosball' && this._foosball.active) ? 'briscola-wide-sheet' : ''}">
+      <div class="modal-sheet ${(this.gameType === 'briscola' && this._briscola.active) || (this.gameType === 'foosball' && this._foosball.active) ? 'briscola-wide-sheet' : ''} ${this._viewMode === 'records' ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${mercBadge ? ` · ${mercBadge}` : ''}</div>
             <h2 class="modal-title">${curTab.icon} ${this._getTitle()}</h2>
             <div class="modal-sub">Saldo: <strong data-ref="barMoney">${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
-        </div>
-
-        <div class="meal-tabs">
-          <button type="button" class="meal-tab ${this._viewMode === 'play' ? 'active' : ''}" data-action="view-mode" data-mode="play" ${busy ? 'disabled' : ''}><span>${curTab.icon} Gioca</span></button>
-          <button type="button" class="meal-tab ${this._viewMode === 'records' ? 'active' : ''}" data-action="view-mode" data-mode="records" ${busy ? 'disabled' : ''}><span>🏆 Record del Gruppo</span></button>
+          <div class="modal-header-actions">
+            <button type="button" class="modal-records-btn ${this._viewMode === 'records' ? 'active' : ''}" data-action="view-mode" data-mode="${this._viewMode === 'records' ? 'play' : 'records'}" title="Record del Gruppo" aria-label="Record del Gruppo" ${busy ? 'disabled' : ''}>${this._viewMode === 'records' ? '🎮' : '🏆'}</button>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
         </div>
 
         <div class="modal-body">${
@@ -413,6 +413,8 @@ export class BarGamesModal {
         }${bodyHtml}</div>
       </div>
     `;
+    fitGameSheet(this.root);
+
 
     this._bindEvents();
     if (this._viewMode === 'records') {
@@ -512,39 +514,39 @@ export class BarGamesModal {
     }).join('');
 
     return `
-      ${m.result ? `<div class="result-banner ${m.result.won ? 'win' : 'loss'}"><div class="result-title">${m.result.title}</div><div class="result-quote">${m.result.text}</div></div>` : ''}
-      <div class="bar-info-row">
-        <span>💣 Padelle bruciate:</span>
-        <div class="stake-row" style="margin:0">
-          ${[3, 5, 8]
-            .map(
-              (n) =>
-                `<button type="button" class="stake-btn ${m.bombsCount === n ? 'active' : ''}" data-action="mines-bombs" data-val="${n}" ${m.active ? 'disabled' : ''}>${n} 💣</button>`
-            )
-            .join('')}
-        </div>
-      </div>
-
-      <div class="mines-grid">${cellsHtml}</div>
-
+      <div class="game-action-bar">
       ${
         m.active
           ? `
-            <div class="morning-subcard" style="text-align:center">
-              Moltiplicatore attuale: <strong>${curMult.toFixed(2)}x</strong> · Prossimo coperchio: <strong>${nextMult.toFixed(2)}x</strong>
-              ${m.hints.size ? `<br/>✨ Padelle sicure del rank: <strong>${m.hints.size - hintsLeft}/${m.hints.size}</strong> aperte · bonus <strong>×${bonus.toFixed(2)}</strong>${hintsLeft ? ' (aprile tutte per il bonus pieno!)' : ' (pieno!)'}` : ''}
-            </div>
             <button type="button" class="btn-primary aviator-cashout" data-action="mines-cashout" ${safeHits > 0 ? '' : 'disabled'}>
               ${safeHits > 0 ? `💸 INCASSA ORA (${curCashout.toLocaleString('it-IT')} € · ${curMult.toFixed(2)}x)` : m.hints.size ? '👆 Scopri almeno 1 padella coperta (non ✨)!' : '👆 Scopri almeno 1 coperchio!'}
             </button>
+            <div class="game-note" style="text-align:center">
+              Ora <strong>${curMult.toFixed(2)}x</strong> · prossimo coperchio <strong>${nextMult.toFixed(2)}x</strong>
+              ${m.hints.size ? `<br/>✨ Sicure aperte <strong>${m.hints.size - hintsLeft}/${m.hints.size}</strong> · bonus <strong>×${bonus.toFixed(2)}</strong>${hintsLeft ? ' (aprile tutte!)' : ' (pieno!)'}` : ''}
+            </div>
           `
           : `
+            <div class="bar-info-row">
+              <span>💣 Padelle bruciate:</span>
+              <div class="stake-row" style="margin:0">
+                ${[3, 5, 8]
+                  .map(
+                    (n) =>
+                      `<button type="button" class="stake-btn ${m.bombsCount === n ? 'active' : ''}" data-action="mines-bombs" data-val="${n}">${n} 💣</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
             ${this._stakeBarHtml(false)}
             <button type="button" class="btn-primary" data-action="mines-start" ${this._validStake() > 0 ? '' : 'disabled'}>
               🍳 Prepara le 25 Padelle (${this._validStake()} € · ⏱️ +${GAME_MINUTES.mines}m)
             </button>
           `
       }
+      </div>
+      ${m.result ? `<div class="result-banner ${m.result.won ? 'win' : 'loss'}"><div class="result-title">${m.result.title}</div><div class="result-quote">${m.result.text}</div></div>` : ''}
+      <div class="mines-grid">${cellsHtml}</div>
     `;
   }
 
@@ -666,19 +668,33 @@ export class BarGamesModal {
     const sleepy = this.gameState.isSleepyTime();
     const canDrop = !sleepy && this._validStake() > 0;
     return `
+      <div class="game-action-bar">
+        <div class="bar-info-row">
+          <span>🔥 Rischio: <strong data-ref="plinkoCount" style="color:#fde047;margin-left:6px">${inFlight > 0 ? `🥔 ×${inFlight} in volo` : ''}</strong></span>
+          <div class="stake-row" style="margin:0">
+            ${Object.entries(PLINKO_MODES)
+              .map(
+                ([k, cfg]) =>
+                  `<button type="button" class="stake-btn ${p.risk === k ? 'active' : ''}" data-action="plinko-risk" data-val="${k}" ${inFlight > 0 ? 'disabled' : ''}>${cfg.label}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+        ${this._stakeBarHtml(false)}
+        <div class="plinko-drop-row">
+          <button type="button" class="btn-primary" data-action="plinko-drop" data-ref="plinkoDropBtn" ${canDrop ? '' : 'disabled'}>
+            ${sleepy ? '😴 Attendi...' : `🥔 Lancia (${this._validStake()} €)`}
+          </button>
+          <button type="button" class="btn-secondary plinko-burst-btn" data-action="plinko-burst" data-count="5" data-ref="plinkoBurst5" ${canDrop && this.gameState.money >= this._validStake() * 5 ? '' : 'disabled'}>
+            🔥 ×5
+          </button>
+          <button type="button" class="btn-secondary plinko-burst-btn" data-action="plinko-burst" data-count="10" data-ref="plinkoBurst10" ${canDrop && this.gameState.money >= this._validStake() * 10 ? '' : 'disabled'}>
+            💥 ×10
+          </button>
+        </div>
+      </div>
       <div data-ref="plinkoBanner">
         ${p.lastResult ? `<div class="result-banner ${p.lastResult.won ? 'win' : 'loss'}"><div class="result-title">${p.lastResult.title}</div><div class="result-quote">${p.lastResult.text}</div></div>` : ''}
-      </div>
-      <div class="bar-info-row">
-        <span>🔥 Rischio: <strong data-ref="plinkoCount" style="color:#fde047;margin-left:6px">${inFlight > 0 ? `🥔 ×${inFlight} in volo` : ''}</strong></span>
-        <div class="stake-row" style="margin:0">
-          ${Object.entries(PLINKO_MODES)
-            .map(
-              ([k, cfg]) =>
-                `<button type="button" class="stake-btn ${p.risk === k ? 'active' : ''}" data-action="plinko-risk" data-val="${k}" ${inFlight > 0 ? 'disabled' : ''}>${cfg.label}</button>`
-            )
-            .join('')}
-        </div>
       </div>
 
       <div class="plinko-wrap">
@@ -691,19 +707,6 @@ export class BarGamesModal {
             )
             .join('')}
         </div>
-      </div>
-
-      ${this._stakeBarHtml(false)}
-      <div class="plinko-drop-row">
-        <button type="button" class="btn-primary" data-action="plinko-drop" data-ref="plinkoDropBtn" ${canDrop ? '' : 'disabled'}>
-          ${sleepy ? '😴 Attendi...' : `🥔 Lancia (${this._validStake()} €)`}
-        </button>
-        <button type="button" class="btn-secondary plinko-burst-btn" data-action="plinko-burst" data-count="5" data-ref="plinkoBurst5" ${canDrop && this.gameState.money >= this._validStake() * 5 ? '' : 'disabled'}>
-          🔥 ×5
-        </button>
-        <button type="button" class="btn-secondary plinko-burst-btn" data-action="plinko-burst" data-count="10" data-ref="plinkoBurst10" ${canDrop && this.gameState.money >= this._validStake() * 10 ? '' : 'disabled'}>
-          💥 ×10
-        </button>
       </div>
     `;
   }
@@ -1117,30 +1120,30 @@ export class BarGamesModal {
 
     if (!b.active) {
       return `
+        <div class="game-action-bar">
+          <div class="bar-info-row">
+            <span>Avversario:</span>
+            <div class="stake-row" style="margin:0">
+              <button type="button" class="stake-btn ${b.opponent === 'polpo' ? 'active' : ''}" data-action="brisc-opp" data-val="polpo">🐙 Il Polpo</button>
+              <button type="button" class="stake-btn ${b.opponent === 'mom' ? 'active' : ''}" data-action="brisc-opp" data-val="mom">👩 Friggitora</button>
+            </div>
+          </div>
+          <div class="bar-info-row">
+            <span>Mazzo:</span>
+            <div class="stake-row" style="margin:0">
+              <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (${this._rankQuote(BRISCOLA_MULTS.classic, 'classic')}x · ⏱️ ${GAME_MINUTES.briscolaClassic}m)</button>
+              <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (${this._rankQuote(BRISCOLA_MULTS.fast, 'fast')}x · ⏱️ ${GAME_MINUTES.briscolaFast}m)</button>
+            </div>
+          </div>
+          ${this._stakeBarHtml(false)}
+          <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
+            🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
+          </button>
+        </div>
         ${b.result ? `<div class="result-banner ${b.result.tone}"><div class="result-title">${b.result.title}</div><div class="result-quote">${b.result.text}</div></div>` : ''}
-        <div class="bar-info-row">
-          <span>Avversario:</span>
-          <div class="stake-row" style="margin:0">
-            <button type="button" class="stake-btn ${b.opponent === 'polpo' ? 'active' : ''}" data-action="brisc-opp" data-val="polpo">🐙 Il Polpo</button>
-            <button type="button" class="stake-btn ${b.opponent === 'mom' ? 'active' : ''}" data-action="brisc-opp" data-val="mom">👩 Friggitora</button>
-          </div>
+        <div class="game-note">
+          🃏 Asso 11, Tre 10, Re 4, ${isClassic ? 'Cavallo 3, ' : ''}Fante 2${isClassic ? ', Lisci 0' : ''}. Vinci da <strong>${isClassic ? '61' : '55'} punti</strong> per <strong>${payoutMult}x</strong>: clicca le carte sul tavolo verde.
         </div>
-        <div class="bar-info-row">
-          <span>Mazzo:</span>
-          <div class="stake-row" style="margin:0">
-            <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (${this._rankQuote(BRISCOLA_MULTS.classic, 'classic')}x · ⏱️ ${GAME_MINUTES.briscolaClassic}m)</button>
-            <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (${this._rankQuote(BRISCOLA_MULTS.fast, 'fast')}x · ⏱️ ${GAME_MINUTES.briscolaFast}m)</button>
-          </div>
-        </div>
-        <div class="morning-subcard">
-          🃏 <strong>${isClassic ? 'Briscola Classica Italiana (40 carte):' : 'Briscola Lampo (16 carte):'}</strong>
-          Asso (11), Tre (10), Re (4), ${isClassic ? 'Cavallo (3), ' : ''}Fante (2)${isClassic ? ', Lisci (0)' : ''}.
-          Vinci da <strong>${isClassic ? '61 punti' : '55 punti'}</strong> per <strong>${payoutMult}x</strong>! Clicca direttamente le carte sul tavolo verde.
-        </div>
-        ${this._stakeBarHtml(false)}
-        <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
-        </button>
       `;
     }
 
@@ -1427,13 +1430,15 @@ export class BarGamesModal {
     }).join('');
 
     return `
+      <div class="game-action-bar">
+        ${this._stakeBarHtml(r.running)}
+        <button type="button" class="btn-primary" data-action="race-start" ${r.running || this._validStake() <= 0 ? 'disabled' : ''}>
+          ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · ⏱️ +${GAME_MINUTES.race}m)`}
+        </button>
+      </div>
       ${r.result ? `<div class="result-banner ${r.result.won ? 'win' : 'loss'}"><div class="result-title">${r.result.title}</div><div class="result-quote">${r.result.text}</div></div>` : ''}
-      ${r.eventText ? `<div class="morning-subcard" style="text-align:center">${r.eventText}</div>` : ''}
+      ${r.eventText ? `<div class="game-note" style="text-align:center">${r.eventText}</div>` : ''}
       <div class="race-lanes">${lanesHtml}</div>
-      ${this._stakeBarHtml(r.running)}
-      <button type="button" class="btn-primary" data-action="race-start" ${r.running || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · ⏱️ +${GAME_MINUTES.race}m)`}
-      </button>
     `;
   }
 
@@ -1574,25 +1579,29 @@ export class BarGamesModal {
             .join('')}</div>`
         : '';
     return `
-      ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
-      ${diceBtns}
-      <div class="${shown > 1 ? 'dice-multi' : ''}">${stages}</div>
-      <div class="dish-list roulette-sectors-grid">
-        ${bets
-          .map(
-            (b) => `
-            <button type="button" class="dish-card roulette-sector-btn ${d.pick === b.id ? 'selected' : ''}" data-action="dice-pick" data-id="${b.id}" ${d.rolling ? 'disabled' : ''}>
-              <div class="dish-main"><div class="dish-name">${b.label}</div></div>
-              <div class="dish-odds">${this._rankQuote(b.mult)}x</div>
-            </button>`
-          )
-          .join('')}
+      <div class="game-action-bar">
+        ${diceBtns}
+        ${this._stakeBarHtml(d.rolling)}
+        ${tableBtns}
+        <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || stake <= 0 ? 'disabled' : ''}>
+          ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 ${tables > 1 ? `${tables} Tiri` : 'Tira i Dadi'}! (${(stake * tables).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.dice * tables}m)`}
+        </button>
       </div>
-      ${this._stakeBarHtml(d.rolling)}
-      ${tableBtns}
-      <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || stake <= 0 ? 'disabled' : ''}>
-        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 ${tables > 1 ? `${tables} Tiri` : 'Tira i Dadi'}! (${(stake * tables).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.dice * tables}m)`}
-      </button>
+      ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
+      <div class="roulette-layout dice-layout">
+        <div class="${shown > 1 ? 'dice-multi' : ''}">${stages}</div>
+        <div class="dish-list roulette-sectors-grid">
+          ${bets
+            .map(
+              (b) => `
+              <button type="button" class="dish-card roulette-sector-btn ${d.pick === b.id ? 'selected' : ''}" data-action="dice-pick" data-id="${b.id}" ${d.rolling ? 'disabled' : ''}>
+                <div class="dish-main"><div class="dish-name">${b.label}</div></div>
+                <div class="dish-odds">${this._rankQuote(b.mult)}x</div>
+              </button>`
+            )
+            .join('')}
+        </div>
+      </div>
     `;
   }
 
@@ -1677,34 +1686,35 @@ export class BarGamesModal {
     const oppName = f.opponent === 'polpo' ? '🐙 Il Polpo' : '👩 La Friggitora';
     if (!f.active) {
       return `
-        ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
-        <div class="bar-info-row">
-          <span>Avversario (${this._rankQuote(FOOSBALL_MULT)}x):</span>
-          <div class="stake-row" style="margin:0">
-            <button type="button" class="stake-btn ${f.opponent === 'polpo' ? 'active' : ''}" data-action="foos-opp" data-val="polpo">🐙 Il Polpo</button>
-            <button type="button" class="stake-btn ${f.opponent === 'mom' ? 'active' : ''}" data-action="foos-opp" data-val="mom">👩 Friggitora</button>
+        <div class="game-action-bar">
+          <div class="bar-info-row">
+            <span>Avversario (${this._rankQuote(FOOSBALL_MULT)}x):</span>
+            <div class="stake-row" style="margin:0">
+              <button type="button" class="stake-btn ${f.opponent === 'polpo' ? 'active' : ''}" data-action="foos-opp" data-val="polpo">🐙 Il Polpo</button>
+              <button type="button" class="stake-btn ${f.opponent === 'mom' ? 'active' : ''}" data-action="foos-opp" data-val="mom">👩 Friggitora</button>
+            </div>
           </div>
+          ${this._stakeBarHtml(false)}
+          <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
+            ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.foosball}m)
+          </button>
         </div>
-        <div class="morning-subcard">
-          ⚽ <strong>Biliardino del Bar (al meglio dei 3 gol):</strong> muovi le tue stecche rosse col mouse/dito (o <code>W/S</code>) e clicca / premi <code>Spazio</code> per tirare la bordata! Vinci <strong>${FOOSBALL_MULT}x</strong>!
+        ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
+        <div class="game-note">
+          ⚽ Al meglio dei 3 gol: muovi le stecche rosse col mouse/dito (o <code>W/S</code>), clicca o premi <code>Spazio</code> per tirare. Vinci <strong>${this._rankQuote(FOOSBALL_MULT)}x</strong>!
         </div>
-        ${this._stakeBarHtml(false)}
-        <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.foosball}m)
-        </button>
       `;
     }
-
     return `
       <div class="briscola-hud">
         <span>🔴 Tu (Berò)</span>
         <strong data-ref="foosScore" style="font-size:16px;color:#fde047">${f.pScore} — ${f.aiScore}</strong>
         <span>🔵 ${oppName}</span>
       </div>
+      <button type="button" class="btn-primary" data-action="foos-kick">⚡ TIRO SECCO! (Click / Spazio)</button>
       <div class="briscola-stage-wrap">
         <canvas class="foosball-canvas" data-ref="foosballCanvas"></canvas>
       </div>
-      <button type="button" class="btn-primary" data-action="foos-kick">⚡ TIRO SECCO! (Click / Spazio)</button>
     `;
   }
 
@@ -1767,31 +1777,32 @@ export class BarGamesModal {
     const d = this._darts;
     if (!d.active) {
       return `
+        <div class="game-action-bar">
+          ${this._stakeBarHtml(false)}
+          <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
+            🎯 Prendi le 3 Freccette (${this._validStake()} € · ⏱️ +${GAME_MINUTES.darts}m)
+          </button>
+        </div>
         ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
-        <div class="morning-subcard">
-          🎯 <strong>Freccette da Bar (3 frecce):</strong> muovi il mouse (o trascina il dito) per mirare e clicca (o solleva il dito) per tirare. Il mirino ondeggia: aspetta che passi sul punto giusto, il Triplo 20 vale 60!<br/>
+        <div class="game-note">
+          🎯 Muovi il mouse (o il dito) per mirare e clicca per tirare: il mirino ondeggia, aspetta il punto giusto. Il Triplo 20 vale 60!<br/>
           Premi: ${[...DARTS_TIERS].reverse().map((t, i, arr) => `<strong>${t.minScore}+ pt = ${this._rankQuote(t.mult)}x${i === arr.length - 1 ? ' JACKPOT!' : ''}</strong>`).join(' · ')}
         </div>
-        ${this._stakeBarHtml(false)}
-        <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          🎯 Prendi le 3 Freccette (${this._validStake()} € · ⏱️ +${GAME_MINUTES.darts}m)
-        </button>
       `;
     }
-
     const left = Math.max(0, 3 - d.darts.length);
     return `
       <div class="briscola-hud">
         <span>🎯 Frecce rimaste: <strong data-ref="dartsLeft">${left}/3</strong></span>
         <span>Punteggio: <strong data-ref="dartsTotal" style="color:#fde047">${d.total} pt</strong></span>
       </div>
-      <div class="briscola-stage-wrap">
-        <canvas class="darts-canvas" data-ref="dartsCanvas"></canvas>
-      </div>
-      <div class="morning-subcard briscola-log-bar" data-ref="dartsLog">${d.lastHit || 'Muovi il mouse sul bersaglio e clicca per tirare!'}</div>
       <button type="button" class="btn-primary" data-action="darts-throw" ${left > 0 ? '' : 'disabled'}>
         🎯 LANCIA FRECCIA (${3 - left + 1}/3)!
       </button>
+      <div class="morning-subcard briscola-log-bar" data-ref="dartsLog">${d.lastHit || 'Muovi il mouse sul bersaglio e clicca per tirare!'}</div>
+      <div class="briscola-stage-wrap">
+        <canvas class="darts-canvas" data-ref="dartsCanvas"></canvas>
+      </div>
     `;
   }
 

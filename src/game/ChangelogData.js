@@ -1,10 +1,23 @@
-export const APP_VERSION = '5.15.1';
+export const APP_VERSION = '5.16.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.16.0',
+    title: '📐 Giochi tutti in una schermata',
+    tag: 'ATTUALE',
+    changes: [
+      '🎮 In tutti i giochi il pulsante per giocare è in cima: puntata, scelte e via, senza scorrere.',
+      '📐 Anche con la UI al massimo il gioco e il risultato stanno sempre nella schermata: se serve, la scheda si rimpicciolisce da sola.',
+      '🏆 I Record del Gruppo si aprono dal pulsante 🏆 in alto, al posto delle schede.',
+      '🎡 Roulette e Blackjack senza il selettore in cima; nella Roulette la ruota sta accanto alle puntate.',
+      '🃏 Più mani di Blackjack su due colonne, slot multiple più compatte, Padella e Corsa più strette.',
+      '♠️ Il tavolo del Poker entra tutto nello schermo anche con la UI grande.',
+      '🏅 Riquadro del rank su due righe e intestazioni dei giochi più basse.',
+    ],
+  },
+  {
     version: '5.15.1',
     title: '🔧 Ritocchi a chat e Slot',
-    tag: 'ATTUALE',
     changes: [
       '💬 Le emoji nei fumetti sopra gli avatar ora si vedono bene invece del quadratino.',
       '🎰 La slot fisica in Sala Giochi gira anche quando giochi alla Slot Avanzata.',

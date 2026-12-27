@@ -16,25 +16,21 @@ export function rankBadgeHtml(gameState, key, mode) {
   const pct = info.nextXp != null ? Math.min(100, Math.max(0, ((info.xp - info.prevXp) / span) * 100)) : 100;
   const effect =
     key === 'poker'
-      ? 'più sali, più gli avversari vedono alla leggera'
+      ? 'avversari meno attenti'
       : `vincite ×${info.mult.toFixed(2)}`;
   const next =
     info.nextXp != null
-      ? `prossimo rank tra ${info.playsToNext} ${playsWord(key, info.playsToNext)}${info.boosted ? ' ⚡' : ''}`
-      : 'rank massimo: sali di Ascensione per andare oltre';
+      ? `prossimo tra ${info.playsToNext} ${playsWord(key, info.playsToNext)}${info.boosted ? ' ⚡' : ''}`
+      : 'rank massimo (sali di Ascensione)';
   const perk = rankPerkInfo(key, info.rank);
-  const perkHtml = perk
-    ? `<div class="game-rank-perk">🎁 ${perk.now}${perk.next && info.rank < info.max ? ` <span>· ${perk.next}</span>` : ''}</div>`
-    : '';
   return `
     <div class="game-rank-badge" title="${info.boosted ? '⚡ Gioco in promozione: il rank sale più in fretta' : ''}">
       <div class="game-rank-row">
         <strong>🏅 Rank ${info.rank}/${info.max}</strong>
+        <div class="game-rank-bar"><div style="width:${pct.toFixed(1)}%"></div></div>
         <span>${effect}</span>
       </div>
-      <div class="game-rank-bar"><div style="width:${pct.toFixed(1)}%"></div></div>
-      <div class="game-rank-next">${next}</div>
-      ${perkHtml}
+      <div class="game-rank-next">${next}${perk ? ` · <b>🎁 ${perk.now}</b>${perk.next && info.rank < info.max ? ` <span>(${perk.next})</span>` : ''}` : ''}</div>
     </div>
   `;
 }

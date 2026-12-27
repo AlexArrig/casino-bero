@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.15.1`
+- **Versione attuale:** `v5.16.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.15.1) + script build/deploy
+├── package.json                  # Versione corrente (5.16.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -131,6 +131,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
         ├── SlotModal.js          # Slot Friggitora 3 puntate
         ├── ConsoleGameModal.js   # Switch, PS5 + Aviator fisso (cabinato in Camera / Steam Deck, fino a x50)
     ├── GameRankBadge.js      # Riquadro Rank per gioco (rank, moltiplicatore, minuti al prossimo rank)
+        ├── GameSheetFit.js       # Schede dei giochi sempre in pagina (fitGameSheet) + pulsante 🏆 Record nell'intestazione
         ├── JuveMatchModal.js     # Partita Juventus con scommesse 1X2/risultato esatto + inno Champions
         ├── TvHubModal.js         # TG Versilia (insider PolpoCoin) + Schedina Weekend
         ├── ProgressionModal.js   # Capitoli, Ricettario (150 piatti), Prestigio, Ascensione Patron (Talenti/Patti/Temi)
@@ -184,6 +185,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Storia a Atti (`v5.12.0`):** `StoryCatalog.js` → `gameState.getStoryInfo()` / `getChapterStatuses()` (id `cap1..cap5` per ogni Atto, Cap.1 = scena d'apertura). Requisiti di azioni del giro: `storyStats` (azzerato a ogni Prestigio) riempito da `_installStoryHooks()` (metodi che restituiscono `{ ok: true }`), `trackStory()` (TV, Radio, Emote, Triplete) e `storyStats.plays` (partite per gioco da `addGameRankXp`); giorni minimi per Atto; i "giorni in serra" sono `getStorySerraDays()` = turni fatti + giorni di malattia/infortunio (`serraOff`); `storyScale(ascensione)` per la versione Patron. `hasStoryUnlock('cap2'|'cap3'|'cap4')` sostituisce i vecchi blocchi (sempre aperti da Prestigio 1). Migrazione con `storyVersion`.
 - **Prove del Patron (`v5.13.0`):** `PatronTrialsCatalog.js` → `gameState.getPatronTrialStatuses()`. Contatori su tutta l'Ascensione in `ascStats` (riempiti da `trackStory`, conservati tra Prestigi, azzerati ad Ascensione). `buyPatronMegaItem` richiede la Prova completata, costa `getScaledPrice(basePrice)` e dà +1 🪙. `canAscend()` = Prestigio 10 + `arePatronTrialsDone()` (da grado I). Vantaggi: Yacht (Liberty + Jeep pagata a ogni Prestigio), Michelin (piatti ×1,25), Juve (Juve e Schedina ×2), Chiavi (`getStoryDaysMultiplier` 0,7 + premi capitoli ×2).
 - **Rank che sbloccano i giochi (`v5.14.0`):** modello a due livelli in `GameBalance.js`: le tabelle sono tarate su `tableRtp(min) = 0,98 + 0,01 × min`, il rank porta le vincite fino a `gameTargetRtp(gioco) = tableRtp + 0,0005 × min²` (+ `RTP_BONUS` Briscola 0,2 / Balilla 0,12) al rank 5; oltre il 5 la salita è moltiplicata da `RANK_SLOPE` (Blackjack/Freccette 1,6, Balilla 1,3). `rankWinMultiplier` divide per `tableRtp`. Il Poker resta su `tableRtp` (bot già al limite). `RANK_PERKS` + helper (`slotMachinesForRank`, `diceTablesForRank`, `maxDiceForRank`, `minesHintsForRank`, `raceSpeedForRank`, `blackjackHandsForRank`, `rouletteBallsForRank`, `rankPerkInfo` per il riquadro): più istanze insieme costano puntata e minuti ciascuna ma valgono 1 partita di rank (`rankPlays: 0` dalla seconda). Slot Avanzata 3×3 / 5 linee (`SLOT_ADVANCED`, `gameState.spinSlotBatch`), Dadi a 3/4 dadi (`diceBetsFor`), Padella con caselle sicure ✨ (bonus fino al moltiplicatore del rank solo aprendole, incasso solo dopo almeno 1 casella coperta), Roulette 12 Rosse/12 Nere/1 Verde (`ROULETTE_POCKETS`), Poker `buyInPerStake` 10 + `botDelayMs`, Freccette con mira a mouse (`DARTS_AIM`, `dartsSway`/`dartsScatter` in `FoosballAndDartsEngines.js`). Le quote mostrate in UI includono il rank (`_rankQuote`).
+- **Schede dei giochi in pagina (`v5.16.0`):** in ogni minigioco puntata e pulsante per giocare stanno in cima (`.game-action-bar`), poi risultato e tavolo. Dopo ogni `innerHTML` chiamare `fitGameSheet(this.root)` (da `GameSheetFit.js`): se la scheda non entra nell'altezza dello schermo abbassa `--ui-scale` solo su quella scheda (minimo 55% della scala scelta), e un `ResizeObserver` la riadatta quando il contenuto cresce; `registerGameSheet` in `init()` per il resize. Record del Gruppo dal pulsante 🏆 dell'intestazione (`recordsHeaderButton`, classe `records-view` = può scorrere). Niente più schede Gioca/Record né selettore Roulette/Blackjack.
 - **Aviator fisso (`v5.11.0`):** cabinato 3D in Camera `(-5.0, 0, 8.6)` → `gameState.recordAviatorRound` senza limite giornaliero; lo Steam Deck apre lo stesso gioco. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
 - **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
 - **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).

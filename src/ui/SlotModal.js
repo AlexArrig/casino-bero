@@ -8,6 +8,7 @@ import {
 } from '../game/GameBalance.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
+import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
 
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
 
@@ -76,6 +77,7 @@ export class SlotModal {
       if (e.target === this.root) this.close();
     });
     this.container.appendChild(this.root);
+    registerGameSheet(this.root);
   }
 
   open(slotMachine = null) {
@@ -198,32 +200,25 @@ export class SlotModal {
     const resHtml = this._batch && !this._spinning ? this._batchResultHtml() : '';
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet ${this._viewMode === 'records' ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
             <h2 class="modal-title">🎰 ${title}</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Coppia = <strong>${SLOT_RULES.pairMult}x</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
-        </div>
-
-        <div class="meal-tabs">
-          <button type="button" class="meal-tab ${this._viewMode === 'play' ? 'active' : ''}" data-action="slot-view" data-mode="play" ${this._spinning ? 'disabled' : ''}><span>🎰 Gioca</span></button>
-          <button type="button" class="meal-tab ${this._viewMode === 'records' ? 'active' : ''}" data-action="slot-view" data-mode="records" ${this._spinning ? 'disabled' : ''}><span>🏆 Record del Gruppo</span></button>
+          <div class="modal-header-actions">
+            ${recordsHeaderButton('slot-records', this._viewMode === 'records', this._spinning)}
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
         </div>
 
         <div class="modal-body">
-          ${rankBadgeHtml(gs, 'slots')}
           ${
             this._viewMode === 'records'
               ? '<div data-ref="slotRecordsMount"></div>'
               : `
-          ${this._modeHtml()}
-          ${this._stageHtml()}
-
-          ${resHtml}
-
+          ${rankBadgeHtml(gs, 'slots')}
           ${
             sleepy && !this._spinning
               ? `
@@ -235,7 +230,8 @@ export class SlotModal {
                 <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
               `
               : `
-                <div class="stake-section">
+                <div class="stake-section game-action-bar">
+                  ${this._modeHtml()}
                   <div class="stake-header">
                     <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
                     <span>Max: ${maxSlotBet.toLocaleString('it-IT')} €</span>
@@ -252,12 +248,20 @@ export class SlotModal {
                 </div>
               `
           }
+          ${resHtml}
+          ${sleepy && !this._spinning ? '' : this._stageHtml()}
           `
           }
         </div>
       </div>
     `;
+    fitGameSheet(this.root);
 
+    this.root.querySelector('[data-action="slot-records"]')?.addEventListener('click', () => {
+      if (this._spinning) return;
+      this._viewMode = this._viewMode === 'records' ? 'play' : 'records';
+      this.render();
+    });
     this.root.querySelectorAll('[data-action="slot-view"]').forEach((b) =>
       b.addEventListener('click', () => {
         if (this._spinning) return;
