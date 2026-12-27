@@ -135,13 +135,13 @@ function pickWeightedWithoutReplacement(items, weights, count, rng) {
  * la Pizza da asporto (pagata da lei!). Non succede tutte le settimane (~50%)
  * e mai sia Sabato che Domenica nella stessa settimana.
  */
-export function isSurprisePizzaDinnerDay(dayNumber, runSeed = 1) {
+export function isSurprisePizzaDinnerDay(dayNumber, runSeed = 1, boostChance = false) {
   const weekday = getWeekdayIndex(dayNumber);
   if (weekday !== 5 && weekday !== 6) return false;
   const weekNum = Math.floor((Math.max(1, dayNumber) - 1) / 7) + 1;
   const h = hashSeed(`PIZZA-SURPRISE-${runSeed}-W-${weekNum}`)();
-  // ~55% delle settimane c'è una serata Pizza a sorpresa (o sabato o domenica)
-  if (h % 100 >= 55) return false;
+  const threshold = boostChance ? 85 : 55;
+  if (h % 100 >= threshold) return false;
   const targetWeekday = (h >>> 8) % 2 === 0 ? 5 : 6;
   return weekday === targetWeekday;
 }
@@ -157,13 +157,23 @@ export function isSurprisePizzaDinnerDay(dayNumber, runSeed = 1) {
  * - Se `momAway` è true: Berò cucina da solo — tutto Cibo Spazzatura!
  * Garantisce che lo stesso piatto NON venga mai mangiato due volte nello stesso giorno!
  */
-export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, discoveredDishes = null) {
+export function generateGameDayMenu(
+  dayNumber,
+  runSeed = 1,
+  momAway = false,
+  discoveredDishes = null,
+  options = {}
+) {
   const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}-${momAway ? 'JUNK' : 'MOM'}`;
   const rng = mulberry32(hashSeed(seedString)());
   const weekday = getWeekdayIndex(dayNumber);
   const discoveredSet =
     !momAway && Array.isArray(discoveredDishes) ? new Set(discoveredDishes) : null;
-  const surprisePizzaTonight = !momAway && isSurprisePizzaDinnerDay(dayNumber, runSeed);
+  const boostPizza = Boolean(options?.boostSurprisePizza);
+  const extraCandidate = Boolean(options?.extraCandidate);
+  const candidateCount = extraCandidate ? CANDIDATES_PER_MEAL + 1 : CANDIDATES_PER_MEAL;
+  const oddsBonusMult = extraCandidate ? 1.4 : 1;
+  const surprisePizzaTonight = !momAway && isSurprisePizzaDinnerDay(dayNumber, runSeed, boostPizza);
   const meals = {};
   const usedWinnerNames = new Set();
 
@@ -176,7 +186,7 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, dis
 
     let picked;
     if (momAway) {
-      picked = shuffleWithRng(pool, rng).slice(0, CANDIDATES_PER_MEAL);
+      picked = shuffleWithRng(pool, rng).slice(0, candidateCount);
     } else {
       const weights = pool.map((d) => {
         let w = 1;
@@ -194,23 +204,26 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, dis
         return w;
       });
       picked = shuffleWithRng(
-        pickWeightedWithoutReplacement(pool, weights, CANDIDATES_PER_MEAL, rng),
+        pickWeightedWithoutReplacement(pool, weights, candidateCount, rng),
         rng
       );
     }
 
-    const orderedOdds = shuffleWithRng(ODDS_TIERS, rng);
+    const baseOddsPool = extraCandidate ? [...ODDS_TIERS, 6.2] : ODDS_TIERS;
+    const orderedOdds = shuffleWithRng(baseOddsPool, rng);
     const candidates = picked.map((dish, idx) => {
       const hasAlts = Array.isArray(dish.altNames) && dish.altNames.length > 0;
       const useAlt = hasAlts && rng() < 0.55;
       const displayName = useAlt
         ? dish.altNames[Math.floor(rng() * dish.altNames.length)]
         : dish.name;
+      const baseOdds = orderedOdds[idx] ?? 4.0;
+      const finalOdds = +(baseOdds * oddsBonusMult).toFixed(1);
       return {
         ...dish,
         canonicalName: dish.name,
         name: displayName,
-        odds: orderedOdds[idx],
+        odds: finalOdds,
         isSignature: !momAway && signatureSet.has(dish.id),
         isJunk: Boolean(momAway),
       };

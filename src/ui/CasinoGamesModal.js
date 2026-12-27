@@ -1112,12 +1112,16 @@ export class CasinoGamesModal {
 
     const pScore = scoreHand(bj.player);
     if (pScore > 21) {
-      bj.tone = 'loss';
-      bj.resultTitle = '💥 SBALLATO!';
-      bj.resultMsg = `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!`;
-      gs.recordLedger('blackjack', { spent: bj.bet, won: 0, play: true });
+      const hrRefund = gs.tryHighRollerRefund?.(bj.bet) || 0;
+      bj.tone = hrRefund > 0 ? 'info' : 'loss';
+      bj.resultTitle = hrRefund > 0 ? `🛡️ ASSICURAZIONE +${hrRefund.toLocaleString('it-IT')} €` : '💥 SBALLATO!';
+      bj.resultMsg =
+        hrRefund > 0
+          ? `Hai fatto ${pScore}, ma l’Assicurazione High-Roller recupera il 50% (+${hrRefund.toLocaleString('it-IT')} €)!`
+          : `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!`;
+      gs.recordLedger('blackjack', { spent: bj.bet, won: hrRefund, play: true });
       gs.recordGamblingOutcome(false);
-      gs.emitSound('loss');
+      gs.emitSound(hrRefund > 0 ? 'click' : 'loss');
       gs.advanceClock(15);
       return;
     }
@@ -1131,33 +1135,40 @@ export class CasinoGamesModal {
 
     const mercMult = gs.getMercoldiMultiplier();
     const effortMult = gs.getEffortMultiplier();
+    const bjNaturalMult = gs.hasPatronTalent?.('hot_hand') ? 3.0 : 2.5;
     if (isNatural && dScore !== 21) {
-      const payout = Math.round(bj.bet * 2.5 * mercMult * effortMult);
+      const boosted = gs.applyPatronWinBoost
+        ? gs.applyPatronWinBoost(Math.round(bj.bet * bjNaturalMult * mercMult * effortMult), { isCasinoGame: true })
+        : { amount: Math.round(bj.bet * bjNaturalMult * mercMult * effortMult), isCrit: false };
+      const payout = boosted.amount;
       gs.addChips(payout);
       gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
       gs.submitRecord('blackjack', payout, `Blackjack 21 (puntata ${bj.bet}€)`);
       gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
-      bj.resultTitle = `🌟 BLACKJACK! +${payout} €`;
-      bj.resultMsg = `21 secco${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
+      bj.resultTitle = `🌟 BLACKJACK! +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' ⚡×2!' : ''}`;
+      bj.resultMsg = `21 secco (${bjNaturalMult}x)${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
       gs.emitSound('jackpot');
       gs.emitConfetti();
     } else if (dScore > 21 || pScore > dScore) {
-      const payout = Math.round(bj.bet * 2 * mercMult * effortMult);
+      const boosted = gs.applyPatronWinBoost
+        ? gs.applyPatronWinBoost(Math.round(bj.bet * 2 * mercMult * effortMult), { isCasinoGame: true })
+        : { amount: Math.round(bj.bet * 2 * mercMult * effortMult), isCrit: false };
+      const payout = boosted.amount;
       gs.addChips(payout);
       gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
       gs.submitRecord('blackjack', payout, `${pScore} vs ${dScore}`);
       gs.recordGamblingOutcome(true);
       gs.recordMercoldiWinIfActive();
       bj.tone = 'win';
-      bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${payout} €` : `🎉 HAI VINTO! +${payout} €`;
+      bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${payout.toLocaleString('it-IT')} €` : `🎉 HAI VINTO! +${payout.toLocaleString('it-IT')} €`;
       bj.resultMsg =
         dScore > 21 && friggitoraDebuff
-          ? `La Friggitora si è girata a controllare la padella e ha sballato a ${dScore}! Incassi +${payout} €${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
+          ? `La Friggitora si è girata a controllare la padella e ha sballato a ${dScore}! Incassi +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
           : dScore > 21
-            ? `La Friggitora sballa a ${dScore} contro il tuo ${pScore}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
-            : `Berò ${pScore} vs La Friggitora ${dScore}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}.`;
+            ? `La Friggitora sballa a ${dScore} contro il tuo ${pScore}${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
+            : `Berò ${pScore} vs La Friggitora ${dScore}${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}.`;
       gs.emitSound('win');
     } else if (pScore === dScore) {
       gs.addChips(bj.bet);

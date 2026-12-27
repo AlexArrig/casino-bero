@@ -276,6 +276,9 @@ export class BeroBedroom {
     this._prestigePolpoGroup = null;
     this._prestigeCrownGroup = null;
     this._prestigeCrownPivot = null;
+    this._patronSteleGroup = null;
+    this._patronSteleCrystal = null;
+    this._patronSteleRings = [];
     this._gtaMarker = null;
     this._gtaArrow = null;
     this._gtaBeamMat = null;
@@ -1806,6 +1809,46 @@ export class BeroBedroom {
       minZ: 12.62,
       maxZ: 14.42,
     });
+
+    // === STELE OLOGRAFICA DEL PATRON (Ascensione 🔱 I+) nell'angolo Sud-Est libero (3.25, 0, 13.75) ===
+    const stele = new THREE.Group();
+    stele.position.set(3.25, 0, 13.75);
+    const steleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.72, 8), marbleMat);
+    steleBase.position.y = 0.36;
+    steleBase.castShadow = true;
+    const steleRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 16), goldMat);
+    steleRim.rotation.x = Math.PI / 2;
+    steleRim.position.y = 0.73;
+    stele.add(steleBase, steleRim);
+
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0xffe066,
+      emissive: 0x38e8ff,
+      emissiveIntensity: 0.75,
+      metalness: 0.85,
+      roughness: 0.12,
+    });
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), crystalMat);
+    crystal.scale.set(0.85, 1.5, 0.85);
+    crystal.position.y = 1.38;
+    stele.add(crystal);
+    this._patronSteleCrystal = crystal;
+
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.018, 6, 20), goldMat);
+    ring1.position.y = 1.38;
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.014, 6, 20), gemBlueMat);
+    ring2.position.y = 1.38;
+    ring2.rotation.x = Math.PI / 3;
+    stele.add(ring1, ring2);
+    this._patronSteleRings = [ring1, ring2];
+
+    const steleLight = new THREE.PointLight(0x38e8ff, 12, 6.0, 1.5);
+    steleLight.position.y = 1.45;
+    stele.add(steleLight);
+
+    stele.visible = false;
+    this.group.add(stele);
+    this._patronSteleGroup = stele;
   }
 
   setWindowSkyColor(color) {
@@ -1858,6 +1901,9 @@ export class BeroBedroom {
     // L'espositore vicino alla finestra si sblocca in automatico appena possiedi almeno 1 statua/trofeo!
     if (this._trophyCabinetGroup) {
       this._trophyCabinetGroup.visible = hasPolpo || hasCrown || hasGoldStatue || hasAnyShopTrophy;
+    }
+    if (this._patronSteleGroup) {
+      this._patronSteleGroup.visible = Boolean(gameState.hasAscension?.(1));
     }
     if (this._radioGroup) {
       this._radioGroup.visible = Boolean(gameState.hasRadio);
@@ -1925,6 +1971,18 @@ export class BeroBedroom {
       }
       for (const mesh of this._trophyMeshes.values()) {
         if (mesh.visible) mesh.rotation.y += dt * 0.7;
+      }
+    }
+    if (this._patronSteleGroup?.visible && this._patronSteleCrystal) {
+      this._patronSteleCrystal.rotation.y += dt * 1.25;
+      this._patronSteleCrystal.position.y = 1.38 + Math.sin(this._time * 2.2) * 0.08;
+      if (this._patronSteleRings[0]) {
+        this._patronSteleRings[0].rotation.x += dt * 0.9;
+        this._patronSteleRings[0].rotation.y += dt * 0.6;
+      }
+      if (this._patronSteleRings[1]) {
+        this._patronSteleRings[1].rotation.z -= dt * 0.85;
+        this._patronSteleRings[1].rotation.y -= dt * 0.5;
       }
     }
     if (this._radioGroup?.visible && this._radioDialMat && this._radioLedMat) {

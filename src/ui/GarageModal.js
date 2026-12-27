@@ -1,4 +1,5 @@
 import { JEEP_PAINTS, JEEP_STICKERS } from '../game/AchievementsCatalog.js';
+import { toRoman } from '../game/AscensionCatalog.js';
 import { JEEP_AVENGER } from '../game/ShopCatalog.js';
 import {
   JEEP_CARWASH_PRICE,
@@ -145,15 +146,18 @@ export class GarageModal {
         const owned = gs.hasJeepPremiumPaint(p.id);
         const active = jeep.paintId === p.id;
         const prestigeLocked = Boolean(p.requiresPrestige && !gs.hasPrestige(p.requiresPrestige));
+        const ascLocked = Boolean(p.requiresAscension && !gs.hasAscension?.(p.requiresAscension));
         const price = gs.getScaledPrice(p.price);
-        const canBuy = !prestigeLocked && (owned || gs.money >= price);
-        const tag = prestigeLocked
-          ? `🔒 P${p.requiresPrestige}`
-          : owned
-            ? '✓'
-            : price === 0
-              ? 'GRATIS'
-              : `${price.toLocaleString('it-IT')}€`;
+        const canBuy = !prestigeLocked && !ascLocked && (owned || gs.money >= price);
+        const tag = ascLocked
+          ? `🔒 🔱 ${toRoman(p.requiresAscension)}`
+          : prestigeLocked
+            ? `🔒 P${p.requiresPrestige}`
+            : owned
+              ? '✓'
+              : price === 0
+                ? 'GRATIS'
+                : `${price.toLocaleString('it-IT')}€`;
         return `
           <button
             type="button"

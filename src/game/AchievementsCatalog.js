@@ -383,6 +383,46 @@ export const ACHIEVEMENTS = [
     reward: 5000,
     tier: 'legendary',
   },
+  {
+    id: 'prestige_10',
+    icon: '🔱',
+    name: 'Soglia del Patron P10',
+    desc: 'Raggiungi Prestigio 10 e sblocca il portale dell’Ascensione!',
+    reward: 15000,
+    tier: 'legendary',
+  },
+  {
+    id: 'ascension_1',
+    icon: '🔱',
+    name: 'Patron di Camaiore (🔱 I)',
+    desc: 'Completa la tua prima Ascensione del Patron da Prestigio 10+!',
+    reward: 25000,
+    tier: 'legendary',
+  },
+  {
+    id: 'ascension_2',
+    icon: '👑',
+    name: 'Imperatore della Versilia (🔱 II)',
+    desc: 'Raggiungi l’Ascensione 🔱 II e sblocca Cyber-Versilia & Diamante Olografico!',
+    reward: 75000,
+    tier: 'legendary',
+  },
+  {
+    id: 'patron_yacht',
+    icon: '🛥️',
+    name: 'Armatore di Viareggio',
+    desc: 'Acquista lo Yacht attraccato a Viareggio da 1.000.000 €!',
+    reward: 50000,
+    tier: 'legendary',
+  },
+  {
+    id: 'patron_keys',
+    icon: '🗝️',
+    name: 'Padrone della Versilia',
+    desc: 'Acquista le Chiavi della Versilia da 10.000.000 €!',
+    reward: 250000,
+    tier: 'legendary',
+  },
 ];
 
 export const JEEP_PAINTS = [

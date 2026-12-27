@@ -1,0 +1,240 @@
+// Catalogo Ascensione del Patron (v5.0.0) — Sbloccabile da Prestigio 10+!
+
+export const ASCENSION_MIN_PRESTIGE = 10;
+
+export function toRoman(num) {
+  const n = Math.max(0, Math.floor(Number(num) || 0));
+  if (n <= 0) return '';
+  const map = [
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
+  ];
+  let rem = n;
+  let out = '';
+  for (const [v, sym] of map) {
+    while (rem >= v) {
+      out += sym;
+      rem -= v;
+    }
+  }
+  return out;
+}
+
+export const ASCENSION_RANKS = [
+  { level: 1, title: 'Patron di Camaiore', icon: '🔱', econMult: 10 },
+  { level: 2, title: 'Imperatore della Versilia', icon: '👑', econMult: 40 },
+  { level: 3, title: 'Divinità della Padella', icon: '🔥', econMult: 150 },
+  { level: 4, title: 'Leggenda Eterna', icon: '💎', econMult: 450 },
+  { level: 5, title: 'Supremo del Casinò Berò', icon: '🌟', econMult: 1200 },
+];
+
+export function getAscensionRank(level = 0) {
+  const lv = Math.max(0, Math.floor(Number(level) || 0));
+  if (lv <= 0) return null;
+  const exact = ASCENSION_RANKS.find((r) => r.level === lv);
+  if (exact) return exact;
+  const last = ASCENSION_RANKS[ASCENSION_RANKS.length - 1];
+  return {
+    level: lv,
+    title: `${last.title} ${toRoman(lv)}`,
+    icon: '🌟',
+    econMult: Math.round(last.econMult * Math.pow(2.5, lv - last.level)),
+  };
+}
+
+export function getAscensionEconomyMultiplier(level = 0) {
+  const rank = getAscensionRank(level);
+  return rank ? rank.econMult : 1;
+}
+
+export const PATRON_TALENT_BRANCHES = [
+  { id: 'friggitora', label: '🍳 Ramo Friggitora', color: '#f4a236' },
+  { id: 'casino', label: '🎰 Ramo Sala Giochi', color: '#e84365' },
+  { id: 'impero', label: '👑 Ramo Vita da Re', color: '#38e8ff' },
+];
+
+export const PATRON_TALENTS = [
+  // === RAMO FRIGGITORA ===
+  {
+    id: 'double_palate',
+    branch: 'friggitora',
+    icon: '🍽️',
+    name: 'Doppio Palato',
+    cost: 1,
+    description: 'Puoi selezionare fino a 2 piatti sullo stesso pasto (Pranzo, Merenda o Cena)!',
+  },
+  {
+    id: 'starred_chef',
+    branch: 'friggitora',
+    icon: '⭐',
+    name: 'Chef Stellato',
+    cost: 1,
+    description: 'Le verdure della Friggitora ti danno +5% morale invece di -5% e la Pizza a sorpresa capita più spesso!',
+  },
+  {
+    id: 'legendary_triplete',
+    branch: 'friggitora',
+    icon: '🔥',
+    name: 'Triplete Leggendario',
+    cost: 2,
+    description: 'Il premio Triplete della Mamma è triplicato (×3) e aggiunge +25% morale per il resto della giornata!',
+  },
+
+  // === RAMO SALA GIOCHI ===
+  {
+    id: 'patron_crit',
+    branch: 'casino',
+    icon: '⚡',
+    name: 'Colpo del Patron',
+    cost: 1,
+    description: 'Ogni vincita ai giochi, slot, tavoli o piatti può scattare in CRITICO ×2 ("Colpo del Patron!")!',
+  },
+  {
+    id: 'highroller_shield',
+    branch: 'casino',
+    icon: '🛡️',
+    name: 'Assicurazione High-Roller',
+    cost: 1,
+    description: '1 volta al giorno, quando perdi una scommessa ai giochi o sui piatti, recuperi subito il 50% della puntata!',
+  },
+  {
+    id: 'hot_hand',
+    branch: 'casino',
+    icon: '🃏',
+    name: 'Mano Calda VIP',
+    cost: 2,
+    description: 'Blackjack 21 paga 3x (invece di 2.5x) e ottieni +20% extra su tutte le vincite di Slot e Sala Giochi!',
+  },
+
+  // === RAMO VITA DA RE ===
+  {
+    id: 'versilia_partner',
+    branch: 'impero',
+    icon: '🏦',
+    name: 'Socio IP & Polpo',
+    cost: 1,
+    description: 'Ogni mattina incassi automaticamente una rendita passiva dalla Stazione IP e dal Casinò del Polpo!',
+  },
+  {
+    id: 'dilated_time',
+    branch: 'impero',
+    icon: '⏳',
+    name: 'Tempo Dilatato',
+    cost: 2,
+    description: 'Tutte le attività della giornata consumano metà dei minuti: giornate lunghissime da vero Patron!',
+  },
+  {
+    id: 'tax_exempt',
+    branch: 'impero',
+    icon: '📜',
+    name: 'Esenzione Totale',
+    cost: 1,
+    description: 'Le bollette settimanali di Gaming, Condizionatore e Jeep scendono a 0 € per sempre!',
+  },
+];
+
+export function getPatronTalentById(id) {
+  return PATRON_TALENTS.find((t) => t.id === id) || null;
+}
+
+export const POLPO_PACTS = [
+  {
+    id: 'dad_fury',
+    icon: '👨',
+    name: 'Il Babbo Furia',
+    winBonusPct: 50,
+    extraPatronPoints: 1,
+    description: 'Il Babbo torna agguerrito (anche dopo P5) e corre più veloce, ma +50% su tutte le vincite & +1 🪙 alla prossima Ascensione!',
+  },
+  {
+    id: 'secret_menu',
+    icon: '🍲',
+    name: 'Menù Segreto',
+    winBonusPct: 0,
+    dishOddsBonusMult: 1.4,
+    extraPatronPoints: 1,
+    description: '+1 piatto candidato extra in ogni pasto, ma quote dei piatti +40% & +1 🪙 alla prossima Ascensione!',
+  },
+  {
+    id: 'wild_market',
+    icon: '📉',
+    name: 'Mercato Folle',
+    winBonusPct: 50,
+    extraPatronPoints: 1,
+    description: 'PolpoCoin ultra-volatile e spese di casa raddoppiate (se non esente), ma +50% su tutte le vincite & +1 🪙 alla prossima Ascensione!',
+  },
+];
+
+export function getPolpoPactById(id) {
+  return POLPO_PACTS.find((p) => p.id === id) || null;
+}
+
+export const HOUSE_THEMES = [
+  {
+    id: 'classic',
+    name: 'Classico Casinò Berò',
+    icon: '🏛️',
+    minAscension: 0,
+    description: 'Moquette bordeaux calda in Cucina e blu-viola in Sala Giochi.',
+  },
+  {
+    id: 'gold_marble',
+    name: 'Marmo & Oro VIP',
+    icon: '👑',
+    minAscension: 1,
+    description: 'Pavimenti in ossidiana e oro, pareti royal gold e luci calde da palazzo del Patron (Ascensione 🔱 I).',
+  },
+  {
+    id: 'cyber_versilia',
+    name: 'Cyber-Versilia Neon',
+    icon: '⚡',
+    minAscension: 2,
+    description: 'Estetica futuristica con luci neon ciano e fucsia in tutta la casa (Ascensione 🔱 II).',
+  },
+];
+
+export function getHouseThemeById(id) {
+  return HOUSE_THEMES.find((t) => t.id === id) || HOUSE_THEMES[0];
+}
+
+export const PATRON_MEGA_ITEMS = [
+  {
+    id: 'viareggio_yacht',
+    icon: '🛥️',
+    name: 'Yacht attraccato a Viareggio',
+    price: 1000000,
+    bonusPct: 20,
+    description: 'Panfilo di lusso al porto di Viareggio: +20% permanente nella run e trofeo d’Ascensione!',
+  },
+  {
+    id: 'friggitora_michelin',
+    icon: '🍽️',
+    name: 'Ristorante Stellato "Da La Friggitora"',
+    price: 2500000,
+    bonusPct: 25,
+    description: '3 Stelle Michelin a Camaiore per finocchini e patate novelle: +25% permanente!',
+  },
+  {
+    id: 'juve_shares',
+    icon: '⚫⚪',
+    name: 'Quota Societaria della Juventus',
+    price: 5000000,
+    bonusPct: 30,
+    description: 'Posto fisso in tribuna autorità allo Stadium accanto alla dirigenza: +30% permanente!',
+  },
+  {
+    id: 'versilia_keys',
+    icon: '👑',
+    name: 'Chiavi della Versilia',
+    price: 10000000,
+    bonusPct: 40,
+    description: 'Il traguardo assoluto da multimilionario del Berò: +40% permanente & leggenda eterna!',
+  },
+];
+
+export function getPatronMegaItemById(id) {
+  return PATRON_MEGA_ITEMS.find((m) => m.id === id) || null;
+}

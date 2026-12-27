@@ -1,4 +1,5 @@
 import { ACHIEVEMENTS } from '../game/AchievementsCatalog.js';
+import { toRoman } from '../game/AscensionCatalog.js';
 import { getIsoWeekId } from '../game/ExpansionCatalog.js';
 import { formatRecordScore, RECORD_GAMES } from '../game/RecordsCatalog.js';
 
@@ -120,14 +121,22 @@ export class SocialModal {
                 const statValue =
                   this.sort === 'weekly_seed'
                     ? `+${(entry.profit || 0).toLocaleString('it-IT')} €`
-                    : this.sort === 'days_off'
-                      ? `🩹 ${entry.daysOff}g a casa`
-                      : this.sort === 'giaguaro'
-                        ? `🐆 ${entry.giaguaroCount} giaguari`
-                        : `${entry.money.toLocaleString('it-IT')} €`;
+                    : this.sort === 'ascension'
+                      ? (entry.ascensionLevel || 0) > 0
+                        ? `🔱 ${toRoman(entry.ascensionLevel)} · ⭐${entry.prestigeStars || 0}`
+                        : `⭐ Prestigio ${entry.prestigeStars || 0}`
+                      : this.sort === 'days_off'
+                        ? `🩹 ${entry.daysOff}g a casa`
+                        : this.sort === 'giaguaro'
+                          ? `🐆 ${entry.giaguaroCount} giaguari`
+                          : `${entry.money.toLocaleString('it-IT')} €`;
+                const ascHtml =
+                  (entry.ascensionLevel || 0) > 0
+                    ? `<span class="lb-vip-pill" style="background:rgba(56,232,255,0.22);border-color:#38e8ff;color:#e0f7ff">🔱 ${toRoman(entry.ascensionLevel)}</span>`
+                    : '';
                 const starsHtml =
                   (entry.prestigeStars || 0) > 0
-                    ? `<span class="lb-vip-pill">${'⭐'.repeat(Math.min(5, entry.prestigeStars))}</span>`
+                    ? `<span class="lb-vip-pill">${entry.prestigeStars > 5 ? `⭐×${entry.prestigeStars}` : '⭐'.repeat(entry.prestigeStars)}</span>`
                     : '';
                 return `
                   <div class="lb-row ${isMe ? 'lb-me' : ''}">
@@ -135,6 +144,7 @@ export class SocialModal {
                     <div class="lb-info">
                       <div class="lb-name">
                         @${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}${entry.sameSeed ? ' 📅' : ''}
+                        ${ascHtml}
                         ${starsHtml}
                         ${entry.vipTitle ? `<span class="lb-vip-pill">${escapeHtml(entry.vipTitle)}</span>` : ''}
                       </div>
@@ -164,9 +174,10 @@ export class SocialModal {
       bodyHtml = `
         <div class="sort-row" style="grid-template-columns:repeat(2,1fr)">
           <button type="button" class="stake-btn ${this.sort === 'money' ? 'active' : ''}" data-action="sort" data-sort="money">💶 Patrimonio</button>
+          <button type="button" class="stake-btn ${this.sort === 'ascension' ? 'active' : ''}" data-action="sort" data-sort="ascension">🔱 Ascensione</button>
           <button type="button" class="stake-btn ${this.sort === 'weekly_seed' ? 'active' : ''}" data-action="sort" data-sort="weekly_seed">📅 Settimana Uguale</button>
           <button type="button" class="stake-btn ${this.sort === 'days_off' ? 'active' : ''}" data-action="sort" data-sort="days_off">🩹 Giorni a Casa</button>
-          <button type="button" class="stake-btn ${this.sort === 'giaguaro' ? 'active' : ''}" data-action="sort" data-sort="giaguaro">🐆 Giaguari</button>
+          <button type="button" class="stake-btn ${this.sort === 'giaguaro' ? 'active' : ''}" data-action="sort" data-sort="giaguaro" style="grid-column:1 / -1">🐆 Giaguari</button>
         </div>
         ${sameSeedCard}
         ${

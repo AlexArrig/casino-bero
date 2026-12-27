@@ -1,10 +1,22 @@
-export const APP_VERSION = '4.11.0';
+export const APP_VERSION = '5.0.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.0.0',
+    title: '🔱 ASCENSIONE DEL PATRON (Prestigio 10+): Albero Talenti, Temi 3D, Patti & Mega-Acquisti!',
+    tag: 'ATTUALE',
+    changes: [
+      '🔱 Nuova ASCENSIONE DEL PATRON sbloccabile da chiunque sia a Prestigio 10+: azzera le stelle Prestigio per salire di Grado (🔱 I Patron di Camaiore, 🔱 II Imperatore della Versilia, 🔱 III...) con economia base ×10/×40/×150, +50% bonus & cap permanente per Grado e 🪙 Punti Patron!',
+      '🌳 Albero Talenti Permanente "Il Codice del Berò" (9 abilità in 3 rami che non si resettano mai): Doppio Palato (2 piatti per pasto), Chef Stellato (+5% dalle verdure & più Pizza a sorpresa), Triplete Leggendario (×3 +25% morale), Colpo del Patron (critico ×2!), Assicurazione High-Roller (rimborso 50% 1/giorno), Mano Calda VIP (Blackjack 3x +20% casinò), Socio IP & Polpo (rendita mattutina), Tempo Dilatato (-50% minuti) ed Esenzione Totale (bollette a 0 €)!',
+      '🔥 Patti del Polpo (sfide opzionali di run): Babbo Furia, Menù Segreto (+1 piatto & quote +40%) e Mercato Folle — moltiplicano le vincite e regalano +1 🪙 extra alla prossima Ascensione!',
+      '🏛️ Temi 3D della Casa (Marmo & Oro VIP a 🔱 I, Cyber-Versilia Neon a 🔱 II), Stele Olografica del Patron in Camera, Vernici Jeep Avenger 🔱 Oro Massiccio 24K & Diamante Olografico, e 4 Mega-Acquisti da Milionari (Yacht a Viareggio 1M€, Ristorante Stellato 2.5M€, Quota Juventus 5M€, Chiavi della Versilia 10M€)!',
+      '🏆 Classifica D1 & Tabellone Casinò 3D aggiornati con scheda ordinamento "🔱 Ascensione" e badge Grado 🔱!',
+      '🟡 Leggermente ridotte le vincite del Plinko per bilanciare meglio la Sala Giochi.',
+    ],
+  },
+  {
     version: '4.11.0',
     title: '🎯 3 Puntate Unificate su Tutti i Giochi (Default MAX) & Bottoni a Tutta Larghezza!',
-    tag: 'ATTUALE',
     changes: [
       '🎲 Tutti i giochini (Roulette, Blackjack, Slot Friggitora, Padella Bomba, Plinko, Briscola, Corsa Mezzi, Dadi, Calcio Balilla, Freccette, Console/Aviator, Schedina e Partita Juventus) ora seguono la stessa logica a 3 puntate moltiplicative col Prestigio (50 / 100 / 300 € base → es. Prestigio 3: 150 / 300 / 900 €)!',
       '⚡ Puntata di default impostata sul taglio MAX accessibile in tutti i giochi e sui piatti (ricordando comunque l’ultima puntata se scegli un taglio diverso).',

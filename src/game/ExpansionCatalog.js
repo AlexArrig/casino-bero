@@ -71,6 +71,16 @@ export const PRESTIGE_TIERS = [
       'Badge dorato 👑 LEGGENDA P5 in Classifica Amici + Corona Reale 3D in Camera!',
     ],
   },
+  {
+    stars: 10,
+    title: 'Soglia dell’Ascensione',
+    icon: '🔱',
+    shortUnlock: 'Sblocca l’ASCENSIONE DEL PATRON (Albero Talenti, Temi 3D, Patti & ×10 Economia!)',
+    perks: [
+      'A Prestigio 10+ si apre il portale dell’Ascensione del Patron (🔱 I, 🔱 II, 🔱 III...)',
+      'Economia ×10 di base, Punti Patron permanenti, Albero Talenti "Il Codice del Berò", Temi 3D della Casa, Patti del Polpo e Mega-Acquisti da Milionari!',
+    ],
+  },
 ];
 
 export function getPrestigeTierByStars(stars) {

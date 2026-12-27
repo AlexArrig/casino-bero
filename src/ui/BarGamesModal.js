@@ -30,15 +30,15 @@ const PLINKO_ROWS = 8;
 const PLINKO_MODES = {
   low: {
     label: 'Tranquillo',
-    slots: [3.6, 1.8, 1.3, 1.0, 0.7, 1.0, 1.3, 1.8, 3.6],
+    slots: [3.0, 1.6, 1.2, 0.9, 0.6, 0.9, 1.2, 1.6, 3.0],
   },
   med: {
     label: 'Caldo',
-    slots: [10.0, 3.5, 1.6, 0.8, 0.4, 0.8, 1.6, 3.5, 10.0],
+    slots: [8.0, 3.0, 1.4, 0.7, 0.35, 0.7, 1.4, 3.0, 8.0],
   },
   high: {
     label: 'Follia',
-    slots: [25.0, 6.0, 2.0, 0.5, 0.2, 0.5, 2.0, 6.0, 25.0],
+    slots: [20.0, 5.0, 1.7, 0.45, 0.2, 0.45, 1.7, 5.0, 20.0],
   },
 };
 
@@ -276,12 +276,15 @@ export class BarGamesModal {
   _payoutWin(rawAmount, isBig = false) {
     const gs = this.gameState;
     const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
-    const payout = Math.max(1, Math.round(rawAmount * mult));
+    const boosted = gs.applyPatronWinBoost(Math.max(1, Math.round(rawAmount * mult)), {
+      isCasinoGame: true,
+    });
+    const payout = boosted.amount;
     gs.addChips(payout);
     gs.recordGamblingOutcome(true);
     gs.recordMercoldiWinIfActive();
-    gs.emitSound(isBig ? 'jackpot' : 'win');
-    if (isBig) gs.emitConfetti();
+    gs.emitSound(isBig || boosted.isCrit ? 'jackpot' : 'win');
+    if (isBig || boosted.isCrit) gs.emitConfetti();
     return payout;
   }
 

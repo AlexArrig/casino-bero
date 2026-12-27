@@ -165,6 +165,9 @@ export class World {
     this._hemiLight = null;
     this._dirLight = null;
     this._warmLights = [];
+    this._arcadeLights = [];
+    this._themeMats = {};
+    this._appliedHouseTheme = null;
     this._targetBgColor = new THREE.Color(0x160c18);
     this._targetDirColor = new THREE.Color(0xfff1d6);
     this._targetSkyColor = new THREE.Color(0x4da8ff);
@@ -235,6 +238,7 @@ export class World {
     const arcadeLightSouth = new THREE.PointLight(0xc084fc, 28, 22, 1.4);
     arcadeLightSouth.position.set(-17.5, 4.8, 10.5);
     this.root.add(arcadeLightSouth);
+    this._arcadeLights.push(arcadeLightNorth, arcadeLightMid, arcadeLightSouth);
     this._warmLights.push(arcadeLightNorth, arcadeLightMid, arcadeLightSouth);
 
     const garageLight = new THREE.PointLight(0xfff4d4, 28, 14, 1.4);
@@ -342,6 +346,16 @@ export class World {
       metalness: 0.65,
       flatShading: true,
     });
+
+    this._themeMats = {
+      kitchenFloor: floorMat,
+      arcadeFloor: arcadeFloorMat,
+      kitchenRunner: runnerMat,
+      arcadeRunner: arcadeRunnerMat,
+      wall: wallMat,
+      arcadeWall: arcadeWallMat,
+      trim: trimMat,
+    };
 
     // Parete Nord continua, Parete Ovest Sala Giochi (24m) e Parete Sud Sala Giochi (18m)
     for (const spec of [
@@ -982,8 +996,53 @@ export class World {
     if (this._goldStatueGroup) {
       this._goldStatueGroup.visible = gameState.hasEndgameUpgrade('gold_statue');
     }
+    this.applyHouseTheme(gameState.houseTheme || 'classic');
     this._bedroom?.syncConsoles(gameState);
     this._extras?.syncState(gameState);
+  }
+
+  applyHouseTheme(themeId = 'classic') {
+    if (this._appliedHouseTheme === themeId || !this._themeMats?.wall) return;
+    this._appliedHouseTheme = themeId;
+    const m = this._themeMats;
+
+    if (themeId === 'gold_marble') {
+      m.kitchenFloor.color.setHex(0x6e5628);
+      m.arcadeFloor.color.setHex(0x3d3222);
+      m.kitchenRunner.color.setHex(0xb8860b);
+      m.arcadeRunner.color.setHex(0x8c6218);
+      m.wall.color.setHex(0x1c1610);
+      m.arcadeWall.color.setHex(0x17120c);
+      m.trim.color.setHex(0xffdf5e);
+      m.trim.emissive.setHex(0x6e4700);
+      m.trim.emissiveIntensity = 0.55;
+      const goldCols = [0xffd166, 0xffe082, 0xffb703];
+      this._arcadeLights.forEach((l, i) => l.color.setHex(goldCols[i % goldCols.length]));
+    } else if (themeId === 'cyber_versilia') {
+      m.kitchenFloor.color.setHex(0x284e7a);
+      m.arcadeFloor.color.setHex(0x2a1858);
+      m.kitchenRunner.color.setHex(0x00b4d8);
+      m.arcadeRunner.color.setHex(0xd91cff);
+      m.wall.color.setHex(0x0d162c);
+      m.arcadeWall.color.setHex(0x130926);
+      m.trim.color.setHex(0x38f2ff);
+      m.trim.emissive.setHex(0x00a8e8);
+      m.trim.emissiveIntensity = 0.85;
+      const cyberCols = [0xff2a9d, 0x00f5ff, 0x9b5de5];
+      this._arcadeLights.forEach((l, i) => l.color.setHex(cyberCols[i % cyberCols.length]));
+    } else {
+      m.kitchenFloor.color.setHex(0xffffff);
+      m.arcadeFloor.color.setHex(0x5c72c8);
+      m.kitchenRunner.color.setHex(0x8f1833);
+      m.arcadeRunner.color.setHex(0x2a1f5c);
+      m.wall.color.setHex(0x2a1530);
+      m.arcadeWall.color.setHex(0x1c1736);
+      m.trim.color.setHex(0xd9a841);
+      m.trim.emissive.setHex(0x000000);
+      m.trim.emissiveIntensity = 0;
+      const classicCols = [0xff4d88, 0x38e8ff, 0xc084fc];
+      this._arcadeLights.forEach((l, i) => l.color.setHex(classicCols[i % classicCols.length]));
+    }
   }
 
   _spawnGameStations() {
@@ -1186,7 +1245,7 @@ export class World {
         const dz = targetZ - this._dadGroup.position.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.8) {
-          const speed = 2.6;
+          const speed = gameState?.hasActivePact?.('dad_fury') ? 3.5 : 2.6;
           this._dadGroup.position.x += (dx / dist) * speed * dt;
           this._dadGroup.position.z += (dz / dist) * speed * dt;
           this._dadGroup.rotation.y = Math.atan2(dx, dz);

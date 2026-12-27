@@ -11,6 +11,7 @@ import {
   TROPHIES,
 } from '../game/ShopCatalog.js';
 import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
+import { PATRON_MEGA_ITEMS } from '../game/AscensionCatalog.js';
 import { RADIO_ITEM } from '../game/RadioCatalog.js';
 
 export class ShopModal {
@@ -362,6 +363,34 @@ export class ShopModal {
       `
       : '';
 
+    // === 7. MEGA-ACQUISTI DEL PATRON (MILIONARI — SBLOCCATI DA ASCENSIONE 🔱 I+) ===
+    const patronMegaHtml = gs.hasAscension?.(1)
+      ? PATRON_MEGA_ITEMS.filter((item) => !gs.hasPatronPurchase(item.id))
+          .map((item) => {
+            const canBuy = money >= item.price;
+            return `
+              <div class="shop-item">
+                <div class="shop-item-left">
+                  <span class="shop-icon">${item.icon}</span>
+                  <div>
+                    <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%</span></div>
+                    <div class="shop-item-desc">${item.description}</div>
+                  </div>
+                </div>
+                <button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${item.price.toLocaleString('it-IT')} €</button>
+              </div>
+            `;
+          })
+          .join('')
+      : '';
+
+    const patronMegaSectionHtml = patronMegaHtml
+      ? `
+        <div class="shop-section-title">🔱 Mega-Acquisti del Patron (Milionari)</div>
+        <div class="shop-list">${patronMegaHtml}</div>
+      `
+      : '';
+
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
@@ -390,6 +419,7 @@ export class ShopModal {
           ${upgradesSectionHtml}
           ${trophiesSectionHtml}
           ${endgameSectionHtml}
+          ${patronMegaSectionHtml}
 
           <button type="button" class="btn-primary" data-action="open-menu">
             🍝 Torna al Menù del Giorno
@@ -504,6 +534,11 @@ export class ShopModal {
         }
         if (action === 'buy-endgame') {
           this.gameState.buyEndgameUpgrade(btn.dataset.id);
+          this.render(true);
+          return;
+        }
+        if (action === 'buy-patron-mega') {
+          this.gameState.buyPatronMegaItem(btn.dataset.id);
           this.render(true);
           return;
         }

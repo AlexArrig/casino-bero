@@ -5,6 +5,19 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni
 const MAX_BODY_BYTES = 64 * 1024;
 const PBKDF2_ITERATIONS = 100000;
 let recordsTableReady = false;
+let ascensionColReady = false;
+
+async function ensureAscensionColumn(db) {
+  if (ascensionColReady) return;
+  try {
+    await db
+      .prepare('ALTER TABLE leaderboard ADD COLUMN ascension_level INTEGER NOT NULL DEFAULT 0')
+      .run();
+  } catch {
+    // Colonna già presente
+  }
+  ascensionColReady = true;
+}
 
 async function ensureGameRecordsTable(db) {
   if (recordsTableReady) return;
@@ -126,11 +139,13 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
       ? save.activeVipTitleLabel.trim().slice(0, 40)
       : '';
   const prestigeStars = Math.max(0, Math.round(Number(save.prestigeStars) || 0));
+  const ascensionLevel = Math.max(0, Math.round(Number(save.ascensionLevel) || 0));
+  await ensureAscensionColumn(db);
 
   await db
     .prepare(
-      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
        ON CONFLICT(user_id) DO UPDATE SET
          username = excluded.username,
          money = excluded.money,
@@ -141,6 +156,7 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
          achievements_count = excluded.achievements_count,
          vip_title = excluded.vip_title,
          prestige_stars = excluded.prestige_stars,
+         ascension_level = excluded.ascension_level,
          updated_at = excluded.updated_at`
     )
     .bind(
@@ -154,6 +170,7 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
       achievementsCount,
       vipTitle,
       prestigeStars,
+      ascensionLevel,
       now
     )
     .run();
@@ -414,16 +431,18 @@ export default {
         return jsonResponse({ ok: true, updatedAt: now });
       }
 
-      // GET /api/leaderboard?sort=money|days_off|giaguaro
+      // GET /api/leaderboard?sort=money|ascension|days_off|giaguaro
       if (pathname === '/api/leaderboard' && request.method === 'GET') {
+        await ensureAscensionColumn(db);
         const sortParam = url.searchParams.get('sort') || 'money';
         let orderBy = 'money DESC, updated_at DESC';
-        if (sortParam === 'days_off') orderBy = 'days_off DESC, money DESC';
+        if (sortParam === 'ascension') orderBy = 'ascension_level DESC, prestige_stars DESC, money DESC';
+        else if (sortParam === 'days_off') orderBy = 'days_off DESC, money DESC';
         else if (sortParam === 'giaguaro') orderBy = 'giaguaro_count DESC, money DESC';
 
         const { results } = await db
           .prepare(
-            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars
+            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level
              FROM leaderboard
              ORDER BY ${orderBy}
              LIMIT 25`
@@ -443,6 +462,7 @@ export default {
             achievementsCount: r.achievements_count,
             vipTitle: r.vip_title || '',
             prestigeStars: r.prestige_stars || 0,
+            ascensionLevel: r.ascension_level || 0,
           })),
         });
       }

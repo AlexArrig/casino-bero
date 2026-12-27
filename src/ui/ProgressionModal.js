@@ -1,3 +1,14 @@
+import {
+  ASCENSION_MIN_PRESTIGE,
+  getAscensionEconomyMultiplier,
+  getAscensionRank,
+  HOUSE_THEMES,
+  PATRON_MEGA_ITEMS,
+  PATRON_TALENT_BRANCHES,
+  PATRON_TALENTS,
+  POLPO_PACTS,
+  toRoman,
+} from '../game/AscensionCatalog.js';
 import { DISH_CATALOG } from '../game/data/menuCatalog.js';
 import {
   getNextCalendarHighlight,
@@ -19,8 +30,10 @@ export class ProgressionModal {
 
     this.root = null;
     this.isOpen = false;
-    this.tab = 'chapters'; // 'chapters' | 'npcs' | 'recipes' | 'calendar'
+    this.tab = 'chapters'; // 'chapters' | 'npcs' | 'recipes' | 'ascension' | 'calendar'
     this._confirmPrestige = false;
+    this._confirmAscension = false;
+    this._selectedPacts = [];
     this._recipeFilterStatus = 'all'; // 'all' | 'missing' | 'found'
     this._recipeFilterSlot = 'all'; // 'all' | 'Pranzo' | 'Merenda' | 'Cena'
   }
@@ -37,6 +50,8 @@ export class ProgressionModal {
   open(defaultTab = 'chapters') {
     this.tab = defaultTab;
     this._confirmPrestige = false;
+    this._confirmAscension = false;
+    this._selectedPacts = [...(this.gameState.activePacts || [])];
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -148,9 +163,20 @@ export class ProgressionModal {
         .getMealBetPresets()
         .map((v) => `${v.toLocaleString('it-IT')}€`)
         .join(' / ');
+      const ascReadyBanner = gs.canAscend()
+        ? `
+          <div class="result-banner win" style="border-color:#38e8ff;background:linear-gradient(135deg,rgba(14,116,144,0.35),rgba(126,34,206,0.3))">
+            <div class="result-title">🔱 ASCENSIONE DEL PATRON SBLOCCATA! (Prestigio ${gs.prestigeStars})</div>
+            <div class="result-quote">Hai raggiunto Prestigio ${ASCENSION_MIN_PRESTIGE}+! Apri la scheda <strong>🔱 Ascensione</strong> per ascendere a Grado ${toRoman((gs.ascensionLevel || 0) + 1)}, ottenere Punti Patron permanenti, Temi 3D, Patti del Polpo e moltiplicatore ×${getAscensionEconomyMultiplier((gs.ascensionLevel || 0) + 1)}!</div>
+          </div>
+          <button type="button" class="btn-primary" data-action="tab" data-tab="ascension">🔱 Vai al Portale dell’Ascensione →</button>
+        `
+        : '';
+
       bodyHtml = `
         <div class="morning-subcard">
           🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
+          ${gs.ascensionLevel > 0 ? `<br/>🔱 <strong>Ascensione:</strong> ${gs.getAscensionLabel()} (${getAscensionRank(gs.ascensionLevel)?.title}) · 🪙 <strong>${gs.patronPoints}</strong> Punti Patron${gs.activePacts?.length ? ` · 🔥 ${gs.activePacts.length} Patti attivi` : ''}` : ''}
           ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong> · Economia & Puntate piatti <strong>${econMultStr}</strong>: ${mealStakesStr})` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% · Puntate piatti: <strong>${mealStakesStr}</strong> (tutto moltiplicativo col Prestigio!)`}
           ${
             gs.hasMaffucciCard()
@@ -158,6 +184,7 @@ export class ProgressionModal {
               : ''
           }
         </div>
+        ${ascReadyBanner}
         ${prestigeBlock}
         <div class="shop-list">${chHtml}</div>
         <div class="shop-section-title" style="margin-top:6px">🌟 Percorso Prestigio — Le 5 Stelle del Berò</div>
@@ -298,7 +325,7 @@ export class ProgressionModal {
         </div>
         <div class="recipe-grid">${gridHtml || '<div class="morning-subcard">Nessun piatto con questo filtro!</div>'}</div>
       `;
-    } else {
+    } else if (this.tab === 'calendar') {
       const dayInMonth = ((Math.max(1, gs.dayNumber) - 1) % 28) + 1;
       const activeCal = gs.calendarEvent;
       bodyHtml = `
@@ -326,13 +353,162 @@ export class ProgressionModal {
           </div>
         </div>
       `;
+    } else if (this.tab === 'ascension') {
+      const curAsc = gs.ascensionLevel || 0;
+      const nextAsc = curAsc + 1;
+      const curRank = getAscensionRank(curAsc);
+      const nextRank = getAscensionRank(nextAsc);
+      const nextEcon = getAscensionEconomyMultiplier(nextAsc);
+      const canAsc = gs.canAscend();
+      const progPct = Math.min(100, Math.round(((gs.prestigeStars || 0) / ASCENSION_MIN_PRESTIGE) * 100));
+      const completedPactBonus = (gs.activePacts || []).length;
+      const pointsPreview = 2 + completedPactBonus;
+
+      const pactsHtml = POLPO_PACTS.map((p) => {
+        const picked = this._selectedPacts.includes(p.id);
+        const currentlyActive = gs.hasActivePact(p.id);
+        return `
+          <button type="button" class="shop-item ${picked ? 'unlocked' : ''}" data-action="toggle-pact" data-id="${p.id}" style="text-align:left;cursor:pointer;width:100%">
+            <div class="shop-item-left">
+              <span class="shop-icon">${p.icon}</span>
+              <div>
+                <div class="shop-item-title">${p.name} ${currentlyActive ? '<span class="shop-bonus">ATTIVO ORA</span>' : ''}</div>
+                <div class="shop-item-desc">${p.description}</div>
+              </div>
+            </div>
+            <span class="${picked ? 'shop-badge-owned' : 'ach-locked'}">${picked ? 'SELEZIONATO ✓' : 'OFF'}</span>
+          </button>
+        `;
+      }).join('');
+
+      const talentsByBranchHtml = PATRON_TALENT_BRANCHES.map((br) => {
+        const items = PATRON_TALENTS.filter((t) => t.branch === br.id)
+          .map((t) => {
+            const owned = gs.hasPatronTalent(t.id);
+            const canBuy = !owned && (gs.patronPoints || 0) >= t.cost;
+            return `
+              <div class="shop-item ${owned ? 'unlocked' : ''}">
+                <div class="shop-item-left">
+                  <span class="shop-icon">${t.icon}</span>
+                  <div>
+                    <div class="shop-item-title">${t.name}</div>
+                    <div class="shop-item-desc">${t.description}</div>
+                  </div>
+                </div>
+                ${
+                  owned
+                    ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
+                    : `<button type="button" class="shop-buy-btn trophy" data-action="buy-talent" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${t.cost} 🪙</button>`
+                }
+              </div>
+            `;
+          })
+          .join('');
+        return `
+          <div class="shop-section-title" style="color:${br.color}">${br.label}</div>
+          <div class="shop-list">${items}</div>
+        `;
+      }).join('');
+
+      const themesHtml = HOUSE_THEMES.map((th) => {
+        const unlocked = curAsc >= th.minAscension;
+        const active = (gs.houseTheme || 'classic') === th.id;
+        return `
+          <div class="shop-item ${active ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${th.icon}</span>
+              <div>
+                <div class="shop-item-title">${th.name}</div>
+                <div class="shop-item-desc">${th.description}</div>
+              </div>
+            </div>
+            ${
+              active
+                ? `<span class="shop-badge-owned">IN USO ✓</span>`
+                : unlocked
+                  ? `<button type="button" class="shop-buy-btn" data-action="set-theme" data-id="${th.id}">Applica 3D</button>`
+                  : `<span class="ach-locked">🔒 🔱 ${toRoman(th.minAscension)}</span>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      const megaHtml = PATRON_MEGA_ITEMS.map((item) => {
+        const owned = gs.hasPatronPurchase(item.id);
+        const canBuy = curAsc >= 1 && !owned && gs.money >= item.price;
+        return `
+          <div class="shop-item ${owned ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${item.icon}</span>
+              <div>
+                <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%</span></div>
+                <div class="shop-item-desc">${item.description}</div>
+              </div>
+            </div>
+            ${
+              owned
+                ? `<span class="shop-badge-owned">TUO ✓</span>`
+                : curAsc < 1
+                  ? `<span class="ach-locked">🔒 🔱 I</span>`
+                  : `<button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${item.price.toLocaleString('it-IT')} €</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      bodyHtml = `
+        <div class="morning-subcard">
+          🔱 <strong>Grado Ascensione:</strong> ${curAsc > 0 ? `<strong>🔱 ${toRoman(curAsc)} — ${curRank?.title}</strong> (Economia ×${getAscensionEconomyMultiplier(curAsc)} · +${curAsc * 50}% bonus permanente & cap!)` : 'Non ancora asceso'}
+          <br/>🪙 <strong>Punti Patron disponibili:</strong> <strong style="color:#fde047">${gs.patronPoints || 0} 🪙</strong> · Talenti sbloccati: <strong>${gs.patronTalents?.length || 0}/${PATRON_TALENTS.length}</strong>
+        </div>
+
+        ${
+          canAsc
+            ? `
+              <div class="result-banner win" style="border-color:#38e8ff">
+                <div class="result-title">🔱 ASCENDI A GRADO ${toRoman(nextAsc)} — ${nextRank?.icon || '🔱'} ${nextRank?.title || 'Patron'}!</div>
+                <div class="result-quote">
+                  Azzera le stelle Prestigio (da P${gs.prestigeStars} → P0) per rinascere con:
+                  <strong>+${pointsPreview} 🪙 Punti Patron permanenti</strong>, <strong>Economia ×${nextEcon}</strong>, <strong>+${nextAsc * 50}% bonus & cap</strong>, <strong>Temi 3D Casa</strong>, <strong>Stele Olografica in Camera</strong>, <strong>Vernici Jeep 🔱</strong> e <strong>Mega-Acquisti da Milionari</strong>!
+                  Ricettario, Carte, Obiettivi, Radio e Talenti restano per sempre!
+                </div>
+              </div>
+              <div class="shop-section-title">🔥 Patti del Polpo per la prossima Run (opzionali)</div>
+              <div class="shop-list">${pactsHtml}</div>
+              ${
+                this._confirmAscension
+                  ? `<div class="jeep-actions">
+                      <button type="button" class="btn-primary" data-action="confirm-ascension">🔱 CONFERMA ASCENSIONE ${toRoman(nextAsc)} (+${pointsPreview} 🪙!)</button>
+                      <button type="button" class="btn-secondary" data-action="cancel-ascension">Annulla</button>
+                    </div>`
+                  : `<button type="button" class="btn-primary" data-action="ask-ascension">🔱 ATTIVA ASCENSIONE ${toRoman(nextAsc)} (+${pointsPreview} 🪙)</button>`
+              }
+            `
+            : `
+              <div class="morning-subcard">
+                🎯 <strong>Progresso verso l’Ascensione:</strong> Prestigio <strong>${gs.prestigeStars || 0} / ${ASCENSION_MIN_PRESTIGE}</strong> (${progPct}%)
+                <div class="jeep-progress" style="margin-top:6px"><div class="jeep-progress-bar" style="width:${progPct}%"></div></div>
+                <small>Chiunque raggiunga <strong>Prestigio ${ASCENSION_MIN_PRESTIGE}+</strong> può attivare l’Ascensione del Patron!</small>
+              </div>
+            `
+        }
+
+        <div class="shop-section-title" style="margin-top:10px">🌳 Il Codice del Berò — Albero Talenti Permanente</div>
+        ${talentsByBranchHtml}
+
+        <div class="shop-section-title" style="margin-top:10px">🏛️ Temi Estetici 3D della Casa</div>
+        <div class="shop-list">${themesHtml}</div>
+
+        <div class="shop-section-title" style="margin-top:10px">🛥️ Mega-Acquisti del Patron (Milionari)</div>
+        <div class="shop-list">${megaHtml}</div>
+      `;
     }
 
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Giorno ${gs.dayNumber} · ${gs.getCurrentChapter().icon} ${gs.getCurrentChapter().name}</div>
+            <div class="modal-kicker">Giorno ${gs.dayNumber} · ${gs.getCurrentChapter().icon} ${gs.getCurrentChapter().name}${gs.ascensionLevel > 0 ? ` · ${gs.getAscensionLabel()}` : ''}</div>
             <h2 class="modal-title">🌟 Sogno del Berò · Carriera</h2>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
@@ -340,6 +516,7 @@ export class ProgressionModal {
 
         <div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'chapters' ? 'active' : ''}" data-action="tab" data-tab="chapters"><span>🏆 Capitoli${gs.hasClaimableChapter() ? '!' : ''}</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'ascension' ? 'active' : ''}" data-action="tab" data-tab="ascension"><span>🔱 Ascensione${gs.canAscend() || (gs.patronPoints || 0) > 0 ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'npcs' ? 'active' : ''}" data-action="tab" data-tab="npcs"><span>🤝 NPC</span></button>
           <button type="button" class="meal-tab ${this.tab === 'recipes' ? 'active' : ''}" data-action="tab" data-tab="recipes"><span>📖 Ricette${gs.hasClaimableRecipeMilestone() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'calendar' ? 'active' : ''}" data-action="tab" data-tab="calendar"><span>📅 Eventi</span></button>
@@ -398,6 +575,50 @@ export class ProgressionModal {
             this.root.classList.add('hidden');
             this.callbacks.onPrestiged?.();
           }
+          return;
+        }
+        if (action === 'toggle-pact') {
+          const pid = btn.dataset.id;
+          if (this._selectedPacts.includes(pid)) {
+            this._selectedPacts = this._selectedPacts.filter((x) => x !== pid);
+          } else {
+            this._selectedPacts = [...this._selectedPacts, pid];
+          }
+          this.render();
+          return;
+        }
+        if (action === 'ask-ascension') {
+          this._confirmAscension = true;
+          this.render();
+          return;
+        }
+        if (action === 'cancel-ascension') {
+          this._confirmAscension = false;
+          this.render();
+          return;
+        }
+        if (action === 'confirm-ascension') {
+          const res = this.gameState.triggerAscension(this._selectedPacts);
+          if (res.ok) {
+            this.isOpen = false;
+            this.root.classList.add('hidden');
+            this.callbacks.onPrestiged?.();
+          }
+          return;
+        }
+        if (action === 'buy-talent') {
+          this.gameState.buyPatronTalent(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'set-theme') {
+          this.gameState.setHouseTheme(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'buy-patron-mega') {
+          this.gameState.buyPatronMegaItem(btn.dataset.id);
+          this.render();
         }
       });
     });

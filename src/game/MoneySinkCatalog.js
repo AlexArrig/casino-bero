@@ -11,6 +11,24 @@ export const JEEP_PREMIUM_PAINTS = [
     metalness: 0.92,
     roughness: 0.11,
   },
+  {
+    id: 'oro_massiccio_patron',
+    name: 'Oro Massiccio 24K 🔱 I',
+    hex: '#ffd23f',
+    price: 0,
+    requiresAscension: 1,
+    metalness: 0.96,
+    roughness: 0.1,
+  },
+  {
+    id: 'diamante_olo_patron',
+    name: 'Diamante Olografico 🔱 II',
+    hex: '#7dd3fc',
+    price: 0,
+    requiresAscension: 2,
+    metalness: 0.98,
+    roughness: 0.06,
+  },
 ];
 
 export const JEEP_TUNING_PARTS = [

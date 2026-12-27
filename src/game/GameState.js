@@ -57,6 +57,16 @@ import {
   NPC_PROFILES,
   RECIPE_MILESTONES,
 } from './ExpansionCatalog.js';
+import {
+  ASCENSION_MIN_PRESTIGE,
+  getAscensionEconomyMultiplier,
+  getAscensionRank,
+  getHouseThemeById,
+  getPatronMegaItemById,
+  getPatronTalentById,
+  getPolpoPactById,
+  toRoman,
+} from './AscensionCatalog.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -333,6 +343,7 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     flowNotified: false,
     birthdayHandled: false,
     allNighterActive: false,
+    highRollerRefundUsed: false,
     montyTriggeredToday: false,
   };
 }
@@ -537,6 +548,17 @@ export class GameState {
     this.claimedChapters = Array.isArray(saved?.claimedChapters) ? [...saved.claimedChapters] : ['cap1'];
     if (!this.claimedChapters.includes('cap1')) this.claimedChapters.unshift('cap1');
     this.prestigeStars = Math.max(0, Math.round(Number(saved?.prestigeStars) || 0));
+    this.ascensionLevel = Math.max(0, Math.round(Number(saved?.ascensionLevel) || 0));
+    this.patronPoints = Math.max(0, Math.round(Number(saved?.patronPoints) || 0));
+    this.patronTalents = Array.isArray(saved?.patronTalents) ? [...new Set(saved.patronTalents)] : [];
+    this.activePacts = Array.isArray(saved?.activePacts)
+      ? [...new Set(saved.activePacts.filter((id) => Boolean(getPolpoPactById(id))))]
+      : [];
+    const savedTheme = getHouseThemeById(saved?.houseTheme);
+    this.houseTheme = this.ascensionLevel >= savedTheme.minAscension ? savedTheme.id : 'classic';
+    this.patronPurchases = Array.isArray(saved?.patronPurchases)
+      ? [...new Set(saved.patronPurchases)]
+      : [];
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -720,6 +742,12 @@ export class GameState {
       tripleteClaimed: this.tripleteClaimed,
       claimedChapters: this.claimedChapters,
       prestigeStars: this.prestigeStars,
+      ascensionLevel: this.ascensionLevel,
+      patronPoints: this.patronPoints,
+      patronTalents: this.patronTalents,
+      activePacts: this.activePacts,
+      houseTheme: this.houseTheme,
+      patronPurchases: this.patronPurchases,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       lastMontyDay: this.lastMontyDay,
@@ -1196,7 +1224,10 @@ export class GameState {
     const wasJuve = this.isJuventusMatchActive();
     const wasBirthday = this.isFriendBirthdayActive();
     const bedtime = this.getBedtimeMinutes();
-    this.currentMinutes = Math.min(bedtime, this.currentMinutes + Math.max(0, Math.round(deltaMinutes)));
+    const scaledDelta = this.hasPatronTalent('dilated_time')
+      ? Math.max(1, Math.round(deltaMinutes * 0.5))
+      : Math.max(0, Math.round(deltaMinutes));
+    this.currentMinutes = Math.min(bedtime, this.currentMinutes + scaledDelta);
     this.clockText = formatMinutesToClock(this.currentMinutes);
     if (this.currentMinutes >= 20 * 60) {
       this.dayPhase = DayPhase.EVENING;
@@ -1233,7 +1264,11 @@ export class GameState {
   }
 
   getMaxPassiveBonusPct() {
-    return MAX_PASSIVE_BONUS_PCT + (this.prestigeStars || 0) * 10;
+    return (
+      MAX_PASSIVE_BONUS_PCT +
+      (this.prestigeStars || 0) * 10 +
+      (this.ascensionLevel || 0) * 50
+    );
   }
 
   getPassiveBonusPct() {
@@ -1272,6 +1307,10 @@ export class GameState {
     }
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
+    }
+    for (const id of this.patronPurchases || []) {
+      const m = getPatronMegaItemById(id);
+      if (m) pct += m.bonusPct;
     }
     return Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
   }
@@ -1423,14 +1462,205 @@ export class GameState {
     const lazyMult = this.lazyPenaltyActive ? 0.75 : 1;
     const flowMult = this.isFlowActive() ? 1.15 : 1;
     const prestigeMult = 1 + (this.prestigeStars || 0) * 0.1;
-    return lazyMult * flowMult * prestigeMult;
+    const ascensionMult = 1 + (this.ascensionLevel || 0) * 0.5;
+    let pactBonus = 0;
+    for (const pid of this.activePacts || []) {
+      const p = getPolpoPactById(pid);
+      if (p?.winBonusPct) pactBonus += p.winBonusPct;
+    }
+    const pactMult = 1 + pactBonus / 100;
+    return lazyMult * flowMult * prestigeMult * ascensionMult * pactMult;
   }
 
   getPrestigeEconomyMultiplier() {
     const p = Math.max(0, Math.floor(Number(this.prestigeStars) || 0));
-    if (p <= 0) return 1;
-    if (p === 1) return 1.5;
-    return p;
+    const prestigeMult = p <= 0 ? 1 : p === 1 ? 1.5 : p;
+    const ascMult = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
+    return prestigeMult * ascMult;
+  }
+
+  // === ASCENSIONE DEL PATRON (Prestigio 10+), TALENTI & PATTI DEL POLPO ===
+
+  hasAscension(level = 1) {
+    return (this.ascensionLevel || 0) >= level;
+  }
+
+  canAscend() {
+    return (this.prestigeStars || 0) >= ASCENSION_MIN_PRESTIGE;
+  }
+
+  getAscensionLabel() {
+    if (!this.ascensionLevel || this.ascensionLevel <= 0) return '';
+    return `🔱 ${toRoman(this.ascensionLevel)}`;
+  }
+
+  hasPatronTalent(id) {
+    return Array.isArray(this.patronTalents) && this.patronTalents.includes(id);
+  }
+
+  hasActivePact(id) {
+    return Array.isArray(this.activePacts) && this.activePacts.includes(id);
+  }
+
+  hasPatronPurchase(id) {
+    return Array.isArray(this.patronPurchases) && this.patronPurchases.includes(id);
+  }
+
+  applyPatronWinBoost(amount, { isCasinoGame = false } = {}) {
+    let val = Math.max(0, Math.round(Number(amount) || 0));
+    if (val <= 0) return { amount: 0, isCrit: false };
+    if (isCasinoGame && this.hasPatronTalent('hot_hand')) {
+      val = Math.round(val * 1.2);
+    }
+    let isCrit = false;
+    if (this.hasPatronTalent('patron_crit') && Math.random() < 0.22) {
+      val *= 2;
+      isCrit = true;
+      this.notify(`⚡ COLPO DEL PATRON ×2!! Vincita raddoppiata a +${val.toLocaleString('it-IT')} €!`, 'win');
+    }
+    return { amount: val, isCrit };
+  }
+
+  tryHighRollerRefund(lostStake) {
+    const stake = Math.round(Number(lostStake) || 0);
+    if (
+      !this.hasPatronTalent('highroller_shield') ||
+      this.todayFlags?.highRollerRefundUsed ||
+      stake < this.getGameBetPresets()[0]
+    ) {
+      return 0;
+    }
+    const refund = Math.max(1, Math.round(stake * 0.5));
+    this.todayFlags.highRollerRefundUsed = true;
+    this.money += refund;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: refund });
+    this._emit('sound', 'win');
+    this.notify(
+      `🛡️ Assicurazione High-Roller: recuperato il 50% (+${refund.toLocaleString('it-IT')} €)!`,
+      'info'
+    );
+    return refund;
+  }
+
+  buyPatronTalent(talentId) {
+    const talent = getPatronTalentById(talentId);
+    if (!talent) return { ok: false, message: 'Talento non trovato.' };
+    if (this.hasPatronTalent(talentId)) return { ok: false, message: 'Talento già sbloccato!' };
+    if ((this.patronPoints || 0) < talent.cost) {
+      this.notify(`Servono ${talent.cost} 🪙 Punti Patron per "${talent.name}"!`, 'error');
+      return { ok: false, message: 'Punti Patron insufficienti.' };
+    }
+    this.patronPoints -= talent.cost;
+    this.patronTalents.push(talentId);
+    if (talentId === 'tax_exempt') {
+      this.bills.gamingDue = 0;
+      this.bills.jeepDue = 0;
+    }
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(`🌳 Talento Permanente Sbloccato: ${talent.icon} ${talent.name}!`, 'win');
+    return { ok: true };
+  }
+
+  setHouseTheme(themeId) {
+    const theme = getHouseThemeById(themeId);
+    if (!theme) return { ok: false, message: 'Tema non valido.' };
+    if ((this.ascensionLevel || 0) < theme.minAscension) {
+      this.notify(`Serve Ascensione 🔱 ${toRoman(theme.minAscension)} per il tema "${theme.name}"!`, 'error');
+      return { ok: false, message: 'Ascensione insufficiente.' };
+    }
+    this.houseTheme = theme.id;
+    this._saveLocal();
+    this._emit('sound', 'click');
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    this.notify(`🏛️ Tema 3D della Casa cambiato in: ${theme.icon} ${theme.name}!`, 'win');
+    return { ok: true };
+  }
+
+  buyPatronMegaItem(itemId) {
+    if (!this.hasAscension(1)) {
+      this.notify('Sblocca prima l’Ascensione del Patron (Prestigio 10+)!', 'error');
+      return { ok: false, message: 'Richiede Ascensione 🔱 I.' };
+    }
+    const item = getPatronMegaItemById(itemId);
+    if (!item) return { ok: false, message: 'Oggetto non trovato.' };
+    if (this.hasPatronPurchase(itemId)) return { ok: false, message: 'Già acquistato!' };
+    if (!this.canAfford(item.price)) {
+      this.notify(`Servono ${item.price.toLocaleString('it-IT')} € per ${item.name}!`, 'error');
+      return { ok: false, message: 'Fondi insufficienti.' };
+    }
+    this.money -= item.price;
+    this.patronPurchases.push(itemId);
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(`${item.icon} ${item.name} ACQUISTATO! (+${item.bonusPct}% permanente!)`, 'win');
+    this._checkAchievements();
+    return { ok: true };
+  }
+
+  triggerAscension(selectedPacts = []) {
+    if (!this.canAscend()) {
+      return {
+        ok: false,
+        message: `Serve almeno Prestigio ${ASCENSION_MIN_PRESTIGE} per attivare l’Ascensione del Patron!`,
+      };
+    }
+    const nextAsc = (this.ascensionLevel || 0) + 1;
+    const rank = getAscensionRank(nextAsc);
+    const completedPactsBonus = (this.activePacts || []).reduce(
+      (sum, pid) => sum + (getPolpoPactById(pid)?.extraPatronPoints || 0),
+      0
+    );
+    const earnedPoints = 2 + completedPactsBonus;
+    const validNewPacts = Array.isArray(selectedPacts)
+      ? [...new Set(selectedPacts.filter((id) => Boolean(getPolpoPactById(id))))]
+      : [];
+    const nextTheme =
+      nextAsc === 1 ? 'gold_marble' : nextAsc === 2 ? 'cyber_versilia' : this.houseTheme || 'gold_marble';
+    const nextEconMult = getAscensionEconomyMultiplier(nextAsc);
+    const startCash = Math.round(1500 * nextEconMult);
+
+    const kept = {
+      ascensionLevel: nextAsc,
+      patronPoints: (this.patronPoints || 0) + earnedPoints,
+      patronTalents: [...(this.patronTalents || [])],
+      activePacts: validNewPacts,
+      houseTheme: nextTheme,
+      patronPurchases: [],
+      prestigeStars: 0,
+      money: startCash,
+      hasSpeedShoes: true,
+      hasRadio: Boolean(this.hasRadio),
+      maffucciCardLastUsedDay: 0,
+      discoveredDishes: [...this.discoveredDishes],
+      claimedRecipeMilestones: [],
+      cardCollection: { ...this.cardCollection },
+      achievements: [...this.achievements],
+      vipTitles: [...this.vipTitles],
+      activeVipTitle: this.activeVipTitle,
+      personalRecords: { ...this.personalRecords },
+      npcXp: { friggitora: 0, polpo: 0, marika: 0 },
+      isoWeekId: this.isoWeekId,
+      isoWeekProfit: this.isoWeekProfit,
+    };
+    this._applySaveObject(kept, true);
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('unlocksChanged');
+    this.notify(
+      `🔱 ASCENSIONE ${toRoman(nextAsc)} — ${rank?.title || 'PATRON'}! +${earnedPoints} 🪙 Punti Patron · Economia ×${nextEconMult} · Cap bonus ${this.getMaxPassiveBonusPct()}%!`,
+      'win'
+    );
+    this._checkAchievements();
+    return { ok: true, ascensionLevel: nextAsc, earnedPoints, rank };
   }
 
   getScaledPrice(basePrice) {
@@ -1734,10 +1964,17 @@ export class GameState {
     }
     const nextStars = (this.prestigeStars || 0) + 1;
     const unlockedTier = getPrestigeTierByStars(nextStars);
+    const ascEcon = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
     const kept = {
       prestigeStars: nextStars,
-      money: nextStars >= 3 ? 1500 : INITIAL_MONEY,
-      hasSpeedShoes: nextStars >= 3,
+      ascensionLevel: this.ascensionLevel || 0,
+      patronPoints: this.patronPoints || 0,
+      patronTalents: [...(this.patronTalents || [])],
+      activePacts: [...(this.activePacts || [])],
+      houseTheme: this.houseTheme || 'classic',
+      patronPurchases: [...(this.patronPurchases || [])],
+      money: Math.round((nextStars >= 3 ? 1500 : INITIAL_MONEY) * ascEcon),
+      hasSpeedShoes: nextStars >= 3 || this.hasAscension(1),
       hasRadio: Boolean(this.hasRadio),
       maffucciCardLastUsedDay: 0,
       discoveredDishes: [...this.discoveredDishes],
@@ -2428,7 +2665,11 @@ export class GameState {
       this.dayNumber,
       this.runSeed,
       this.momAwayDaysLeft > 0,
-      this.isSameSeedMode ? null : this.discoveredDishes
+      this.isSameSeedMode ? null : this.discoveredDishes,
+      {
+        extraCandidate: this.hasActivePact('secret_menu'),
+        boostSurprisePizza: this.hasPatronTalent('starred_chef'),
+      }
     );
   }
 
@@ -2826,6 +3067,10 @@ export class GameState {
 
   getActiveVipTitleLabel() {
     const base = this.activeVipTitle ? getVipTitleById(this.activeVipTitle)?.label || '' : '';
+    if (this.hasAscension(1)) {
+      const ascTag = this.getAscensionLabel();
+      return base ? `${ascTag} · ${base}` : `${ascTag} PATRON`;
+    }
     if (this.hasPrestige(5)) {
       return base ? `👑 P5 · ${base}` : '👑 LEGGENDA P5';
     }
@@ -2837,16 +3082,19 @@ export class GameState {
   }
 
   getWeeklyGamingBill() {
+    if (this.hasPatronTalent('tax_exempt')) return 0;
     const pcRoomCount =
       this.roomUpgrades.length +
       this.endgameUpgrades.filter((id) => getEndgameUpgradeById(id)?.room3d).length;
     const acExtra = this.isAcHeaterActive() ? AC_HEATER_POWERUP.weeklyBillExtra : 0;
-    return 120 + pcRoomCount * 90 + acExtra;
+    const base = 120 + pcRoomCount * 90 + acExtra;
+    return this.hasActivePact('wild_market') ? base * 2 : base;
   }
 
   getWeeklyJeepBill() {
-    if (!this.jeep.owned) return 0;
-    return 450 + this.jeep.tuningParts.length * 60;
+    if (!this.jeep.owned || this.hasPatronTalent('tax_exempt')) return 0;
+    const base = 450 + this.jeep.tuningParts.length * 60;
+    return this.hasActivePact('wild_market') ? base * 2 : base;
   }
 
   getTotalBillsDue() {
@@ -2882,6 +3130,11 @@ export class GameState {
     if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
     const paint = getJeepPremiumPaintById(paintId);
     if (!paint) return { ok: false, reason: 'Vernice non trovata' };
+    if (paint.requiresAscension && !this.hasAscension(paint.requiresAscension)) {
+      const msg = `Serve Ascensione 🔱 ${toRoman(paint.requiresAscension)} per sbloccare "${paint.name}"!`;
+      this.notify(msg, 'error');
+      return { ok: false, reason: msg };
+    }
     if (paint.requiresPrestige && !this.hasPrestige(paint.requiresPrestige)) {
       const msg = `Serve Prestigio ⭐${paint.requiresPrestige} per sbloccare "${paint.name}"!`;
       this.notify(msg, 'error');
@@ -3376,24 +3629,33 @@ export class GameState {
 
     if (outcome === 'tris') {
       const sym = symbols[0];
-      payout = Math.round(bet * sym.payout3 * totalMult);
+      const boosted = this.applyPatronWinBoost(Math.round(bet * sym.payout3 * totalMult), {
+        isCasinoGame: true,
+      });
+      payout = boosted.amount;
       this.slotWinStreak += 1;
       this.addChips(payout);
       this.recordGamblingOutcome(true);
       this.recordMercoldiWinIfActive();
       const prefix = sym.id === 'PAN' ? '🔥 FRITTURA JACKPOT!' : `🌟 TRIS DI ${sym.name.toUpperCase()}!`;
-      message = `${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${extraTag}!`;
+      message = `${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
     } else if (outcome === 'pair') {
-      payout = Math.round(bet * 1.8 * totalMult);
+      const boosted = this.applyPatronWinBoost(Math.round(bet * 1.8 * totalMult), {
+        isCasinoGame: true,
+      });
+      payout = boosted.amount;
       this.slotWinStreak += 1;
       this.addChips(payout);
       this.recordGamblingOutcome(true);
       this.recordMercoldiWinIfActive();
-      message = `🎉 COPPIA! ${comboTxt} — Incassi +${payout.toLocaleString('it-IT')} €${extraTag}!`;
+      message = `🎉 COPPIA! ${comboTxt} — Incassi +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
     } else {
       this.slotWinStreak = 0;
       this.recordGamblingOutcome(false);
-      message = `${comboTxt} — La Friggitora incassa stavolta!`;
+      const refund = this.tryHighRollerRefund(bet);
+      message = refund > 0
+        ? `${comboTxt} — Perso, ma 🛡️ Assicurazione High-Roller rimborsa +${refund.toLocaleString('it-IT')} €!`
+        : `${comboTxt} — La Friggitora incassa stavolta!`;
     }
 
     this.recordLedger('slots', { spent: bet, won: payout, play: true });
@@ -3650,6 +3912,11 @@ export class GameState {
       ['prestige_1', (this.prestigeStars || 0) >= 1],
       ['prestige_3', (this.prestigeStars || 0) >= 3],
       ['prestige_5', (this.prestigeStars || 0) >= 5],
+      ['prestige_10', (this.prestigeStars || 0) >= 10 || (this.ascensionLevel || 0) >= 1],
+      ['ascension_1', (this.ascensionLevel || 0) >= 1],
+      ['ascension_2', (this.ascensionLevel || 0) >= 2],
+      ['patron_yacht', this.hasPatronPurchase('viareggio_yacht')],
+      ['patron_keys', this.hasPatronPurchase('versilia_keys')],
     ];
 
     let unlockedAny = false;
@@ -4180,12 +4447,13 @@ export class GameState {
   // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===
 
   triggerDadVisit() {
-    if (this.hasPrestige(5)) return false; // A Prestigio 5 il Babbo si arrende alla leggenda del Berò!
+    if (this.hasPrestige(5) && !this.hasActivePact('dad_fury')) return false; // A Prestigio 5 il Babbo si arrende (tranne col Patto Babbo Furia!)
     if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
       return false;
     }
     this.todayFlags.dadTriggeredToday = true;
-    this.dadAlert = { active: true, timeLeft: 12 };
+    const dadSec = this.hasActivePact('dad_fury') ? 9 : 12;
+    this.dadAlert = { active: true, timeLeft: dadSec };
     this._emit('sound', 'alert');
     this._emit('dadChange', this.dadAlert);
     this.notify(
@@ -4674,6 +4942,18 @@ export class GameState {
     // Prestigio 4+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
 
+    // Talento Ascensione "Socio IP & Polpo": rendita passiva automatica ogni mattina!
+    if (this.hasPatronTalent('versilia_partner')) {
+      const passiveIncome = Math.round(250 * this.getPrestigeEconomyMultiplier());
+      this.money += passiveIncome;
+      this.totalWon += passiveIncome;
+      this._recordIsoWeekProfit(passiveIncome);
+      this.notify(
+        `🏦 Rendita Socio IP & Polpo: +${passiveIncome.toLocaleString('it-IT')} € accreditati stamattina!`,
+        'win'
+      );
+    }
+
     // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30 (a P5 nessun malus morale!)
     let allNighterWakeMsg = null;
     if (sleptAt5Am) {
@@ -5017,38 +5297,57 @@ export class GameState {
     }
     this.lastMealStake = cappedBet;
 
-    const picked = meal.candidates.find((c) => c.id === dishId);
-    if (!picked) return { ok: false, message: 'Seleziona un piatto valido.' };
+    const pickedIds = Array.isArray(dishId) ? dishId.filter(Boolean) : [dishId];
+    const maxPicks = this.hasPatronTalent('double_palate') ? 2 : 1;
+    const uniquePickedIds = [...new Set(pickedIds)].slice(0, maxPicks);
+    if (uniquePickedIds.length === 0) return { ok: false, message: 'Seleziona un piatto valido.' };
+
+    const pickedDishes = uniquePickedIds
+      .map((id) => meal.candidates.find((c) => c.id === id))
+      .filter(Boolean);
+    if (pickedDishes.length === 0) return { ok: false, message: 'Seleziona un piatto valido.' };
+
     const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
-    if (eatenNames.has(String(picked.canonicalName || picked.name).trim().toLowerCase())) {
-      return { ok: false, message: 'Lo stesso piatto non può essere mangiato due volte nello stesso giorno!' };
+    for (const d of pickedDishes) {
+      if (eatenNames.has(String(d.canonicalName || d.name).trim().toLowerCase())) {
+        return { ok: false, message: 'Lo stesso piatto non può essere mangiato due volte nello stesso giorno!' };
+      }
     }
+
+    const matchingDish = pickedDishes.find((d) => d.id === meal.winnerId) || null;
+    const picked = matchingDish || pickedDishes[0];
 
     this.money -= cappedBet;
     this.markGameplayAction();
     this.recordActivityCategory('meal');
     progress.resolved = true;
-    progress.pickedId = dishId;
+    progress.pickedId = picked.id;
+    progress.pickedIds = uniquePickedIds;
     progress.bet = cappedBet;
     const isSurprisePizza = Boolean(meal.isSurprisePizza && !meal.isJunkMenu);
-    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza ? dishId : meal.winnerId);
+    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza ? picked.id : meal.winnerId);
 
     // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti
     const mealMinutes = mealId === 'merenda' ? 10 : 15;
     this.advanceClock(mealMinutes);
 
-    const won = isSurprisePizza || dishId === meal.winnerId;
+    const won = isSurprisePizza || Boolean(matchingDish);
     progress.won = won;
     progress.surprisePizza = isSurprisePizza;
 
-    // Debuff -5% morale se la Friggitora cucina verdure (Minestrone / Passato di verdure),
-    // a meno che non abbia cambiato piano ordinando la Pizza a sorpresa!
-    const veggieDebuff = Boolean(!isSurprisePizza && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
+    // Debuff -5% morale se la Friggitora cucina verdure (oppure +5% con Talento Chef Stellato!)
+    const rawVeggie = Boolean(!isSurprisePizza && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
+    const starredChef = this.hasPatronTalent('starred_chef');
+    const veggieDebuff = rawVeggie && !starredChef;
     progress.veggieDebuff = veggieDebuff;
     let veggieQuote = '';
-    if (veggieDebuff) {
-      this.todayFlags.dailyBonusPct -= 5;
-      veggieQuote = randomFrom(BERO_QUOTES.veggieSoup);
+    if (rawVeggie) {
+      if (starredChef) {
+        this.todayFlags.dailyBonusPct += 5;
+      } else {
+        this.todayFlags.dailyBonusPct -= 5;
+        veggieQuote = randomFrom(BERO_QUOTES.veggieSoup);
+      }
     }
 
     let quote = '';
@@ -5081,7 +5380,7 @@ export class GameState {
       const marikaLvMult =
         mealId === 'merenda' && this.getNpcLevel('marika') >= 5 ? 1.08 : 1;
       const surprisePizzaMult = isSurprisePizza ? 1.1 : 1;
-      let payout = Math.round(
+      let rawPayout = Math.round(
         cappedBet *
           picked.odds *
           oilMult *
@@ -5097,8 +5396,10 @@ export class GameState {
           effortMult
       );
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
-        payout += 50;
+        rawPayout += 50;
       }
+      const boosted = this.applyPatronWinBoost(rawPayout, { isCasinoGame: false });
+      const payout = boosted.amount;
       if (this.isMercoldi()) {
         this.mercoldiWins += 1;
       }
@@ -5121,27 +5422,34 @@ export class GameState {
       quote = isSurprisePizza
         ? '🍕 Sorpresa! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza da asporto (pagata da lei)! Boost +10% e vinci come se avessi indovinato!'
         : randomFrom(BERO_QUOTES.win) +
+          (boosted.isCrit ? ' ⚡ COLPO DEL PATRON ×2!' : '') +
           (newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : '');
 
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
       if (allWon && !this.tripleteClaimed) {
         this.tripleteClaimed = true;
-        tripleteBonus = 100;
+        const baseTriplete = Math.round(100 * this.getPrestigeEconomyMultiplier());
+        if (this.hasPatronTalent('legendary_triplete')) {
+          tripleteBonus = baseTriplete * 3;
+          this.todayFlags.dailyBonusPct += 25;
+        } else {
+          tripleteBonus = baseTriplete;
+        }
         this.money += tripleteBonus;
         this.totalWon += tripleteBonus;
       }
 
-      this._emit('sound', isSurprisePizza || tripleteBonus > 0 ? 'jackpot' : 'win');
+      this._emit('sound', isSurprisePizza || tripleteBonus > 0 || boosted.isCrit ? 'jackpot' : 'win');
       this._emit('confetti');
 
       this.notify(
         isSurprisePizza
-          ? `🍕 SORPRESA! Stasera la Friggitora ha ordinato la Pizza!! (+10% boost e vinci +${payout} €!)`
+          ? `🍕 SORPRESA! Stasera la Friggitora ha ordinato la Pizza!! (+10% boost e vinci +${payout.toLocaleString('it-IT')} €!)`
           : tripleteBonus > 0
-            ? `TRIPLETE DELLA MAMMA! +${payout} € (+${tripleteBonus} € bonus)!`
+            ? `TRIPLETE DELLA MAMMA! +${payout.toLocaleString('it-IT')} € (+${tripleteBonus.toLocaleString('it-IT')} € bonus)!`
             : veggieDebuff
-              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${payout} €), ma sono verdure (-5% morale oggi)!`
-              : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${payout} €!`,
+              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${payout.toLocaleString('it-IT')} €), ma sono verdure (-5% morale oggi)!`
+              : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${payout.toLocaleString('it-IT')} €!`,
         'win'
       );
     } else if (progress.activeShield) {
@@ -5151,14 +5459,18 @@ export class GameState {
       quote = randomFrom(BERO_QUOTES.refund);
       this._emit('sound', 'click');
       this.notify(
-        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${cappedBet} €!${veggieDebuff ? ' (Verdure: -5% morale)' : ''}`,
+        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${cappedBet.toLocaleString('it-IT')} €!${veggieDebuff ? ' (Verdure: -5% morale)' : ''}`,
         'info'
       );
     } else {
-      progress.payout = 0;
-      this.recordLedger('meals', { spent: cappedBet, won: 0, play: true });
-      quote = randomFrom(BERO_QUOTES.loss);
-      this._emit('sound', 'loss');
+      const hrRefund = this.tryHighRollerRefund(cappedBet);
+      progress.refunded = hrRefund > 0;
+      progress.payout = hrRefund;
+      this.recordLedger('meals', { spent: cappedBet, won: hrRefund, play: true });
+      quote = hrRefund > 0
+        ? `🛡️ Assicurazione High-Roller: era ${meal.winner.name}, ma recuperi +${hrRefund.toLocaleString('it-IT')} €!`
+        : randomFrom(BERO_QUOTES.loss);
+      this._emit('sound', hrRefund > 0 ? 'click' : 'loss');
       this.notify(
         veggieDebuff
           ? `🤢 Era ${meal.winner.icon} ${meal.winner.name}! Verdure a tavola (-5% morale oggi)!`

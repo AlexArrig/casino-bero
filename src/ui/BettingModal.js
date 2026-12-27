@@ -16,6 +16,7 @@ export class BettingModal {
     this.isOpen = false;
     this.activeMealId = 'pranzo';
     this.selectedDishId = null;
+    this.selectedDishIds = [];
     this.stake = 50;
     this.lastResult = null;
     this.momAwayMode = 'junk'; // 'junk' | 'takeaway'
@@ -45,6 +46,7 @@ export class BettingModal {
 
     this.activeMealId = targetMeal;
     this.selectedDishId = null;
+    this.selectedDishIds = [];
     this.lastResult = null;
     this.momAwayMode = 'junk';
     this.stake = this._resolveInitialStake();
@@ -91,19 +93,23 @@ export class BettingModal {
       !progress.resolved &&
       eatenTodayNames.has(String(dish.canonicalName || dish.name).trim().toLowerCase());
 
-    if (
-      this.selectedDishId &&
-      (progress.eliminatedIds.includes(this.selectedDishId) ||
-        menu.candidates.some((c) => c.id === this.selectedDishId && isAlreadyEatenDish(c)))
-    ) {
-      this.selectedDishId = null;
-    }
+    const maxPicks = this.gameState.hasPatronTalent?.('double_palate') ? 2 : 1;
+    this.selectedDishIds = (this.selectedDishIds || []).filter(
+      (id) =>
+        !progress.eliminatedIds.includes(id) &&
+        !menu.candidates.some((c) => c.id === id && isAlreadyEatenDish(c))
+    ).slice(0, maxPicks);
+    this.selectedDishId = this.selectedDishIds[0] || null;
 
-    const selectedDish = menu.candidates.find((c) => c.id === this.selectedDishId) || null;
+    const selectedDishes = this.selectedDishIds
+      .map((id) => menu.candidates.find((c) => c.id === id))
+      .filter(Boolean);
+    const selectedDish = selectedDishes[0] || null;
+    const bestOdds = selectedDishes.reduce((mx, d) => Math.max(mx, d.odds), 0);
     const passivePct = this.gameState.getPassiveBonusPct();
     const oilMult = progress.activeOil2x ? 1.5 : 1;
     const potentialWin = selectedDish
-      ? Math.round(validStake * selectedDish.odds * oilMult * this.gameState.getPassiveMultiplier())
+      ? Math.round(validStake * bestOdds * oilMult * this.gameState.getPassiveMultiplier())
       : 0;
 
     const tabsHtml = MEAL_SLOTS.map((slot) => {
@@ -220,11 +226,15 @@ export class BettingModal {
         .map((dish) => {
           const alreadyEaten = isAlreadyEatenDish(dish);
           const isEliminated = progress.eliminatedIds.includes(dish.id) || alreadyEaten;
-          const isSelected = !progress.resolved && dish.id === this.selectedDishId;
+          const isSelected = !progress.resolved && this.selectedDishIds.includes(dish.id);
           const isWinner =
             progress.resolved &&
             (progress.surprisePizza ? dish.id === progress.pickedId : dish.id === menu.winnerId);
-          const isPicked = progress.resolved && dish.id === progress.pickedId;
+          const isPicked =
+            progress.resolved &&
+            (Array.isArray(progress.pickedIds)
+              ? progress.pickedIds.includes(dish.id)
+              : dish.id === progress.pickedId);
 
           let cls = 'dish-card';
           if (isEliminated) cls += ' eliminated';
@@ -296,7 +306,7 @@ export class BettingModal {
             <div class="stake-header">
               <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong> (Max ${maxMealBet.toLocaleString('it-IT')}€${prestigeTag})</span>
               <span class="potential-win">
-                ${selectedDish ? `Vincita: <strong>+${potentialWin.toLocaleString('it-IT')} €</strong>` : 'Scegli un piatto'}
+                ${selectedDish ? `Vincita: <strong>+${potentialWin.toLocaleString('it-IT')} €</strong>${maxPicks > 1 ? ` (${selectedDishes.length}/2 piatti)` : ''}` : maxPicks > 1 ? 'Scegli fino a 2 piatti 🍽️' : 'Scegli un piatto'}
               </span>
             </div>
             <div class="stake-row">
@@ -526,6 +536,7 @@ export class BettingModal {
         if (action === 'tab') {
           this.activeMealId = btn.dataset.meal;
           this.selectedDishId = null;
+          this.selectedDishIds = [];
           this.render();
           return;
         }
@@ -533,6 +544,7 @@ export class BettingModal {
         if (action === 'away-mode') {
           this.momAwayMode = btn.dataset.mode === 'takeaway' ? 'takeaway' : 'junk';
           this.selectedDishId = null;
+          this.selectedDishIds = [];
           this.render();
           return;
         }
@@ -547,7 +559,21 @@ export class BettingModal {
         }
 
         if (action === 'pick') {
-          this.selectedDishId = btn.dataset.dish;
+          const pickedId = btn.dataset.dish;
+          const maxPicks = this.gameState.hasPatronTalent?.('double_palate') ? 2 : 1;
+          if (maxPicks > 1) {
+            if (this.selectedDishIds.includes(pickedId)) {
+              this.selectedDishIds = this.selectedDishIds.filter((id) => id !== pickedId);
+            } else if (this.selectedDishIds.length < maxPicks) {
+              this.selectedDishIds = [...this.selectedDishIds, pickedId];
+            } else {
+              this.selectedDishIds = [this.selectedDishIds[1], pickedId];
+            }
+            this.selectedDishId = this.selectedDishIds[0] || null;
+          } else {
+            this.selectedDishId = pickedId;
+            this.selectedDishIds = [pickedId];
+          }
           this.render();
           return;
         }
@@ -586,10 +612,10 @@ export class BettingModal {
         }
 
         if (action === 'confirm') {
-          if (!this.selectedDishId) return;
+          if (!this.selectedDishIds.length) return;
           const res = this.gameState.placeMealBet(
             this.activeMealId,
-            this.selectedDishId,
+            this.selectedDishIds.length > 1 ? this.selectedDishIds : this.selectedDishIds[0],
             this._getValidStake()
           );
           if (res.ok) {

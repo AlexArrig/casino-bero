@@ -434,9 +434,10 @@ export class KitchenExtras {
       ctx.fillStyle = i === 0 ? '#ffd54f' : i === 1 ? '#e2e8f0' : i === 2 ? '#f59e0b' : '#cbd5e1';
       ctx.font = 'bold 23px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
+      const ascBadge = (entry.ascensionLevel || 0) > 0 ? ` 🔱${entry.ascensionLevel}` : '';
       const stars = (entry.prestigeStars || 0) > 0 ? ` ⭐${entry.prestigeStars}` : '';
-      const uname = String(entry.username || 'Player').slice(0, 16);
-      ctx.fillText(`${medals[i]} ${uname}${stars}`, 54, ry + 22);
+      const uname = String(entry.username || 'Player').slice(0, 14);
+      ctx.fillText(`${medals[i]} ${uname}${ascBadge}${stars}`, 54, ry + 22);
 
       ctx.fillStyle = '#2ed573';
       ctx.font = 'bold 24px monospace';
