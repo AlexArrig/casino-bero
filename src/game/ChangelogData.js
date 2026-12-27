@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.13.0';
+export const APP_VERSION = '5.13.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.13.1',
+    title: '🤒 La malattia conta per la storia',
+    tag: 'ATTUALE',
+    changes: [
+      '🚜 Le missioni "giorni in serra" della storia contano anche il giorno in cui torni a casa malato, infortunato o investito col Liberty, e ogni giorno passato a casa in malattia o infortunio.',
+      '💶 Paga, ferie maturate e obiettivi continuano a contare solo i turni completati.',
+    ],
+  },
+  {
     version: '5.13.0',
     title: '⚔️ Le Prove del Patron: l’Ascensione si guadagna!',
-    tag: 'ATTUALE',
     changes: [
       '⚔️ In ogni grado di Ascensione ci sono 4 Prove del Patron: Mare, Cucina, Stadium e Versilia. Ognuna chiede di arrivare a un Prestigio e di fare cose lungo tutta l’Ascensione (vacanze, piatti, Triplete, Juve, Schedina, Rank).',
       '🛥️ L’ultimo passo di ogni Prova è il suo Mega-Acquisto, con prezzo proporzionato all’economia: niente più Yacht che costa come un caffè.',

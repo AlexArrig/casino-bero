@@ -554,6 +554,11 @@ export class GameState {
     return Number(this.storyStats?.[key]) || 0;
   }
 
+  /** Giorni in serra per la storia: turni fatti + giorni di malattia/infortunio. */
+  getStorySerraDays() {
+    return (this.daysWorked || 0) + this.getStoryStat('serraOff');
+  }
+
   /** Partite di questo giro a un gioco col rank (Plinko: lanci, Poker: mani). */
   getStoryPlays(game) {
     return Number(this.storyStats?.plays?.[game]) || 0;
@@ -4737,6 +4742,7 @@ export class GameState {
     this.leaveType = 'scooter_crash';
     this.leaveDaysLeft = 30;
     this.totalDaysOff += 1;
+    this.trackStory('serraOff');
     const inail = Math.round(50 * this.getEffortMultiplier());
     this.money += inail;
     this.dayPhase = DayPhase.HOME_LUNCH;
@@ -4767,6 +4773,7 @@ export class GameState {
       this.leaveType = 'injury';
       this.leaveDaysLeft = 14;
       this.totalDaysOff += 1;
+      this.trackStory('serraOff');
       const inail = Math.round(45 * effortMult);
       this.money += inail;
       this.dayPhase = DayPhase.HOME_LUNCH;
@@ -4791,6 +4798,7 @@ export class GameState {
       this.leaveType = 'sick';
       this.leaveDaysLeft = daysUntilSunday;
       this.totalDaysOff += 1;
+      this.trackStory('serraOff');
       const mutua = Math.round(35 * effortMult);
       this.money += mutua;
       this.dayPhase = DayPhase.HOME_LUNCH;
@@ -4891,6 +4899,7 @@ export class GameState {
     const allowance = Math.round(rawAllowance * this.getEffortMultiplier());
     this.money += allowance;
     this.totalDaysOff += 1;
+    this.trackStory('serraOff');
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
     this.todayFlags.morningOutcome = {
@@ -5484,6 +5493,7 @@ export class GameState {
         const allowance = Math.round(rawAllowance * this.getEffortMultiplier());
         this.money += allowance;
         this.totalDaysOff += 1;
+        this.trackStory('serraOff');
         leaveAllowanceTxt = ` (Indennità +${allowance} € comunque accreditata!)`;
       } else if (!noMoraleMalus) {
         this.adjustDadSuspicion(12);

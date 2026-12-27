@@ -149,7 +149,7 @@ export const STORY_ACTS = [
         reqs: [
           flag('scooter', 'Possiedi il Liberty 150S', (gs) => gs.scooterOwned),
           counter('console', 'Possiedi almeno {n} Console', 1, (gs) => gs.consoles?.length || 0, { scaled: false }),
-          counter('work', 'Fai {n} turni in serra', 3, (gs) => gs.daysWorked || 0),
+          counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 3, (gs) => gs.getStorySerraDays()),
           mealWins(3),
           gamesTried(3),
         ],
@@ -218,7 +218,7 @@ export const STORY_ACTS = [
         reqs: [
           story('maffucci', 'Usa la Carta del Maffucci {n} volte', 2),
           story('bill', 'Paga {n} bollette', 1),
-          counter('work', 'Fai {n} turni in serra', 2, (gs) => gs.daysWorked || 0),
+          counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 2, (gs) => gs.getStorySerraDays()),
           days(3),
         ],
       },
@@ -334,7 +334,7 @@ export const STORY_ACTS = [
         unlockText: 'Il Capo ti guarda con rispetto.',
         story: 'Muletto, fiori e una pausa su Discord: il turno perfetto ha il suo ritmo.',
         reqs: [
-          counter('work', 'Fai {n} turni in serra', 4, (gs) => gs.daysWorked || 0),
+          counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 4, (gs) => gs.getStorySerraDays()),
           story('discord', 'Controlla Discord {n} volte', 3),
           days(3),
         ],
@@ -373,7 +373,7 @@ export const STORY_ACTS = [
         reqs: [
           plays('darts', 'Gioca {n} partite a Freccette', 8),
           plays('foosball', 'Gioca {n} partite a Calcio Balilla', 5),
-          counter('work', 'Fai {n} turni in serra', 8, (gs) => gs.daysWorked || 0),
+          counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 8, (gs) => gs.getStorySerraDays()),
           days(10),
         ],
       },
@@ -656,7 +656,7 @@ export const STORY_ACTS = [
         unlockText: 'Ogni pezzo del sogno, di nuovo.',
         story: 'Serra, PC, Versilia e cucina: un giorno per ognuno, come ai vecchi tempi.',
         reqs: [
-          counter('work', 'Fai {n} turni in serra', 3, (gs) => gs.daysWorked || 0),
+          counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 3, (gs) => gs.getStorySerraDays()),
           story('nerd', 'Nerda al PC {n} volte', 2),
           story('ipVisit', "Passa {n} volte all'IP da Marika", 2),
           mealWins(6),
