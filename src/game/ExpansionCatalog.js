@@ -1,14 +1,15 @@
 // Catalogo Espansione v2.0.0: Capitoli di Vita, NPC, Calendario Mensile, Ricettario, Schedina & Versilia
+import { TOTAL_CATALOG_DISHES } from './data/menuCatalog.js';
 
-export const MAX_RECIPE_BOOK_DISHES = 71;
+export const MAX_RECIPE_BOOK_DISHES = TOTAL_CATALOG_DISHES;
 
 /**
  * Numero di piatti nel Ricettario richiesti per completare il Capitolo 5:
- * 25 piatti per il 1° Prestigio, 30 per il 2°, 35 per il 3° (+5 ogni prestigio, max 71).
+ * 25 piatti per il 1° Prestigio, 35 per il 2°, 45 per il 3° (+10 ogni prestigio, max 150).
  */
 export function getChapter5RecipeTarget(prestigeStars = 0) {
   const p = Math.max(0, Math.floor(Number(prestigeStars) || 0));
-  return Math.min(MAX_RECIPE_BOOK_DISHES, 25 + p * 5);
+  return Math.min(MAX_RECIPE_BOOK_DISHES, 25 + p * 10);
 }
 
 export const PRESTIGE_TIERS = [
@@ -231,10 +232,11 @@ export const NPC_PROFILES = [
 ];
 
 export const RECIPE_MILESTONES = [
-  { count: 10, rewardEuro: 300, title: 'Assaggiatore Curioso', icon: '🍽️' },
-  { count: 25, rewardEuro: 800, title: 'Forchetta d’Argento', icon: '🥈' },
-  { count: 45, rewardEuro: 2000, title: 'Critico della Friggitora', icon: '👨‍🍳' },
-  { count: 71, rewardEuro: 6000, title: 'Enciclopedia Toscana 71/71', icon: '👑' },
+  { count: 15, rewardEuro: 350, title: 'Assaggiatore Curioso', icon: '🍽️' },
+  { count: 40, rewardEuro: 1000, title: 'Forchetta d’Argento', icon: '🥈' },
+  { count: 75, rewardEuro: 2500, title: 'Critico della Friggitora', icon: '👨‍🍳' },
+  { count: 110, rewardEuro: 5500, title: 'Gourmet della Versilia', icon: '🌟' },
+  { count: 150, rewardEuro: 15000, title: 'Enciclopedia Toscana 150/150', icon: '👑' },
 ];
 
 export const SERIE_A_TEAMS = [

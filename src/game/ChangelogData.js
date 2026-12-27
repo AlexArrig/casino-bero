@@ -1,10 +1,22 @@
-export const APP_VERSION = '4.4.0';
+export const APP_VERSION = '4.5.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.5.0',
+    title: '🍽️ Grande Rework Menù da 150 Piatti, Pizza a Sorpresa & Verdure (-5%)!',
+    tag: 'ATTUALE',
+    changes: [
+      '📖 Menù completamente ripensato ed espanso da 71 a 150 piatti (55 Pranzo · 40 Merenda · 55 Cena) con nuovi traguardi Ricettario (15/40/75/110/150 fino a 15.000 €!), Capitolo 5 (+10 piatti a Prestigio) e filtri rapidi Tutti/Mancanti/Pasto!',
+      '🥕 Piatti unici veri (Carne/Pesce + Patate, Finocchini gratinati o nuove Carotine al forno, Pasta e Porzioni al forno): via tutte le torte salate e le verdure sparse, con migrazione automatica 1-a-1 di ogni piatto già sbloccato!',
+      '🗣️ Dialetto camaiorese/versiliese DOC ovunque: "Cunigliuro", "Sarciccia" e "Presciutto" in tutto il menù, aggiunta "Pasta al tonno" anche a Pranzo, tenuti Cecina e nuovo "Toast al formaggio e presciutto cotto" in Merenda!',
+      '🐚 Probabilità dinamiche intelligenti: Patate novelle, Finocchini gratinati, Pasta al tonno e Merenda all’IP ora sono molto comuni ma non più fissi ogni giorno, gli Spaghetti alle vongole spopolano la Domenica a pranzo, e i piatti mancanti mantengono sempre priorità alta!',
+      '🍕 Pizza da Asporto a Sorpresa nel Weekend: a volte il Sabato o la Domenica sera la Friggitora cambia i piani e ordina la Pizza (pagata da lei!) — popup a sorpresa, +10% boost e vinci qualunque piatto tu abbia scelto!',
+      '🤢 Verdure a tavola (Minestrone / Passato di verdure): se escono a Pranzo o Cena scatta il debuff -5% morale oggi con animazione dedicata del Berò che spinge via la scodella!',
+    ],
+  },
+  {
     version: '4.4.0',
     title: '🌡️ Nuovo Power-Up: Condizionatore 32°C (24/7 · +10% Oltre Cap in Camera)!',
-    tag: 'ATTUALE',
     changes: [
       '🌡️ Nuovo Power-Up di fascia alta acquistabile in Negozio (6.500 €): Condizionatore Inverter 32°C visibile in 3D sopra la TV + termostato a parete interattivo in Camera di Berò!',
       '🔥 Scegli se tenerlo acceso 24/7 (dalla parete 3D, dal PC o dalle Opzioni dello Smartphone) per avere 32°C tropicali fissi in Camera con luce calda ambientale e badge 🌡️32°C nell’HUD!',

@@ -1,4 +1,10 @@
-import { BERO_QUOTES, MEAL_SLOTS, TAKEAWAY_DISHES } from './data/menuCatalog.js';
+import {
+  BERO_QUOTES,
+  MEAL_SLOTS,
+  migrateDiscoveredDishes,
+  TAKEAWAY_DISHES,
+  TOTAL_CATALOG_DISHES,
+} from './data/menuCatalog.js';
 import {
   generateGameDayMenu,
   getWeekdayIndex,
@@ -246,6 +252,8 @@ function createEmptyMealProgress() {
       hintRevealed: false,
       activeOil2x: false,
       activeShield: false,
+      surprisePizza: false,
+      veggieDebuff: false,
     };
   }
   return out;
@@ -539,7 +547,7 @@ export class GameState {
       marika: Math.max(0, Math.round(Number(saved?.npcXp?.marika) || 0)),
     };
     this.dadSuspicion = Math.max(0, Math.min(100, Math.round(Number(saved?.dadSuspicion) || 20)));
-    this.discoveredDishes = Array.isArray(saved?.discoveredDishes) ? [...saved.discoveredDishes] : [];
+    this.discoveredDishes = migrateDiscoveredDishes(saved?.discoveredDishes);
     this.claimedRecipeMilestones = Array.isArray(saved?.claimedRecipeMilestones)
       ? [...saved.claimedRecipeMilestones]
       : [];
@@ -3528,7 +3536,7 @@ export class GameState {
       ['triplete_first', Boolean(this.tripleteClaimed)],
       ['recipes_15', (this.discoveredDishes?.length || 0) >= 15],
       ['recipes_40', (this.discoveredDishes?.length || 0) >= 40],
-      ['recipes_all', (this.discoveredDishes?.length || 0) >= 71],
+      ['recipes_all', (this.discoveredDishes?.length || 0) >= TOTAL_CATALOG_DISHES],
       ['giaguaro_3', this.giaguaroCount >= 3],
       ['giaguaro_10', this.giaguaroCount >= 10],
       ['worker_5', (this.daysWorked || 0) >= 5],
@@ -4937,19 +4945,34 @@ export class GameState {
     progress.resolved = true;
     progress.pickedId = dishId;
     progress.bet = cappedBet;
-    const newlyDiscovered = this.recordDiscoveredDish(meal.winnerId);
+    const isSurprisePizza = Boolean(meal.isSurprisePizza && !meal.isJunkMenu);
+    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza ? dishId : meal.winnerId);
 
     // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti
     const mealMinutes = mealId === 'merenda' ? 10 : 15;
     this.advanceClock(mealMinutes);
 
-    const won = dishId === meal.winnerId;
+    const won = isSurprisePizza || dishId === meal.winnerId;
     progress.won = won;
+    progress.surprisePizza = isSurprisePizza;
+
+    // Debuff -5% morale se la Friggitora cucina verdure (Minestrone / Passato di verdure),
+    // a meno che non abbia cambiato piano ordinando la Pizza a sorpresa!
+    const veggieDebuff = Boolean(!isSurprisePizza && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
+    progress.veggieDebuff = veggieDebuff;
+    let veggieQuote = '';
+    if (veggieDebuff) {
+      this.todayFlags.dailyBonusPct -= 5;
+      veggieQuote = randomFrom(BERO_QUOTES.veggieSoup);
+    }
 
     let quote = '';
     let tripleteBonus = 0;
 
     if (won) {
+      if (isSurprisePizza) {
+        this.todayFlags.dailyBonusPct += 10;
+      }
       const oilMult = progress.activeOil2x ? 1.5 : 1;
       const finocchiniEventMult =
         this.dailyEvent?.id === 'offerta_finocchini' && picked.isSignature ? 1.2 : 1;
@@ -4972,6 +4995,7 @@ export class GameState {
       const friggitoraLvMult = this.getNpcLevel('friggitora') >= 5 ? 1.1 : 1;
       const marikaLvMult =
         mealId === 'merenda' && this.getNpcLevel('marika') >= 5 ? 1.08 : 1;
+      const surprisePizzaMult = isSurprisePizza ? 1.1 : 1;
       let payout = Math.round(
         cappedBet *
           picked.odds *
@@ -4984,6 +5008,7 @@ export class GameState {
           sagraMult *
           friggitoraLvMult *
           marikaLvMult *
+          surprisePizzaMult *
           effortMult
       );
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
@@ -4997,16 +5022,21 @@ export class GameState {
       this.money += payout;
       this.totalWon += payout;
       this.recordLedger('meals', { spent: cappedBet, won: payout, play: true });
-      this.submitRecord('meals', payout, `${picked.icon} ${picked.name}`);
+      this.submitRecord(
+        'meals',
+        payout,
+        isSurprisePizza ? '🍕 Pizza Sorpresa della Friggitora!' : `${picked.icon} ${picked.name}`
+      );
       this._recordIsoWeekProfit(payout);
       this.totalMealWins += 1;
       this.addNpcXp('friggitora', 18);
       if (picked.id === 'merenda-q8-marika') this.addNpcXp('marika', 28);
       if (this.weekly) this.weekly.mealsWon += 1;
       if (picked.isSignature) this.finocchiniWins += 1;
-      quote =
-        randomFrom(BERO_QUOTES.win) +
-        (newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : '');
+      quote = isSurprisePizza
+        ? '🍕 Sorpresa! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza da asporto (pagata da lei)! Boost +10% e vinci come se avessi indovinato!'
+        : randomFrom(BERO_QUOTES.win) +
+          (newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : '');
 
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
       if (allWon && !this.tripleteClaimed) {
@@ -5016,13 +5046,17 @@ export class GameState {
         this.totalWon += tripleteBonus;
       }
 
-      this._emit('sound', tripleteBonus > 0 ? 'jackpot' : 'win');
+      this._emit('sound', isSurprisePizza || tripleteBonus > 0 ? 'jackpot' : 'win');
       this._emit('confetti');
 
       this.notify(
-        tripleteBonus > 0
-          ? `TRIPLETE DELLA MAMMA! +${payout} € (+${tripleteBonus} € bonus)!`
-          : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${payout} €!`,
+        isSurprisePizza
+          ? `🍕 SORPRESA! Stasera la Friggitora ha ordinato la Pizza!! (+10% boost e vinci +${payout} €!)`
+          : tripleteBonus > 0
+            ? `TRIPLETE DELLA MAMMA! +${payout} € (+${tripleteBonus} € bonus)!`
+            : veggieDebuff
+              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${payout} €), ma sono verdure (-5% morale oggi)!`
+              : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${payout} €!`,
         'win'
       );
     } else if (progress.activeShield) {
@@ -5032,7 +5066,7 @@ export class GameState {
       quote = randomFrom(BERO_QUOTES.refund);
       this._emit('sound', 'click');
       this.notify(
-        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${cappedBet} €!`,
+        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${cappedBet} €!${veggieDebuff ? ' (Verdure: -5% morale)' : ''}`,
         'info'
       );
     } else {
@@ -5040,7 +5074,12 @@ export class GameState {
       this.recordLedger('meals', { spent: cappedBet, won: 0, play: true });
       quote = randomFrom(BERO_QUOTES.loss);
       this._emit('sound', 'loss');
-      this.notify(`Era ${meal.winner.icon} ${meal.winner.name}!`, 'loss');
+      this.notify(
+        veggieDebuff
+          ? `🤢 Era ${meal.winner.icon} ${meal.winner.name}! Verdure a tavola (-5% morale oggi)!`
+          : `Era ${meal.winner.icon} ${meal.winner.name}!`,
+        'loss'
+      );
     }
 
     this._saveLocal();
@@ -5052,6 +5091,9 @@ export class GameState {
       ok: true,
       won,
       refunded: progress.refunded,
+      surprisePizza: isSurprisePizza,
+      veggieDebuff,
+      veggieQuote,
       payout: progress.payout,
       tripleteBonus,
       winner: meal.winner,

@@ -21,6 +21,8 @@ export class ProgressionModal {
     this.isOpen = false;
     this.tab = 'chapters'; // 'chapters' | 'npcs' | 'recipes' | 'calendar'
     this._confirmPrestige = false;
+    this._recipeFilterStatus = 'all'; // 'all' | 'missing' | 'found'
+    this._recipeFilterSlot = 'all'; // 'all' | 'Pranzo' | 'Merenda' | 'Cena'
   }
 
   init() {
@@ -95,7 +97,7 @@ export class ProgressionModal {
           <div class="result-banner win">
             <div class="result-title">⭐ PRESTIGIO ${nextPrestigeNum} PRONTO! ${nextTier ? `${nextTier.icon} ${nextTier.title}` : `(Stelle attuali: ${gs.prestigeStars})`}</div>
             <div class="result-quote">
-              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, <strong>Ricettario</strong> (con i premi da 10/25/45/71 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
+              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, <strong>Ricettario</strong> (con i premi da 15/40/75/110/150 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
               ${
                 nextTier
                   ? `<br/>🎁 <strong>PREMIO PRESTIGIO ${nextPrestigeNum}:</strong> ${nextTier.shortUnlock}`
@@ -232,7 +234,15 @@ export class ProgressionModal {
         )
         .join('');
 
-      const gridHtml = allDishes
+      const filteredDishes = allDishes.filter((d) => {
+        if (this._recipeFilterSlot !== 'all' && d.slot !== this._recipeFilterSlot) return false;
+        const found = discoveredSet.has(d.id);
+        if (this._recipeFilterStatus === 'missing' && found) return false;
+        if (this._recipeFilterStatus === 'found' && !found) return false;
+        return true;
+      });
+
+      const gridHtml = filteredDishes
         .map((d) => {
           const found = discoveredSet.has(d.id);
           return `
@@ -252,8 +262,35 @@ export class ProgressionModal {
           📖 <strong>Ricettario della Friggitora:</strong> hai scoperto <strong>${discoveredSet.size} / ${allDishes.length}</strong> piatti! Ogni piatto servito a Pranzo, Merenda o Cena viene registrato qui.
         </div>
         <div class="shop-list">${milHtml}</div>
-        <div class="shop-section-title">🍽️ Collezione Completa (${allDishes.length} Piatti)</div>
-        <div class="recipe-grid">${gridHtml}</div>
+        <div class="shop-section-title">🍽️ Collezione Completa (${filteredDishes.length} / ${allDishes.length} Piatti)</div>
+        <div class="recipe-filters">
+          <div class="stake-row">
+            ${[
+              ['all', 'Tutti'],
+              ['missing', `Mancanti (${allDishes.length - discoveredSet.size})`],
+              ['found', `Scoperti (${discoveredSet.size})`],
+            ]
+              .map(
+                ([val, lbl]) =>
+                  `<button type="button" class="stake-btn ${this._recipeFilterStatus === val ? 'active' : ''}" data-action="recipe-status" data-val="${val}">${lbl}</button>`
+              )
+              .join('')}
+          </div>
+          <div class="stake-row">
+            ${[
+              ['all', 'Tutti i Pasti'],
+              ['Pranzo', '🍝 Pranzo'],
+              ['Merenda', '🥪 Merenda'],
+              ['Cena', '🍗 Cena'],
+            ]
+              .map(
+                ([val, lbl]) =>
+                  `<button type="button" class="stake-btn ${this._recipeFilterSlot === val ? 'active' : ''}" data-action="recipe-slot" data-val="${val}">${lbl}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+        <div class="recipe-grid">${gridHtml || '<div class="morning-subcard">Nessun piatto con questo filtro!</div>'}</div>
       `;
     } else {
       const dayInMonth = ((Math.max(1, gs.dayNumber) - 1) % 28) + 1;
@@ -325,6 +362,16 @@ export class ProgressionModal {
         }
         if (action === 'claim-recipe') {
           this.gameState.claimRecipeMilestone(Number.parseInt(btn.dataset.count, 10));
+          this.render();
+          return;
+        }
+        if (action === 'recipe-status') {
+          this._recipeFilterStatus = btn.dataset.val;
+          this.render();
+          return;
+        }
+        if (action === 'recipe-slot') {
+          this._recipeFilterSlot = btn.dataset.val;
           this.render();
           return;
         }

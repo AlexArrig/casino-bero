@@ -4,11 +4,18 @@ const CANDIDATES_PER_MEAL = 5;
 const ODDS_TIERS = [2.0, 2.3, 2.7, 3.2, 3.8];
 const TIER_WEIGHTS = [30, 25, 20, 15, 10];
 
-// Piatti iconici sempre presenti nel menù giornaliero della Friggitora
+// Piatti molto comuni (probabilità alta, ma NON più fissi ogni singolo giorno!)
+const POPULAR_DISH_IDS = {
+  pranzo: new Set(['pollo-patate-p', 'finocchini-p', 'pasta-tonno-p']),
+  merenda: new Set(['merenda-q8-marika']),
+  cena: new Set(['pollo-patate-c', 'finocchini-c', 'pasta-tonno-c']),
+};
+
+// Piatti "classici" per bonus evento Offerta Finocchini & Patate e achievement
 const SIGNATURE_DISH_IDS = {
-  pranzo: ['pollo-patate-p', 'finocchini-p'],
-  merenda: ['merenda-q8-marika'],
-  cena: ['pollo-patate-c', 'finocchini-c'],
+  pranzo: new Set(['pollo-patate-p', 'finocchini-p']),
+  merenda: new Set(['merenda-q8-marika']),
+  cena: new Set(['pollo-patate-c', 'finocchini-c']),
 };
 
 const customDishPools = {
@@ -124,18 +131,39 @@ function pickWeightedWithoutReplacement(items, weights, count, rng) {
 }
 
 /**
+ * Determina se Sabato (5) o Domenica (6) sera la Friggitora ordina a sorpresa
+ * la Pizza da asporto (pagata da lei!). Non succede tutte le settimane (~50%)
+ * e mai sia Sabato che Domenica nella stessa settimana.
+ */
+export function isSurprisePizzaDinnerDay(dayNumber, runSeed = 1) {
+  const weekday = getWeekdayIndex(dayNumber);
+  if (weekday !== 5 && weekday !== 6) return false;
+  const weekNum = Math.floor((Math.max(1, dayNumber) - 1) / 7) + 1;
+  const h = hashSeed(`PIZZA-SURPRISE-${runSeed}-W-${weekNum}`)();
+  // ~55% delle settimane c'è una serata Pizza a sorpresa (o sabato o domenica)
+  if (h % 100 >= 55) return false;
+  const targetWeekday = (h >>> 8) % 2 === 0 ? 5 : 6;
+  return weekday === targetWeekday;
+}
+
+/**
  * Genera il menù di Pranzo, Merenda e Cena per il Giorno in-game `dayNumber` + `runSeed`.
- * - Se `momAway` è false: menù della Friggitora (sempre con Finocchini & Pollo con patate novelle).
+ * - Se `momAway` è false: menù della Friggitora (150 piatti totali).
+ *   - Patate novelle, Finocchini gratinati, Pasta al tonno e Merenda all'IP sono comuni (peso alto),
+ *     ma NON fissi ogni singolo giorno.
+ *   - Domenica a Pranzo: Spaghetti alle vongole ha probabilità molto alta!
+ *   - I piatti non ancora scoperti nel Ricettario mantengono sempre alta priorità (5x candidati / 4.5x vincitore).
+ *   - Sabato o Domenica sera (non tutte le settimane): può scattare la Pizza da asporto a sorpresa!
  * - Se `momAway` è true: Berò cucina da solo — tutto Cibo Spazzatura!
- * - Se `discoveredDishes` è passato (e non siamo in SameSeed): i piatti non ancora scoperti
- *   nel Ricettario ricevono peso molto più alto sia come candidati (5x) sia come piatto del giorno (4.5x)!
  * Garantisce che lo stesso piatto NON venga mai mangiato due volte nello stesso giorno!
  */
 export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, discoveredDishes = null) {
   const seedString = `CASINO-BERO-RUN-${runSeed}-DAY-${dayNumber}-${momAway ? 'JUNK' : 'MOM'}`;
   const rng = mulberry32(hashSeed(seedString)());
+  const weekday = getWeekdayIndex(dayNumber);
   const discoveredSet =
     !momAway && Array.isArray(discoveredDishes) ? new Set(discoveredDishes) : null;
+  const surprisePizzaTonight = !momAway && isSurprisePizzaDinnerDay(dayNumber, runSeed);
   const meals = {};
   const usedWinnerNames = new Set();
 
@@ -143,20 +171,33 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, dis
     const basePool = momAway ? JUNK_FOOD_CATALOG[slot.id] : DISH_CATALOG[slot.id];
     const extraPool = momAway ? [] : customDishPools[slot.id] || [];
     const pool = [...basePool, ...extraPool];
-    const mandatoryIds = momAway ? [] : SIGNATURE_DISH_IDS[slot.id] || [];
+    const popularSet = POPULAR_DISH_IDS[slot.id] || new Set();
+    const signatureSet = SIGNATURE_DISH_IDS[slot.id] || new Set();
 
-    const mandatoryDishes = pool.filter((d) => mandatoryIds.includes(d.id));
-    const optionalDishes = pool.filter((d) => !mandatoryIds.includes(d.id));
-
-    const remainingSlots = Math.max(0, CANDIDATES_PER_MEAL - mandatoryDishes.length);
-    let pickedOptional;
-    if (discoveredSet) {
-      const optWeights = optionalDishes.map((d) => (discoveredSet.has(d.id) ? 1 : 5));
-      pickedOptional = pickWeightedWithoutReplacement(optionalDishes, optWeights, remainingSlots, rng);
+    let picked;
+    if (momAway) {
+      picked = shuffleWithRng(pool, rng).slice(0, CANDIDATES_PER_MEAL);
     } else {
-      pickedOptional = shuffleWithRng(optionalDishes, rng).slice(0, remainingSlots);
+      const weights = pool.map((d) => {
+        let w = 1;
+        if (popularSet.has(d.id)) {
+          w *= d.id === 'merenda-q8-marika' ? 3.2 : 2.8;
+        }
+        // Domenica a Pranzo: Spaghetti alle vongole ha probabilità alta!
+        if (weekday === 6 && slot.id === 'pranzo' && d.id === 'spaghetti-vongole-p') {
+          w *= 7.0;
+        }
+        // Regola: alta probabilità di piatti ancora non scoperti nel Ricettario
+        if (discoveredSet && !discoveredSet.has(d.id)) {
+          w *= 5.0;
+        }
+        return w;
+      });
+      picked = shuffleWithRng(
+        pickWeightedWithoutReplacement(pool, weights, CANDIDATES_PER_MEAL, rng),
+        rng
+      );
     }
-    const picked = shuffleWithRng([...mandatoryDishes, ...pickedOptional], rng);
 
     const orderedOdds = shuffleWithRng(ODDS_TIERS, rng);
     const candidates = picked.map((dish, idx) => {
@@ -170,7 +211,7 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, dis
         canonicalName: dish.name,
         name: displayName,
         odds: orderedOdds[idx],
-        isSignature: mandatoryIds.includes(dish.id),
+        isSignature: !momAway && signatureSet.has(dish.id),
         isJunk: Boolean(momAway),
       };
     });
@@ -181,11 +222,14 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, dis
     );
     const winPool = eligibleForWin.length > 0 ? eligibleForWin : sortedForWeight;
     const winWeights = winPool.map((c, idx) => {
-      const baseW = TIER_WEIGHTS[idx] ?? 10;
-      if (discoveredSet && !discoveredSet.has(c.id)) {
-        return baseW * 4.5;
+      let w = TIER_WEIGHTS[idx] ?? 10;
+      if (!momAway && weekday === 6 && slot.id === 'pranzo' && c.id === 'spaghetti-vongole-p') {
+        w *= 3.2;
       }
-      return baseW;
+      if (discoveredSet && !discoveredSet.has(c.id)) {
+        w *= 4.5;
+      }
+      return w;
     });
     const winIdx = pickWeightedIndex(winWeights, rng);
     const winner = winPool[winIdx];
@@ -197,6 +241,7 @@ export function generateGameDayMenu(dayNumber, runSeed = 1, momAway = false, dis
       winnerId: winner.id,
       winner,
       isJunkMenu: Boolean(momAway),
+      isSurprisePizza: slot.id === 'cena' && surprisePizzaTonight,
     };
   }
 

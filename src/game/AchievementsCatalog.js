@@ -58,9 +58,9 @@ export const ACHIEVEMENTS = [
   {
     id: 'recipes_all',
     icon: '🌟',
-    name: 'Gran Maestro dei 71 Piatti',
-    desc: 'Completa al 100% il Ricettario della Friggitora (71/71)!',
-    reward: 2000,
+    name: 'Gran Maestro dei 150 Piatti',
+    desc: 'Completa al 100% il Ricettario della Friggitora (150/150)!',
+    reward: 3500,
     tier: 'legendary',
   },
   {

@@ -5531,3 +5531,209 @@ body {
 .ac-banner.off small {
   color: #cbd5e1;
 }
+
+/* ============================================================================
+   PIZZA A SORPRESA & DEBUFF VERDURE (-5%) CON ANIMAZIONE DI DISGUSTO
+   ============================================================================ */
+.pizza-surprise-card {
+  position: relative;
+  padding: 16px 14px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(180, 83, 9, 0.42), rgba(153, 27, 27, 0.48));
+  border: 2px solid #facc15;
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  text-align: center;
+  margin-bottom: 12px;
+  animation: pizzaPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pizza-surprise-anim {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  margin-bottom: 4px;
+}
+
+.pizza-box-bounce {
+  font-size: 42px;
+  display: inline-block;
+  animation: pizzaBounce 0.9s ease-in-out infinite alternate;
+  filter: drop-shadow(0 4px 10px rgba(250, 204, 21, 0.45));
+}
+
+.pizza-sparkle {
+  position: absolute;
+  font-size: 18px;
+  animation: pizzaSparkle 1.2s ease-in-out infinite alternate;
+}
+
+.pizza-sparkle.s1 {
+  left: -26px;
+  top: 2px;
+}
+
+.pizza-sparkle.s2 {
+  right: -26px;
+  bottom: 2px;
+  animation-delay: 0.35s;
+}
+
+.pizza-surprise-title {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #fef08a;
+  line-height: 1.25;
+  margin-bottom: 5px;
+}
+
+.pizza-surprise-sub {
+  font-size: 12.5px;
+  color: #fff7ed;
+  line-height: 1.35;
+}
+
+@keyframes pizzaPopIn {
+  0% { transform: scale(0.84); opacity: 0; }
+  70% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pizzaBounce {
+  0% { transform: translateY(0) rotate(-6deg) scale(1); }
+  100% { transform: translateY(-7px) rotate(8deg) scale(1.1); }
+}
+
+@keyframes pizzaSparkle {
+  0% { transform: scale(0.8) rotate(-10deg); opacity: 0.6; }
+  100% { transform: scale(1.25) rotate(12deg); opacity: 1; }
+}
+
+.veggie-ick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, rgba(22, 62, 34, 0.72), rgba(20, 38, 22, 0.85));
+  border: 1.5px solid rgba(132, 204, 22, 0.7);
+  box-shadow: 0 0 18px rgba(132, 204, 22, 0.2);
+  animation: veggieCardWobble 0.55s ease-out;
+}
+
+.veggie-ick-stage {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+}
+
+.veggie-face {
+  font-size: 28px;
+  display: inline-block;
+  animation: veggieHeadShake 0.85s ease-in-out infinite;
+}
+
+.veggie-hand {
+  font-size: 18px;
+  display: inline-block;
+  animation: veggiePushHand 1.1s ease-in-out infinite;
+}
+
+.veggie-bowl-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  animation: veggieBowlSlide 1.1s ease-in-out infinite;
+}
+
+.veggie-steam {
+  font-size: 12px;
+  line-height: 1;
+  filter: hue-rotate(85deg) saturate(2);
+  animation: veggieSteamRise 1.2s ease-in-out infinite;
+}
+
+.veggie-bowl {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.veggie-ick-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.veggie-ick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.veggie-ick-head strong {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #bef264;
+}
+
+.veggie-debuff-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.24);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.veggie-ick-quote {
+  font-size: 12px;
+  color: #ecfccb;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+@keyframes veggieCardWobble {
+  0% { transform: translateX(-8px) rotate(-1deg); }
+  25% { transform: translateX(7px) rotate(1deg); }
+  50% { transform: translateX(-5px) rotate(-0.6deg); }
+  75% { transform: translateX(3px) rotate(0.4deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+
+@keyframes veggieHeadShake {
+  0%, 100% { transform: rotate(-10deg) scale(1); }
+  50% { transform: rotate(10deg) scale(1.06); }
+}
+
+@keyframes veggiePushHand {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(4px); }
+}
+
+@keyframes veggieBowlSlide {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6px) rotate(5deg); }
+}
+
+@keyframes veggieSteamRise {
+  0% { transform: translateY(3px) scale(0.85); opacity: 0.45; }
+  50% { transform: translateY(-4px) scale(1.1); opacity: 1; }
+  100% { transform: translateY(3px) scale(0.85); opacity: 0.45; }
+}
+
+.recipe-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}

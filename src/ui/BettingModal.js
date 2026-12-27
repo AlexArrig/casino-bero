@@ -216,7 +216,9 @@ export class BettingModal {
           const alreadyEaten = isAlreadyEatenDish(dish);
           const isEliminated = progress.eliminatedIds.includes(dish.id) || alreadyEaten;
           const isSelected = !progress.resolved && dish.id === this.selectedDishId;
-          const isWinner = progress.resolved && dish.id === menu.winnerId;
+          const isWinner =
+            progress.resolved &&
+            (progress.surprisePizza ? dish.id === progress.pickedId : dish.id === menu.winnerId);
           const isPicked = progress.resolved && dish.id === progress.pickedId;
 
           let cls = 'dish-card';
@@ -296,27 +298,82 @@ export class BettingModal {
       } else {
         const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
         const resultTone = progress.won ? 'win' : progress.refunded ? 'info' : 'loss';
-        const resultHeading = progress.won
-          ? `🎉 PRESO! Hai vinto +${progress.payout} €`
-          : progress.refunded
-            ? `🛋️ Polizza Divano: rimborsati ${progress.payout} €`
-            : `😅 La Friggitora ha cucinato altro!`;
+        const isPizzaSurprise = Boolean(progress.surprisePizza);
+        const isVeggieDebuff = Boolean(progress.veggieDebuff);
 
-        const quoteText =
-          this.lastResult?.mealId === this.activeMealId
+        const resultHeading = isPizzaSurprise
+          ? `🍕 SORPRESA! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza!!`
+          : progress.won
+            ? `🎉 PRESO! Hai vinto +${progress.payout} €`
+            : progress.refunded
+              ? `🛋️ Polizza Divano: rimborsati ${progress.payout} €`
+              : `😅 La Friggitora ha cucinato altro!`;
+
+        const quoteText = isPizzaSurprise
+          ? `Pizza da asporto pagata dalla Friggitora! Boost <strong>+10%</strong> oggi e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`
+          : this.lastResult?.mealId === this.activeMealId
             ? this.lastResult.quote
             : `Piatto servito: ${menu.winner.icon} ${menu.winner.name}`;
 
+        const pizzaPopupHtml = isPizzaSurprise
+          ? `
+            <div class="pizza-surprise-card">
+              <div class="pizza-surprise-anim" aria-hidden="true">
+                <span class="pizza-box-bounce">🍕</span>
+                <span class="pizza-sparkle s1">✨</span>
+                <span class="pizza-sparkle s2">🎉</span>
+              </div>
+              <div class="pizza-surprise-title">${resultHeading}</div>
+              <div class="pizza-surprise-sub">${quoteText}</div>
+              ${
+                this.lastResult?.tripleteBonus
+                  ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${this.lastResult.tripleteBonus} € extra!</div>`
+                  : ''
+              }
+            </div>
+          `
+          : `
+            <div class="result-banner ${resultTone}">
+              <div class="result-title">${resultHeading}</div>
+              <div class="result-quote">${quoteText}</div>
+              ${
+                this.lastResult?.tripleteBonus
+                  ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${this.lastResult.tripleteBonus} € extra!</div>`
+                  : ''
+              }
+            </div>
+          `;
+
+        const veggieQuote =
+          this.lastResult?.mealId === this.activeMealId && this.lastResult.veggieQuote
+            ? this.lastResult.veggieQuote
+            : 'Berò spinge via la scodella con due dita: "Ma le verdure no... i finocchini un c’erano?!"';
+
+        const veggieIckHtml = isVeggieDebuff
+          ? `
+            <div class="veggie-ick-card">
+              <div class="veggie-ick-stage" aria-hidden="true">
+                <span class="veggie-face">🤢</span>
+                <span class="veggie-hand">🫱</span>
+                <span class="veggie-bowl-wrap">
+                  <span class="veggie-steam">♨️</span>
+                  <span class="veggie-bowl">🥣</span>
+                </span>
+              </div>
+              <div class="veggie-ick-body">
+                <div class="veggie-ick-head">
+                  <strong>😖 BERÒ NON È PER NIENTE INVOGLIATO!</strong>
+                  <span class="veggie-debuff-pill">-5% Morale Oggi</span>
+                </div>
+                <div class="veggie-ick-quote">${veggieQuote}</div>
+              </div>
+            </div>
+          `
+          : '';
+
         footerHtml = `
-          <div class="result-banner ${resultTone}">
-            <div class="result-title">${resultHeading}</div>
-            <div class="result-quote">${quoteText}</div>
-            ${
-              this.lastResult?.tripleteBonus
-                ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${this.lastResult.tripleteBonus} € extra!</div>`
-                : ''
-            }
-          </div>
+          ${pizzaPopupHtml}
+          ${veggieIckHtml}
           <div class="result-actions">
             ${
               nextUnresolved
