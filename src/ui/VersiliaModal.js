@@ -351,6 +351,10 @@ export class VersiliaModal {
             }
           },
         });
+        if (this.gameState.hasMasterPerk?.('scratch')) {
+          if (this._activeTicket.peekIdx == null) this._activeTicket.peekIdx = Math.floor(Math.random() * this._activeTicket.cells.length);
+          this._scratchWidget.preReveal(this._activeTicket.peekIdx);
+        }
       }
     }
     if (this._showScratchRecords) {

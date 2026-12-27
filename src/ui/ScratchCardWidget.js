@@ -64,6 +64,20 @@ export class IpScratchCardCanvas {
     ctx.fillText('Trova 3 simboli uguali per vincere fino a 2.500 €', w / 2, h / 2 + 12);
   }
 
+  /** Occhio di Marika (Perk Maestro): toglie la patina da una casella (griglia 3×2). */
+  preReveal(index, cols = 3, rows = 2) {
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) return;
+    const cw = this.canvas.width / cols;
+    const ch = this.canvas.height / rows;
+    const x = (index % cols) * cw;
+    const y = Math.floor(index / cols) * ch;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillRect(x + 3, y + 3, cw - 6, ch - 6);
+    ctx.restore();
+  }
+
   _getPos(ev) {
     const rect = this.canvas.getBoundingClientRect();
     return {

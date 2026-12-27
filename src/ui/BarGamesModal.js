@@ -15,6 +15,9 @@ import {
   computeMinesMultiplier,
   diceBetsFor,
   minesHintsForRank,
+  minesBombChances,
+  minesNeighbors,
+  MINES_RULES,
   raceSpeedForRank,
   diceTablesForRank,
   maxDiceForRank,
@@ -451,6 +454,7 @@ export class BarGamesModal {
           },
           onMatchEnd: (won, p, ai) => this._finishFoosball(won, p, ai),
         });
+        this._foosballEngine.autoKeeper = Boolean(this.gameState.hasMasterPerk?.('foosball'));
       }
     }
     if (this.gameType === 'darts' && this._darts.active) {
@@ -459,6 +463,7 @@ export class BarGamesModal {
         this._dartsEngine = new DartsBoardEngine(canvas, {
           onThrow: (hit) => this._onDartThrown(hit),
         });
+        this._dartsEngine.steadyLast = Boolean(this.gameState.hasMasterPerk?.('darts'));
         this._dartsEngine.setDarts(this._darts.darts, this._darts.darts.length < 3);
       }
     }
@@ -481,8 +486,8 @@ export class BarGamesModal {
     const m = this._mines;
     const safeHits = this._minesRiskHits();
     const bonus = this._minesHintBonus();
-    const curMult = computeMinesMultiplier(m.bombsCount, safeHits, 25 - (m.hints?.size || 0)) * bonus;
-    const nextMult = computeMinesMultiplier(m.bombsCount, safeHits + 1, 25 - (m.hints?.size || 0)) * bonus;
+    const curMult = this._minesBaseMult() * bonus;
+    const nextMult = m.perkMult == null ? computeMinesMultiplier(m.bombsCount, safeHits + 1, 25 - (m.hints?.size || 0)) * bonus : null;
     const curCashout = Math.round(m.bet * curMult * this.gameState.getGameWinMultiplier('mines', undefined, 1));
     const hintsLeft = [...m.hints].filter((i) => !m.revealed.has(i)).length;
     const showAll = !m.active && m.result !== null;
@@ -502,7 +507,7 @@ export class BarGamesModal {
         icon = '💥';
       } else if (isRevealed) {
         cls += ' safe';
-        icon = '🥔';
+        icon = m.counts?.has(i) ? `<span class="mines-count">${m.counts.get(i)}</span>` : '🥔';
       } else if (showAll && isBomb) {
         cls += ' reveal-bomb';
         icon = '💣';
@@ -522,7 +527,8 @@ export class BarGamesModal {
               ${safeHits > 0 ? `💸 INCASSA ORA (${curCashout.toLocaleString('it-IT')} € · ${curMult.toFixed(2)}x)` : m.hints.size ? '👆 Scopri almeno 1 padella coperta (non ✨)!' : '👆 Scopri almeno 1 coperchio!'}
             </button>
             <div class="game-note" style="text-align:center">
-              Ora <strong>${curMult.toFixed(2)}x</strong> · prossimo coperchio <strong>${nextMult.toFixed(2)}x</strong>
+              Ora <strong>${curMult.toFixed(2)}x</strong> · ${nextMult != null ? `prossimo coperchio <strong>${nextMult.toFixed(2)}x</strong>` : '👃 più è rischiosa la padella, più sale'}
+              ${m.perkMult != null ? `<br/>👃 Naso da Friggitora: <strong>${Math.max(0, 3 - m.counts.size)}</strong> ${3 - m.counts.size === 1 ? 'numero rimasto' : 'numeri rimasti'}` : ''}
               ${m.hints.size ? `<br/>✨ Sicure aperte <strong>${m.hints.size - hintsLeft}/${m.hints.size}</strong> · bonus <strong>×${bonus.toFixed(2)}</strong>${hintsLeft ? ' (aprile tutte!)' : ' (pieno!)'}` : ''}
             </div>
           `
@@ -548,6 +554,14 @@ export class BarGamesModal {
       ${m.result ? `<div class="result-banner ${m.result.won ? 'win' : 'loss'}"><div class="result-title">${m.result.title}</div><div class="result-quote">${m.result.text}</div></div>` : ''}
       <div class="mines-grid">${cellsHtml}</div>
     `;
+  }
+
+  /** Moltiplicatore base: col Naso da Friggitora cresce col rischio vero di ogni padella scoperta. */
+  _minesBaseMult(extraHits = 0) {
+    const m = this._mines;
+    if (m.perkMult == null) return computeMinesMultiplier(m.bombsCount, this._minesRiskHits() + extraHits, 25 - (m.hints?.size || 0));
+    if (this._minesRiskHits() <= 0 && !extraHits) return 1.0;
+    return Math.min(MINES_RULES.maxMult, Math.round(m.perkMult * 100) / 100);
   }
 
   /** Padelle coperte scoperte a rischio (quelle ✨ svelate dal rank non contano). */
@@ -597,6 +611,9 @@ export class BarGamesModal {
       hints,
       hitBomb: -1,
       result: null,
+      // Naso da Friggitora (Perk Maestro): numeri sulle prime 3 padelle scoperte rischiando.
+      counts: new Map(),
+      perkMult: gs.hasMasterPerk?.('mines') ? MINES_RULES.fairFactor : null,
     };
     gs.emitSound('sizzle');
     this.render();
@@ -623,7 +640,16 @@ export class BarGamesModal {
       return;
     }
 
+    if (m.perkMult != null && !m.hints.has(idx)) {
+      // Crescita giusta: 1 / probabilità vera che questa padella fosse sicura, dati i numeri visti.
+      const known = new Set([...m.hints, ...m.revealed]);
+      const p = minesBombChances(m.bombsCount, known, m.counts).get(idx) ?? 0;
+      m.perkMult *= 1 / Math.max(0.01, 1 - p);
+    }
     m.revealed.add(idx);
+    if (m.perkMult != null && !m.hints.has(idx) && m.counts.size < 3) {
+      m.counts.set(idx, minesNeighbors(idx).filter((x) => m.bombs.has(x)).length);
+    }
     gs.emitSound('click');
     const maxSafe = 25 - m.bombsCount;
     if (m.revealed.size >= maxSafe) {
@@ -642,7 +668,7 @@ export class BarGamesModal {
       m.active = true;
       return;
     }
-    const mult = computeMinesMultiplier(m.bombsCount, this._minesRiskHits(), 25 - (m.hints?.size || 0)) * this._minesHintBonus();
+    const mult = this._minesBaseMult() * this._minesHintBonus();
     // _payoutWin applica il moltiplicatore del rank pieno: qui lo si riporta al rank 1,
     // il resto lo danno le padelle sicure aperte (_minesHintBonus).
     const rankScale = gs.getGameWinMultiplier('mines', undefined, 1) / gs.getGameWinMultiplier('mines');
@@ -817,9 +843,9 @@ export class BarGamesModal {
         const ballPos = ballList[i];
         const bx = w / 2 + ballPos.x * colGap;
         const by = topY - 8 + ballPos.y * rowStep;
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = ballPos.golden ? '#fde047' : '#f59e0b';
         ctx.beginPath();
-        ctx.arc(bx, by, 7.2, 0, Math.PI * 2);
+        ctx.arc(bx, by, ballPos.golden ? 8.6 : 7.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fef3c7';
         ctx.beginPath();
@@ -832,13 +858,20 @@ export class BarGamesModal {
     ctx.restore();
   }
 
+  /** Patata d'Oro: al Rank 10, 1 patata su 30 è dorata. */
+  _rollGoldenPotato() {
+    return Boolean(this.gameState.hasMasterPerk?.('plinko')) && Math.random() < 1 / 30;
+  }
+
   _drawPlinkoStatic() {
     this._drawPlinkoCanvas([]);
   }
 
   _settlePlinkoBall(ball, now, silent = false) {
     const gs = this.gameState;
-    const { bet, slotIdx, slotMult } = ball;
+    const { bet, slotIdx } = ball;
+    // Patata d'Oro (Perk Maestro): vale doppio dove cade.
+    const slotMult = ball.golden ? ball.slotMult * 2 : ball.slotMult;
     this._plinko.lastSlot = slotIdx;
 
     const rawPayout = bet * slotMult;
@@ -874,7 +907,7 @@ export class BarGamesModal {
     this._plinko.lastResult = {
       won,
       title: won
-        ? `🥔 CENTRO ${slotMult}x! +${payout.toLocaleString('it-IT')} €`
+        ? `${ball.golden ? '🥇 PATATA D’ORO' : '🥔 CENTRO'} ${slotMult}x! +${payout.toLocaleString('it-IT')} €`
         : `😅 Tasca ${slotMult}x (+${payout} €)`,
       text: won
         ? `La Patata Novella è rimbalzata nella tasca d’oro ${slotMult}x!`
@@ -927,7 +960,7 @@ export class BarGamesModal {
         const x = p0.x + (p1.x - p0.x) * localT + b.jitterX * Math.sin(t * Math.PI);
         const bounce = -Math.sin(localT * Math.PI) * 0.25;
         const y = p0.y + (p1.y - p0.y) * (localT * localT) + bounce;
-        drawList.push({ x, y });
+        drawList.push({ x, y, golden: b.golden });
       }
 
       if (hitPegThisFrame && now - this._plinko.lastTickSoundMs >= 55) {
@@ -999,6 +1032,7 @@ export class BarGamesModal {
       dur: 1360 + Math.random() * 160,
       jitterX: (Math.random() - 0.5) * 0.16,
       lastRow: -1,
+      golden: this._rollGoldenPotato(),
     });
 
     gs.advanceClock(GAME_MINUTES.plinko);
@@ -1055,6 +1089,7 @@ export class BarGamesModal {
           dur: 1340 + Math.random() * 180,
           jitterX: (Math.random() - 0.5) * 0.2,
           lastRow: -1,
+          golden: this._rollGoldenPotato(),
         });
         // Ogni patata della raffica costa il suo tempo pieno
         this.gameState.advanceClock(GAME_MINUTES.plinko);
@@ -1082,6 +1117,19 @@ export class BarGamesModal {
       .join('');
   }
 
+  /** Memoria da bar (Perk Maestro): Assi e Tre già usciti. */
+  _briscolaMemoryHtml() {
+    if (!this.gameState.hasMasterPerk?.('briscola')) return '';
+    const b = this._briscola;
+    const still = new Set([...b.deck, ...b.playerHand, ...b.aiHand, b.table?.aiCard, b.table?.playerCard].filter(Boolean).map((c) => c.uid));
+    const ranks = b.mode === 'fast' ? BRISCOLA_RANKS_16 : BRISCOLA_RANKS_40;
+    const gone = [];
+    for (const r of ranks.filter((x) => x.pts >= 10)) {
+      for (const su of BRISCOLA_SUITS) if (!still.has(`${su.id}-${r.id}`)) gone.push(`${r.shortRank}${su.icon}`);
+    }
+    return `<span class="brisc-memory">🧠 Carichi usciti: <strong>${gone.length ? gone.join(' ') : 'nessuno'}</strong></span>`;
+  }
+
   _syncBriscolaLiveDom() {
     if (!this.isOpen || !this.root || this.gameType !== 'briscola' || !this._briscola.active) return;
     const b = this._briscola;
@@ -1094,6 +1142,7 @@ export class BarGamesModal {
         <span>⭐ Briscola: <strong style="color:${br.color}">${br.suitIcon} ${br.suitName}</strong></span>
         <span>Tu <strong>${b.playerPts}</strong> · ${oppName} <strong>${b.aiPts}</strong></span>
         <span>Mazzo: <strong>${b.deck.length}</strong></span>
+        ${this._briscolaMemoryHtml()}
       `;
     }
     const logEl = this.root.querySelector('[data-ref="briscLog"]');
@@ -1153,6 +1202,7 @@ export class BarGamesModal {
         <span>⭐ Briscola: <strong style="color:${br.color}">${br.suitIcon} ${br.suitName}</strong></span>
         <span>Tu <strong>${b.playerPts}</strong> · ${oppName} <strong>${b.aiPts}</strong></span>
         <span>Mazzo: <strong>${b.deck.length}</strong></span>
+        ${this._briscolaMemoryHtml()}
       </div>
       <div class="briscola-stage-wrap">
         <canvas class="briscola-canvas" data-ref="briscolaCanvas"></canvas>
@@ -1505,13 +1555,20 @@ export class BarGamesModal {
             text: 'Volata pazzesca fino al traguardo! Hai azzeccato il mezzo giusto!',
           };
         } else {
-          gs.recordLedger('race', { spent: bet, won: 0, play: true });
+          // Piazzato (Perk Maestro): se il tuo mezzo arriva 2°, ti torna metà puntata.
+          const second = speeds.map((sp, i) => [sp, i]).filter(([, i]) => i !== winnerIdx).sort((a, b) => b[0] - a[0])[0]?.[1];
+          const placed = gs.hasMasterPerk?.('race') && RACERS[second]?.id === this._race.pick;
+          const refund = placed ? Math.round(bet * 0.5) : 0;
+          if (refund) gs.addChips(refund);
+          gs.recordLedger('race', { spent: bet, won: refund, play: true });
           gs.recordGamblingOutcome(false);
-          gs.emitSound('loss');
+          gs.emitSound(refund ? 'win' : 'loss');
           this._race.result = {
             won: false,
             title: `🏁 Ha vinto ${winner.icon} ${winner.name}!`,
-            text: `Il tuo mezzo è rimasto imbottigliato dietro un trattore (-${bet} €).`,
+            text: refund
+              ? `🥈 Piazzato! Il tuo mezzo è arrivato 2°: ti torna metà puntata (+${refund.toLocaleString('it-IT')} €).`
+              : `Il tuo mezzo è rimasto imbottigliato dietro un trattore (-${bet} €).`,
           };
         }
         this._race.eventText = '';
@@ -1641,6 +1698,16 @@ export class BarGamesModal {
       this._dice.rolling = false;
       this._dice.faces = finals;
       this._dice.wins = finals.map((f) => spec.check(f));
+      // Dado fortunato (Perk Maestro): 1 volta al giorno, se perdi, un dado si ritira da solo.
+      let luckyNote = '';
+      if (gs.hasMasterPerk?.('dice') && !gs.todayFlags.luckyDieUsed && !this._dice.wins[0]) {
+        gs.todayFlags.luckyDieUsed = true;
+        const di = Math.floor(Math.random() * finals[0].length);
+        const before = finals[0][di];
+        finals[0] = finals[0].map((x, i) => (i === di ? 1 + Math.floor(Math.random() * 6) : x));
+        this._dice.wins[0] = spec.check(finals[0]);
+        luckyNote = ` · 🎲 Dado fortunato: ${DIE_FACES[before - 1]} → ${DIE_FACES[finals[0][di] - 1]}${this._dice.wins[0] ? ', salvato!' : ''}`;
+      }
       let totalWon = 0;
       finals.forEach((f, t) => {
         const won = this._dice.wins[t];
@@ -1665,12 +1732,12 @@ export class BarGamesModal {
           ? {
               won: totalWon >= spent,
               title: `🎲 ${tables > 1 ? `${hits} su ${tables} presi` : `PRESO ${sums}`}! +${totalWon.toLocaleString('it-IT')} €`,
-              text: `${spec.label} · ${this._rankQuote(spec.mult)}x${tables > 1 ? ` · netto ${totalWon - spent >= 0 ? '+' : ''}${(totalWon - spent).toLocaleString('it-IT')} €` : ''}`,
+              text: `${spec.label} · ${this._rankQuote(spec.mult)}x${luckyNote}${tables > 1 ? ` · netto ${totalWon - spent >= 0 ? '+' : ''}${(totalWon - spent).toLocaleString('it-IT')} €` : ''}`,
             }
           : {
               won: false,
               title: `🎲 Uscito ${sums}`,
-              text: `Niente da fare stavolta su ${spec.label} (-${spent.toLocaleString('it-IT')} €).`,
+              text: `Niente da fare stavolta su ${spec.label} (-${spent.toLocaleString('it-IT')} €)${luckyNote}.`,
             };
       gs.advanceClock(GAME_MINUTES.dice * tables);
       this.render();

@@ -321,7 +321,7 @@ export class LifestyleModal {
     const wheelTop = Math.round(wheelCost * VIP_WHEEL.prizes[0].mult);
     const hrBet = gs.getVipHighRollerBet();
     const hrColor = VIP_HIGH_ROLLER.modes.color.mult;
-    const hrNumber = VIP_HIGH_ROLLER.modes.number.mult;
+    const hrNumber = gs.getVipHighRollerSpec('number').mult;
     const roundPrice = gs.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
     const roundDone = Boolean(gs.todayFlags.groupRoundOffered);
 
@@ -390,7 +390,7 @@ export class LifestyleModal {
             <span class="shop-icon">💎</span>
             <div>
               <div class="shop-item-title">Tavolo High-Roller (1/giorno · ${hrBet.toLocaleString('it-IT')} €)</div>
-              <div class="shop-item-desc">Colpo secco da veri ricchi (⏱️ +${GAME_MINUTES.vipHighRoller}m): Colore (${hrColor}x) o Numero Secco (${hrNumber}x)!${rankInlineHtml(gs, 'vipHighRoller')}</div>
+              <div class="shop-item-desc">Colpo secco da veri ricchi (⏱️ +${GAME_MINUTES.vipHighRoller}m): Colore (${hrColor}x) o ${gs.hasMasterPerk('vipHighRoller') ? 'Doppio Numero ✌️' : 'Numero Secco'} (${hrNumber}x)!${rankInlineHtml(gs, 'vipHighRoller')}</div>
             </div>
           </div>
           ${

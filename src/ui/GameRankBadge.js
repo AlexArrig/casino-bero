@@ -1,4 +1,4 @@
-import { rankPerkInfo } from '../game/GameBalance.js';
+import { MASTER_PERKS, MASTER_RANK, rankPerkInfo } from '../game/GameBalance.js';
 
 // Riquadro del rank di un gioco: rank attuale, rank massimo, moltiplicatore delle vincite
 // e partite che mancano al prossimo rank (niente probabilità).
@@ -23,6 +23,13 @@ export function rankBadgeHtml(gameState, key, mode) {
       ? `prossimo tra ${info.playsToNext} ${playsWord(key, info.playsToNext)}${info.boosted ? ' ⚡' : ''}`
       : 'rank massimo (sali di Ascensione)';
   const perk = rankPerkInfo(key, info.rank);
+  // Perk Maestro del Rank 10: obiettivo finché non lo raggiungi, poi attivo.
+  const mp = MASTER_PERKS[key];
+  const master = mp
+    ? info.rank >= MASTER_RANK
+      ? `<div class="master-perk on">🏅 Perk Maestro: <b>${mp.icon} ${mp.name}</b> · ${mp.desc}</div>`
+      : `<div class="master-perk">🔒 Rank ${MASTER_RANK}: <b>${mp.icon} ${mp.name}</b> · ${mp.desc}</div>`
+    : '';
   // Ruota Pazza di oggi su questo gioco: quante vincite potenziate restano.
   const cw = gameState.getCrazyWheelToday?.();
   const crazy =
@@ -37,6 +44,7 @@ export function rankBadgeHtml(gameState, key, mode) {
         <span>${effect}</span>
       </div>
       <div class="game-rank-next">${next}${perk ? ` · <b>🎁 ${perk.now}</b>${perk.next && info.rank < info.max ? ` <span>(${perk.next})</span>` : ''}` : ''}</div>
+      ${master}
       ${crazy}
     </div>
   `;

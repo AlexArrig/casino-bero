@@ -74,6 +74,11 @@ const plays = (game, label, base, opts) => counter(`plays_${game}`, label, base,
 const WEEKLY = { scaled: false };
 /** Azioni contate dalla storia (vedi STORY_HOOKS in GameState). */
 const story = (key, label, base, opts) => counter(`story_${key}`, label, base, (gs) => gs.getStoryStat(key), opts);
+// Bollette: con l'Esenzione Totale del Patron non arrivano più, quindi il requisito è già fatto.
+const bills = (label, base) =>
+  counter('story_bill', label, base, (gs) => (gs.hasPatronTalent?.('tax_exempt') ? Infinity : gs.getStoryStat('bill')));
+// Vacanze da Sogno: contano anche le gite in giornata.
+const vacOrTrips = (gs) => (gs.vacations?.length || 0) + (gs.getStoryStat?.('dayTrip') || 0);
 // Le Chiavi della Versilia (Prova del Patron) riducono i giorni del 30%.
 const days = (base) => {
   const target = (gs) => Math.max(1, Math.ceil(base * (gs.getStoryDaysMultiplier?.() ?? 1)));
@@ -179,7 +184,7 @@ export const STORY_ACTS = [
           counter('endgame', 'Almeno {n} Upgrade PC Endgame', 1, (gs) => gs.endgameUpgrades?.length || 0, {
             scaled: false,
           }),
-          counter('vac', 'Fai almeno {n} Vacanze da Sogno', 1, (gs) => gs.vacations?.length || 0, { scaled: false }),
+          counter('vac', 'Fai almeno {n} Vacanza da Sogno o Gita in giornata', 1, vacOrTrips, { scaled: false }),
           npc('marika', 'Marika', 2),
           days(8),
         ],
@@ -217,7 +222,7 @@ export const STORY_ACTS = [
         story: 'Una strisciata per la benzina, una bolletta pagata per non dare nell’occhio.',
         reqs: [
           story('maffucci', 'Usa la Carta del Maffucci {n} volte', 2),
-          story('bill', 'Paga {n} bollette', 1),
+          bills('Paga {n} bollette', 1),
           counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 2, (gs) => gs.getStorySerraDays()),
           days(3),
         ],
@@ -255,7 +260,7 @@ export const STORY_ACTS = [
         unlockText: 'Sblocca il Prestigio ⭐2 e l’Atto III: il Socio del Polpo!',
         story: 'Bollette in ordine, carta usata con giudizio, e il Babbo ancora all’oscuro. Quasi.',
         reqs: [
-          story('bill', 'Paga {n} bollette', 4),
+          bills('Paga {n} bollette', 4),
           story('maffucci', 'Usa la Carta del Maffucci {n} volte', 4),
           ranks(3, 2),
           newDishes(10),
@@ -479,7 +484,7 @@ export const STORY_ACTS = [
         unlockText: 'Ibiza, Giappone, Maldive: scegli tu.',
         story: 'Due vacanze da sogno e un torneo del Polpo al ritorno: l’estate del Berò non finisce mai.',
         reqs: [
-          counter('vac', 'Fai {n} Vacanze da Sogno', 2, (gs) => gs.vacations?.length || 0, { scaled: false }),
+          counter('vac', 'Fai {n} Vacanze da Sogno o Gite in giornata', 2, vacOrTrips, { scaled: false }),
           story('invitational', 'Partecipa al Polpo Invitational {n} volte', 1, WEEKLY),
           npc('marika', 'Marika', 3),
         ],
@@ -579,7 +584,7 @@ export const STORY_ACTS = [
         rewardEuro: 7000,
         unlockText: 'Le Sfide Settimanali non fanno più paura.',
         story: 'Una settimana senza sbavature: sfide, bollette e un piatto dopo l’altro.',
-        reqs: [story('weekly', 'Riscatta {n} Sfide Settimanali', 3, WEEKLY), story('bill', 'Paga {n} bollette', 3), days(8)],
+        reqs: [story('weekly', 'Riscatta {n} Sfide Settimanali', 3, WEEKLY), bills('Paga {n} bollette', 3), days(8)],
       },
       {
         name: 'Il Banco',

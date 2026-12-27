@@ -166,16 +166,15 @@ export const BLACKJACK_RULES = {
 // Briscola, Calcio Balilla e Freccette
 // -----------------------------------------------------------------------------
 export const BRISCOLA_MULTS = { classic: 2.6, fast: 2.25 };
-export const FOOSBALL_MULT = 2.45;
+export const FOOSBALL_MULT = 1.83;
 // Velocità delle stecche dell'avversario (campo al secondo): più bassa = avversario più battibile.
-export const FOOSBALL_RULES = { aiSpeed: 0.58 };
+export const FOOSBALL_RULES = { aiSpeed: 0.45 };
 // Tarati (v5.14.0) sulla mira a mouse: il giocatore medio mira al Triplo 20 senza
 // aspettare il mirino; chi aspetta che il mirino si fermi fa molto di più.
 export const DARTS_TIERS = [
-  { minScore: 140, mult: 5.5 },
-  { minScore: 100, mult: 3 },
-  { minScore: 80, mult: 2.1 },
-  { minScore: 60, mult: 1.3 },
+  { minScore: 140, mult: 3.25 },
+  { minScore: 100, mult: 1.7 },
+  { minScore: 70, mult: 1.1 },
 ];
 
 // -----------------------------------------------------------------------------
@@ -592,7 +591,7 @@ export function diceBetsFor(n) {
 // Il mirino segue il puntatore e ondeggia (sway, in raggi del bersaglio) con un otto
 // lento; al lancio la freccia devia con un errore gaussiano (scatter). Chi aspetta che
 // il mirino passi sul punto voluto fa di più: è la bravura che il rank premia.
-export const DARTS_AIM = { sway: 0.12, swaySpeed: 0.0021, scatter: 0.09 };
+export const DARTS_AIM = { sway: 0.08, swaySpeed: 0.0021, scatter: 0.06 };
 
 // -----------------------------------------------------------------------------
 // Ruota Pazza del Berò (v5.23.0): in Cucina, 1 giro al giorno.
@@ -622,4 +621,103 @@ export function rollCrazyWheel(excludeGame = '', random = Math.random) {
   const pool = CRAZY_WHEEL.games.filter((g) => g !== excludeGame);
   const game = pool[Math.floor(random() * pool.length)];
   return { low, high, isHigh, mult: isHigh ? high : low, game };
+}
+
+// -----------------------------------------------------------------------------
+// Perk Maestro (v5.24.0): un vantaggio permanente per gioco al Rank 10.
+// Piccoli per costruzione: ognuno vale pochi punti di ritorno in più (vedi balance-sim).
+// -----------------------------------------------------------------------------
+export const MASTER_RANK = 10;
+export const MASTER_PERKS = {
+  mines: { icon: '👃', name: 'Naso da Friggitora', desc: 'sulle prime 3 padelle scoperte rischiando vedi quante patate bollenti hai accanto' },
+  slots: { icon: '🍳', name: 'Big Jackpot', desc: '💰💰💰 vince il Big Jackpot personale, che cresce col tempo di gioco' },
+  plinko: { icon: '🥇', name: 'Patata d’Oro', desc: 'ogni tanto parte una patata dorata che vale doppio dove cade' },
+  roulette: { icon: '🟡', name: 'Pallina d’Oro', desc: 'a ogni giro 3 caselle a caso diventano d’oro: se la pallina ci finisce, la vincita vale doppio' },
+  blackjack: { icon: '👀', name: 'Sbirciata', desc: 'una volta per mano vedi la prossima carta del mazzo' },
+  poker: { icon: '🐙', name: 'Tic del Polpo', desc: 'quando un avversario bluffa, a volte gli scappa un tic' },
+  dice: { icon: '🎲', name: 'Dado fortunato', desc: 'una volta al giorno, se perdi il tiro, un dado si ritira gratis' },
+  race: { icon: '🥈', name: 'Piazzato', desc: 'se il tuo mezzo arriva 2°, ti torna metà puntata' },
+  darts: { icon: '✋', name: 'Mano ferma', desc: 'l’ultima freccetta del turno oscilla molto meno' },
+  foosball: { icon: '🧤', name: 'Portiere di ferro', desc: 'il tuo portiere gioca da solo ed è bravo' },
+  briscola: { icon: '🧠', name: 'Memoria da bar', desc: 'vedi quali carichi (Assi e Tre) sono già usciti' },
+  aviator: { icon: '🪂', name: 'Paracadute', desc: 'una volta al giorno, se l’aereo vola via, ti ridà la puntata' },
+  scratch: { icon: '👁️', name: 'Occhio di Marika', desc: 'il biglietto arriva con una casella già grattata' },
+  vipWheel: { icon: '🔁', name: 'Seconda girata', desc: 'se esce il premio più basso, rigiri gratis' },
+  vipHighRoller: { icon: '✌️', name: 'Doppio numero', desc: 'sul numero secco puoi scegliere 2 numeri' },
+};
+
+export const BIG_JACKPOT_SYMBOL = { id: 'BIGJP', label: '💰', name: 'Big Jackpot', payout3: 0, weight: 0 };
+
+export const hasMasterRank = (rank) => (Number(rank) || 0) >= MASTER_RANK;
+
+// Big Jackpot della Slot (Perk Maestro): personale, cresce col tempo di gioco.
+export const SLOT_BIG_JACKPOT = {
+  base: 5000, // € a Prestigio 0, scalati con getScaledPrice
+  growPerStep: 250, // € (scalati) aggiunti a ogni passo
+  stepSeconds: 600, // ogni 10 minuti di gioco
+  maxSteps: 80, // tetto: base + 80 passi
+  chance: 1 / 2500, // per giro con la puntata massima (non scritto in gioco)
+};
+
+/** Padelle vicine (8 direzioni) nella griglia 5×5 della Padella Bomba. */
+export function minesNeighbors(i) {
+  const r = Math.floor(i / 5);
+  const c = i % 5;
+  const out = [];
+  for (let dr = -1; dr <= 1; dr += 1) {
+    for (let dc = -1; dc <= 1; dc += 1) {
+      if (!dr && !dc) continue;
+      const rr = r + dr;
+      const cc = c + dc;
+      if (rr >= 0 && rr < 5 && cc >= 0 && cc < 5) out.push(rr * 5 + cc);
+    }
+  }
+  return out;
+}
+
+/**
+ * Naso da Friggitora: probabilità vera che ogni padella coperta sia bruciata, dati i numeri visti.
+ * Conta tutte le disposizioni delle bombe compatibili (al massimo ~20.000 su 17 padelle).
+ * La crescita del moltiplicatore usa questa probabilità: i numeri aiutano a evitare le bombe
+ * ma non regalano soldi (le padelle quasi sicure fanno salire poco il moltiplicatore).
+ */
+export function minesBombChances(bombsCount, knownSafe, numbers) {
+  const unknown = [];
+  for (let i = 0; i < 25; i += 1) if (!knownSafe.has(i)) unknown.push(i);
+  const pos = new Map(unknown.map((c, k) => [c, k]));
+  const cons = [...numbers].map(([cell, n]) => ({ cells: minesNeighbors(cell).filter((x) => pos.has(x)).map((x) => pos.get(x)), n }));
+  const counts = new Array(unknown.length).fill(0);
+  const pick = new Array(unknown.length).fill(false);
+  let total = 0;
+  const ok = (final) =>
+    cons.every(({ cells, n }) => {
+      let b = 0;
+      let open = 0;
+      for (const k of cells) {
+        if (pick[k]) b += 1;
+        else if (k >= depth) open += 1;
+      }
+      return final ? b === n : b <= n && b + open >= n;
+    });
+  let depth = 0;
+  const rec = (k, left) => {
+    depth = k;
+    if (!ok(false)) return;
+    if (left === 0) {
+      depth = unknown.length;
+      if (!ok(true)) return;
+      total += 1;
+      for (let j = 0; j < unknown.length; j += 1) if (pick[j]) counts[j] += 1;
+      return;
+    }
+    if (unknown.length - k < left) return;
+    pick[k] = true;
+    rec(k + 1, left - 1);
+    pick[k] = false;
+    rec(k + 1, left);
+  };
+  rec(0, bombsCount);
+  const out = new Map();
+  unknown.forEach((c, k) => out.set(c, total ? counts[k] / total : bombsCount / unknown.length));
+  return out;
 }

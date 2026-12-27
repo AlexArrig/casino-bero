@@ -486,6 +486,8 @@ export class PokerEngine {
     const bluffRoll = Math.random();
     const isBluffing = bluffRoll < (bot.bluffChance || 0.15);
     bot.isBluffingNow = false;
+    // Tic del Polpo (Perk Maestro): solo alcuni bluff si notano.
+    bot.tellRoll = Math.random();
 
     // Decisione AI con personalità (Il Polpo bluffa spesso, La Friggitora è solida)
     if (toCall === 0) {

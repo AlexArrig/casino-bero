@@ -134,7 +134,7 @@ export class SlotModal {
       this._pendingBatch = null;
       this._spinning = false;
       this._batch = batch;
-      const anyTris = batch.results.some((r) => r.outcome === 'tris');
+      const anyTris = batch.results.some((r) => r.outcome === 'tris' || r.outcome === 'bigjackpot' || r.bigJackpot);
       const net = batch.totalPayout - batch.totalBet;
       if (anyTris) {
         this.gameState.emitSound('jackpot');
@@ -219,6 +219,7 @@ export class SlotModal {
               ? '<div data-ref="slotRecordsMount"></div>'
               : `
           ${rankBadgeHtml(gs, 'slots')}
+          ${this._bigJackpotHtml()}
           ${
             sleepy && !this._spinning
               ? `
@@ -400,6 +401,17 @@ export class SlotModal {
       <div class="${n > 1 ? 'slot-multi-grid' : ''}">${machines}</div>
       <div class="slot-paytable">${pays}</div>
     `;
+  }
+
+  /** Contatore del Big Jackpot personale (Perk Maestro del Rank 10). */
+  _bigJackpotHtml() {
+    const gs = this.gameState;
+    if (!gs.hasMasterPerk?.('slots')) return '';
+    const jp = gs.getSlotBigJackpot();
+    const next = jp.maxed
+      ? 'al massimo'
+      : `+${jp.step.toLocaleString('it-IT')} € ogni ${jp.stepMinutes} minuti di gioco · prossimo tra ${Math.ceil(jp.secsToNext / 60)} min`;
+    return `<div class="slot-bigjp"><span>💰 BIG JACKPOT</span><strong>${jp.amount.toLocaleString('it-IT')} €</strong><small>${next} · 💰💰💰 per vincerlo (intero con la puntata massima)</small></div>`;
   }
 
   _batchResultHtml() {

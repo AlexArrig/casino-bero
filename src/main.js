@@ -1012,7 +1012,7 @@ async function bootstrap() {
     const pos = remotePlayers.triggerEmote(fromId, 'cheer', label || '🎉 Grande Vincita!');
     if (pos) world.spawnConfetti(pos);
     if (settingsManager.settings.multiplayerMode !== 'off') {
-      sound.playWin();
+      sound.playFromOthers(() => sound.playWin());
       gameState.notify(`🎉 ${fromName}: ${label || 'Ha appena fatto un colpaccio!'}`, 'win');
     }
   });

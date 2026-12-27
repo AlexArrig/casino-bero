@@ -2,7 +2,10 @@ import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { questHintFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
+  BIG_JACKPOT_SYMBOL,
   CRAZY_WHEEL,
+  SLOT_BIG_JACKPOT,
+  hasMasterRank,
   rollCrazyWheel,
   GAME_MINUTES,
   IP_SCRATCH,
@@ -522,6 +525,7 @@ export class GameState {
       attendFriendBirthday: 'birthday',
       tryDodgeFriendBirthday: 'birthday',
       bookVacation: 'vacation',
+      takeDayTrip: 'dayTrip',
     };
     for (const [method, key] of Object.entries(hooks)) {
       const orig = this[method];
@@ -758,6 +762,8 @@ export class GameState {
     this.endgameUpgrades = Array.isArray(saved?.endgameUpgrades) ? [...saved.endgameUpgrades] : [];
     this.vacations = Array.isArray(saved?.vacations) ? [...saved.vacations] : [];
     this.dayTripsVisited = Array.isArray(saved?.dayTripsVisited) ? [...saved.dayTripsVisited] : [];
+    this.slotJackpotSince = Number.isFinite(saved?.slotJackpotSince) ? saved.slotJackpotSince : null;
+    this.slotBigJackpots = Number(saved?.slotBigJackpots) || 0;
     this.crazyWheel = saved?.crazyWheel && typeof saved.crazyWheel === 'object' ? { ...saved.crazyWheel } : null;
     this.inpsTripFines = saved?.inpsTripFines ?? 0;
     this.vipTitles = Array.isArray(saved?.vipTitles) ? [...saved.vipTitles] : [];
@@ -918,6 +924,8 @@ export class GameState {
       vacations: this.vacations,
       dayTripsVisited: this.dayTripsVisited,
       crazyWheel: this.crazyWheel,
+      slotJackpotSince: this.slotJackpotSince,
+      slotBigJackpots: this.slotBigJackpots,
       inpsTripFines: this.inpsTripFines,
       vipTitles: this.vipTitles,
       activeVipTitle: this.activeVipTitle,
@@ -1832,6 +1840,11 @@ export class GameState {
 
   getMaxGameRank() {
     return maxGameRank(this.ascensionLevel || 0);
+  }
+
+  /** Perk Maestro del gioco (Rank 10). */
+  hasMasterPerk(key) {
+    return hasMasterRank(this.getGameRank(key));
   }
 
   getGameRank(key) {
@@ -3014,7 +3027,13 @@ export class GameState {
     this.markGameplayAction();
     this.recordActivityCategory('versilia');
     this.advanceClock(GAME_MINUTES.vipWheel);
-    const prize = pickPrize(VIP_WHEEL.prizes, Math.random());
+    let prize = pickPrize(VIP_WHEEL.prizes, Math.random());
+    // Seconda girata (Perk Maestro): se esce la casella vuota, rigira gratis.
+    let secondSpin = false;
+    if (!prize && this.hasMasterPerk('vipWheel')) {
+      secondSpin = true;
+      prize = pickPrize(VIP_WHEEL.prizes, Math.random());
+    }
     const finalPay = prize ? Math.round(cost * prize.mult * this.getGameWinMultiplier('vipWheel')) : 0;
     const labels = {
       jackpot: '👑 JACKPOT SALA VIP!',
@@ -3022,7 +3041,7 @@ export class GameState {
       oro: '✨ VINCITA D’ORO VIP!',
       kit: '🎁 KIT VIP: premio + 2 Olio 2x + 2 WhatsApp!',
     };
-    const label = prize ? labels[prize.id] : '😅 Casella vuota alla Ruota VIP!';
+    const label = `${secondSpin ? '🔁 Seconda girata! ' : ''}${prize ? labels[prize.id] : '😅 Casella vuota alla Ruota VIP!'}`;
     if (prize?.id === 'kit') {
       this.inventory.oil2x = (this.inventory.oil2x || 0) + 2;
       this.inventory.whatsapp = (this.inventory.whatsapp || 0) + 2;
@@ -3043,6 +3062,13 @@ export class GameState {
     const msg = finalPay > 0 ? `${label} (+${finalPay.toLocaleString('it-IT')} €)` : label;
     this.notify(msg, finalPay > 0 ? 'win' : 'loss');
     return { ok: true, payout: finalPay, message: msg };
+  }
+
+  /** Quote del Tavolo High-Roller: col Doppio numero (Perk Maestro) il numero secco copre 2 numeri. */
+  getVipHighRollerSpec(mode = 'color') {
+    const base = VIP_HIGH_ROLLER.modes[mode === 'number' ? 'number' : 'color'];
+    if (mode !== 'number' || !this.hasMasterPerk('vipHighRoller')) return base;
+    return { chance: base.chance * 2, mult: Math.round(base.mult * 0.55 * 100) / 100 };
   }
 
   playVipHighRoller(mode = 'color') {
@@ -3066,7 +3092,7 @@ export class GameState {
     this.recordActivityCategory('versilia');
     this.advanceClock(GAME_MINUTES.vipHighRoller);
     const isNumber = mode === 'number';
-    const spec = VIP_HIGH_ROLLER.modes[isNumber ? 'number' : 'color'];
+    const spec = this.getVipHighRollerSpec(isNumber ? 'number' : 'color');
     const won = Math.random() < spec.chance;
     const payout = won ? Math.round(bet * spec.mult * this.getGameWinMultiplier('vipHighRoller')) : 0;
     this.recordLedger('vipHighRoller', { spent: bet, won: payout, play: true });
@@ -4272,7 +4298,12 @@ export class GameState {
       }
     }
 
-    const symbols = reels.map((idx) => SLOT_SYMBOLS[idx]);
+    const bigJackpot = this._rollSlotBigJackpot(bet);
+    if (bigJackpot > 0) {
+      reels = [0, 0, 0];
+      outcome = 'bigjackpot';
+    }
+    const symbols = bigJackpot > 0 ? [0, 1, 2].map(() => BIG_JACKPOT_SYMBOL) : reels.map((idx) => SLOT_SYMBOLS[idx]);
     const mercMult = this.getMercoldiMultiplier();
     const hotSlotMult = this.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
     const totalMult = this.getGameWinMultiplier('slots') * hotSlotMult;
@@ -4287,7 +4318,14 @@ export class GameState {
           ? ' (🎰 Slot Calde +35%!)'
           : '';
 
-    if (outcome === 'tris') {
+    if (outcome === 'bigjackpot') {
+      payout = bigJackpot;
+      this.slotWinStreak += 1;
+      this.addChips(payout);
+      this.recordGamblingOutcome(true);
+      this._emit('confetti');
+      message = `💰💰💰 BIG JACKPOT! Vinci +${payout.toLocaleString('it-IT')} €!`;
+    } else if (outcome === 'tris') {
       const sym = symbols[0];
       const boosted = this.applyPatronWinBoost(Math.round(bet * sym.payout3 * totalMult), {
         isCasinoGame: true,
@@ -4335,6 +4373,35 @@ export class GameState {
       payout,
       message,
     };
+  }
+
+  // === BIG JACKPOT DELLA SLOT (Perk Maestro, v5.24.0) ===
+
+  /** Valore attuale del Big Jackpot personale: cresce col tempo di gioco, si azzera quando lo vinci. */
+  getSlotBigJackpot() {
+    const play = Math.floor(this.playtimeSeconds || 0);
+    if (!Number.isFinite(this.slotJackpotSince) || this.slotJackpotSince > play) this.slotJackpotSince = play;
+    const steps = Math.min(SLOT_BIG_JACKPOT.maxSteps, Math.floor((play - this.slotJackpotSince) / SLOT_BIG_JACKPOT.stepSeconds));
+    const secsToNext = steps >= SLOT_BIG_JACKPOT.maxSteps ? null : SLOT_BIG_JACKPOT.stepSeconds - ((play - this.slotJackpotSince) % SLOT_BIG_JACKPOT.stepSeconds);
+    return {
+      amount: this.getScaledPrice(SLOT_BIG_JACKPOT.base + SLOT_BIG_JACKPOT.growPerStep * steps),
+      step: this.getScaledPrice(SLOT_BIG_JACKPOT.growPerStep),
+      stepMinutes: Math.round(SLOT_BIG_JACKPOT.stepSeconds / 60),
+      secsToNext,
+      maxed: steps >= SLOT_BIG_JACKPOT.maxSteps,
+    };
+  }
+
+  /** Estrazione del Big Jackpot per un giro di slot (solo al Rank 10). Restituisce i € vinti o 0. */
+  _rollSlotBigJackpot(bet) {
+    if (!this.hasMasterPerk('slots')) return 0;
+    const share = Math.min(1, bet / Math.max(1, this.getMaxGameBet()));
+    if (Math.random() >= SLOT_BIG_JACKPOT.chance) return 0;
+    const jp = this.getSlotBigJackpot();
+    const won = Math.max(1, Math.round(jp.amount * share));
+    this.slotJackpotSince = Math.floor(this.playtimeSeconds || 0);
+    this.slotBigJackpots = (this.slotBigJackpots || 0) + 1;
+    return won;
   }
 
   /**
@@ -4398,9 +4465,19 @@ export class GameState {
         hits.push({ line: li, cells: line.slice(0, 2), kind: 'pair', sym: a });
       }
     });
+    const bigJackpot = this._rollSlotBigJackpot(bet);
+    if (bigJackpot > 0) {
+      for (let reel = 0; reel < 3; reel += 1) grid[reel][1] = BIG_JACKPOT_SYMBOL;
+    }
     let payout = 0;
     let isCrit = false;
-    if (raw > 0) {
+    if (bigJackpot > 0) {
+      payout = bigJackpot;
+      this.addChips(payout);
+      this.recordGamblingOutcome(true);
+      this._emit('confetti');
+      this.notify(`💰💰💰 BIG JACKPOT! Vinci +${payout.toLocaleString('it-IT')} €!`, 'win');
+    } else if (raw > 0) {
       const boosted = this.applyPatronWinBoost(Math.max(1, Math.round(raw * mult)), { isCasinoGame: true });
       payout = boosted.amount;
       isCrit = boosted.isCrit;
@@ -4415,7 +4492,7 @@ export class GameState {
     this.advanceClock(GAME_MINUTES.slots);
     const tris = hits.filter((h) => h.kind === 'tris');
     const outcome = payout <= 0 ? 'loss' : tris.length ? 'tris' : 'pair';
-    return { ok: true, advanced: true, grid, hits, bet, payout, isCrit, outcome };
+    return { ok: true, advanced: true, grid, hits, bet, payout, isCrit, outcome, bigJackpot: bigJackpot > 0 };
   }
 
   buyPolpoCoin(euroAmount) {
@@ -4870,7 +4947,17 @@ export class GameState {
     this._checkAchievements();
     if (label) this.notify(label, delta >= 0 ? 'win' : 'loss');
     this._applyCrazyWheelBonus('aviator', stake, payout);
-    return { ok: true, stake, payout, delta };
+    // Paracadute (Perk Maestro): 1 volta al giorno, se l'aereo vola via ti torna la puntata.
+    let parachute = 0;
+    if (payout <= 0 && stake > 0 && this.hasMasterPerk('aviator') && !this.todayFlags.parachuteUsed) {
+      this.todayFlags.parachuteUsed = true;
+      parachute = stake;
+      this.money += stake;
+      this._saveLocal();
+      this._emit('chipsChange', { chips: this.money, delta: stake });
+      this.notify(`🪂 Paracadute! Ti torna la puntata (+${stake.toLocaleString('it-IT')} €). Domani è di nuovo pronto.`, 'win');
+    }
+    return { ok: true, stake, payout, delta: delta + parachute, parachute };
   }
 
   recordConsoleMiniGame(consoleId, stakeEuro, rawPayoutEuro, label) {

@@ -349,6 +349,13 @@ export class PokerModal {
           !b.folded &&
           Boolean(b.isBluffingNow) &&
           this.gameState.getNpcLevel('polpo') >= 3;
+        const showMasterTell =
+          !showPolpoTell &&
+          !eng.handOver &&
+          !b.folded &&
+          Boolean(b.isBluffingNow) &&
+          (b.tellRoll ?? 1) < 0.6 &&
+          Boolean(this.gameState.hasMasterPerk?.('poker'));
 
         return `
           <div class="ps-seat seat-${b.index} ${isTurn ? 'is-turn' : ''} ${b.folded ? 'is-folded' : ''} ${isWinner ? 'is-winner' : ''}">
@@ -366,6 +373,7 @@ export class PokerModal {
                 : ''
             }
             ${showPolpoTell ? `<div class="ps-tell-pill">👁️ Sembra un bluff!</div>` : ''}
+            ${showMasterTell ? `<div class="ps-tell-pill">🐙 Gli scappa un tic…</div>` : ''}
             ${isWinner && b.bestHandName ? `<div class="ps-win-hand">${b.bestHandName}</div>` : ''}
             ${betChipHtml}
             ${dealerBtnHtml}

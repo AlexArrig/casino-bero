@@ -40,6 +40,9 @@ export class FoosballTableEngine {
     this._playerY = 0.5; // centro delle stecche rosse
     this._aiY = 0.5;     // centro delle stecche blu
     this._playerKick = 0; // timer frustata tiro (secondi)
+    // Portiere di ferro (Perk Maestro): il portiere rosso gioca da solo ed è bravo.
+    this.autoKeeper = false;
+    this._keeperY = 0.5;
     this._aiKick = 0;
 
     this._ball = { x: 0.5, y: 0.5, vx: 0.42, vy: 0.22 };
@@ -106,7 +109,7 @@ export class FoosballTableEngine {
   _getPlayerFigures() {
     const py = this._playerY;
     return [
-      { x: 0.11, y: py }, // Portiere rosso
+      { x: 0.11, y: this.autoKeeper ? this._keeperY : py }, // Portiere rosso
       { x: 0.36, y: Math.max(0.08, Math.min(0.92, py - 0.19)) }, // Attaccante rosso su
       { x: 0.36, y: Math.max(0.08, Math.min(0.92, py + 0.19)) }, // Attaccante rosso giù
       { x: 0.66, y: Math.max(0.08, Math.min(0.92, py - 0.14)) }, // Punta rosso su
@@ -130,6 +133,19 @@ export class FoosballTableEngine {
     if (this._keys.up) this._playerY = Math.max(0.14, this._playerY - dt * 0.92);
     if (this._keys.down) this._playerY = Math.min(0.86, this._playerY + dt * 0.92);
     if (this._playerKick > 0) this._playerKick = Math.max(0, this._playerKick - dt);
+    if (this.autoKeeper) {
+      // Legge la traiettoria: dove arriverà la pallina sulla linea del portiere (con le sponde).
+      const b0 = this._ball;
+      let want = 0.5;
+      if (b0.vx < 0) {
+        let y = b0.y + (b0.vy * (b0.x - 0.11)) / Math.max(0.05, -b0.vx);
+        for (let k = 0; k < 4 && (y < 0.06 || y > 0.94); k += 1) y = y < 0.06 ? 0.12 - y : 1.88 - y;
+        want = y;
+      }
+      want = Math.max(0.24, Math.min(0.76, want));
+      const kd = want - this._keeperY;
+      this._keeperY += Math.sign(kd) * Math.min(Math.abs(kd), dt * 1.5);
+    }
     if (this._aiKick > 0) this._aiKick = Math.max(0, this._aiKick - dt);
 
     // IA equilibrata e divertente (insegue la pallina con leggero ritardo umano)
@@ -374,6 +390,8 @@ export class DartsBoardEngine {
     this._aim = { nx: 0, ny: 0 };
     this._pointer = { nx: 0, ny: 0 }; // dove punta il mouse/dito (in raggi del bersaglio)
     this._touchAiming = false;
+    // Mano ferma (Perk Maestro): l'ultima freccetta oscilla molto meno.
+    this.steadyLast = false;
 
     // Mouse: il mirino segue il puntatore e si tira col clic.
     // Dito: si mira trascinando e si tira sollevando il dito.
@@ -396,6 +414,10 @@ export class DartsBoardEngine {
     this._loop(performance.now());
   }
 
+  _isSteadyDart() {
+    return this.steadyLast && this._darts.length === 2;
+  }
+
   setDarts(darts, active = true) {
     this._darts = darts || [];
     this._active = active;
@@ -413,8 +435,9 @@ export class DartsBoardEngine {
     if (!this._active) return null;
     // Errore naturale del lancio attorno al mirino
     const err = dartsScatter();
-    const nx = this._aim.nx + err.nx;
-    const ny = this._aim.ny + err.ny;
+    const calm = this._isSteadyDart() ? 0.6 : 1;
+    const nx = this._aim.nx + err.nx * calm;
+    const ny = this._aim.ny + err.ny * calm;
     const hit = this._scoreDart(nx, ny);
     this.callbacks.onThrow?.({ ...hit, nx, ny });
     return hit;
@@ -531,8 +554,9 @@ export class DartsBoardEngine {
     // Mirino: segue il puntatore e ondeggia piano (dartsSway)
     if (this._active) {
       const sway = dartsSway(now - this._startTs);
-      this._aim.nx = this._pointer.nx + sway.nx;
-      this._aim.ny = this._pointer.ny + sway.ny;
+      const calmSway = this._isSteadyDart() ? 0.3 : 1;
+      this._aim.nx = this._pointer.nx + sway.nx * calmSway;
+      this._aim.ny = this._pointer.ny + sway.ny * calmSway;
       const mx = cx + this._aim.nx * R;
       const my = cy + this._aim.ny * R;
 

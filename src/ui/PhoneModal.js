@@ -322,6 +322,23 @@ export class PhoneModal {
               />
             </div>
 
+            <div class="settings-box">
+              <div class="stake-header">
+                <span>👥 Volume suoni degli altri giocatori</span>
+                <strong data-ref="othersVolLabel">${Math.round((this.sound.othersVolume ?? 0.3) * 100)}%</strong>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value="${this.sound.othersVolume ?? 0.3}"
+                class="sens-slider"
+                data-ref="othersVolSlider"
+                ${this.sound.muted ? 'disabled' : ''}
+              />
+            </div>
+
             <div class="shop-item">
               <div class="shop-item-left">
                 <span class="shop-icon">🗺️</span>
@@ -664,6 +681,17 @@ export class PhoneModal {
         const lbl = this.root.querySelector('[data-ref="musicVolLabel"]');
         if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
       });
+    }
+
+    const othersVolSlider = this.root.querySelector('[data-ref="othersVolSlider"]');
+    if (othersVolSlider) {
+      othersVolSlider.addEventListener('input', () => {
+        const v = Number(othersVolSlider.value);
+        this.sound.setOthersVolume(v);
+        const lbl = this.root.querySelector('[data-ref="othersVolLabel"]');
+        if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
+      });
+      othersVolSlider.addEventListener('change', () => this.sound.playFromOthers(() => this.sound.playWin()));
     }
 
     const uiSlider = this.root.querySelector('[data-ref="uiScaleSlider"]');

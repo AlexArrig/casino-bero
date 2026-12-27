@@ -8,6 +8,7 @@ import {
 const MUTE_KEY = 'casino_bero_muted_v1';
 const BGM_KEY = 'casino_bero_bgm_v1';
 const BGM_VOL_KEY = 'casino_bero_bgm_vol_v1';
+const OTHERS_VOL_KEY = 'casino_bero_others_vol_v1';
 const RADIO_STATION_KEY = 'casino_bero_radio_station_v1';
 const RADIO_SHUFFLE_KEY = 'casino_bero_radio_shuffle_v1';
 const RADIO_REPEAT_KEY = 'casino_bero_radio_repeat_v1';
@@ -312,6 +313,9 @@ export class SoundManager {
     this.muted = this._loadFlag(MUTE_KEY, false);
     this.musicEnabled = this._loadFlag(BGM_KEY, true);
     this.musicVolume = this._loadVolume(BGM_VOL_KEY, 0.7);
+    // Suoni che arrivano dagli altri giocatori (vincite, colpacci): più bassi dei propri.
+    this.othersVolume = this._loadVolume(OTHERS_VOL_KEY, 0.3);
+    this._toneScale = 1;
     this._unlockHandler = this._unlock.bind(this);
     this._visHandler = this._onVisibilityChange.bind(this);
 
@@ -839,6 +843,26 @@ export class SoundManager {
     return this.selectRadioStation('custom_local');
   }
 
+  setOthersVolume(vol) {
+    this.othersVolume = Math.max(0, Math.min(1, Number(vol) || 0));
+    try {
+      window.localStorage.setItem(OTHERS_VOL_KEY, this.othersVolume.toFixed(2));
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Suona un effetto degli altri giocatori al volume scelto per loro. */
+  playFromOthers(play) {
+    if (this.othersVolume <= 0.001) return;
+    this._toneScale = this.othersVolume;
+    try {
+      play();
+    } finally {
+      this._toneScale = 1;
+    }
+  }
+
   setMusicVolume(vol) {
     const v = Math.max(0, Math.min(1, Number(vol) || 0));
     this.musicVolume = v;
@@ -1090,7 +1114,7 @@ export class SoundManager {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak * this._toneScale), now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);

@@ -1,10 +1,26 @@
-export const APP_VERSION = '5.23.0';
+export const APP_VERSION = '5.24.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.24.0',
+    title: '🏅 Perk Maestro al Rank 10',
+    tag: 'ATTUALE',
+    changes: [
+      '🏅 Ogni minigioco ha un Perk Maestro permanente al Rank 10: lo vedi nel riquadro del Rank (🔒 finché non ci arrivi).',
+      '💣 Padella: 👃 Naso da Friggitora, numeri delle patate bollenti vicine sulle prime 3 padelle scoperte rischiando. Il moltiplicatore sale in base al rischio vero della padella.',
+      '🎰 Slot: 💰 Big Jackpot personale da 5.000 € (scalati col Prestigio), +250 € ogni 10 minuti di gioco. Intero con la puntata massima, riparte da capo quando lo vinci.',
+      '🎡 Roulette: 🟡 Pallina d’Oro, 3 caselle d’oro a caso a ogni giro che pagano doppio · 🥔 Plinko: 🥇 Patata d’Oro che vale doppio · 🃏 Blackjack: 👀 Sbirciata della prossima carta.',
+      '🎲 Dadi: Dado fortunato (1 al giorno) · 🏁 Corsa: Piazzato, metà puntata se arrivi 2° · ✈️ Aviator: 🪂 Paracadute (1 al giorno) · ♠️ Poker: 🐙 Tic del Polpo sui bluff.',
+      '⚽ Balilla: 🧤 Portiere di ferro che para da solo · 🎯 Freccette: ✋ Mano ferma sull’ultima freccia · 🂡 Briscola: 🧠 Memoria dei carichi usciti · Gratta IP, Ruota VIP e High-Roller: una casella già grattata, seconda girata, doppio numero.',
+      '⚽ Calcio Balilla più facile per tutti: avversario più lento (vinci molto più spesso, quota ×1,83).',
+      '🎯 Freccette più precise: mirino più fermo e meno deviazione. Vinci da 70 punti (×1,1), 100 (×1,7) e 140 (×3,25). Consiglio: mira al Triplo 20.',
+      '🏖️ Le gite in giornata contano per la missione "Vacanza da Sogno". Con l’🔱 Esenzione Totale le missioni delle bollette risultano già fatte.',
+      '🔉 I suoni delle vincite degli altri giocatori sono più bassi, e nelle Impostazioni del telefono c’è la barra "Volume suoni degli altri giocatori".',
+    ],
+  },
+  {
     version: '5.23.0',
     title: '🎡 La Ruota Pazza del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎡 Nuova Ruota Pazza in Cucina, sul muro della Sala Giochi a sinistra dell’arco: 1 giro gratis al giorno.',
       '🔢 Escono un moltiplicatore basso (×2–×10) e uno alto (×10–×100), poi il Giro Pazzo sceglie quale vale (alto 1 volta su 4) e la ruota dei giochi sceglie il minigioco.',

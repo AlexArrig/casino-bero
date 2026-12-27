@@ -436,6 +436,16 @@ export class CasinoGamesModal {
     });
   }
 
+  /** Prossima carta della mano: quella sbirciata, se c'è. */
+  _takeBjCard(h) {
+    if (h.peek) {
+      const c = h.peek;
+      h.peek = null;
+      return c;
+    }
+    return drawPlayerHitCard(h.cards);
+  }
+
   _setupRouletteCanvas() {
     const canvas = this.root.querySelector('[data-ref="rouletteCanvas"]');
     this._wheelCanvas = canvas || null;
@@ -490,6 +500,11 @@ export class CasinoGamesModal {
       targets.push(idx);
     }
     if (pityActive) gs.consumeRoulettePityWin();
+    // Perk Maestro (Rank 10): 3 caselle d'oro a caso per giro, vincita doppia se la pallina ci finisce.
+    this._goldPockets = new Set();
+    if (gs.hasMasterPerk?.('roulette')) {
+      while (this._goldPockets.size < 3) this._goldPockets.add(Math.floor(Math.random() * POCKET_COUNT));
+    }
 
     // Ogni pallina parte in senso anti-orario con giri e ritardi diversi e atterra nella
     // sua tasca al momento tSettle (ruota e tasca coincidono per tutte).
@@ -550,6 +565,8 @@ export class CasinoGamesModal {
     const { bet, pickedSector } = st;
     const betSpec = BET_BY_ID[pickedSector] || ROULETTE_BETS[0];
     const landed = st.ballSpecs.map((s) => WHEEL_POCKETS[s.targetPocketIdx]);
+    const goldHit = st.ballSpecs.map((s) => Boolean(this._goldPockets?.has(s.targetPocketIdx)));
+    let goldWins = 0;
     const mercMult = gs.getMercoldiMultiplier();
     const winMult = gs.getGameWinMultiplier('roulette');
     let totalWon = 0;
@@ -558,7 +575,8 @@ export class CasinoGamesModal {
       // Più palline insieme contano come una partita sola per il rank.
       const rankPlays = i === 0 ? undefined : 0;
       if (betSpec.matches(pocket.id)) {
-        const payout = Math.round(bet * betSpec.mult * winMult);
+        const payout = Math.round(bet * betSpec.mult * winMult * (goldHit[i] ? 2 : 1));
+        if (goldHit[i]) goldWins += 1;
         gs.addChips(payout);
         totalWon += payout;
         hits += 1;
@@ -573,7 +591,7 @@ export class CasinoGamesModal {
     });
     const spent = bet * landed.length;
     const isJackpot = pickedSector === 'green' && hits > 0;
-    const merc = mercMult > 1 ? ' con il Mercoldì!' : '';
+    const merc = (mercMult > 1 ? ' con il Mercoldì!' : '') + (goldWins ? ` · 🟡 PALLINA D’ORO ×2${goldWins > 1 ? ` (${goldWins})` : ''}` : '');
     const shownMult = Math.round(betSpec.mult * winMult * 100) / 100;
     if (hits > 0) {
       gs.emitSound(isJackpot ? 'jackpot' : 'win');
@@ -778,6 +796,10 @@ export class CasinoGamesModal {
 
       ctx.fillStyle = sector.color;
       ctx.fill();
+      if (this._goldPockets?.has(i)) {
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.55 + pulse * 0.25})`;
+        ctx.fill();
+      }
 
       // Highlight sulla tasca vincente o sulle tasche scelte dal giocatore
       if (isLanded) {
@@ -1004,6 +1026,8 @@ export class CasinoGamesModal {
               </div>`
             : `
               <div class="game-action-bar jeep-actions bj-actions">
+                ${curHand?.peek ? `<div class="bj-peek">👀 Prossima carta: <strong>${curHand.peek.label}</strong></div>` : ''}
+                ${gs.hasMasterPerk?.('blackjack') && curHand && !curHand.peeked ? '<button type="button" class="btn-secondary" data-action="bj-peek">👀 Sbircia</button>' : ''}
                 <button type="button" class="btn-primary" data-action="bj-hit">➕ Carta</button>
                 <button type="button" class="btn-secondary" data-action="bj-stand">✋ Stai</button>
                 ${doubleHtml}
@@ -1071,8 +1095,18 @@ export class CasinoGamesModal {
       const h = this._bj && !this._bj.done ? this._bj.hands[this._bj.active] : null;
       if (!h) return;
       gs.emitSound('click');
-      h.cards.push(drawPlayerHitCard(h.cards));
+      h.cards.push(this._takeBjCard(h));
       if (scoreHand(h.cards) >= 21) this._nextBlackjackHand();
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="bj-peek"]')?.addEventListener('click', () => {
+      const h = this._bj && !this._bj.done ? this._bj.hands[this._bj.active] : null;
+      if (!h || h.peeked || !gs.hasMasterPerk?.('blackjack')) return;
+      // Sbirciata (Perk Maestro): 1 volta per mano vedi la prossima carta.
+      h.peeked = true;
+      h.peek = drawPlayerHitCard(h.cards);
+      gs.emitSound('click');
       this.render();
     });
 
@@ -1086,7 +1120,7 @@ export class CasinoGamesModal {
       const h = this._bj && !this._bj.done ? this._bj.hands[this._bj.active] : null;
       if (!h || h.cards.length !== 2 || !gs.spendChips(h.bet)) return;
       h.bet *= 2;
-      h.cards.push(drawPlayerHitCard(h.cards));
+      h.cards.push(this._takeBjCard(h));
       this._nextBlackjackHand();
       this.render();
     });
