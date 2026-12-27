@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
+import { BedroomScreensRenderer } from './BedroomScreensRenderer.js';
 
 function createScreenTexture(title, subtitle, bg1, bg2, accent) {
   const canvas = document.createElement('canvas');
@@ -297,12 +298,20 @@ export class BeroBedroom {
     this._acOffTex = null;
     this._acHeatLight = null;
     this._acIsOn = false;
+    this._screens = null;
     this._windowSkyMat = null;
     this._alarmMat = null;
     this._time = 0;
   }
 
   init() {
+    this._screens = new BedroomScreensRenderer();
+    // Lo schermo curvo usa BackSide su un cilindro: ribalta UV-X così testo/wallpaper si leggono dritti!
+    const topTex = this._screens.textures.topCurved;
+    topTex.wrapS = THREE.RepeatWrapping;
+    topTex.repeat.x = -1;
+    topTex.offset.x = 1;
+
     this._buildRoomShell();
     this._buildGamingStation();
     this._buildBedAndNightstand();
@@ -500,21 +509,9 @@ export class BeroBedroom {
     standPole.position.set(-0.22, 1.24, -0.3);
     station.add(standPole);
 
-    // === 2 SCHERMI ORIZZONTALI SOTTO ===
-    const leftScreenTex = createScreenTexture(
-      'RANKED 240 FPS',
-      'BERO_DREAM_LIFE · LIVE',
-      '#0b132b',
-      '#1c2541',
-      '#38f2ff'
-    );
-    const rightScreenTex = createScreenTexture(
-      'DISCORD GRUPPO',
-      'Cosa frigge oggi la mamma?',
-      '#1a142e',
-      '#281f47',
-      '#a855f7'
-    );
+    // === 2 SCHERMI ORIZZONTALI SOTTO (DINAMICI LIVE!) ===
+    const leftScreenTex = this._screens.textures.mainPc;
+    const rightScreenTex = this._screens.textures.sidePc;
 
     const buildFlatMonitor = (tex, x, y, z, rotY) => {
       const mGroup = new THREE.Group();
@@ -542,14 +539,8 @@ export class BeroBedroom {
     const monitorRight = buildFlatMonitor(rightScreenTex, 0.22, 1.14, -0.18, -0.14);
     station.add(monitorLeft, monitorRight);
 
-    // === 1 SCHERMO CURVO SOPRA PUNTATO VERSO LA SEDIA ===
-    const topCurvedTex = createScreenTexture(
-      'ULTRAWIDE CURVO',
-      'STREAM · YOUTUBE · QUOTE FRIGGITORA',
-      '#140b24',
-      '#2b103f',
-      '#f4c44e'
-    );
+    // === 1 SCHERMO CURVO SOPRA PUNTATO VERSO LA SEDIA (WALLPAPER CALCIO + FOTO OCCASIONALI) ===
+    const topCurvedTex = this._screens.textures.topCurved;
     const curvedGroup = new THREE.Group();
     // Posizionato sopra i due monitor orizzontali e inclinato verso il basso verso la sedia!
     curvedGroup.position.set(-0.22, 1.66, -0.22);
@@ -739,8 +730,8 @@ export class BeroBedroom {
     station.add(rtxGroup);
     this._endgameMeshes.set('pc_rtx6090', rtxGroup);
 
-    // 2. 4° Monitor Olografico Verticale
-    const holoTex = createScreenTexture('4° HOLO MONITOR', 'POLPOCOIN · LIVE CHARTS', '#081b26', '#160b2e', '#2ed573');
+    // 2. 4° Monitor Olografico Verticale (Discord live verticale!)
+    const holoTex = this._screens.textures.verticalPc;
     const screen4Group = new THREE.Group();
     screen4Group.position.set(-1.18, 1.32, -0.02);
     screen4Group.rotation.y = 0.42;
@@ -1185,22 +1176,17 @@ export class BeroBedroom {
       interact: () => this.callbacks.onWatchTv?.(),
     };
 
-    // 4a. TV Base 42" (visibile di default finché non compri l'OLED 85")
+    // 4a. TV Base 42" (schermo dinamico: F1, MotoGP, Film o Partita Juventus LIVE!)
+    const tvLiveTex = this._screens.textures.tv;
     const baseTvGroup = new THREE.Group();
     baseTvGroup.position.set(-3.55, 2.0, 6.72);
     const baseTvFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.98, 0.08), darkMat);
-    this._baseTvIdleTex = createScreenTexture(
-      'TV DI BERÒ',
-      'PARTITE JUVENTUS · SERIE TV · DIVANO',
-      '#101828',
-      '#1e293b',
-      '#38e8ff'
-    );
     this._baseTvScreenMat = new THREE.MeshStandardMaterial({
-      map: this._baseTvIdleTex,
+      map: tvLiveTex,
       emissive: 0xffffff,
-      emissiveMap: this._baseTvIdleTex,
-      emissiveIntensity: 0.58,
+      emissiveMap: tvLiveTex,
+      emissiveIntensity: 0.72,
+      roughness: 0.22,
     });
     const baseTvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.84), this._baseTvScreenMat);
     baseTvScreen.position.z = 0.045;
@@ -1212,18 +1198,12 @@ export class BeroBedroom {
     const tvGroup = new THREE.Group();
     tvGroup.position.set(-3.55, 2.15, 6.72);
     const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.42, 0.08), darkMat);
-    this._tv85IdleTex = createScreenTexture(
-      'OLED 85" 4K',
-      'SERIE TV · CALCIO · CINEMA BERÒ',
-      '#0d1b2a',
-      '#231942',
-      '#f4c44e'
-    );
     this._tv85ScreenMat = new THREE.MeshStandardMaterial({
-      map: this._tv85IdleTex,
+      map: tvLiveTex,
       emissive: 0xffffff,
-      emissiveMap: this._tv85IdleTex,
-      emissiveIntensity: 0.72,
+      emissiveMap: tvLiveTex,
+      emissiveIntensity: 0.82,
+      roughness: 0.18,
     });
     const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.28), this._tv85ScreenMat);
     tvScreen.position.z = 0.045;
@@ -1793,23 +1773,11 @@ export class BeroBedroom {
       }
     }
 
-    // Segnalino 3D stile GTA + schermo LIVE bianconero alla TV quando gioca la Juventus!
+    // Aggiorna tutti gli schermi dinamici (TV + 4 monitor PC)
+    this._screens?.update(dt, gameState);
+
+    // Segnalino 3D stile GTA alla TV quando gioca la Juventus (lo schermo TV mostra la partita LIVE coi colori reali!)
     const juveLive = Boolean(gameState?.isJuventusMatchActive?.());
-    if (juveLive !== this._juveScreenOn) {
-      this._juveScreenOn = juveLive;
-      if (this._baseTvScreenMat) {
-        const tex = juveLive ? this._juveLiveTex : this._baseTvIdleTex;
-        this._baseTvScreenMat.map = tex;
-        this._baseTvScreenMat.emissiveMap = tex;
-        this._baseTvScreenMat.needsUpdate = true;
-      }
-      if (this._tv85ScreenMat) {
-        const tex = juveLive ? this._juveLiveTex : this._tv85IdleTex;
-        this._tv85ScreenMat.map = tex;
-        this._tv85ScreenMat.emissiveMap = tex;
-        this._tv85ScreenMat.needsUpdate = true;
-      }
-    }
     if (this._juveMarker) {
       this._juveMarker.visible = juveLive;
       if (juveLive) {
@@ -1821,17 +1789,18 @@ export class BeroBedroom {
           this._juveArrow.position.y = 2.32 + 0.24 * Math.sin(this._time * 6.0);
           this._juveArrow.rotation.y += dt * 3.0;
         }
-        const tvGlow = 0.88 + 0.28 * pulse;
+        const tvGlow = 0.88 + 0.24 * pulse;
         if (this._baseTvScreenMat) this._baseTvScreenMat.emissiveIntensity = tvGlow;
         if (this._tv85ScreenMat) this._tv85ScreenMat.emissiveIntensity = tvGlow;
       } else {
-        if (this._baseTvScreenMat) this._baseTvScreenMat.emissiveIntensity = 0.58;
-        if (this._tv85ScreenMat) this._tv85ScreenMat.emissiveIntensity = 0.72;
+        if (this._baseTvScreenMat) this._baseTvScreenMat.emissiveIntensity = 0.72;
+        if (this._tv85ScreenMat) this._tv85ScreenMat.emissiveIntensity = 0.82;
       }
     }
   }
 
   dispose() {
+    this._screens?.dispose();
     this._juveLiveTex?.dispose();
     this._baseTvIdleTex?.dispose();
     this._tv85IdleTex?.dispose();

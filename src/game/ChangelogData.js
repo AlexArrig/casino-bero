@@ -1,10 +1,20 @@
-export const APP_VERSION = '4.6.0';
+export const APP_VERSION = '4.7.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.7.0',
+    title: '📺 Schermi 3D Dinamici e Animati (TV Live, Gaming, Discord, YouTube & Del Piero #10)!',
+    tag: 'ATTUALE',
+    changes: [
+      '📺 TV di Berò (42" e OLED 85") animata in tempo reale: trasmette Formula 1 (Ferrari/McLaren/Red Bull con telemetria), MotoGP in piega al Mugello, scene da Film cinema 2.39:1 — e quando gioca la Juventus mostra la partita di calcio LIVE in campo con i colori reali della Juve e dell’avversaria!',
+      '🖥️ Monitor Principale PC animato: alterna live gameplay di Rocket League (aerial & boost!), World of Warcraft (raid boss + barre gilda), The Legend of Zelda (Hyrule & cuoricini) e Call of Duty (tattico FPS con minimappa)!',
+      '💬 Monitor Secondario & 4° Monitor Verticale: Discord live con canali vocali e chat (spostato automaticamente sul 4° monitor verticale appena lo compri!) e YouTube con video in riproduzione e sidebar!',
+      '🖼️ Monitor Curvo Ultrawide in Alto: sfondi calcio di lusso (banner Alessandro Del Piero #10, Allianz Stadium notturno, Scudetto 3 stelle) e ogni tanto una foto provocante ricevuta in chat!',
+    ],
+  },
+  {
     version: '4.6.0',
     title: '📱 Nuova UI Mobile Dedicata & Compatta (Separata dal PC!)',
-    tag: 'ATTUALE',
     changes: [
       '📱 Scala Interfaccia completamente separata tra Telefono e PC: su Smartphone ora parte all’85% con slider da 65% a 120% (su PC resta indipendente da 85% a 155%, default 128%)!',
       '✨ Nuova HUD Mobile Compatta (attiva di serie su Smartphone, disattivabile nelle Opzioni): Da Fare, Quest Capitolo e Indizio Discord si raccolgono in piccole pillole cliccabili (📋 / 📜 / 💬) lasciando libera la visuale 3D!',
