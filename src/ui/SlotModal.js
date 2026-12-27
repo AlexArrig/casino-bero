@@ -197,7 +197,13 @@ export class SlotModal {
         ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${this._spinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
         : '';
 
-    const resHtml = this._batch && !this._spinning ? this._batchResultHtml() : '';
+    // Durante il giro il risultato resta al suo posto ma invisibile: la scheda non cambia misura
+    // e il pulsante per giocare non si sposta (Skip e Gioca nello stesso punto).
+    const resHtml = this._batch
+      ? this._spinning
+        ? `<div class="result-hold">${this._batchResultHtml()}</div>`
+        : this._batchResultHtml()
+      : '<div class="result-banner result-hold"><div class="result-title">&nbsp;</div><div class="result-quote">&nbsp;</div></div>';
 
     this.root.innerHTML = `
       <div class="modal-sheet ${this._viewMode === 'records' ? 'records-view' : ''}">
@@ -243,7 +249,7 @@ export class SlotModal {
                   </div>
                   ${
                     this._spinning
-                      ? `<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
+                      ? `${this._countHtml(validStake)}<button type="button" class="btn-primary game-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
                       : `${this._countHtml(validStake)}<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 && gs.money >= validStake * this._machineCount(validStake) ? '' : 'disabled'}>🎰 ${this._machineCount(validStake) > 1 ? `Tira ${this._machineCount(validStake)} Leve` : 'Tira la Leva'} (${(validStake * this._machineCount(validStake)).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots * this._machineCount(validStake)}m)</button>`
                   }
                 </div>
@@ -352,7 +358,7 @@ export class SlotModal {
     const btns = Array.from({ length: max }, (_, i) => i + 1)
       .map(
         (n) =>
-          `<button type="button" class="stake-btn ${cur === n ? 'active' : ''}" data-action="slot-count" data-n="${n}" ${this.gameState.money < stake * n ? 'disabled' : ''}>${n} slot</button>`
+          `<button type="button" class="stake-btn ${cur === n ? 'active' : ''}" data-action="slot-count" data-n="${n}" ${this._spinning || this.gameState.money < stake * n ? 'disabled' : ''}>${n} slot</button>`
       )
       .join('');
     return `<div class="multi-count-row"><span>🎰 Slot insieme:</span>${btns}</div>`;
@@ -379,14 +385,14 @@ export class SlotModal {
         return `
           <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${won ? 'won' : ''}">
             <div class="slot-adv-grid">${cells}</div>
-            ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} € · ${res.hits.length} ${res.hits.length === 1 ? 'linea' : 'linee'}` : 'nessuna linea'}</div>` : ''}
+            ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} € · ${res.hits.length} ${res.hits.length === 1 ? 'linea' : 'linee'}` : 'nessuna linea'}</div>` : '<div class="slot-machine-tag result-hold">&nbsp;</div>'}
           </div>`;
       }
       const labels = res ? res.symbols.map((x) => x.label) : m === 0 ? this._reels : [randomLabel(), randomLabel(), randomLabel()];
       return `
         <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${won ? 'won' : ''}">
           <div class="slot-reels-row">${labels.map((l) => `<div class="slot-reel-cell" data-cell="1">${l}</div>`).join('')}</div>
-          ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} €` : 'a vuoto'}</div>` : ''}
+          ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} €` : 'a vuoto'}</div>` : '<div class="slot-machine-tag result-hold">&nbsp;</div>'}
         </div>`;
     }).join('');
     // Quote col rank (e Mercoldì) già dentro, come negli altri giochi.

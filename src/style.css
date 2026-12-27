@@ -6885,3 +6885,7 @@ body.mobile-ui .chat-log {
 .slot-bigjp small { display: block; font-size: 0.72rem; opacity: 0.8; }
 .bj-peek { width: 100%; text-align: center; font-size: 0.9rem; padding: 4px; border-radius: 8px; background: rgba(244, 196, 78, 0.15); color: #fde68a; }
 .cw-win-line { margin-top: 4px; font-weight: 800; color: #fde68a; }
+
+/* Skip al posto del pulsante per giocare: stessa posizione, niente mouse da spostare. */
+.game-skip-btn { background: linear-gradient(180deg, #64748b, #475569); }
+.result-hold { visibility: hidden; }

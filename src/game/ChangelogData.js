@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.27.0';
+export const APP_VERSION = '5.28.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.28.0',
+    title: '⏭️ Skip al posto del Gioca',
+    tag: 'ATTUALE',
+    changes: [
+      '⏭️ Roulette e Slot: durante il giro lo Skip compare esattamente al posto del pulsante per giocare. Clic, Skip, clic: senza muovere il mouse.',
+      '📐 Le schede dei giochi non cambiano più misura tra un giro e l’altro: il pulsante per giocare resta sempre nello stesso punto, anche quando compare il risultato.',
+    ],
+  },
+  {
     version: '5.27.0',
     title: '🧸 Balilla Facile e Bolletta ENEL',
-    tag: 'ATTUALE',
     changes: [
       '⚽ Calcio Balilla con due difficoltà. 🧸 Facile: avversario lento e distratto, pallina più lenta e ogni tanto un tuo tiro parte dritto in porta da solo (✨ TIRO MAGICO). Quota fissa ×1,1, il rank non la cambia.',
       '⚽ Media: è il Balilla di prima, con la quota ×1,83 che sale col rank.',

@@ -307,14 +307,14 @@ export class CasinoGamesModal {
     const r = this._rouletteResult;
     const landedTxt = r ? r.landed.map((p) => `${p.icon} ${p.num}`).join(' · ') : '';
     const resHtml =
-      r && !isSpinning
+      r
         ? `
-          <div class="result-banner ${r.won ? 'win' : 'loss'}">
+          <div class="result-banner ${r.won ? 'win' : 'loss'} ${isSpinning ? 'result-hold' : ''}">
             <div class="result-title">🎡 Uscito: ${landedTxt}</div>
             <div class="result-quote">${r.text}</div>
           </div>
         `
-        : '';
+        : '<div class="result-banner result-hold"><div class="result-title">&nbsp;</div><div class="result-quote">&nbsp;</div></div>';
 
     const pickedLabel = BET_BY_ID[this._pickedSector]?.label || '';
     const wheelBlockHtml =
@@ -327,11 +327,6 @@ export class CasinoGamesModal {
               ${isSpinning ? '⚪ Pallina in corsa...' : r ? landedTxt : `🎯 Puntato: ${pickedLabel}`}
             </div>
           </div>
-          ${
-            isSpinning
-              ? '<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip-spin">⏭️ Skip · Salta Animazione</button>'
-              : ''
-          }
         </div>
       `
         : '';
@@ -378,7 +373,7 @@ export class CasinoGamesModal {
                   ${ballsHtml}
                   ${
                     isSpinning
-                      ? '<button type="button" class="btn-primary" disabled>⚪ La pallina sta girando...</button>'
+                      ? '<button type="button" class="btn-primary game-skip-btn" data-action="skip-spin">⏭️ Skip · Salta Animazione</button>'
                       : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>${spinLabel}</button>`
                   }
                 </div>

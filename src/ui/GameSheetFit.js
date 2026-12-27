@@ -4,6 +4,14 @@
 
 const MIN_SCALE_FACTOR = 0.55; // non scendere sotto il 55% della scala scelta
 const observed = new WeakMap();
+// Blocco per partita (v5.28.0): nello stesso gioco la scheda non torna più grande né più bassa,
+// così il pulsante per giocare (e lo Skip al suo posto) resta sempre nello stesso punto.
+const locks = new WeakMap();
+
+function lockKey(sheet) {
+  const title = sheet.querySelector('.modal-title')?.textContent || '';
+  return `${title}|${window.innerWidth}x${window.innerHeight}`;
+}
 
 function baseScale() {
   const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale'));
@@ -33,8 +41,17 @@ export function fitGameSheet(root) {
   // Le schede Record possono scorrere: lì niente rimpicciolimento.
   if (sheet.classList.contains('records-view')) {
     sheet.style.removeProperty('--ui-scale');
+    sheet.style.removeProperty('min-height');
+    locks.delete(root);
     return;
   }
+  const key = lockKey(sheet);
+  let lock = locks.get(root);
+  if (!lock || lock.key !== key) {
+    lock = { key, scale: Infinity, minH: 0 };
+    locks.set(root, lock);
+  }
+  sheet.style.removeProperty('min-height');
   const avail = window.innerHeight - viewportPad();
   let scale = base;
   for (let pass = 0; pass < 3; pass += 1) {
@@ -46,8 +63,13 @@ export function fitGameSheet(root) {
     if (Math.abs(next - scale) < 0.005) break;
     scale = next;
   }
+  scale = Math.min(scale, lock.scale);
+  lock.scale = scale;
   sheet.style.setProperty('--ui-scale', String(scale));
   if (scale >= base - 0.001) sheet.style.removeProperty('--ui-scale');
+  const avail2 = window.innerHeight - viewportPad();
+  lock.minH = Math.min(avail2, Math.max(lock.minH, sheet.offsetHeight));
+  sheet.style.minHeight = `${lock.minH}px`;
 
   // Ricontrolla quando il contenuto cresce durante la partita (risultati, carte, palline).
   if (!observed.has(sheet) && typeof ResizeObserver !== 'undefined') {
