@@ -1,0 +1,8 @@
+Metti qui gli MP3 delle nuove canzoni, poi dalla cartella del progetto lancia:
+
+    npm.cmd run canzoni
+
+Nome del file = titolo della canzone (es. "La Friggitora.mp3").
+Con " - " aggiungi un sottotitolo (es. "La Friggitora - Piuma e Fero.mp3").
+Stesso titolo di una canzone che c'e' gia' = la sostituisce.
+Massimo 25 MB per file.

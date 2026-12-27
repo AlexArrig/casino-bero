@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "cf deploy"
+    "deploy": "cf deploy",
+    "canzoni": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/pubblica-canzoni.ps1"
   },
   "dependencies": {
     "three": "^0.188.0"

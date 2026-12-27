@@ -10,3 +10,7 @@ Thumbs.db
 .env.*
 .vscode/
 .idea/
+
+# Cartella di appoggio per le nuove canzoni (vedi tools/pubblica-canzoni.ps1)
+canzoni-nuove/*.mp3
+canzoni-nuove/*.MP3

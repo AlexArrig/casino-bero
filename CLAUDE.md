@@ -27,6 +27,9 @@ npm.cmd run build
 # Deploy produzione su Cloudflare Workers (dopo npm.cmd run build)
 .\node_modules\.bin\cf.cmd deploy --prebuilt
 
+# Nuove canzoni nella Radio (MP3 in canzoni-nuove\, poi tutto in automatico: versione, build, commit, deploy)
+npm.cmd run canzoni
+
 # Verifica live dopo ogni deploy
 node -e "(async () => { console.log(await (await fetch('https://casino-bero.alexarrig.workers.dev/api/version')).json()); })()"
 ```
@@ -62,7 +65,10 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 ├── package.json                  # Versione corrente (5.13.1) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
+├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
 ├── tools/
+│   ├── add-songs.mjs             # Aggiunge gli MP3 di canzoni-nuove/ a src/game/data/soundtrack.json + versione/changelog
+│   ├── pubblica-canzoni.ps1      # npm.cmd run canzoni: add-songs + build + commit + push + deploy + verifica
 │   └── balance-sim.mjs           # Simulatore RTP dei minigiochi (legge src/game/GameBalance.js): node tools/balance-sim.mjs
 ├── worker/
 │   └── index.js                  # API Worker (Auth PBKDF2, Recovery Codes, Admin AlexArrig, Cloud Save,
@@ -95,7 +101,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── AvatarCatalog.js      # Catalogo Armadio 3D: Outfit, Cappelli, Occhiali, Aure, Pet 3D & Capelli
     │   ├── AchievementsCatalog.js# Catalogo obiettivi con popup stile Steam in basso a destra
     │   ├── RecordsCatalog.js     # ID e metadati Hall of Fame / Record del Gruppo per gioco
-    │   ├── RadioCatalog.js       # Soundtrack Casinò Berò (MP3 in public/) + stazioni radio online
+    │   ├── RadioCatalog.js       # Stazioni radio online + Soundtrack letta da data/soundtrack.json (MP3 in public/audio/)
     │   ├── ChangelogData.js      # APP_VERSION + storico completo changelog
     │   ├── data/
     │   │   ├── menuCatalog.js    # 150 piatti (55 Pranzo, 40 Merenda, 55 Cena) + 20 spazzatura + indizi anti-spoiler

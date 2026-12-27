@@ -1,0 +1,58 @@
+[
+  {
+    "id": "bero_campione",
+    "icon": "👑",
+    "name": "Berò il Campione",
+    "subtitle": "Inno Ufficiale · Soundtrack Casinò Berò",
+    "src": "./audio/bero-il-campione.mp3"
+  },
+  {
+    "id": "amore_ottani",
+    "icon": "⛽",
+    "name": "Amore e Ottani",
+    "subtitle": "Merendina all’IP & cuore in riserva · Soundtrack Casinò Berò",
+    "src": "./audio/amore-e-ottani.mp3?v=2"
+  },
+  {
+    "id": "maffucci_aspettare",
+    "icon": "🐆",
+    "name": "Il Maffucci può aspettare",
+    "subtitle": "INPS & Mossa del Giaguaro · Soundtrack Casinò Berò",
+    "src": "./audio/il-maffucci-puo-aspettare.mp3"
+  },
+  {
+    "id": "la_friggitora",
+    "icon": "🍳",
+    "name": "La Friggitora",
+    "subtitle": "Piuma, Fero & Coscettini · Soundtrack Casinò Berò",
+    "src": "./audio/la-friggitora.mp3"
+  },
+  {
+    "id": "posizione_combattente",
+    "icon": "🚴",
+    "name": "Posizione da combattente",
+    "subtitle": "Spicchiurito SSL Rocket League · Soundtrack Casinò Berò",
+    "src": "./audio/posizione-da-combattente.mp3"
+  },
+  {
+    "id": "pec_del_peccato",
+    "icon": "📩",
+    "name": "PEC del peccato",
+    "subtitle": "Preventivo certificato & listino VIP · Soundtrack Casinò Berò",
+    "src": "./audio/pec-del-peccato.mp3"
+  },
+  {
+    "id": "alto_rischio",
+    "icon": "🚙",
+    "name": "Alto Rischio",
+    "subtitle": "Profilo finanziario & Jeep Avenger · Soundtrack Casinò Berò",
+    "src": "./audio/alto-rischio.mp3"
+  },
+  {
+    "id": "trenta_gradi",
+    "icon": "🌡️",
+    "name": "Trenta Gradi",
+    "subtitle": "Il bunker tropicale a 32° · Soundtrack Casinò Berò",
+    "src": "./audio/trenta-gradi.mp3"
+  }
+]

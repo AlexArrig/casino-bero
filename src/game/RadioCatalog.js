@@ -1,3 +1,5 @@
+import SOUNDTRACK_TRACKS from './data/soundtrack.json';
+
 export const RADIO_ITEM = {
   id: 'radio_hi_fi',
   name: 'Radio Hi-Fi del Berò',
@@ -5,90 +7,19 @@ export const RADIO_ITEM = {
   price: 450,
   bonusPct: 3,
   description:
-    'Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (8 brani) con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
+    `Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (${SOUNDTRACK_TRACKS.length} brani) con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.`,
 };
 
 export const DEFAULT_RADIO_STATION_ID = 'retro30';
 
 /**
  * Catalogo stazioni e tracce della Radio del Berò.
- * Per aggiungere nuovi brani alla Soundtrack Casinò Berò in futuro, basta copiare
- * l'MP3 in `public/audio/` e aggiungere una riga nella sezione `category: 'tracks'`.
+ * Le canzoni della Soundtrack stanno in `src/game/data/soundtrack.json`: per aggiungerne
+ * di nuove metti gli MP3 in `canzoni-nuove/` e lancia `tools\pubblica-canzoni.ps1`.
  */
 export const RADIO_STATIONS = [
-  // === 1. SOUNDTRACK CASINÒ BERÒ ===
-  {
-    id: 'bero_campione',
-    category: 'tracks',
-    type: 'track',
-    icon: '👑',
-    name: 'Berò il Campione',
-    subtitle: 'Inno Ufficiale · Soundtrack Casinò Berò',
-    src: './audio/bero-il-campione.mp3',
-  },
-  {
-    id: 'amore_ottani',
-    category: 'tracks',
-    type: 'track',
-    icon: '⛽',
-    name: 'Amore e Ottani',
-    subtitle: 'Merendina all’IP & cuore in riserva · Soundtrack Casinò Berò',
-    src: './audio/amore-e-ottani.mp3?v=2',
-  },
-  {
-    id: 'maffucci_aspettare',
-    category: 'tracks',
-    type: 'track',
-    icon: '🐆',
-    name: 'Il Maffucci può aspettare',
-    subtitle: 'INPS & Mossa del Giaguaro · Soundtrack Casinò Berò',
-    src: './audio/il-maffucci-puo-aspettare.mp3',
-  },
-  {
-    id: 'la_friggitora',
-    category: 'tracks',
-    type: 'track',
-    icon: '🍳',
-    name: 'La Friggitora',
-    subtitle: 'Piuma, Fero & Coscettini · Soundtrack Casinò Berò',
-    src: './audio/la-friggitora.mp3',
-  },
-  {
-    id: 'posizione_combattente',
-    category: 'tracks',
-    type: 'track',
-    icon: '🚴',
-    name: 'Posizione da combattente',
-    subtitle: 'Spicchiurito SSL Rocket League · Soundtrack Casinò Berò',
-    src: './audio/posizione-da-combattente.mp3',
-  },
-  {
-    id: 'pec_del_peccato',
-    category: 'tracks',
-    type: 'track',
-    icon: '📩',
-    name: 'PEC del peccato',
-    subtitle: 'Preventivo certificato & listino VIP · Soundtrack Casinò Berò',
-    src: './audio/pec-del-peccato.mp3',
-  },
-  {
-    id: 'alto_rischio',
-    category: 'tracks',
-    type: 'track',
-    icon: '🚙',
-    name: 'Alto Rischio',
-    subtitle: 'Profilo finanziario & Jeep Avenger · Soundtrack Casinò Berò',
-    src: './audio/alto-rischio.mp3',
-  },
-  {
-    id: 'trenta_gradi',
-    category: 'tracks',
-    type: 'track',
-    icon: '🌡️',
-    name: 'Trenta Gradi',
-    subtitle: 'Il bunker tropicale a 32° · Soundtrack Casinò Berò',
-    src: './audio/trenta-gradi.mp3',
-  },
+  // === 1. SOUNDTRACK CASINÒ BERÒ (da src/game/data/soundtrack.json) ===
+  ...SOUNDTRACK_TRACKS.map((t) => ({ ...t, category: 'tracks', type: 'track' })),
 
   // === 2. STAZIONI RADIO ONLINE PUBBLICHE (LIVE STREAM HTTPS) ===
   {
