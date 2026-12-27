@@ -21,6 +21,9 @@ export function dartsScatter(rand = Math.random) {
 
 const DART_SEGMENTS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
+// Velocità della pallina che riparte verso la tua porta dopo un gol (normale 0,56).
+const FOOSBALL_KICKOFF_SLOW = 0.16;
+
 export class FoosballTableEngine {
   /**
    * @param {HTMLCanvasElement} canvas
@@ -99,15 +102,18 @@ export class FoosballTableEngine {
   }
 
   _resetBall(towardPlayer = false) {
-    const angle = (Math.random() - 0.5) * 0.9;
-    const speed = 0.56;
+    // Verso la tua porta la pallina riparte pianissimo, così fai in tempo a prenderla.
+    const angle = (Math.random() - 0.5) * (towardPlayer ? 0.5 : 0.9);
+    const speed = towardPlayer ? FOOSBALL_KICKOFF_SLOW : 0.56;
     this._ball = {
       x: 0.5,
       y: 0.5,
       vx: (towardPlayer ? -1 : 1) * Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
+      // Finché non la tocchi tu, gli omini blu non la colpiscono (resterebbe lenta per poco).
+      slow: towardPlayer,
     };
-    this._pauseUntil = performance.now() + 700;
+    this._pauseUntil = performance.now() + (towardPlayer ? 900 : 700);
   }
 
   _getPlayerFigures() {
@@ -193,7 +199,8 @@ export class FoosballTableEngine {
         return;
       }
       b.x = 0.025;
-      b.vx = Math.abs(b.vx);
+      b.vx = Math.max(0.5, Math.abs(b.vx));
+      b.slow = false;
       this.callbacks.onSound?.('rouletteTick');
     } else if (b.x > 0.975) {
       if (inGoalMouth) {
@@ -223,6 +230,7 @@ export class FoosballTableEngine {
         b.vx = Math.min(1.18, Math.max(0.54, Math.abs(b.vx) * boost));
         b.vy = Math.max(-0.85, Math.min(0.85, b.vy + dy * 5.2 + (Math.random() - 0.5) * 0.14));
         b.x = fig.x + 0.038;
+        b.slow = false;
         // Facile: ogni tanto il tiro parte dritto in porta e gli omini blu non lo prendono.
         if (mode.autoGoal > 0 && Math.random() < mode.autoGoal) {
           const goalY = 0.42 + Math.random() * 0.16;
@@ -237,7 +245,7 @@ export class FoosballTableEngine {
     }
 
     // Collisione con omini blu (avversario)
-    for (const fig of b.auto ? [] : this._getAiFigures()) {
+    for (const fig of b.auto || b.slow ? [] : this._getAiFigures()) {
       const dx = b.x - fig.x;
       const dy = b.y - fig.y;
       if (Math.abs(dx) < 0.036 && Math.abs(dy) < 0.068) {

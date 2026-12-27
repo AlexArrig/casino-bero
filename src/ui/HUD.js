@@ -739,6 +739,11 @@ export class HUD {
           key: 'L',
         });
       }
+      const famFuel = gameState.getFamilyFuel?.();
+      const famLeft = famFuel ? famFuel.options.length - famFuel.paid.length : 0;
+      if (famLeft > 0) {
+        items.push({ action: 'bills', label: '⛽ Paga la benzina alla famiglia', tone: 'gold', key: 'U' });
+      }
       const billsDue = gameState.getTotalBillsDue?.() || 0;
       if (billsDue > 0) {
         items.push({

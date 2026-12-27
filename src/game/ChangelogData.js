@@ -1,10 +1,26 @@
-export const APP_VERSION = '5.29.0';
+export const APP_VERSION = '5.30.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.30.0',
+    title: '⛽ Benzina a tutta la famiglia',
+    tag: 'ATTUALE',
+    changes: [
+      '⛽ Se la missione chiede di usare la Carta del Maffucci e oggi non puoi usarla in nessun modo (niente mezzi, bloccato in casa), a inizio giornata la famiglia chiede la benzina.',
+      '💳 Una riga per parente ("Paga la benzina allo zio", "al nonno"…), 2-3 in più di quelle che servono: ogni pieno conta come un uso della Carta, +2% morale e un po’ di sospetto del Babbo.',
+      '📍 Le righe sono al risveglio, in 📱 Bollette e nel Da Fare.',
+    ],
+  },
+  {
+    version: '5.29.1',
+    title: '⚽ Balilla: ripresa lenta',
+    changes: [
+      '⚽ Dopo un gol, quando la pallina riparte verso la tua porta va pianissimo (meno di un terzo della velocità normale) e gli omini blu non la toccano finché non la prendi tu.',
+    ],
+  },
+  {
     version: '5.29.0',
     title: '🚀 Aviator col razzo e storico dei voli',
-    tag: 'ATTUALE',
     changes: [
       '✈️ Aviator sale più veloce: da 1x a 2x in circa 2,5 secondi (prima 4,5).',
       '🚀 Su circa 1 volo su 3 parte il razzo: salita iniziale quasi doppia fino a 3x. È spettacolo, non un indizio: non dice dove volerà via l’aereo.',

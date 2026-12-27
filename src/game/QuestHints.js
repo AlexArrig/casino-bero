@@ -35,7 +35,7 @@ const HINTS = {
   story_ipVisit: { hint: '📱 Luoghi › IP da Marika › Caffè da Marika', targets: ['app:ip', 'act:q8-coffee'] },
   story_maffucci: {
     hint: '📱 Luoghi › IP da Marika › Pieno con la Carta del Maffucci',
-    targets: ['app:ip', 'act:q8-maffucci-fuel', 'act:maffucci-fuel', 'act:maffucci-rate', 'act:jeep-pay-maffucci'],
+    targets: ['app:ip', 'act:q8-maffucci-fuel', 'act:maffucci-fuel', 'act:maffucci-rate', 'act:jeep-pay-maffucci', 'act:family-fuel'],
   },
   story_bill: { hint: '📱 Bollette › Paga', targets: ['app:bills', 'act:pay-bill'] },
   story_freeScratch: { hint: '📱 Gratta › grattino gratis del giorno', targets: ['app:scratch', 'act:reveal-all'] },

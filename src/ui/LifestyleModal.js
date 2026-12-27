@@ -1,4 +1,5 @@
 import { GAME_MINUTES, VIP_HIGH_ROLLER, VIP_WHEEL } from '../game/GameBalance.js';
+import { familyFuelHtml } from './FamilyFuel.js';
 import { rankInlineHtml } from './GameRankBadge.js';
 import {
   DAY_TRIPS,
@@ -145,6 +146,7 @@ export class LifestyleModal {
       const nextJeep = gs.getWeeklyJeepBill();
 
       bodyHtml = `
+        ${familyFuelHtml(gs)}
         <div class="shop-section-title">🧾 Bollette & Mantenimento (ogni Domenica)</div>
         <div class="shop-list">
           <div class="shop-item ${gamingDue > 0 ? 'bill-due' : 'unlocked'}">
@@ -469,6 +471,11 @@ export class LifestyleModal {
         }
         if (action === 'polpo-sell') {
           this.gameState.sellPolpoCoin(Number(btn.dataset.frac));
+          this.render();
+          return;
+        }
+        if (action === 'family-fuel') {
+          this.gameState.payFamilyFuel(btn.dataset.id);
           this.render();
           return;
         }

@@ -137,6 +137,18 @@ export const MAX_BLACKJACK_BET = 200;
 export const MAX_SLOT_BET = 250;
 export const MAX_JUVE_BET = 1000;
 export const MAFFUCCI_COOLDOWN_DAYS = 3;
+// Benzina alla famiglia (v5.30.0): quando la missione chiede la Carta e oggi non si può usare.
+export const MAFFUCCI_FAMILY = [
+  { id: 'zio', icon: '👨‍🦳', label: 'allo zio' },
+  { id: 'nonno', icon: '👴', label: 'al nonno' },
+  { id: 'nonna', icon: '👵', label: 'alla nonna' },
+  { id: 'zia', icon: '👩‍🦱', label: 'alla zia' },
+  { id: 'cugino', icon: '🧑', label: 'al cugino' },
+  { id: 'cugina', icon: '👩', label: 'alla cugina' },
+  { id: 'cognato', icon: '🧔', label: 'al cognato' },
+  { id: 'prozio', icon: '🧓', label: 'al prozio' },
+];
+export const MAFFUCCI_FAMILY_SUSPICION = 5;
 export const MAFFUCCI_DAD_SUSPICION_DELTA = 22;
 export const MONTY_COOLDOWN_DAYS = 5;
 
@@ -503,6 +515,7 @@ export class GameState {
     const hooks = {
       useMaffucciCardForFuel: 'maffucci',
       useMaffucciCardForJeepRate: 'maffucci',
+      payFamilyFuel: 'maffucci',
       payBill: 'bill',
       visitQ8Coffee: 'ipVisit',
       claimScratchCardPrize: 'freeScratch',
@@ -864,8 +877,15 @@ export class GameState {
     // la Bolletta ENEL della missione. Lo togliamo.
     if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
     // Controllo missione bolletta anche all'avvio e dopo un salvataggio dal cloud.
-    if (emitEvents) this._ensureQuestBill();
-    else if (typeof setTimeout === 'function') setTimeout(() => this._ensureQuestBill(), 2500);
+    if (emitEvents) {
+      this._ensureQuestBill();
+      this._ensureFamilyFuel();
+    } else if (typeof setTimeout === 'function') {
+      setTimeout(() => {
+        this._ensureQuestBill();
+        this._ensureFamilyFuel();
+      }, 2500);
+    }
   }
 
   resetProgress() {
@@ -2374,6 +2394,65 @@ export class GameState {
     return { ok: true, message: msg, dadSuspicion: this.dadSuspicion };
   }
 
+  /** Oggi la Carta del Maffucci si può usare in qualche modo (pieno all'IP o in garage, rate Jeep)? Il raffreddamento non conta. */
+  _maffucciUsableToday() {
+    if (!this.hasMaffucciCard()) return false;
+    const housebound = this.isHouseboundByCrash();
+    const jeepReady = this.jeep.owned && !this.isJeepAtMechanic();
+    const ipOk = !housebound && (jeepReady || Boolean(this.scooterOwned));
+    const garageOk = !housebound && jeepReady;
+    const rateOk = this.jeep.owned && this.getJeepRemainingDebt() > 0;
+    return ipOk || garageOk || rateOk;
+  }
+
+  /** Evento di oggi "Paga la benzina a tutta la famiglia" (o null). */
+  getFamilyFuel() {
+    const ff = this.todayFlags?.familyFuel;
+    return ff && ff.day === this.dayNumber ? ff : null;
+  }
+
+  /**
+   * Missione "Usa la Carta del Maffucci" ma oggi non si può usare in nessun modo: la famiglia
+   * chiede la benzina. Un parente per ogni uso mancante, più 2-3 in più.
+   */
+  _ensureFamilyFuel() {
+    if (!this.hasMaffucciCard() || this.getFamilyFuel()) return false;
+    const quest = this.getNextChapterQuest();
+    const req = quest.type === 'chapter' ? quest.reqs.find((r) => r.key === 'story_maffucci' && !r.done) : null;
+    if (!req || this._maffucciUsableToday()) return false;
+    const [have, need] = String(req.progress || '0/1').split('/').map((x) => parseInt(String(x).replace(/\D/g, ''), 10) || 0);
+    const missing = Math.max(1, need - have);
+    const count = Math.min(MAFFUCCI_FAMILY.length, missing + 2 + (this.dayNumber % 2));
+    const pool = [...MAFFUCCI_FAMILY];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = (this.dayNumber * 7 + i * 13) % (i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.todayFlags.familyFuel = { day: this.dayNumber, options: pool.slice(0, count).map((p) => p.id), paid: [] };
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify('⛽ La famiglia chiede la benzina! Oggi puoi strisciare la Carta del Maffucci per i parenti (📱 Bollette).', 'info');
+    return true;
+  }
+
+  payFamilyFuel(relId) {
+    const ff = this.getFamilyFuel();
+    const rel = MAFFUCCI_FAMILY.find((p) => p.id === relId);
+    if (!ff || !rel || !ff.options.includes(relId)) return { ok: false, message: 'Oggi nessun parente ti ha chiesto la benzina.' };
+    if (ff.paid.includes(relId)) return { ok: false, message: `Hai già pagato la benzina ${rel.label}!` };
+    ff.paid.push(relId);
+    this.maffucciCardLastUsedDay = this.dayNumber;
+    this.todayFlags.dailyBonusPct += 2;
+    this.adjustDadSuspicion(MAFFUCCI_FAMILY_SUSPICION);
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('sound', 'win');
+    this._emit('stateChange');
+    const msg = `💳 Benzina pagata ${rel.label} con la Carta del Maffucci! +2% morale, il Babbo storce il naso (+${MAFFUCCI_FAMILY_SUSPICION} Sospetto → ${this.dadSuspicion}/100).`;
+    this.notify(msg, 'win');
+    return { ok: true, message: msg };
+  }
+
   useMaffucciCardForJeepRate() {
     if (!this.hasMaffucciCard()) {
       return { ok: false, message: 'Sblocca Prestigio 1 per ottenere la Carta del Maffucci!' };
@@ -2452,6 +2531,7 @@ export class GameState {
     this._emit('stateChange');
     this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${st.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
     this._ensureQuestBill();
+    this._ensureFamilyFuel();
     return { ok: true, chapter: st };
   }
 
@@ -4043,6 +4123,7 @@ export class GameState {
       'win'
     );
     this._ensureQuestBill();
+    this._ensureFamilyFuel();
     this._checkAchievements();
     return { ok: true, vacation: vac, isNew };
   }
@@ -5941,6 +6022,7 @@ export class GameState {
     this._emit('dayChanged', { dayNumber: this.dayNumber });
     this._emit('stateChange');
     this._ensureQuestBill();
+    this._ensureFamilyFuel();
     this._checkAchievements();
 
     if (allNighterWakeMsg) {

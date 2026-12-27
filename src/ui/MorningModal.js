@@ -1,4 +1,5 @@
 import { DayPhase } from '../game/GameState.js';
+import { familyFuelHtml } from './FamilyFuel.js';
 
 export class MorningModal {
   /**
@@ -227,6 +228,7 @@ export class MorningModal {
         ${calEventBanner}
         ${momAwayBanner}
         ${eventBanner}
+        ${familyFuelHtml(gs)}
         ${lazyBanner}
         ${mechanicBanner}
         ${leaveBanner}
@@ -303,6 +305,11 @@ export class MorningModal {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
 
+        if (action === 'family-fuel') {
+          this.gameState.payFamilyFuel(btn.dataset.id);
+          this.render();
+          return;
+        }
         if (action === 'insta') {
           const res = this.gameState.doScrollInstagram();
           this._bedLog = res.text;
