@@ -5294,6 +5294,8 @@ export class GameState {
   // === PC GAMING ===
 
   _maybeTriggerMontyDebuff(chance = 0.07) {
+    const MONTY_LOSS_SHARE = 0.08;
+    const MONTY_LOSS_CAP = 500;
     if (this.hasPrestige(3)) {
       return { triggered: false, loss: 0, banner: '' };
     }
@@ -5309,9 +5311,11 @@ export class GameState {
     this.todayFlags.montyTriggeredToday = true;
     this.lastMontyDay = this.dayNumber;
     this.todayFlags.dailyBonusPct -= 20;
-    const loss = Math.min(this.money, 500);
+    // Proporzionato al progresso: l'8% del saldo, al massimo 500 € (scalati col Prestigio).
+    const loss = Math.max(0, Math.min(this.money, Math.round(Math.min(this.money * MONTY_LOSS_SHARE, this.getScaledPrice(MONTY_LOSS_CAP)))));
     this.money -= loss;
-    const lossTxt = loss > 0 ? `-${loss.toLocaleString('it-IT')} €` : '-500 € (tasche già vuote!)';
+    this.todayFlags.montyLoss = loss;
+    const lossTxt = loss > 0 ? `-${loss.toLocaleString('it-IT')} €` : 'tasche già vuote!';
     const banner = `🎙️ DEBUFF MONTY SU DISCORD! Si è intrufolato in vocale a darti fastidio (-20% morale oggi, ${lossTxt}) — "Il Monty mi sta proprio sulle palle"`;
     this._emit('sound', 'loss');
     this.notify(banner, 'error');

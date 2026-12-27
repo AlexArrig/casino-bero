@@ -184,11 +184,19 @@ export const DARTS_TIERS = [
 // Con probabilità instantCrashChance l'aereo esplode subito (1.00x). Altrimenti il
 // punto di crash segue P(crash ≥ x) = k / x: qualunque moltiplicatore incassi
 // (sopra la soglia minima k) il ritorno atteso è lo stesso, targetRtp(minuti).
-export const AVIATOR_RULES = { instantCrashChance: 0.06, maxMult: 50 };
+// Col rank cala (senza scriverlo in gioco) la probabilità del crash immediato: il resto
+// della curva si ritara da solo con k, quindi il ritorno atteso non cambia.
+export const AVIATOR_RULES = { instantCrashChance: 0.06, instantCrashPerRank: 0.005, minInstantCrash: 0.01, maxMult: 50 };
 
-export function aviatorCrashPoint(random = Math.random) {
-  if (random() < AVIATOR_RULES.instantCrashChance) return 1.0;
-  const k = tableRtp(GAME_MINUTES.aviator) / (1 - AVIATOR_RULES.instantCrashChance);
+export function aviatorInstantCrashChance(rank = 1) {
+  const r = Math.max(1, Math.floor(rank || 1));
+  return Math.max(AVIATOR_RULES.minInstantCrash, AVIATOR_RULES.instantCrashChance - AVIATOR_RULES.instantCrashPerRank * (r - 1));
+}
+
+export function aviatorCrashPoint(random = Math.random, rank = 1) {
+  const instant = aviatorInstantCrashChance(rank);
+  if (random() < instant) return 1.0;
+  const k = tableRtp(GAME_MINUTES.aviator) / (1 - instant);
   const u = random();
   return Math.min(AVIATOR_RULES.maxMult, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100);
 }

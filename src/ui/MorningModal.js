@@ -245,8 +245,8 @@ export class MorningModal {
           </button>
         </div>
         ${
-          gs.hasConsole('steamdeck') && gs.getConsolePlaysLeft('steamdeck') > 0
-            ? `<button type="button" class="btn-secondary" data-action="steamdeck-bed">📟 Gioca alla Steam Deck sotto le coperte (${gs.getConsolePlaysLeft('steamdeck')}/3)</button>`
+          gs.hasConsole('steamdeck')
+            ? `<button type="button" class="btn-secondary" data-action="steamdeck-bed">📟 Gioca ad Aviator sulla Steam Deck sotto le coperte</button>`
             : ''
         }
 

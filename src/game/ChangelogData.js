@@ -1,10 +1,20 @@
-export const APP_VERSION = '5.21.0';
+export const APP_VERSION = '5.22.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.22.0',
+    title: '✈️ Aviator più rapido e Monty più giusto',
+    tag: 'ATTUALE',
+    changes: [
+      '✈️ Aviator: a fine volo non si apre più la classifica, c’è subito il pulsante grande "⚡ Rigioca subito!". I Record del Gruppo restano nel 🏆 in alto.',
+      '📟 Lo Steam Deck nel PC e al risveglio non mostra più le "3/3" partite: Aviator è illimitato.',
+      '🎙️ Il Debuff del Monty non toglie più 500 € fissi: toglie l’8% del saldo, fino a 500 € (il tetto cresce col Prestigio). A inizio partita pesa pochi euro.',
+      '✏️ "Rigiochi subito" corretto in "Rigioca subito".',
+    ],
+  },
+  {
     version: '5.21.0',
     title: '🚗 Gite in giornata in Toscana',
-    tag: 'ATTUALE',
     changes: [
       '🗺️ Nuova sezione nell’app Vacanze (Luoghi): 6 gite di un giorno tra Lucca, Pisa, San Gimignano, Siena, Firenze e le Terme di Saturnia.',
       '⏱️ Una gita al giorno, partenza entro le 17:00: dura da 6 a 9 ore e dà un bonus morale (+6% / +12%) per il resto della giornata.',

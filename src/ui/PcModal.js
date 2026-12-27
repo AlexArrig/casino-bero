@@ -1,3 +1,4 @@
+import { GAME_MINUTES } from '../game/GameBalance.js';
 import { CONSOLES } from '../game/ShopCatalog.js';
 import { PEC_NIGHT_TIERS } from '../game/MoneySinkCatalog.js';
 
@@ -172,7 +173,8 @@ export class PcModal {
     }
 
     const playableConsoles = CONSOLES.filter(
-      (c) => gs.hasConsole(c.id) && !sleepy && gs.getConsolePlaysLeft(c.id) > 0
+      // Lo Steam Deck apre Aviator, che non ha limite giornaliero.
+      (c) => gs.hasConsole(c.id) && !sleepy && (c.id === 'steamdeck' || gs.getConsolePlaysLeft(c.id) > 0)
     );
     const unownedConsoles = CONSOLES.filter((c) => !gs.hasConsole(c.id));
 
@@ -185,7 +187,7 @@ export class PcModal {
               <span class="shop-icon">${c.icon}</span>
               <div>
                 <div class="shop-item-title">${c.name}</div>
-                <div class="shop-item-desc">${c.gameTitle} · Partite oggi: ${playsLeft}/3 · ⏱️ +15m</div>
+                <div class="shop-item-desc">${c.id === 'steamdeck' ? `Aviator del Berò · partite illimitate · ⏱️ +${GAME_MINUTES.aviator}m` : `${c.gameTitle} · Partite oggi: ${playsLeft}/3 · ⏱️ +15m`}</div>
               </div>
             </div>
             <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}">
@@ -247,7 +249,7 @@ export class PcModal {
           ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
           ${
             gs.todayFlags?.montyTriggeredToday && !this._log?.includes('DEBUFF MONTY')
-              ? `<div class="result-banner loss"><div class="result-quote">🎙️ <strong>Debuff Monty attivo oggi</strong> (-20% morale, -500 €) — "Il Monty mi sta proprio sulle palle"</div></div>`
+              ? `<div class="result-banner loss"><div class="result-quote">🎙️ <strong>Debuff Monty attivo oggi</strong> (-20% morale${gs.todayFlags.montyLoss ? `, -${gs.todayFlags.montyLoss.toLocaleString('it-IT')} €` : ''}) — "Il Monty mi sta proprio sulle palle"</div></div>`
               : ''
           }
           ${

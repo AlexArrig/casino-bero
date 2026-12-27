@@ -1,6 +1,6 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
-import { fitGameSheet, registerGameSheet } from './GameSheetFit.js';
+import { fitGameSheet, recordsHeaderButton, registerGameSheet } from './GameSheetFit.js';
 
 const AVIATOR_META = { icon: '✈️', name: 'Cabinato Aviator del Berò' };
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
@@ -167,7 +167,10 @@ export class ConsoleGameModal {
             <div class="modal-kicker">${consoleMeta?.icon || '🎮'} ${consoleMeta?.name || 'Console'}</div>
             <h2 class="modal-title">${title}</h2>
           </div>
-          <button type="button" class="modal-close" data-action="close">✕</button>
+          <div class="modal-header-actions">
+            ${isAviator ? recordsHeaderButton('aviator-records', false) : ''}
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
         </div>
         <div class="modal-body">
           <div class="result-banner ${won ? 'win' : 'loss'}">
@@ -180,12 +183,7 @@ export class ConsoleGameModal {
           <div class="result-actions">
             ${
               playsLeft > 0 && !this.gameState.isSleepyTime()
-                ? `<button type="button" class="btn-primary" data-action="replay">⚡ Rigiochi subito!${isAviator ? '' : ` (${playsLeft}/3)`}</button>`
-                : ''
-            }
-            ${
-              isAviator
-                ? `<div data-ref="aviatorRecordsMount" style="margin-top:8px"></div>`
+                ? `<button type="button" class="btn-primary big-tap-btn" data-action="replay">⚡ Rigioca subito!${isAviator ? '' : ` (${playsLeft}/3)`}</button>`
                 : ''
             }
             <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
@@ -201,10 +199,31 @@ export class ConsoleGameModal {
     this.root.querySelector('[data-action="replay"]')?.addEventListener('click', () => {
       this.open(this.consoleId);
     });
-    if (isAviator) {
-      const mount = this.root.querySelector('[data-ref="aviatorRecordsMount"]');
-      if (mount) mountGameRecordsCard(mount, 'aviator', this.gameState);
-    }
+    this.root.querySelector('[data-action="aviator-records"]')?.addEventListener('click', () => this._renderAviatorRecords());
+  }
+
+  /** Record del Gruppo di Aviator: si aprono solo dal pulsante 🏆. */
+  _renderAviatorRecords() {
+    this._stopLoops();
+    this.root.innerHTML = `
+      <div class="modal-sheet records-view">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">${AVIATOR_META.icon} ${AVIATOR_META.name}</div>
+            <h2 class="modal-title">🏆 Record del Gruppo</h2>
+          </div>
+          <div class="modal-header-actions">
+            ${recordsHeaderButton('aviator-back', true)}
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+        </div>
+        <div class="modal-body"><div data-ref="aviatorRecordsMount"></div></div>
+      </div>
+    `;
+    this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="aviator-back"]')?.addEventListener('click', () => this.open('aviator'));
+    const mount = this.root.querySelector('[data-ref="aviatorRecordsMount"]');
+    if (mount) mountGameRecordsCard(mount, 'aviator', this.gameState);
   }
 
   // =========================================================================
@@ -633,7 +652,10 @@ export class ConsoleGameModal {
               <h2 class="modal-title">✈️ Aviator del Berò</h2>
               <div class="modal-sub">Decolla con l’aereoplanino fino a 50x! Incassa PRIMA che voli via!</div>
             </div>
-            <button type="button" class="modal-close" data-action="close">✕</button>
+            <div class="modal-header-actions">
+              ${recordsHeaderButton('aviator-records', false, flying)}
+              <button type="button" class="modal-close" data-action="close">✕</button>
+            </div>
           </div>
           <div class="modal-body">
             ${this._stakeSelectorHtml(flying)}
@@ -672,6 +694,10 @@ export class ConsoleGameModal {
         })
       );
 
+      this.root.querySelector('[data-action="aviator-records"]')?.addEventListener('click', () => {
+        if (!flying) this._renderAviatorRecords();
+      });
+
       this.root.querySelector('[data-action="fly"]')?.addEventListener('click', () => {
         if (this.stake > 0 && !this.gameState.canAfford(this.stake)) return;
         flying = true;
@@ -681,7 +707,7 @@ export class ConsoleGameModal {
         flyAwayT = 0;
 
         // Punto di crash a ritorno costante (GameBalance.aviatorCrashPoint)
-        crashAt = aviatorCrashPoint();
+        crashAt = aviatorCrashPoint(Math.random, this.gameState.getGameRank('aviator'));
 
         lastTs = performance.now();
         this.gameState.emitSound('click');

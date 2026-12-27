@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.21.0`
+- **Versione attuale:** `v5.22.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.21.0) + script build/deploy
+├── package.json                  # Versione corrente (5.22.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -193,7 +193,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Negozio a schede (`v5.20.0`):** `ShopModal._items()` = una voce per oggetto `{ key, tab, icon, name, bonus, desc, price, owned, action, id, ratio, buttons?, locked?, note? }` (schede `SHOP_TABS`); `_recommended()` sceglie max 3 consigli (requisito del capitolo da `getQuestTargets`, rata Jeep se in ritardo, miglior `ratio` bonus/prezzo acquistabile); i comprati vanno in "Già tuoi" chiuso. Le schede con un oggetto della missione hanno `data-quest-on="1"` (il QuestHighlighter mette la ⭐). Spesa Gourmet tolta dalla UI (`buyGourmetForToday` resta ma non è più raggiungibile). Nuovo oggetto: aggiungerlo in `_items()` con la sua scheda.
 - **Indizi delle missioni (`v5.19.0`):** `QuestHints.js` → `questHintFor(key)` = `{ hint, targets }` per ogni chiave requisito di `StoryCatalog` (anche prefissi `plays_`, `ranks_`, `tried_`, `won_`). `getChapterStatuses()` aggiunge `key` e `hint` ai requisiti (il Quest Log li mostra in `.quest-hud-hint`); `gameState.getQuestTargets()` = token dei requisiti mancanti del capitolo in corso: `app:<id>` (app del telefono, la cartella si accende da `data-folder-apps`), `act:<data-action>`, `tab:<data-tab>`. `installQuestHighlighter(modalContainer, gameState)` in `main.js` mette la classe `.quest-hint` (bordo giallo + ⭐) su ogni elemento che corrisponde; il pulsante HUD del telefono si accende se c'è un token `app:`. Nuovi requisiti: aggiungere sempre l'indizio (ogni chiave deve avere `questHintFor`).
 - **Sala VIP & Giro al gruppo (`v5.18.0`):** `gameState.isVipLoungeUnlocked()` = `cap3` + Jeep posseduta; la Sala sta in `LifestyleModal` (tab `vip`). `spendForFriendsRound()` (1/giorno, `ROUND_FOR_FRIENDS_PRICE` scalato) mette `todayFlags.groupRoundFrom` e invia `{ type: 'group_round' }` via `LobbyClient.sendGroupRound` → `LobbyRoom` (max 1 ogni 20 s, broadcast agli altri) → `receiveGroupRound(nome)`. Con il flag le vincite dei piatti in `placeMealBet` valgono × `GROUP_ROUND_DISH_MULT` (2) fino al nuovo giorno; solo piatti, non minigiochi.
-- **Aviator fisso (`v5.11.0`):** cabinato 3D in Camera `(-5.0, 0, 8.6)` → `gameState.recordAviatorRound` senza limite giornaliero; lo Steam Deck apre lo stesso gioco. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
+- **Aviator fisso (`v5.11.0`):** cabinato 3D in Camera `(-5.0, 0, 8.6)` → `gameState.recordAviatorRound` senza limite giornaliero; lo Steam Deck apre lo stesso gioco (nel PC e al mattino senza contatore 3/3). Dalla `v5.22.0` `aviatorCrashPoint(random, rank)` usa `aviatorInstantCrashChance(rank)` (6% al rank 1, −0,5% a rank, minimo 1%: non scritto in gioco) e `k` si ritara, quindi il ritorno atteso resta `tableRtp`; a fine volo solo "Rigioca subito", i Record si aprono dal 🏆 (`_renderAviatorRecords`). Debuff Monty: 8% del saldo, tetto `getScaledPrice(500)`, salvato in `todayFlags.montyLoss`. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
 - **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
 - **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).
 - **Ascensione del Patron (Prestigio 10+):** Resetta le stelle Prestigio per salire di Grado (`🔱 I, II, III...`), assegna `🪙 Punti Patron` per l'Albero Talenti permanente (9 abilità in 3 rami), sblocca Patti del Polpo opzionali, Temi 3D Casa (`classic`, `gold_marble`, `cyber_versilia`), Stele Olografica 3D, vernici Jeep 24K/Diamante e 4 Mega-Acquisti (1M–10M €).
