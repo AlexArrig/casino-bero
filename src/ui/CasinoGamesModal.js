@@ -297,7 +297,7 @@ export class CasinoGamesModal {
       </div>
       ${
         canNight
-          ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>`
+          ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>`
           : ''
       }
       <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
@@ -378,7 +378,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +15m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -410,7 +410,7 @@ export class CasinoGamesModal {
                   ${
                     isSpinning
                       ? `<button type="button" class="btn-primary" disabled>⚪ La pallina sta girando...</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎡 Lancia la Pallina (+15 min)</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎡 Lancia la Pallina (⏱️ +15m)</button>`
                   }
                 </div>
               `
@@ -934,7 +934,7 @@ export class CasinoGamesModal {
           : '';
       bjBody = `
         <div class="morning-subcard">
-          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> · ogni mano fa passare <strong>+15 min</strong>.
+          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> · ogni mano fa passare <strong>⏱️ +15m</strong>.
         </div>
         <div class="stake-section">
           <div class="stake-header">
@@ -946,7 +946,7 @@ export class CasinoGamesModal {
             ${allInFallbackHtml}
           </div>
           <button type="button" class="btn-primary" data-action="bj-deal" ${validStake > 0 ? '' : 'disabled'}>
-            🃏 Dai le Carte (+15 min)
+            🃏 Dai le Carte (⏱️ +15m)
           </button>
         </div>
       `;
@@ -1004,7 +1004,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +15m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>

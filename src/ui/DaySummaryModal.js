@@ -111,7 +111,7 @@ export class DaySummaryModal {
             ${
               s.canPullAllNighter
                 ? `<button type="button" class="btn-primary" data-action="allnighter">
-                    🦉 Fai Nottata (+3h → fino alle 05:00!)
+                    🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)
                   </button>`
                 : ''
             }

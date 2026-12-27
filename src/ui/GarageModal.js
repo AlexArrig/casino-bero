@@ -56,7 +56,7 @@ export class GarageModal {
           <div class="modal-header">
             <div>
               <div class="modal-kicker">Parcheggio Esterno</div>
-              <h2 class="modal-title">🚙 Garage di Berò</h2>
+              <h2 class="modal-title">🚙 Garage del Berò</h2>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>

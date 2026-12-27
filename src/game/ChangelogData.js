@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.1.1';
+export const APP_VERSION = '5.2.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.2.0',
+    title: '✨ Banner 3D HD, Tooltip Trofei, Playtime nel Telefono, Divano Allineato & Testi Rifiniti!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎨 Rifatta la grafica di TUTTI i banner e insegne 3D (Casinò Berò, Sala Giochi, Garage, Camera del Berò, Negozio, tavoli Cucina e giochi da bar) in alta definizione stile Art-Deco con gradienti, doppia cornice illuminata, lampadine marquee, borchie dorate e tipografia metallica!',
+      '🏆 Tooltip interattivi sull’Espositore Trofei in Camera del Berò: puntando il mirino su qualsiasi statua o trofeo sbloccato (Polpo d’Oro, Corona Reale, Statua d’Oro, Ciabatte, Cuscino, Padella, Diploma, Stele del Patron e Stemma SSL) vedi subito cos’è e quale bonus offre!',
+      '⏱️ Tracker del Tempo di Gioco (Playtime) persistente nel salvataggio locale/cloud (mantenuto anche tra Prestigio e Ascensione) e visibile in diretta in cima allo Smartphone!',
+      '🛋️ Divano del "Negozio del Berò" ruotato e allineato a filo sul muro destro della Cucina (schienale lato Garage), con collider e radar aggiornati.',
+      '🧹 Pulizia completa testi & icone tempo: aggiunta l’icona orologio ⏱️ accanto alla durata delle azioni ovunque, tolto "Pomeriggio" da Rocket League, "Apri Discord", "Vai in Cucina per Scommettere", rimosso "2 Monitor Orizzontali + 1 Curvo Sopra" dal titolo PC e corretto l’italiano ovunque in "Camera del Berò" / "Negozio del Berò".',
+    ],
+  },
+  {
     version: '5.1.1',
     title: '✨ Rimossa la chiocciola (@) davanti agli username ovunque!',
-    tag: 'ATTUALE',
     changes: [
       '🧹 Tolta la "@" davanti a tutti gli username in Account, Classifica, Bacheca, Record, Telefono, Pannello Admin e notifiche per evitare confusione al login.',
     ],

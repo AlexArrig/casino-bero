@@ -104,7 +104,7 @@ export class PcModal {
       activityCards.push(`
         <button type="button" class="decision-card rl" data-action="rocket-league">
           <div class="decision-head">
-            <span>🚗 Rocket League (Pomeriggio · +25m)${gs.hasCyclistStance ? ' · 🚴 +15%' : ''}</span>
+            <span>🚗 Rocket League · ⏱️ +25m${gs.hasCyclistStance ? ' · 🚴 +15%' : ''}</span>
             <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
           </div>
           <div class="decision-desc">
@@ -119,7 +119,7 @@ export class PcModal {
         <button type="button" class="decision-card work" data-action="nerd">
           <div class="decision-head">
             <span>🎮 Nerda al PC (Sessione Ranked)</span>
-            <span class="decision-tag">+1h</span>
+            <span class="decision-tag">⏱️ +1h</span>
           </div>
           <div class="decision-desc">
             Sedia ergonomica reclinata, RGB al massimo e Discord acceso: buttati in partita!
@@ -133,7 +133,7 @@ export class PcModal {
         <button type="button" class="decision-card raid" data-action="wow-raid">
           <div class="decision-head">
             <span>⚔️ Raid WoW — Gilda GLI SPETTRI (1/sett.)</span>
-            <span class="decision-tag">TUTTA LA SERA</span>
+            <span class="decision-tag">⏱️ TUTTA LA SERA</span>
           </div>
           <div class="decision-desc">
             Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()}.
@@ -161,7 +161,7 @@ export class PcModal {
       activityCards.push(`
         <button type="button" class="decision-card giaguaro" data-action="discord">
           <div class="decision-head">
-            <span>💬 Apri Discord degli Amici</span>
+            <span>💬 Apri Discord</span>
             <span class="decision-tag">INDIZIO GRATIS</span>
           </div>
           <div class="decision-desc">
@@ -185,7 +185,7 @@ export class PcModal {
               <span class="shop-icon">${c.icon}</span>
               <div>
                 <div class="shop-item-title">${c.name}</div>
-                <div class="shop-item-desc">${c.gameTitle} · Partite oggi: ${playsLeft}/3 (+15m)</div>
+                <div class="shop-item-desc">${c.gameTitle} · Partite oggi: ${playsLeft}/3 · ⏱️ +15m</div>
               </div>
             </div>
             <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}">
@@ -217,7 +217,7 @@ export class PcModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">2 Monitor Orizzontali + 1 Curvo Sopra · PC High-End</div>
+            <div class="modal-kicker">PC High-End del Berò</div>
             <h2 class="modal-title">🖥️ Postazione & Console</h2>
             <div class="modal-sub">
               Giorno ${gs.dayNumber} (${gs.clockText}) · Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>
@@ -289,16 +289,16 @@ export class PcModal {
           <div class="result-actions">
             ${
               sleepy && gs.canPullAllNighter()
-                ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>`
+                ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>`
                 : ''
             }
             ${
               sleepy
                 ? `<button type="button" class="${gs.canPullAllNighter() ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire (Giorno ${gs.dayNumber + 1})</button>`
-                : `<button type="button" class="btn-primary" data-action="kitchen">🍳 Vai in Cucina / Casinò a Scommettere</button>`
+                : `<button type="button" class="btn-primary" data-action="kitchen">🍳 Vai in Cucina per Scommettere</button>`
             }
             <button type="button" class="btn-secondary" data-action="close">
-              Torna in Camera di Berò
+              Torna in Camera del Berò
             </button>
           </div>
         </div>

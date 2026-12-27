@@ -69,10 +69,10 @@ export class TvHubModal {
         `
         : `
           <div class="morning-subcard">
-            📺 Sintonizzati sul <strong>TG della Versilia</strong> (1 volta al giorno, +15m, +3% morale) per conoscere in anticipo la <strong>tendenza di domani di PolpoCoin</strong> e fare trading da vero insider!
+            📺 Sintonizzati sul <strong>TG della Versilia</strong> (1 volta al giorno, ⏱️ +15m, +3% morale) per conoscere in anticipo la <strong>tendenza di domani di PolpoCoin</strong> e fare trading da vero insider!
           </div>
           <button type="button" class="btn-primary" data-action="watch-tg" ${gs.isSleepyTime() ? 'disabled' : ''}>
-            📡 ${gs.todayFlags.tgWatchedToday ? 'Rivedi il TG di Oggi (Gratis)' : 'Guarda il TG della Versilia (+15m · +3%)'}
+            📡 ${gs.todayFlags.tgWatchedToday ? 'Rivedi il TG di Oggi (Gratis)' : 'Guarda il TG della Versilia (⏱️ +15m · +3%)'}
           </button>
         `;
 
@@ -190,7 +190,7 @@ export class TvHubModal {
                 .join('')}
             </div>
             <button type="button" class="btn-primary" data-action="place-schedina" ${allPicked && this._stake > 0 && gs.money >= this._stake ? '' : 'disabled'}>
-              🎟️ Gioca la Schedina (+15m)
+              🎟️ Gioca la Schedina (⏱️ +15m)
             </button>
           </div>
         `;
@@ -201,8 +201,8 @@ export class TvHubModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Camera di Berò · ⏰ ${gs.clockText}</div>
-            <h2 class="modal-title">📺 TV di Berò</h2>
+            <div class="modal-kicker">Camera del Berò · ⏰ ${gs.clockText}</div>
+            <h2 class="modal-title">📺 TV del Berò</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>

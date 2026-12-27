@@ -104,7 +104,7 @@ export const ENDGAME_UPGRADES = [
     price: 55000,
     bonusPct: 12,
     room3d: false,
-    description: 'Il traguardo supremo: statua monumentale in oro massiccio rotante nella Cucina/Casinò!',
+    description: 'Il traguardo supremo: statua monumentale in oro massiccio rotante nella Cucina!',
   },
 ];
 
@@ -215,7 +215,7 @@ export const CARD_PACKS = [
     price: 250,
     cardsCount: 3,
     guaranteedEpicOrBetter: false,
-    description: '3 carte collezionabili del mondo di Berò. Doppioni rimborsati subito!',
+    description: '3 carte collezionabili del mondo del Berò. Doppioni rimborsati subito!',
   },
   {
     id: 'vip',

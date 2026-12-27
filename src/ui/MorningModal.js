@@ -272,10 +272,10 @@ export class MorningModal {
 
         <div class="result-actions">
           <button type="button" class="btn-primary" data-action="wake-bedroom">
-            🖥️ Alzati in Camera di Berò (PC 3 Schermi)
+            🖥️ Alzati in Camera del Berò
           </button>
           <button type="button" class="btn-secondary" data-action="go-kitchen">
-            🍳 Vai subito in Cucina / Casinò
+            🍳 Vai subito in Cucina
           </button>
         </div>
       `;
@@ -285,7 +285,7 @@ export class MorningModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Camera di Berò · Sveglia ${gs.clockText}</div>
+            <div class="modal-kicker">Camera del Berò · Sveglia ${gs.clockText}</div>
             <h2 class="modal-title">☀️ Giorno ${gs.dayNumber} · ${gs.weekdayName}</h2>
             <div class="modal-sub">
               Saldo: <strong>${gs.money} €</strong> · Bonus oggi: <strong>+${gs.getPassiveBonusPct()}%</strong>

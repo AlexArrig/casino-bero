@@ -139,7 +139,7 @@ export const ACHIEVEMENTS = [
     id: 'console_gamer',
     icon: '🎮',
     name: 'Nerd Certificato',
-    desc: 'Possiedi almeno 2 console in Camera di Berò.',
+    desc: 'Possiedi almeno 2 console in Camera del Berò.',
     reward: 250,
     tier: 'common',
   },

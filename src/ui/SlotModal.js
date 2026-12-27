@@ -185,7 +185,7 @@ export class SlotModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · +10 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · ⏱️ +10m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
             <h2 class="modal-title">🎰 ${title}</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Coppia = <strong>1.8x</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -223,7 +223,7 @@ export class SlotModal {
                   <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
                   <div class="result-quote">${canNight ? 'Puoi tirare tardi fino alle 05:00 oppure andare a dormire...' : 'Macchinetta spenta per oggi: vai a dormire!'}</div>
                 </div>
-                ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+                ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>` : ''}
                 <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
               `
               : `
@@ -239,7 +239,7 @@ export class SlotModal {
                   ${
                     this._spinning
                       ? `<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake.toLocaleString('it-IT')} € · +10m)</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake.toLocaleString('it-IT')} € · ⏱️ +10m)</button>`
                   }
                 </div>
               `

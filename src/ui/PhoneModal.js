@@ -148,12 +148,12 @@ export class PhoneModal {
         <div class="modal-sheet phone-sheet">
           <div class="phone-statusbar">
             <span>📶 5G · ${gs.clockText}</span>
-            <span>G${gs.dayNumber} · ${gs.weekdayName.slice(0, 3)} · v${APP_VERSION}</span>
-            <span>🔋 94%</span>
+            <span data-ref="phonePlaytime">⏱️ ${gs.getFormattedPlaytime()}</span>
+            <span>G${gs.dayNumber} · v${APP_VERSION} · 🔋94%</span>
           </div>
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">Smartphone del Berò</div>
+              <div class="modal-kicker">Smartphone del Berò · ⏱️ Tempo di gioco: <strong data-ref="phonePlaytimeHeader">${gs.getFormattedPlaytime()}</strong></div>
               <h2 class="modal-title">📱 Le tue App</h2>
               <div class="modal-sub">
                 Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Bonus: <strong>+${gs.getPassiveBonusPct()}%</strong>
@@ -167,7 +167,7 @@ export class PhoneModal {
               gs.isJuventusMatchActive()
                 ? `<div class="result-banner juve-schedule">
                     <div class="result-title">⚫⚪ LIVE: JUVENTUS vs ${escapeHtml(gs.juveMatch.opponent)}!</div>
-                    <div class="result-quote">Segui il waypoint e vai alla <strong>📺 TV in Camera di Berò</strong> per guardarla!</div>
+                    <div class="result-quote">Segui il waypoint e vai alla <strong>📺 TV in Camera del Berò</strong> per guardarla!</div>
                   </div>`
                 : ''
             }
@@ -805,6 +805,15 @@ export class PhoneModal {
         this.callbacks.onDishesUpdated?.(this.customDishes);
       });
     }
+  }
+
+  updatePlaytimeDisplay() {
+    if (!this.isOpen || !this.root) return;
+    const formatted = this.gameState.getFormattedPlaytime();
+    const statusEl = this.root.querySelector('[data-ref="phonePlaytime"]');
+    if (statusEl) statusEl.textContent = `⏱️ ${formatted}`;
+    const headerEl = this.root.querySelector('[data-ref="phonePlaytimeHeader"]');
+    if (headerEl) headerEl.textContent = formatted;
   }
 
   dispose() {

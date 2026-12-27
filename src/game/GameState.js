@@ -587,6 +587,8 @@ export class GameState {
     this.isoWeekProfit =
       saved?.isoWeekId === curIsoWeek ? Math.max(0, Math.round(Number(saved?.isoWeekProfit) || 0)) : 0;
     this.isSameSeedMode = Boolean(saved?.isSameSeedMode);
+    this.playtimeSeconds = Math.max(0, Number(saved?.playtimeSeconds) || 0);
+    this._playtimePersistAcc = 0;
 
     this.inventory = {
       sniff: 1,
@@ -761,6 +763,7 @@ export class GameState {
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       isSameSeedMode: this.isSameSeedMode,
+      playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
       personalRecords: this.personalRecords,
       ledger: this.ledger,
       netWorthHistory: this.netWorthHistory,
@@ -816,6 +819,35 @@ export class GameState {
     const prevMode = this.mode;
     this.mode = nextMode;
     this._emit('modeChange', { mode: nextMode, prevMode });
+  }
+
+  addPlaytime(dt) {
+    const safeDt = Math.max(0, Math.min(0.25, Number(dt) || 0));
+    if (safeDt <= 0) return;
+    this.playtimeSeconds = (this.playtimeSeconds || 0) + safeDt;
+    this._playtimePersistAcc = (this._playtimePersistAcc || 0) + safeDt;
+    if (this._playtimePersistAcc >= 30) {
+      this._playtimePersistAcc = 0;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.exportSaveData()));
+      } catch {
+        // Ignora errori storage
+      }
+    }
+  }
+
+  getFormattedPlaytime() {
+    const total = Math.max(0, Math.floor(this.playtimeSeconds || 0));
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    if (hrs > 0) {
+      return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+    }
+    if (mins > 0) {
+      return `${mins}m ${String(secs).padStart(2, '0')}s`;
+    }
+    return `${secs}s`;
   }
 
   canAfford(amount) {
@@ -1650,6 +1682,7 @@ export class GameState {
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
+      playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
     };
     this._applySaveObject(kept, true);
     this._emit('sound', 'jackpot');
@@ -1987,6 +2020,7 @@ export class GameState {
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
+      playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
     };
     this._applySaveObject(kept, true);
     this._emit('sound', 'jackpot');
@@ -2859,7 +2893,7 @@ export class GameState {
   playRocketLeague() {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.dayPhase === DayPhase.MORNING) {
-      return { ok: false, message: 'Alzati prima dal letto per giocare a Rocket League nel pomeriggio!' };
+      return { ok: false, message: 'Alzati prima dal letto per giocare a Rocket League!' };
     }
     if (this.isSleepyTime()) {
       return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Troppo sonno per rankare su Rocket League.` };
@@ -4174,7 +4208,7 @@ export class GameState {
     this._emit('stateChange');
     return {
       ok: true,
-      text: 'Like tattici delle 8 di mattina: morale di Berò alle stelle! (+7% bonus menù oggi!)',
+      text: 'Like tattici delle 8 di mattina: morale del Berò alle stelle! (+7% bonus menù oggi!)',
     };
   }
 
@@ -4409,7 +4443,7 @@ export class GameState {
     this.inpsAlert = { active: true, timeLeft: 13 };
     this._emit('sound', 'alert');
     this._emit('inpsChange', this.inpsAlert);
-    this.notify('🚨 VISITA FISCALE INPS! Corri al LETTO in Camera di Berò entro 13s!', 'error');
+    this.notify('🚨 VISITA FISCALE INPS! Corri al LETTO in Camera del Berò entro 13s!', 'error');
     return true;
   }
 
@@ -5211,7 +5245,7 @@ export class GameState {
 
     const owned = this.inventory[powerUpId] || 0;
     if (owned <= 0) {
-      return { ok: false, message: 'Non ne hai nell’inventario! Compralo al Negozio di Berò.' };
+      return { ok: false, message: 'Non ne hai nell’inventario! Compralo al Negozio del Berò.' };
     }
 
     if (powerUpId === 'sniff') {

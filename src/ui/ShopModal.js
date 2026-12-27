@@ -246,7 +246,7 @@ export class ShopModal {
     const vehiclesSectionHtml =
       jeepHtml || scooterHtml
         ? `
-          <div class="shop-section-title">🚙 Concessionaria & Veicoli di Berò</div>
+          <div class="shop-section-title">🚙 Concessionaria & Veicoli del Berò</div>
           ${jeepHtml}
           ${scooterHtml ? `<div class="shop-list">${scooterHtml}</div>` : ''}
         `

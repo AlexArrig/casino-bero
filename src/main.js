@@ -768,7 +768,7 @@ async function bootstrap() {
       },
       onTodoAction: (action, mealId) => {
         if (action === 'juve') {
-          gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera di Berò!', 'info');
+          gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'progression') openProgression('chapters');
         else if (action === 'recipes') openProgression('recipes');
@@ -1102,9 +1102,21 @@ async function bootstrap() {
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
 
+  let playtimeUiAcc = 0;
+
   engine.onUpdate((dt) => {
     gamepad?.update(dt, gameState.mode);
     const isPlaying = gameState.mode === GameMode.PLAYING;
+    if (!document.hidden && (isPlaying || gameState.mode === GameMode.MODAL)) {
+      gameState.addPlaytime(dt);
+      playtimeUiAcc += dt;
+      if (playtimeUiAcc >= 1) {
+        playtimeUiAcc = 0;
+        if (phoneModal.isOpen) {
+          phoneModal.updatePlaytimeDisplay?.();
+        }
+      }
+    }
     world.update(dt, gameState, player.position);
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
 
@@ -1206,6 +1218,7 @@ async function bootstrap() {
           else if (target.stationType === 'blackjack') btnLabel = '21';
           else if (target.stationType === 'poker') btnLabel = 'POKER';
           else if (target.stationType === 'garage') btnLabel = 'GARAGE';
+          else if (target.stationType === 'trophy') btnLabel = '🏆 TROFEO';
           else if (target.stationType?.startsWith('bar_')) btnLabel = '🕹️ GIOCA';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = '🎰 SLOT';
@@ -1308,6 +1321,11 @@ async function bootstrap() {
   versionWatcher.init();
 
   window.addEventListener('beforeunload', () => {
+    try {
+      gameState._saveLocal?.();
+    } catch {
+      // ignora
+    }
     if (updateReloadTimer) clearInterval(updateReloadTimer);
     versionWatcher.dispose();
     gamepad?.dispose();

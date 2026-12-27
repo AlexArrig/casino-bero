@@ -261,7 +261,7 @@ export class JuveMatchModal {
         </div>
 
         <div class="morning-subcard">
-          📺 <strong>TUTTO FERMO!</strong> Gioca la Juventus di <strong>${JUVE_COACH}</strong> contro <strong>${opp}</strong> (+1h45m). Piazzala o guardala dal divano!
+          📺 <strong>TUTTO FERMO!</strong> Gioca la Juventus di <strong>${JUVE_COACH}</strong> contro <strong>${opp}</strong> (⏱️ +1h45m). Piazzala o guardala dal divano!
         </div>
 
         ${this._error ? `<div class="result-banner loss"><div class="result-quote">${this._error}</div></div>` : ''}
@@ -278,7 +278,7 @@ export class JuveMatchModal {
         <button type="button" class="btn-primary" data-action="watch" ${canSubmit ? '' : 'disabled'}>
           ${
             this._mode === 'none'
-              ? '📺 Guarda la Partita Gratis (+1h45m)'
+              ? '📺 Guarda la Partita Gratis (⏱️ +1h45m)'
               : `📺 Punta ${safeStake.toLocaleString('it-IT')} € (${currentOdds}x) & Guarda la Partita!`
           }
         </button>

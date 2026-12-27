@@ -1,32 +1,16 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
+import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 
 function createBoardTexture(title, subtitle, accentHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 176;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#160b21';
-  ctx.fillRect(0, 0, 512, 176);
-
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(8, 8, 496, 160);
-
-  ctx.fillStyle = '#ffe082';
-  ctx.font = 'bold 46px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(title, 256, 66);
-
-  ctx.fillStyle = '#ebe4f5';
-  ctx.font = '600 26px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(subtitle, 256, 128);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return createHdBannerTexture({
+    title,
+    subtitle,
+    accentHex: accentHex || '#f4c44e',
+    style: 'standard',
+    width: 896,
+    height: 288,
+  });
 }
 
 export class KitchenExtras {

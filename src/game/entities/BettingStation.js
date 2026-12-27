@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
+import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 
 function createCheckeredClothTexture(primaryHex = '#b52334', secondaryHex = '#fff5e6') {
   const canvas = document.createElement('canvas');
@@ -24,31 +25,14 @@ function createCheckeredClothTexture(primaryHex = '#b52334', secondaryHex = '#ff
 }
 
 function createStationSignTexture(title, subtitle, accentHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 176;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#180c22';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
-
-  ctx.fillStyle = '#ffe28a';
-  ctx.font = 'bold 54px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(title, canvas.width / 2, 66);
-
-  ctx.fillStyle = '#f2edf7';
-  ctx.font = '600 28px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(subtitle, canvas.width / 2, 128);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  return createHdBannerTexture({
+    title,
+    subtitle,
+    accentHex: accentHex || '#f4c44e',
+    style: 'standard',
+    width: 896,
+    height: 288,
+  });
 }
 
 export class BettingStation {
@@ -316,7 +300,7 @@ export class BettingStation {
     this.group.add(trophyGroup);
     this._floatingProp = trophyGroup;
 
-    const sign = this._createSign('NEGOZIO DI BERÒ', 'POWER-UP & PREMI', accentHex);
+    const sign = this._createSign('NEGOZIO DEL BERÒ', 'POWER-UP & PREMI', accentHex);
     sign.position.set(0, 1.95, -0.52);
     this.group.add(sign);
 
@@ -517,7 +501,7 @@ export class BettingStation {
     }
     if (this.stationType === 'shop') {
       return isTouch
-        ? 'Negozio di Berò · Power-Up & Premi'
+        ? 'Negozio del Berò · Power-Up & Premi'
         : '[E] o [Click] Apri Negozio dei Sogni del Berò';
     }
     if (this.stationType.startsWith('bar_')) {
@@ -577,6 +561,15 @@ export class BettingStation {
 
   getColliderBounds() {
     if (this.stationType === 'shop') {
+      if (Math.abs(Math.sin(this.rotationY)) > 0.7) {
+        const facesNegX = Math.sin(this.rotationY) < 0;
+        return {
+          minX: this.position.x - (facesNegX ? 1.38 : 0.8),
+          maxX: this.position.x + (facesNegX ? 0.8 : 1.38),
+          minZ: this.position.z - 1.28,
+          maxZ: this.position.z + 1.28,
+        };
+      }
       return {
         minX: this.position.x - 1.45,
         maxX: this.position.x + 1.45,

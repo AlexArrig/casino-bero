@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { BedroomScreensRenderer } from './BedroomScreensRenderer.js';
+import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 
 function createScreenTexture(title, subtitle, bg1, bg2, accent) {
   const canvas = document.createElement('canvas');
@@ -44,31 +45,14 @@ function createScreenTexture(title, subtitle, bg1, bg2, accent) {
 }
 
 function createDoorSignTexture(title, subtitle, accentHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 176;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#150b20';
-  ctx.fillRect(0, 0, 768, 176);
-
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(8, 8, 752, 160);
-
-  ctx.fillStyle = '#ffe082';
-  ctx.font = 'bold 46px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(title, 384, 66);
-
-  ctx.fillStyle = '#e5def0';
-  ctx.font = '600 28px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(subtitle, 384, 126);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return createHdBannerTexture({
+    title,
+    subtitle,
+    accentHex: accentHex || '#f4c44e',
+    style: 'standard',
+    width: 1024,
+    height: 240,
+  });
 }
 
 function createSslCrestTexture() {
@@ -942,7 +926,7 @@ export class BeroBedroom {
 
     const bedInteractable = {
       stationType: 'bed',
-      name: 'Letto di Berò',
+      name: 'Letto del Berò',
       getPrompt: (gameState, isTouch = false) => {
         if (gameState.isJuventusMatchActive?.()) {
           return '⚫⚪ Gioca la Juventus, corri a guardarla!';
@@ -1063,10 +1047,10 @@ export class BeroBedroom {
     toKitchenSign.position.set(0, 3.85, 6.68);
     this.group.add(toKitchenSign);
 
-    // Cartello lato Cucina -> Camera di Berò
+    // Cartello lato Cucina -> Camera del Berò
     const toBedroomTex = createDoorSignTexture(
-      '🖥️ CAMERA DI BERÒ',
-      'PC 3 SCHERMI · LETTO (GIORNO SUCCESSIVO)',
+      '🖥️ CAMERA DEL BERÒ',
+      'PC GAMING · TV · LETTO',
       '#38e8ff'
     );
     const toBedroomSign = new THREE.Mesh(
@@ -1165,7 +1149,7 @@ export class BeroBedroom {
 
     const tvInteractable = {
       stationType: 'tv',
-      name: 'TV di Berò',
+      name: 'TV del Berò',
       getPrompt: (gameState, isTouch = false) => {
         if (gameState.isJuventusMatchActive?.()) {
           return isTouch
@@ -1175,9 +1159,9 @@ export class BeroBedroom {
         if (gameState.juveMatch && !gameState.todayFlags?.juveWatched) {
           return isTouch
             ? `📺 TV · Juve alle ${gameState.juveMatch.kickoffLabel}`
-            : `[E] o [Click] TV di Berò (Juve stasera alle ${gameState.juveMatch.kickoffLabel})`;
+            : `[E] o [Click] TV del Berò (Juve stasera alle ${gameState.juveMatch.kickoffLabel})`;
         }
-        return isTouch ? '📺 TV di Berò' : '[E] o [Click] Guarda la TV di Berò';
+        return isTouch ? '📺 TV del Berò' : '[E] o [Click] Guarda la TV del Berò';
       },
       interact: () => this.callbacks.onWatchTv?.(),
     };
@@ -1568,6 +1552,24 @@ export class BeroBedroom {
     sslGroup.visible = false;
     this.group.add(sslGroup);
     this._sslCrestGroup = sslGroup;
+
+    const sslInteractable = {
+      stationType: 'trophy',
+      name: 'Stemma Supersonic Legend (SSL)',
+      getPrompt: (_gs, isTouch = false) =>
+        isTouch
+          ? '🌟 Stemma SSL · Rocket League (+25% permanente su RL)'
+          : '🌟 Stemma Supersonic Legend (SSL) · Grado massimo su Rocket League (+25% permanente) · [E] Dettagli',
+      interact: (gs) =>
+        gs?.notify?.(
+          '🌟 Stemma Supersonic Legend (SSL): conquistato sul campo su Rocket League! Garantisce +25% permanente sulle vincite RL.',
+          'info'
+        ),
+    };
+    for (const mesh of [sslFrame, sslFace]) {
+      mesh.userData.interactable = sslInteractable;
+      this.interactableMeshes.push(mesh);
+    }
   }
 
   _buildPrestigeTrophies() {
@@ -1691,6 +1693,34 @@ export class BeroBedroom {
     spotLight.position.set(0, 1.72, 0.12);
     cabinet.add(spotLight);
 
+    const trophyHitboxMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const attachTrophyTooltip = (targetGroup, hitW, hitH, hitD, hitY, meta) => {
+      const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(hitW, hitH, hitD), trophyHitboxMat);
+      hitMesh.position.set(0, hitY, 0);
+      targetGroup.add(hitMesh);
+
+      const interactable = {
+        stationType: 'trophy',
+        name: meta.name,
+        getPrompt: (_gs, isTouch = false) =>
+          isTouch
+            ? `${meta.icon} ${meta.name} · ${meta.summary}`
+            : `${meta.icon} ${meta.name} — ${meta.summary} · [E] Dettagli`,
+        interact: (gs) => gs?.notify?.(`${meta.icon} ${meta.name}: ${meta.detail}`, 'info'),
+      };
+
+      targetGroup.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.interactable = interactable;
+          this.interactableMeshes.push(child);
+        }
+      });
+    };
+
     // === RIPIANO SUPERIORE (y = 1.17): STATUE PRESTIGIO & ENDGAME ===
     // 1. Statuetta 3D del Polpo d'Oro (Prestigio ⭐2) — baia sinistra (-0.50)
     const polpo = new THREE.Group();
@@ -1718,6 +1748,12 @@ export class BeroBedroom {
     polpo.visible = false;
     cabinet.add(polpo);
     this._prestigePolpoGroup = polpo;
+    attachTrophyTooltip(polpo, 0.44, 0.5, 0.42, 0.24, {
+      icon: '🐙',
+      name: "Statuetta del Polpo d'Oro",
+      summary: 'Prestigio ⭐2 · 0% commissioni PolpoCoin',
+      detail: 'Sbloccata al Prestigio 2! Elimina per sempre le commissioni di compravendita su PolpoCoin.',
+    });
 
     // 2. Corona Reale 3D Fluttuante (Prestigio ⭐⭐⭐⭐⭐ 5) — baia centrale (0.0)
     const crownPed = new THREE.Group();
@@ -1743,6 +1779,12 @@ export class BeroBedroom {
     cabinet.add(crownPed);
     this._prestigeCrownGroup = crownPed;
     this._prestigeCrownPivot = crownPivot;
+    attachTrophyTooltip(crownPed, 0.44, 0.5, 0.42, 0.24, {
+      icon: '👑',
+      name: 'Corona Reale del Berò',
+      summary: 'Prestigio ⭐5 · 02:00 ogni sera & Nottata senza malus',
+      detail: 'Sbloccata al Prestigio 5! Puoi stare sveglio fino alle 02:00 tutte le sere e fare Nottata senza malus morale.',
+    });
 
     // 3. Mini-Statua d'Oro del Berò (Endgame gold_statue) — baia destra (+0.50)
     const miniStatue = new THREE.Group();
@@ -1761,25 +1803,47 @@ export class BeroBedroom {
     miniStatue.visible = false;
     cabinet.add(miniStatue);
     this._miniGoldStatueGroup = miniStatue;
+    attachTrophyTooltip(miniStatue, 0.44, 0.52, 0.42, 0.26, {
+      icon: '🗿',
+      name: "Statua d'Oro del Berò",
+      summary: 'Premio Endgame Leggendario · +10% vincite',
+      detail: 'Miniatura ufficiale della statua monumentale in oro massiccio del Berò (+10% su tutte le vincite).',
+    });
 
     // === RIPIANO INFERIORE (y = 0.58): I 4 TROFEI DELLO SHOP (spostati via dal centro della Cucina!) ===
+    const ciabattaGroup = new THREE.Group();
+    ciabattaGroup.position.set(-0.54, 0.64, 0);
     const ciabatta = new THREE.Mesh(
       new THREE.BoxGeometry(0.24, 0.1, 0.14),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true })
     );
-    ciabatta.position.set(-0.54, 0.64, 0);
-    ciabatta.visible = false;
-    cabinet.add(ciabatta);
-    this._trophyMeshes.set('ciabatte', ciabatta);
+    ciabattaGroup.add(ciabatta);
+    ciabattaGroup.visible = false;
+    cabinet.add(ciabattaGroup);
+    this._trophyMeshes.set('ciabatte', ciabattaGroup);
+    attachTrophyTooltip(ciabattaGroup, 0.32, 0.36, 0.38, 0.08, {
+      icon: '🩴',
+      name: 'Ciabatte Deluxe del Berò',
+      summary: 'Trofeo Negozio · +4% vincite',
+      detail: 'Le leggendarie Ciabatte Deluxe in memory foam: comfort supremo in casa e +4% sulle vincite.',
+    });
 
+    const pillowGroup = new THREE.Group();
+    pillowGroup.position.set(-0.18, 0.65, 0);
     const pillow = new THREE.Mesh(
       new THREE.BoxGeometry(0.22, 0.12, 0.22),
       new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true })
     );
-    pillow.position.set(-0.18, 0.65, 0);
-    pillow.visible = false;
-    cabinet.add(pillow);
-    this._trophyMeshes.set('sedia-oro', pillow);
+    pillowGroup.add(pillow);
+    pillowGroup.visible = false;
+    cabinet.add(pillowGroup);
+    this._trophyMeshes.set('sedia-oro', pillowGroup);
+    attachTrophyTooltip(pillowGroup, 0.32, 0.36, 0.38, 0.08, {
+      icon: '💺',
+      name: "Cuscino Sedia Ergonomica d'Oro",
+      summary: 'Trofeo Negozio · +6% vincite',
+      detail: 'Trofeo dedicato alla postazione del Berò: schiena dritta in ranked e +6% sulle vincite.',
+    });
 
     const padella = new THREE.Group();
     const panBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.05, 10), goldMat);
@@ -1791,12 +1855,26 @@ export class BeroBedroom {
     padella.visible = false;
     cabinet.add(padella);
     this._trophyMeshes.set('padella', padella);
+    attachTrophyTooltip(padella, 0.32, 0.36, 0.38, 0.06, {
+      icon: '🍳',
+      name: "Padella d'Oro della Friggitora",
+      summary: 'Trofeo Negozio · +8% vincite',
+      detail: 'Forse il cimelio più sacro della casa: benedetta dall’olio bollente, garantisce +8% sulle vincite.',
+    });
 
+    const diplomaGroup = new THREE.Group();
+    diplomaGroup.position.set(0.54, 0.72, 0);
     const diploma = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), goldMat);
-    diploma.position.set(0.54, 0.72, 0);
-    diploma.visible = false;
-    cabinet.add(diploma);
-    this._trophyMeshes.set('diploma', diploma);
+    diplomaGroup.add(diploma);
+    diplomaGroup.visible = false;
+    cabinet.add(diplomaGroup);
+    this._trophyMeshes.set('diploma', diplomaGroup);
+    attachTrophyTooltip(diplomaGroup, 0.32, 0.38, 0.38, 0.02, {
+      icon: '🎓',
+      name: 'Diploma Supremo del Berò',
+      summary: 'Trofeo Negozio · +10% vincite',
+      detail: 'Laurea ad honorem in Pronostici & Menù della Friggitora: +10% fisso sulle vincite.',
+    });
 
     cabinet.visible = false;
     this.group.add(cabinet);
@@ -1849,6 +1927,12 @@ export class BeroBedroom {
     stele.visible = false;
     this.group.add(stele);
     this._patronSteleGroup = stele;
+    attachTrophyTooltip(stele, 0.95, 1.9, 0.95, 0.95, {
+      icon: '🔱',
+      name: 'Stele Olografica del Patron',
+      summary: 'Ascensione 🔱 I+ · Reliquia Eterna del Casinò',
+      detail: 'Simbolo del Grado di Ascensione del Patron: testimonia il superamento del Prestigio 10 e i talenti eterni sbloccati!',
+    });
   }
 
   setWindowSkyColor(color) {

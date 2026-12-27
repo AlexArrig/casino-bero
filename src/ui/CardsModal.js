@@ -72,7 +72,7 @@ export class CardsModal {
               .join('')}
           </div>
         `
-        : `<div class="morning-subcard">Colleziona tutte le ${totalCards} carte del mondo di Berò! A 6 carte diverse sblocchi l’<strong>Espositore Olografico 3D</strong> sulla mensola in Camera!</div>`;
+        : `<div class="morning-subcard">Colleziona tutte le ${totalCards} carte del mondo del Berò! A 6 carte diverse sblocchi l’<strong>Espositore Olografico 3D</strong> sulla mensola in Camera!</div>`;
 
       const packsHtml = CARD_PACKS.map((p) => {
         const price = gs.getScaledPrice(p.price);

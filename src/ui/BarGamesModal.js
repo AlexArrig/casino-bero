@@ -308,7 +308,7 @@ export class BarGamesModal {
         <div class="result-title">😴 Sono le ${gs.clockText}! Il Berò ha sonno</div>
         <div class="result-quote">${canNight ? 'Puoi tirare tardi fino alle 05:00 oppure andare a dormire...' : 'Sala Giochi chiusa per oggi: vai a dormire!'}</div>
       </div>
-      ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+      ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>` : ''}
       <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${gs.dayNumber + 1}</button>
     `;
   }
@@ -371,7 +371,7 @@ export class BarGamesModal {
       bodyHtml = this._buildDiceBody();
     }
 
-    const timeLabel = this.gameType === 'plinko' ? '+2m/patata' : '+10m';
+    const timeLabel = this.gameType === 'plinko' ? '⏱️ +2m/patata' : '⏱️ +10m';
     const mercBadge = gs.getMercoldiBadgeLabel ? gs.getMercoldiBadgeLabel() : (gs.isMercoldi() ? '🎺 MERCOLDÌ 1.25x!' : '');
 
     this._destroyBriscolaEngine();
@@ -515,7 +515,7 @@ export class BarGamesModal {
           : `
             ${this._stakeBarHtml(false)}
             <button type="button" class="btn-primary" data-action="mines-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-              🍳 Prepara le 25 Padelle (${this._validStake()} € · +10m)
+              🍳 Prepara le 25 Padelle (${this._validStake()} € · ⏱️ +10m)
             </button>
           `
       }
@@ -1072,7 +1072,7 @@ export class BarGamesModal {
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · +10m)
+          🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · ⏱️ +10m)
         </button>
       `;
     }
@@ -1365,7 +1365,7 @@ export class BarGamesModal {
       <div class="race-lanes">${lanesHtml}</div>
       ${this._stakeBarHtml(r.running)}
       <button type="button" class="btn-primary" data-action="race-start" ${r.running || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · +10m)`}
+        ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · ⏱️ +10m)`}
       </button>
     `;
   }
@@ -1478,7 +1478,7 @@ export class BarGamesModal {
 
       ${this._stakeBarHtml(d.rolling)}
       <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 Tira i Dadi! (${this._validStake()} € · +10m)`}
+        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 Tira i Dadi! (${this._validStake()} € · ⏱️ +10m)`}
       </button>
     `;
   }
@@ -1560,7 +1560,7 @@ export class BarGamesModal {
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · +10m)
+          ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · ⏱️ +10m)
         </button>
       `;
     }
@@ -1644,7 +1644,7 @@ export class BarGamesModal {
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          🎯 Prendi le 3 Freccette (${this._validStake()} € · +10m)
+          🎯 Prendi le 3 Freccette (${this._validStake()} € · ⏱️ +10m)
         </button>
       `;
     }

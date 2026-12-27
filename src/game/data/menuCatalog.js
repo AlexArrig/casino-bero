@@ -72,7 +72,7 @@ export const DISH_CATALOG = {
       altNames: ['Cotolettina fritta e patatine croccantine', 'Cotolettina dorata della mamma co’ le patatine'],
       icon: '🍳',
       tag: 'Fritto',
-      hint: 'Si sente sfrigolare l’olio fino in camera di Berò!',
+      hint: 'Si sente sfrigolare l’olio fino in Camera del Berò!',
     },
     {
       id: 'cotoletta-carotine-p',

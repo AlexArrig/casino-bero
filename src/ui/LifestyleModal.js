@@ -103,7 +103,7 @@ export class LifestyleModal {
             </div>
           </div>
           <button type="button" class="shop-buy-btn" data-action="polpo-tick" ${gs.isSleepyTime() ? 'disabled' : ''}>
-            ${gs.isSleepyTime() ? '😴 Chiusa' : '🔄 Aggiorna Quota (+15m)'}
+            ${gs.isSleepyTime() ? '😴 Chiusa' : '🔄 Aggiorna Quota (⏱️ +15m)'}
           </button>
         </div>
 
@@ -275,7 +275,7 @@ export class LifestyleModal {
             <span class="shop-icon">🍾</span>
             <div>
               <div class="shop-item-title">Offri un Giro al Gruppo! <span class="shop-bonus">+5% oggi</span></div>
-              <div class="shop-item-desc">Pubblica un annuncio DORATO VIP in Bacheca Amici e carica il morale di Berò!</div>
+              <div class="shop-item-desc">Pubblica un annuncio DORATO VIP in Bacheca Amici e carica il morale del Berò!</div>
             </div>
           </div>
           <button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= roundPrice ? '' : 'disabled'}>

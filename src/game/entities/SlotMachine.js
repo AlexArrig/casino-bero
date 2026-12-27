@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
+import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 
 const SYMBOLS = [
   { id: 'PAN', label: '🍳', color: '#f59e0b', bg: '#fff8e1', payout3: 14 },
@@ -54,32 +55,15 @@ function createReelTexture() {
   return texture;
 }
 
-function createMarqueeTexture(title, betAmount, accentHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 160;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#1b0f24';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
-
-  ctx.fillStyle = '#ffdf80';
-  ctx.font = 'bold 46px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(title.toUpperCase(), canvas.width / 2, 58);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '600 30px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('PUNTATA LIBERA · 10–250 €', canvas.width / 2, 114);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+function createMarqueeTexture(title, _betAmount, accentHex) {
+  return createHdBannerTexture({
+    title: String(title || 'SLOT FRIGGITORA').toUpperCase(),
+    subtitle: 'JACKPOT · 3 PUNTATE VIP',
+    accentHex: accentHex || '#e84365',
+    style: 'standard',
+    width: 896,
+    height: 280,
+  });
 }
 
 export class SlotMachine {

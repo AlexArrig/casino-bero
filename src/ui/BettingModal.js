@@ -152,7 +152,7 @@ export class BettingModal {
                 ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
                 : `<button type="button" class="btn-primary" data-action="close">🚶 Continua la Giornata</button>`
           }
-          <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
+          <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio del Berò</button>
         </div>
       `;
     } else {
@@ -276,7 +276,7 @@ export class BettingModal {
             <div class="result-title">😴 Sono le ${this.gameState.clockText}! Il Berò ha sonno</div>
             <div class="result-quote">${canNight ? 'Sono le 02:00: puoi andare a dormire oppure fare Nottata fino alle 05:00...' : `Cucina chiusa per oggi: vai a dormire per iniziare il Giorno ${this.gameState.dayNumber + 1}!`}</div>
           </div>
-          ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+          ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>` : ''}
           <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${this.gameState.dayNumber + 1}</button>
         `;
       } else if (!progress.resolved) {
@@ -319,7 +319,7 @@ export class BettingModal {
                 : ''
             }
             <button type="button" class="btn-primary" data-action="confirm" ${canBet ? '' : 'disabled'}>
-              🔔 Scommetti (+${this.activeMealId === 'merenda' ? 10 : 15} min) e Chiedi a Berò!
+              🔔 Scommetti (⏱️ +${this.activeMealId === 'merenda' ? 10 : 15}m) e Chiedi a Berò!
             </button>
           </div>
         `;
@@ -410,7 +410,7 @@ export class BettingModal {
                   ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
                   : `<button type="button" class="btn-primary" data-action="close">🚶 Continua la Serata</button>`
             }
-            <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
+            <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio del Berò</button>
           </div>
         `;
       }
@@ -481,7 +481,7 @@ export class BettingModal {
                   ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Vai a dormire → Giorno ${this.gameState.dayNumber + 1}</button>`
                   : `<button type="button" class="btn-primary" data-action="close">🚶 Continua la Serata</button>`
             }
-            <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio di Berò</button>
+            <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai al Negozio del Berò</button>
           </div>
         `;
       } else {

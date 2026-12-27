@@ -116,7 +116,7 @@ export const AC_HEATER_POWERUP = {
   targetTemp: 32,
   weeklyBillExtra: 180,
   description:
-    'Climatizzatore Inverter 3D in Camera di Berò! Tienilo acceso 24/7 per 32°C fissi e +10% ADDIZIONALE (oltre il cap del 75%!) su tutto ciò che fai in Camera: PC, Rocket League, Raid WoW, Console, Juventus e Schedina TV!',
+    'Climatizzatore Inverter 3D in Camera del Berò! Tienilo acceso 24/7 per 32°C fissi e +10% ADDIZIONALE (oltre il cap del 75%!) su tutto ciò che fai in Camera: PC, Rocket League, Raid WoW, Console, Juventus e Schedina TV!',
 };
 
 export const ROCKET_LEAGUE_RANKS = [
@@ -149,7 +149,7 @@ export const JEEP_AVENGER = {
   bonusPct: 15,
   workBonusEuro: 30,
   description:
-    'Il sogno assoluto di Berò! +15% sulle vincite del menù, +30 € extra quando vai in serra e Jeep Avenger 3D nel Garage!',
+    'Il sogno assoluto del Berò! +15% sulle vincite del menù, +30 € extra quando vai in serra e Jeep Avenger 3D nel Garage!',
 };
 
 export const ROOM_UPGRADES = [
@@ -167,7 +167,7 @@ export const ROOM_UPGRADES = [
     icon: '🔊',
     price: 550,
     bonusPct: 5,
-    description: 'Casse tower e subwoofer RGB in Camera di Berò (visibili in 3D!). +5% vincite menù.',
+    description: 'Casse tower e subwoofer RGB in Camera del Berò (visibili in 3D!). +5% vincite menù.',
   },
   {
     id: 'ledrug',
@@ -183,14 +183,14 @@ export const ROOM_UPGRADES = [
     icon: '📺',
     price: 1200,
     bonusPct: 8,
-    description: 'Maxi schermo OLED gigante davanti al letto in Camera di Berò! +8% vincite menù.',
+    description: 'Maxi schermo OLED gigante davanti al letto in Camera del Berò! +8% vincite menù.',
   },
 ];
 
 export const TROPHIES = [
   {
     id: 'ciabatte',
-    name: 'Ciabatte Deluxe di Berò',
+    name: 'Ciabatte Deluxe del Berò',
     icon: '🥿',
     price: 300,
     bonusPct: 4,

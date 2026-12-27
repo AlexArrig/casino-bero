@@ -210,7 +210,7 @@ export class ConsoleGameModal {
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">🕹️ Nintendo Switch · +15 min</div>
+              <div class="modal-kicker">🕹️ Nintendo Switch · ⏱️ +15m</div>
               <h2 class="modal-title">⚡ Turbo Stop del Muletto</h2>
               <div class="modal-sub">Ferma il muletto al centro! ORO = 2.6x · VERDE = 1.5x · ROSSO = Perdi!</div>
             </div>
@@ -327,7 +327,7 @@ export class ConsoleGameModal {
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">🎮 PlayStation 5 · +15 min</div>
+              <div class="modal-kicker">🎮 PlayStation 5 · ⏱️ +15m</div>
               <h2 class="modal-title">⚽ Rigore Secco al 90°</h2>
               <div class="modal-sub">1 solo calcio di rigore contro il Capo della Serra!</div>
             </div>
@@ -612,7 +612,7 @@ export class ConsoleGameModal {
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">📟 Steam Deck · +15 min · Max 50.00x!</div>
+              <div class="modal-kicker">📟 Steam Deck · ⏱️ +15m · Max 50.00x!</div>
               <h2 class="modal-title">✈️ Aviator del Berò</h2>
               <div class="modal-sub">Decolla con l’aereoplanino fino a 50x! Incassa PRIMA che voli via!</div>
             </div>

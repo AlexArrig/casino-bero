@@ -351,7 +351,7 @@ export class HUD {
     drawDot(-4.0, -2.6, '#f4c44e', 3); // Pranzo
     drawDot(0, -3.2, '#f4a236', 3); // Merenda
     drawDot(4.0, -2.6, '#2ed573', 3); // Cena
-    drawDot(7.8, 3.2, '#a855f7', 3.0); // Negozio
+    drawDot(10.65, 3.0, '#a855f7', 3.0); // Negozio
     drawDot(4.5, 10.6, '#38e8ff', 3.4); // PC
     drawDot(16.0, -2.3, '#ffd43b', 3.4); // Garage
 

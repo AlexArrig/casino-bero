@@ -197,9 +197,9 @@ export class PokerModal {
           <div class="modal-body">
             <div class="result-banner loss">
               <div class="result-title">😴 Sono le ${this.gameState.clockText}!</div>
-              <div class="result-quote">${canNight ? 'Puoi fare Nottata (+3h fino alle 05:00) oppure andare a dormire!' : 'Il Polpo e La Friggitora hanno già messo via le fiches. Vai a dormire e torna domani!'}</div>
+              <div class="result-quote">${canNight ? 'Puoi fare Nottata (⏱️ +3h fino alle 05:00) oppure andare a dormire!' : 'Il Polpo e La Friggitora hanno già messo via le fiches. Vai a dormire e torna domani!'}</div>
             </div>
-            ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (+3h → fino alle 05:00!)</button>` : ''}
+            ${canNight ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>` : ''}
             <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="close">Chiudi</button>
           </div>
         </div>
@@ -222,7 +222,7 @@ export class PokerModal {
             <span class="decision-tag">Buy-in ${t.buyIn} €</span>
           </div>
           <div class="decision-desc">
-            Blinds ${t.sb}/${t.bb} € · +${POKER_HAND_MINUTES} min/mano · 6-Max con <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
+            Blinds ${t.sb}/${t.bb} € · ⏱️ +${POKER_HAND_MINUTES}m/mano · 6-Max con <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
           </div>
         </button>
       `;
@@ -236,7 +236,7 @@ export class PokerModal {
               <span>♠️ Entra con tutto lo stack (${money} €)</span>
               <span class="decision-tag">Blinds 2/5 €</span>
             </div>
-            <div class="decision-desc">Tavolo micro (+${POKER_HAND_MINUTES} min/mano) per sfidare subito Il Polpo e La Friggitora!</div>
+            <div class="decision-desc">Tavolo micro (⏱️ +${POKER_HAND_MINUTES}m/mano) per sfidare subito Il Polpo e La Friggitora!</div>
           </button>
         `
         : '';
@@ -245,7 +245,7 @@ export class PokerModal {
       <div class="modal-sheet ps-lobby-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · +${POKER_HAND_MINUTES} min/mano</div>
+            <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
             <h2 class="modal-title">♠️ BeròStars Poker</h2>
             <div class="modal-sub">Saldo disponibile: <strong>${money.toLocaleString('it-IT')} €</strong></div>
           </div>
@@ -432,13 +432,13 @@ export class PokerModal {
         <div class="ps-dock ps-dock-over">
           ${
             sleepy
-              ? `<div class="ps-sleepy-note">😴 Sono le ${this.gameState.clockText}! ${canNight ? 'Fai Nottata (+3h) o vai a letto!' : 'Il Berò ha sonno: incassa e vai a letto!'}</div>`
+              ? `<div class="ps-sleepy-note">😴 Sono le ${this.gameState.clockText}! ${canNight ? 'Fai Nottata (⏱️ +3h) o vai a letto!' : 'Il Berò ha sonno: incassa e vai a letto!'}</div>`
               : ''
           }
           <div class="ps-over-actions">
             ${
               canNight
-                ? `<button type="button" class="ps-btn ps-btn-raise" data-action="allnighter">🦉 Fai Nottata (+3h)</button>`
+                ? `<button type="button" class="ps-btn ps-btn-raise" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h)</button>`
                 : `<button type="button" class="ps-btn ps-btn-raise" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>🃏 Prossima Mano (+${POKER_HAND_MINUTES}m)</button>`
             }
             <button type="button" class="ps-btn ps-btn-fold" data-action="cashout">

@@ -93,7 +93,7 @@ export class VersiliaModal {
               <span class="shop-icon">☕</span>
               <div>
                 <div class="shop-item-title">Caffè & Brioche da Marika <span class="shop-bonus">+${marikaProg.level >= 5 ? 12 : 8}% morale</span></div>
-                <div class="shop-item-desc">Tappa obbligatoria del Berò (+20m · +32 XP Affinità Marika).</div>
+                <div class="shop-item-desc">Tappa obbligatoria del Berò (⏱️ +20m · +32 XP Affinità Marika).</div>
               </div>
             </div>
             ${
@@ -108,7 +108,7 @@ export class VersiliaModal {
               <span class="shop-icon">🎟️</span>
               <div>
                 <div class="shop-item-title">Gratta e Vinci d’Oro IP <span class="shop-bonus">fino a 2.500 €!</span></div>
-                <div class="shop-item-desc">${cap2 ? "Vero biglietto da grattare alla cassa dell'IP (+15m) — trova 3 simboli uguali!" : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
+                <div class="shop-item-desc">${cap2 ? "Vero biglietto da grattare alla cassa dell'IP (⏱️ +15m) — trova 3 simboli uguali!" : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
               </div>
             </div>
             ${
@@ -252,7 +252,7 @@ export class VersiliaModal {
               <span class="shop-icon">🐙</span>
               <div>
                 <div class="shop-item-title">Torneo "Il Polpo Invitational" <span class="shop-bonus">1° posto +2.200 €</span></div>
-                <div class="shop-item-desc">Buy-in 300 € (+45m · +45 XP Polpo). Attivo il Giorno 21 del mese o con Capitolo 4!</div>
+                <div class="shop-item-desc">Buy-in 300 € (⏱️ +45m · +45 XP Polpo). Attivo il Giorno 21 del mese o con Capitolo 4!</div>
               </div>
             </div>
             ${

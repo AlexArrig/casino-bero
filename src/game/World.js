@@ -8,6 +8,7 @@ import { ParticleSystem } from './ParticleSystem.js';
 import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
+import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 
 function createCarpetTexture() {
   const canvas = document.createElement('canvas');
@@ -52,64 +53,25 @@ function createCarpetTexture() {
 }
 
 function createCasinoBannerTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#180920';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.strokeStyle = '#f5c249';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
-
-  ctx.fillStyle = '#ffe082';
-  ctx.font = 'bold 92px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('★ CASINÒ BERÒ ★', canvas.width / 2, 104);
-
-  ctx.fillStyle = '#ff7b93';
-  ctx.font = '700 36px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('SCOMMESSE SUL MENÙ DELLA FRIGGITORA', canvas.width / 2, 192);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  return createHdBannerTexture({
+    title: '★ CASINÒ BERÒ ★',
+    subtitle: 'SCOMMESSE SUL MENÙ DELLA FRIGGITORA',
+    accentHex: '#f5c249',
+    style: 'hero',
+    width: 1280,
+    height: 320,
+  });
 }
 
 function createSignTexture(title, subtitle, accentHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 176;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#131622';
-  ctx.fillRect(0, 0, 768, 176);
-
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(8, 8, 752, 160);
-
-  ctx.fillStyle = '#ffe082';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  if (subtitle) {
-    ctx.font = 'bold 48px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(title, 384, 68);
-
-    ctx.fillStyle = '#e5def0';
-    ctx.font = '600 28px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(subtitle, 384, 128);
-  } else {
-    ctx.font = 'bold 74px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(title, 384, 90);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return createHdBannerTexture({
+    title,
+    subtitle: subtitle || '',
+    accentHex: accentHex || '#f4c44e',
+    style: 'standard',
+    width: 1024,
+    height: 240,
+  });
 }
 
 export class World {
@@ -1079,11 +1041,11 @@ export class World {
       }),
       new BettingStation({
         stationType: 'shop',
-        name: 'Negozio di Berò',
+        name: 'Negozio del Berò',
         subtitle: 'JEEP · CONSOLE · PREMI',
         accentColor: 0x9b51e0,
-        position: new THREE.Vector3(7.8, 0, 3.2),
-        rotationY: -0.9,
+        position: new THREE.Vector3(10.65, 0, 3.0),
+        rotationY: -Math.PI / 2,
         onOpen: openStation,
       }),
       // === SALA GIOCHI ESPANSA (TUTTI I GIOCHI A MURO, ORDINATI ED EQUIDISTANTI!) ===

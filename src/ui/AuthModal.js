@@ -256,7 +256,7 @@ export class AuthModal {
           <div class="modal-header">
             <div>
               <div class="modal-kicker">Cloudflare D1 Cloud Save</div>
-              <h2 class="modal-title">☁️ Account di Berò</h2>
+              <h2 class="modal-title">☁️ Account del Berò</h2>
               <div class="modal-sub">Connesso come <strong>${escapeHtml(username)}</strong>${isAdmin ? ' · <span style="color:#fde047">🛡️ ADMIN</span>' : ''}</div>
             </div>
             <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
