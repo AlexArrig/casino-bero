@@ -6660,3 +6660,38 @@ body.mobile-ui .chat-log {
   filter: grayscale(0.6);
   border-style: dashed;
 }
+
+/* Missioni: pulsanti consigliati con bordo giallo e stella (v5.19.0) */
+.quest-hint {
+  position: relative;
+  outline: 2px solid #facc15 !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.5) !important;
+}
+.quest-hint::after {
+  content: '⭐';
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.9));
+  animation: questStarPulse 1.6s ease-in-out infinite;
+}
+@keyframes questStarPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+.quest-hint:disabled {
+  opacity: 0.8;
+}
+.quest-hud-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.86em;
+  color: #fde68a;
+  opacity: 0.9;
+  font-weight: 500;
+}

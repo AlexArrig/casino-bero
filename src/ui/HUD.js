@@ -613,6 +613,9 @@ export class HUD {
     const showKey = !this.isTouchDevice;
     const hideByCompact = this._isMobileCompact() && this._mobileOpenDrawer !== 'quest';
 
+    // ⭐ sul telefono se una missione si fa da un'app
+    const phoneHint = [...(gameState.getQuestTargets?.() || [])].some((t) => t.startsWith('app:'));
+    this._elements.phoneBtn?.classList.toggle('quest-hint', phoneHint);
     if (quest.type === 'prestige') {
       const nt = quest.nextTier;
       this._mobileQuestMeta = { label: `⭐ P${quest.nextPrestige}!`, ready: true };
@@ -650,7 +653,7 @@ export class HUD {
         (r) => `
           <div class="quest-hud-req ${r.done ? 'done' : ''}">
             <span class="quest-hud-icon">${r.done ? '✅' : '⬜'}</span>
-            <span class="quest-hud-text">${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}</span>
+            <span class="quest-hud-text">${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}${!r.done && r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}</span>
           </div>
         `
       )

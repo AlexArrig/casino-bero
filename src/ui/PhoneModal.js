@@ -89,11 +89,7 @@ export class PhoneModal {
 
     this.root = null;
     this.isOpen = false;
-    this.view = 'home'; // 'home' | 'dishes' | 'settings'
-    this.customDishes = [];
-    this.dishesLoading = false;
-    this.dishMsg = '';
-    this.dishError = '';
+    this.view = 'home'; // 'home' | 'folder:<id>' | 'ledger' | 'settings'
     this.confirmReset = false;
   }
 
@@ -109,8 +105,6 @@ export class PhoneModal {
   open(view = 'home') {
     this.view = view;
     this._folder = null;
-    this.dishMsg = '';
-    this.dishError = '';
     this.confirmReset = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
@@ -123,15 +117,6 @@ export class PhoneModal {
     this.confirmReset = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
-  }
-
-  async _loadDishes() {
-    this.dishesLoading = true;
-    this.render();
-    const res = await this.cloudSync.fetchCustomDishes();
-    this.customDishes = res.dishes || [];
-    this.dishesLoading = false;
-    this.render();
   }
 
   render() {
@@ -540,7 +525,7 @@ export class PhoneModal {
       const inside = f.apps.map((id) => apps[id]).filter(Boolean);
       const badged = inside.find((a) => a.badge && !a.soft);
       return `
-        <button type="button" class="phone-app phone-folder ${badged ? 'has-badge' : ''}" data-folder="${f.id}">
+        <button type="button" class="phone-app phone-folder ${badged ? 'has-badge' : ''}" data-folder="${f.id}" data-folder-apps="${f.apps.join(' ')}">
           ${badged ? `<span class="app-badge ${badged.warn ? 'warn' : ''}">${badged.badge}</span>` : ''}
           <span class="phone-folder-icons">${inside.map((a) => `<span>${a.icon}</span>`).join('')}</span>
           <strong>${f.icon} ${f.label}</strong>
@@ -700,31 +685,6 @@ export class PhoneModal {
       });
     }
 
-    const dishForm = this.root.querySelector('[data-ref="dishForm"]');
-    if (dishForm) {
-      dishForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const fd = new FormData(dishForm);
-        const res = await this.cloudSync.submitCustomDish({
-          mealSlot: String(fd.get('mealSlot') || 'pranzo'),
-          icon: String(fd.get('icon') || '🍽️'),
-          name: String(fd.get('name') || '').trim(),
-          tag: 'Amici',
-          hint: String(fd.get('hint') || '').trim(),
-        });
-        if (!res.ok) {
-          this.dishError = res.error;
-          this.dishMsg = '';
-          this.render();
-          return;
-        }
-        this.dishError = '';
-        this.dishMsg = `Aggiunto "${res.dish.name}"! La Friggitora potrà prepararlo nei prossimi menù!`;
-        this.gameState.emitSound('win');
-        await this._loadDishes();
-        this.callbacks.onDishesUpdated?.(this.customDishes);
-      });
-    }
   }
 
   updatePlaytimeDisplay() {

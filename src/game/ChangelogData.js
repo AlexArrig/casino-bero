@@ -1,10 +1,20 @@
-export const APP_VERSION = '5.18.0';
+export const APP_VERSION = '5.19.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.19.0',
+    title: '⭐ Le missioni ti dicono dove andare',
+    tag: 'ATTUALE',
+    changes: [
+      '👉 Nel Quest Log, sotto ogni requisito del capitolo, c’è il percorso per farlo (es. "📱 Luoghi › IP da Marika › Caffè da Marika").',
+      '⭐ Le app, le cartelle e i pulsanti che fanno avanzare il capitolo hanno un bordo giallo e una stella in alto a destra: telefono, cartella Luoghi, IP da Marika, il pulsante giusto dentro la schermata.',
+      '🏠 Per le cose che si fanno in Casa (PC, TV, giochi della Sala Giochi, Garage) l’indizio dice dove andare e la stella compare sul pulsante appena apri la schermata.',
+      '🧹 Tolto il codice rimasto del vecchio "Proponi un piatto".',
+    ],
+  },
+  {
     version: '5.18.0',
     title: '📱 Telefono rifatto e 🎰 Sala VIP con il Giro al gruppo',
-    tag: 'ATTUALE',
     changes: [
       '📱 Nuova home: Menù, Gratta, Dormi, Negozio, Armadio, PolpoCoin, Bollette, Carte e Sala VIP, più le cartelle Luoghi, Carriera, Svago e Sistema.',
       '🗺️ Luoghi: IP da Marika, Officina e Vacanze (con tutti i viaggi possibili).',

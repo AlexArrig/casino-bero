@@ -47,6 +47,7 @@ import { PlayerInspectModal } from './ui/PlayerInspectModal.js';
 import { getEmoteById } from './game/AvatarCatalog.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 import { ChatPanel } from './ui/ChatPanel.js';
+import { installQuestHighlighter } from './ui/QuestHighlighter.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -87,6 +88,8 @@ async function bootstrap() {
   const cloudSync = new CloudSync();
   const gameState = new GameState();
   sound.setRadioUnlocked(Boolean(gameState.hasRadio));
+  // ⭐ Missioni: evidenzia app e pulsanti che fanno avanzare il capitolo in corso.
+  installQuestHighlighter(modalContainer, gameState);
 
   let player = null;
   let bettingModal = null;
@@ -764,10 +767,6 @@ async function bootstrap() {
       world.syncUnlocks(gameState);
       player.teleportToBedroom();
       openMorningRoutine();
-    },
-    onDishesUpdated: (dishes) => {
-      registerCustomDishes(dishes);
-      gameState.refreshDayMenu();
     },
     onOpenApp: (app) => {
       if (app === 'juve') {

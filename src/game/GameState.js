@@ -1,4 +1,5 @@
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
+import { questHintFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
   GAME_MINUTES,
@@ -2220,6 +2221,8 @@ export class GameState {
     return chapters.map((ch, idx) => {
       const prevClaimed = idx === 0 || this.claimedChapters.includes(chapters[idx - 1].id);
       const reqs = ch.reqs.map((r) => ({
+        key: r.key,
+        hint: questHintFor(r.key)?.hint || '',
         label: typeof r.label === 'function' ? r.label(this) : r.label,
         progress: typeof r.progress === 'function' ? r.progress(this) : '',
         done: Boolean(r.check(this)),
@@ -2236,6 +2239,18 @@ export class GameState {
         locked: !prevClaimed,
       };
     });
+  }
+
+  /** Pulsanti da evidenziare (⭐) per i requisiti mancanti del capitolo in corso. */
+  getQuestTargets() {
+    const quest = this.getNextChapterQuest();
+    const out = new Set();
+    if (quest.type !== 'chapter') return out;
+    for (const r of quest.reqs) {
+      if (r.done) continue;
+      for (const t of questHintFor(r.key)?.targets || []) out.add(t);
+    }
+    return out;
   }
 
   getNextChapterQuest() {
