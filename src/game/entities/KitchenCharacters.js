@@ -46,6 +46,11 @@ export class KitchenExtras {
     this._stoveBurner = null;
     this._rouletteRotor = null;
     this._polpoGroup = null;
+    this._socialCanvas = null;
+    this._socialCtx = null;
+    this._socialTex = null;
+    this._socialBulbs = [];
+    this._socialAccum = 0;
     this._time = 0;
     this.steamPosition = new THREE.Vector3(-5.6, 1.32, -7.2);
   }
@@ -211,28 +216,89 @@ export class KitchenExtras {
   }
 
   _buildSocialBoard() {
-    // Bacheca Classifica Globale & Chat Amici nella Sala Giochi (Parete Nord: -11.8, 0, -8.2)
+    // === TABELLONE CASINÒ DINAMICO CLASSIFICA & VINCITE ALL'ENTRATA DELLA SALA GIOCHI ===
+    // Separato da tutti i giochi: sulla parete Est subito a sinistra entrando dall'arco (-9.0, 0, +4.4)
     const boardGroup = new THREE.Group();
-    boardGroup.position.set(-11.8, 0, -8.2);
+    boardGroup.position.set(-9.0, 0, 4.4);
+    boardGroup.rotation.y = -Math.PI / 2; // +Z locale guarda verso -X (dentro la Sala Giochi!)
 
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0x4e2718, roughness: 0.55, flatShading: true });
-    for (const px of [-1.0, 1.0]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.3, 6), woodMat);
-      leg.position.set(px, 1.15, 0);
-      boardGroup.add(leg);
+    const marbleMat = new THREE.MeshStandardMaterial({ color: 0x160c22, roughness: 0.35, metalness: 0.35, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c44e, roughness: 0.25, metalness: 0.85, flatShading: true });
+    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x8f1833, roughness: 0.82, flatShading: true });
+
+    // Pedana VIP & passatoia separata davanti al Tabellone Classifica
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.72, 0.56), marbleMat);
+    plinth.position.set(0, 0.36, 0);
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    boardGroup.add(plinth);
+
+    const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.025, 1.55), velvetMat);
+    carpet.position.set(0, 0.015, 0.95);
+    carpet.receiveShadow = true;
+    boardGroup.add(carpet);
+
+    // Cornice dorata stile Casinò Las Vegas
+    const frameBack = new THREE.Mesh(new THREE.BoxGeometry(4.62, 2.38, 0.22), marbleMat);
+    frameBack.position.set(0, 1.98, -0.04);
+    frameBack.castShadow = true;
+    boardGroup.add(frameBack);
+
+    for (const px of [-2.32, 2.32]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.25, 8), goldMat);
+      col.position.set(px, 1.62, 0.04);
+      boardGroup.add(col);
+    }
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(4.84, 0.16, 0.28), goldMat);
+    topBar.position.set(0, 3.2, 0.02);
+    boardGroup.add(topBar);
+    const botBar = new THREE.Mesh(new THREE.BoxGeometry(4.84, 0.14, 0.28), goldMat);
+    botBar.position.set(0, 0.76, 0.02);
+    boardGroup.add(botBar);
+
+    // 18 Lampadine LED animate lungo il perimetro del tabellone!
+    this._socialBulbs = [];
+    const bulbGeo = new THREE.SphereGeometry(0.055, 8, 8);
+    const addBulb = (bx, by) => {
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffe082,
+        emissive: 0xffb703,
+        emissiveIntensity: 1.4,
+      });
+      const b = new THREE.Mesh(bulbGeo, mat);
+      b.position.set(bx, by, 0.14);
+      boardGroup.add(b);
+      this._socialBulbs.push(mat);
+    };
+    for (let i = 0; i < 9; i += 1) {
+      addBulb(-2.08 + i * 0.52, 3.2);
+    }
+    for (let i = 0; i < 9; i += 1) {
+      addBulb(2.08 - i * 0.52, 0.76);
     }
 
-    const tex = createBoardTexture('🏆 CLASSIFICA & CHAT', 'AMICI · BACHECA · OBIETTIVI', '#38e8ff');
+    // Schermo LED dinamico ad alta risoluzione (1024x512)
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 512;
+    this._socialCanvas = canvas;
+    this._socialCtx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._socialTex = tex;
+    this._drawCasinoLeaderboardCanvas(null);
+
     const panel = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 1.3, 0.14),
+      new THREE.BoxGeometry(4.38, 2.18, 0.12),
       new THREE.MeshStandardMaterial({
         map: tex,
         emissive: 0xffffff,
         emissiveMap: tex,
-        emissiveIntensity: 0.5,
+        emissiveIntensity: 0.72,
+        roughness: 0.22,
       })
     );
-    panel.position.set(0, 1.7, 0);
+    panel.position.set(0, 1.98, 0.05);
     panel.castShadow = true;
     boardGroup.add(panel);
 
@@ -240,27 +306,232 @@ export class KitchenExtras {
 
     const socialInteractable = {
       stationType: 'social',
-      name: 'Classifica & Bacheca',
+      name: 'Tabellone Classifica & Vincite',
       getPrompt: (_gs, isTouch = false) =>
-        isTouch ? 'Classifica Amici · Bacheca · Obiettivi' : '[E] o [Click] Apri Classifica, Bacheca & Obiettivi',
+        isTouch
+          ? 'Tabellone Classifica Amici · Record · Obiettivi'
+          : '[E] o [Click] Apri Classifica, Record Casinò, Bacheca & Obiettivi',
       interact: () => this.callbacks.onOpenSocial?.(),
     };
-    panel.userData.interactable = socialInteractable;
-    this.interactableMeshes.push(panel);
+    for (const m of [panel, plinth, frameBack]) {
+      m.userData.interactable = socialInteractable;
+      this.interactableMeshes.push(m);
+    }
 
     this.colliders.push({
-      minX: -13.2,
-      maxX: -10.4,
-      minZ: -8.7,
-      maxZ: -7.7,
+      minX: -9.55,
+      maxX: -8.5,
+      minZ: 1.95,
+      maxZ: 6.85,
     });
   }
 
+  _drawCasinoLeaderboardCanvas(gameState) {
+    const ctx = this._socialCtx;
+    const canvas = this._socialCanvas;
+    if (!ctx || !canvas) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = this._time;
+
+    // Sfondo LED scuro stile tabellone casinò di Las Vegas
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#090614');
+    bg.addColorStop(0.5, '#140926');
+    bg.addColorStop(1, '#080c1c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Griglia LED sottile
+    ctx.strokeStyle = 'rgba(244, 196, 78, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 32) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    // Cornice neon doppia
+    ctx.strokeStyle = '#f4c44e';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
+
+    // Header luminoso
+    const headGrad = ctx.createLinearGradient(24, 24, w - 24, 96);
+    headGrad.addColorStop(0, '#2b0d38');
+    headGrad.addColorStop(0.5, '#4b1448');
+    headGrad.addColorStop(1, '#1a1e48');
+    ctx.fillStyle = headGrad;
+    ctx.fillRect(24, 24, w - 48, 72);
+
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 34px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🏆 CASINÒ BERÒ · TABELLONE CLASSIFICA & VINCITE', 42, 60);
+
+    // Indicatore LIVE lampeggiante
+    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
+    ctx.fillStyle = `rgba(46, 213, 115, ${pulse.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(w - 118, 60, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2ed573';
+    ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('LIVE', w - 98, 61);
+
+    // === COLONNA SINISTRA: TOP CLASSIFICA AMICI ===
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.fillRect(30, 112, 540, 320);
+    ctx.strokeStyle = 'rgba(244, 196, 78, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(30, 112, 540, 320);
+
+    ctx.fillStyle = '#38e8ff';
+    ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('👑 TOP HALL OF FAME', 48, 142);
+
+    const cloudEntries = Array.isArray(globalThis.__beroTopLeaderboard)
+      ? globalThis.__beroTopLeaderboard.slice(0, 5)
+      : [];
+    const fallbackEntries = [
+      {
+        username: 'IL BERÒ (TU)',
+        money: Math.round(gameState?.money || 0),
+        prestigeStars: gameState?.prestigeStars || 0,
+      },
+      { username: 'IL POLPO VIP', money: 85000, prestigeStars: 2 },
+      { username: 'LA FRIGGITORA', money: 42500, prestigeStars: 1 },
+      { username: 'MARIKA IP', money: 19800, prestigeStars: 0 },
+      { username: 'RE DEL MERCOLDÌ', money: 9400, prestigeStars: 0 },
+    ];
+    const rows = cloudEntries.length > 0 ? cloudEntries : fallbackEntries;
+    const medals = ['🥇', '🥈', '🥉', '4°', '5°'];
+    const activeRow = Math.floor(t * 0.85) % rows.length;
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const entry = rows[i];
+      const ry = 172 + i * 50;
+      ctx.fillStyle =
+        i === activeRow
+          ? 'rgba(244, 196, 78, 0.22)'
+          : i % 2 === 0
+            ? 'rgba(255, 255, 255, 0.04)'
+            : 'rgba(255, 255, 255, 0.015)';
+      ctx.fillRect(42, ry, 516, 42);
+
+      ctx.fillStyle = i === 0 ? '#ffd54f' : i === 1 ? '#e2e8f0' : i === 2 ? '#f59e0b' : '#cbd5e1';
+      ctx.font = 'bold 23px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const stars = (entry.prestigeStars || 0) > 0 ? ` ⭐${entry.prestigeStars}` : '';
+      const uname = String(entry.username || 'Player').slice(0, 16);
+      ctx.fillText(`${medals[i]} ${uname}${stars}`, 54, ry + 22);
+
+      ctx.fillStyle = '#2ed573';
+      ctx.font = 'bold 24px monospace';
+      ctx.textAlign = 'right';
+      const eur = Math.round(Number(entry.money) || 0).toLocaleString('it-IT');
+      ctx.fillText(`${eur} €`, 546, ry + 22);
+    }
+
+    // === COLONNA DESTRA: CONTATORI VINCITE LIVE & JACKPOT SALA ===
+    ctx.fillStyle = 'rgba(24, 10, 36, 0.78)';
+    ctx.fillRect(588, 112, 406, 320);
+    ctx.strokeStyle = 'rgba(232, 67, 101, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(588, 112, 406, 320);
+
+    ctx.fillStyle = '#ff7b93';
+    ctx.font = 'bold 23px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('💎 JACKPOT & STATISTICHE LIVE', 791, 142);
+
+    // Contatore Jackpot animato stile casinò
+    const totalWon = Math.round(gameState?.totalWon || 0);
+    const liveBalance = Math.round(gameState?.money || 0);
+    const rollingJackpot = Math.max(25000, totalWon + 12500) + Math.floor((t * 37) % 990);
+
+    ctx.fillStyle = '#090512';
+    ctx.fillRect(610, 164, 362, 66);
+    ctx.strokeStyle = '#ffd54f';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(610, 164, 362, 66);
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 38px monospace';
+    ctx.fillText(`${rollingJackpot.toLocaleString('it-IT')} €`, 791, 198);
+
+    // 3 Righe live: Saldo attuale, Vincite totali, Miglior Record giochi
+    const rec = gameState?.personalRecords || {};
+    const topRecEntry = Object.entries(rec)
+      .map(([k, v]) => ({ id: k, score: Number(v?.score) || 0 }))
+      .sort((a, b) => b.score - a.score)[0];
+    const bestLabel = topRecEntry && topRecEntry.score > 0
+      ? `${topRecEntry.id.toUpperCase()}: ${topRecEntry.score.toLocaleString('it-IT')}`
+      : 'PRONTO A SBANCARE!';
+
+    const statCards = [
+      ['💰 TUO SALDO LIVE', `${liveBalance.toLocaleString('it-IT')} €`, '#38e8ff'],
+      ['🔥 VINCITE TOTALI', `${totalWon.toLocaleString('it-IT')} €`, '#2ed573'],
+      ['🏅 RECORD MIGLIORE', bestLabel, '#f4c44e'],
+    ];
+    for (let i = 0; i < statCards.length; i += 1) {
+      const [lbl, val, col] = statCards[i];
+      const sy = 248 + i * 56;
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(610, sy, 362, 46);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(lbl, 622, sy + 16);
+      ctx.fillStyle = col;
+      ctx.font = 'bold 21px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(val, 960, sy + 28);
+    }
+
+    // Ticker scorrevole in basso stile Borsa/Casinò!
+    ctx.fillStyle = '#07040e';
+    ctx.fillRect(24, 444, w - 48, 42);
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(24, 444, w - 48, 42);
+
+    const tickerText =
+      '🎰 SLOT FRIGGITORA x16   ★   ♠️ TEXAS HOLD’EM 6-MAX   ★   🎡 ROULETTE 10x   ★   🃏 BLACKJACK 21   ★   🥔 PLINKO 25x   ★   💣 PADELLA BOMBA 20x   ★   ⚽ CALCIO BALILLA   ★   🎯 FRECCETTE 12x   ★   PREMI [E] PER APRIRE LA CLASSIFICA COMPLETA!   ★   ';
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(28, 446, w - 56, 38);
+    ctx.clip();
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 22px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const offset = (t * 95) % 2100;
+    ctx.fillText(tickerText, 40 - offset, 465);
+    ctx.fillText(tickerText, 40 - offset + 2100, 465);
+    ctx.restore();
+
+    if (this._socialTex) {
+      this._socialTex.needsUpdate = true;
+    }
+  }
+
   _buildRouletteTable() {
-    // Tavolo Roulette della Friggitora in Sala Giochi (-13.0, 0, -4.6)
+    // Tavolo Roulette della Friggitora allineato al muro Nord della Sala Giochi (-12.5, 0, -7.6)
     const g = new THREE.Group();
-    g.position.set(-13.0, 0, -4.6);
-    g.rotation.y = -0.25;
+    g.position.set(-12.5, 0, -7.6);
+    g.rotation.y = 0;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2417, roughness: 0.55, flatShading: true });
     const feltMat = new THREE.MeshStandardMaterial({ color: 0x116b43, roughness: 0.85, flatShading: true });
@@ -322,18 +593,18 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: -14.4,
-      maxX: -11.6,
-      minZ: -5.5,
-      maxZ: -3.7,
+      minX: -13.9,
+      maxX: -11.1,
+      minZ: -8.5,
+      maxZ: -6.7,
     });
   }
 
   _buildBlackjackTable() {
-    // Tavolo Blackjack del Divano in Sala Giochi (-13.0, 0, 1.2)
+    // Tavolo Blackjack del Divano allineato al muro Nord della Sala Giochi (-23.0, 0, -7.6)
     const g = new THREE.Group();
-    g.position.set(-13.0, 0, 1.2);
-    g.rotation.y = -0.25;
+    g.position.set(-23.0, 0, -7.6);
+    g.rotation.y = 0;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2417, roughness: 0.55, flatShading: true });
     const feltMat = new THREE.MeshStandardMaterial({ color: 0x145e52, roughness: 0.85, flatShading: true });
@@ -383,18 +654,18 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: -14.4,
-      maxX: -11.6,
-      minZ: -0.2,
-      maxZ: 2.6,
+      minX: -24.4,
+      maxX: -21.6,
+      minZ: -9.0,
+      maxZ: -6.2,
     });
   }
 
   _buildPokerTable() {
-    // Tavolo Ovale Texas Hold'em 6-Max al centro della Sala Giochi (-18.2, 0, -1.5) con "Il Polpo" seduto!
+    // Tavolo Ovale Texas Hold'em 6-Max allineato al muro Nord della Sala Giochi (-17.8, 0, -7.2) con "Il Polpo" seduto!
     const g = new THREE.Group();
-    g.position.set(-18.2, 0, -1.5);
-    g.rotation.y = 0.25;
+    g.position.set(-17.8, 0, -7.2);
+    g.rotation.y = 0;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x3f1e12, roughness: 0.5, flatShading: true });
     const feltMat = new THREE.MeshStandardMaterial({ color: 0x0f5c43, roughness: 0.85, flatShading: true });
@@ -507,10 +778,10 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: -20.0,
-      maxX: -16.4,
-      minZ: -2.8,
-      maxZ: -0.2,
+      minX: -19.6,
+      maxX: -16.0,
+      minZ: -8.5,
+      maxZ: -5.9,
     });
   }
 
@@ -522,7 +793,7 @@ export class KitchenExtras {
     if (this._momAwaySign) this._momAwaySign.visible = away;
   }
 
-  update(dt) {
+  update(dt, gameState) {
     this._time += dt;
     if (this._momArm) {
       this._momArm.rotation.x = Math.sin(this._time * 3.8) * 0.22;
@@ -535,9 +806,30 @@ export class KitchenExtras {
       this._polpoGroup.position.y = 0.72 + Math.sin(this._time * 2.8) * 0.05;
       this._polpoGroup.rotation.y = Math.sin(this._time * 1.4) * 0.18;
     }
+
+    // Lampadine LED a rincorsa attorno al Tabellone Classifica Casinò
+    if (this._socialBulbs.length > 0) {
+      const phase = Math.floor(this._time * 7);
+      for (let i = 0; i < this._socialBulbs.length; i += 1) {
+        const lit = (i + phase) % 3 === 0;
+        this._socialBulbs[i].emissiveIntensity = lit ? 2.1 : 0.45;
+      }
+    }
+
+    // Ridisegna il Tabellone Casinò Dinamico ~5 volte al secondo (fluido e leggero!)
+    this._socialAccum += dt;
+    if (this._socialAccum >= 0.2) {
+      this._socialAccum = 0;
+      this._drawCasinoLeaderboardCanvas(gameState);
+    }
   }
 
   dispose() {
+    this._socialTex?.dispose?.();
+    this._socialTex = null;
+    this._socialCanvas = null;
+    this._socialCtx = null;
+    this._socialBulbs.length = 0;
     disposeObject3D(this.group);
     this.interactableMeshes.length = 0;
     this.colliders.length = 0;

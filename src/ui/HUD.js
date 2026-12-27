@@ -329,8 +329,8 @@ export class HUD {
     ctx.fillStyle = '#0c1816';
     ctx.fillRect(0, 0, size, size);
 
-    // Le 4 stanze del mondo: Sala Giochi (Ovest), Cucina (Centro), Camera (Sud), Garage (Est)!
-    drawRoomRect(-24.5, -8.5, -9.5, 6.5, 'rgba(42, 34, 96, 0.78)', 'rgba(56, 232, 255, 0.65)');
+    // Le 4 stanze del mondo: Sala Giochi espansa (Ovest fin dietro la Camera), Cucina (Centro), Camera (Sud), Garage (Est)!
+    drawRoomRect(-26.5, -8.5, -9.5, 14.5, 'rgba(42, 34, 96, 0.78)', 'rgba(56, 232, 255, 0.65)');
     drawRoomRect(-8.5, 11.5, -9.5, 6.5, 'rgba(92, 26, 48, 0.72)', 'rgba(244, 196, 78, 0.55)');
     drawRoomRect(-5.5, 5.5, 6.5, 14.5, 'rgba(30, 32, 68, 0.8)', 'rgba(56, 232, 255, 0.6)');
     drawRoomRect(11.5, 19.2, -5.8, 1.2, 'rgba(42, 46, 58, 0.8)', 'rgba(244, 196, 78, 0.5)');
@@ -344,13 +344,13 @@ export class HUD {
       ctx.fill();
     };
 
-    drawDot(-22.8, -1.2, '#38e8ff', 3.4); // Sala Giochi (Parete Ovest)
-    drawDot(-18.2, -1.5, '#c084fc', 3.4); // Poker Texas Hold'em (Sala Giochi)
-    drawDot(-13.0, -4.6, '#e84365', 3.0); // Roulette (Sala Giochi)
-    drawDot(-13.0, 1.2, '#2ed573', 3.0); // Blackjack (Sala Giochi)
-    drawDot(-4.2, -2.5, '#f4c44e', 3); // Pranzo
-    drawDot(0, -4.8, '#f4a236', 3); // Merenda
-    drawDot(4.2, -2.5, '#2ed573', 3); // Cena
+    drawDot(-9.0, 4.4, '#fde047', 3.4); // Tabellone Classifica Live (Entrata Sala Giochi)
+    drawDot(-17.8, -7.2, '#c084fc', 3.2); // Poker / Casinò (Parete Nord Sala Giochi)
+    drawDot(-24.8, 4.0, '#38e8ff', 3.4); // Slot & Arcade (Parete Ovest Sala Giochi)
+    drawDot(-16.0, 12.8, '#22c55e', 3.2); // Giochi Bar (Parete Sud Sala Giochi)
+    drawDot(-4.0, -2.6, '#f4c44e', 3); // Pranzo
+    drawDot(0, -3.2, '#f4a236', 3); // Merenda
+    drawDot(4.0, -2.6, '#2ed573', 3); // Cena
     drawDot(7.8, 3.2, '#a855f7', 3.0); // Negozio
     drawDot(4.5, 10.6, '#38e8ff', 3.4); // PC
     drawDot(16.0, -2.3, '#ffd43b', 3.4); // Garage

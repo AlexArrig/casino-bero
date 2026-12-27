@@ -270,6 +270,9 @@ export class BeroBedroom {
     this._cardStandMesh = null;
     this._sslCrestGroup = null;
     this._sslCrestMat = null;
+    this._trophyCabinetGroup = null;
+    this._trophyMeshes = new Map();
+    this._miniGoldStatueGroup = null;
     this._prestigePolpoGroup = null;
     this._prestigeCrownGroup = null;
     this._prestigeCrownPivot = null;
@@ -1565,10 +1568,23 @@ export class BeroBedroom {
   }
 
   _buildPrestigeTrophies() {
+    // === ESPOSITORE TROFEI & STATUE VICINO ALLA FINESTRA (Parete Ovest Sud: -4.95, 0, 13.52) ===
+    // Si sblocca in automatico non appena il giocatore possiede almeno 1 statua o trofeo!
+    // Zero sovrapposizioni: letto finisce a z = 12.45, finestra a z in [10.3..12.5], mensola Sud a x >= -2.55.
+    const cabinet = new THREE.Group();
+    cabinet.position.set(-4.95, 0, 13.52);
+    cabinet.rotation.y = Math.PI / 2; // +Z locale guarda verso +X (dentro la Camera!)
+
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x24152e,
+      roughness: 0.45,
+      metalness: 0.25,
+      flatShading: true,
+    });
     const goldMat = new THREE.MeshStandardMaterial({
       color: 0xffd54f,
       emissive: 0x8a5800,
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.38,
       roughness: 0.18,
       metalness: 0.92,
     });
@@ -1578,8 +1594,16 @@ export class BeroBedroom {
       metalness: 0.3,
     });
     const velvetMat = new THREE.MeshStandardMaterial({
-      color: 0x991b1b,
+      color: 0x8f1833,
       roughness: 0.85,
+    });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xcbeeff,
+      roughness: 0.08,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
     });
     const gemRedMat = new THREE.MeshStandardMaterial({
       color: 0xff2a55,
@@ -1594,64 +1618,194 @@ export class BeroBedroom {
       roughness: 0.1,
     });
 
-    // 1. Statuetta 3D del Polpo d'Oro (Prestigio ⭐2) sulla mensola/angolo scrivania
+    // Mobiletto base + schienale + 2 ripiani in velluto bordeaux + teca in vetro e ottone
+    const cabBase = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.54, 0.56), woodMat);
+    cabBase.position.set(0, 0.27, 0);
+    cabBase.castShadow = true;
+    cabBase.receiveShadow = true;
+    cabinet.add(cabBase);
+
+    const lowerVelvet = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.03, 0.48), velvetMat);
+    lowerVelvet.position.set(0, 0.555, 0);
+    cabinet.add(lowerVelvet);
+
+    const upperShelf = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.05, 0.48), woodMat);
+    upperShelf.position.set(0, 1.12, 0);
+    cabinet.add(upperShelf);
+
+    const upperVelvet = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.025, 0.46), velvetMat);
+    upperVelvet.position.set(0, 1.155, 0);
+    cabinet.add(upperVelvet);
+
+    const backBoard = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.32, 0.05), marbleMat);
+    backBoard.position.set(0, 1.2, -0.25);
+    cabinet.add(backBoard);
+
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.6), woodMat);
+    cabRoof.position.set(0, 1.84, 0);
+    cabRoof.castShadow = true;
+    cabinet.add(cabRoof);
+
+    // 4 montanti dorati della vetrina
+    for (const [px, pz] of [
+      [-0.78, -0.24],
+      [0.78, -0.24],
+      [-0.78, 0.24],
+      [0.78, 0.24],
+    ]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.32, 0.05), goldMat);
+      post.position.set(px, 1.2, pz);
+      cabinet.add(post);
+    }
+
+    // Vetri trasparenti della teca
+    const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.26), glassMat);
+    frontGlass.position.set(0, 1.2, 0.26);
+    const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.26), glassMat);
+    leftGlass.position.set(-0.8, 1.2, 0);
+    leftGlass.rotation.y = -Math.PI / 2;
+    const rightGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.26), glassMat);
+    rightGlass.position.set(0.8, 1.2, 0);
+    rightGlass.rotation.y = Math.PI / 2;
+    cabinet.add(frontGlass, leftGlass, rightGlass);
+
+    // Targhetta dorata in cima alla vetrina
+    const plaqueTex = createDoorSignTexture('🏆 ESPOSITORE TROFEI', 'STATUE & PREMI DEL BERÒ', '#f4c44e');
+    const plaque = new THREE.Mesh(
+      new THREE.BoxGeometry(1.36, 0.28, 0.05),
+      new THREE.MeshStandardMaterial({
+        map: plaqueTex,
+        emissive: 0xffffff,
+        emissiveMap: plaqueTex,
+        emissiveIntensity: 0.48,
+      })
+    );
+    plaque.position.set(0, 2.02, 0.16);
+    cabinet.add(plaque);
+
+    // Faretto caldo interno vetrina
+    const spotLight = new THREE.PointLight(0xffdf80, 9, 5.0, 1.6);
+    spotLight.position.set(0, 1.72, 0.12);
+    cabinet.add(spotLight);
+
+    // === RIPIANO SUPERIORE (y = 1.17): STATUE PRESTIGIO & ENDGAME ===
+    // 1. Statuetta 3D del Polpo d'Oro (Prestigio ⭐2) — baia sinistra (-0.50)
     const polpo = new THREE.Group();
-    polpo.position.set(4.15, 0.86, 8.85);
-    const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.08, 12), marbleMat);
-    pBase.position.y = 0.04;
-    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), goldMat);
-    pHead.position.y = 0.22;
+    polpo.position.set(-0.5, 1.17, 0);
+    const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.06, 12), marbleMat);
+    pBase.position.y = 0.03;
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), goldMat);
+    pHead.position.y = 0.2;
     pHead.scale.set(1, 1.18, 1);
     polpo.add(pBase, pHead);
 
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2;
-      const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.01, 0.16, 6), goldMat);
-      tent.position.set(Math.cos(a) * 0.11, 0.12, Math.sin(a) * 0.11);
+      const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.01, 0.14, 6), goldMat);
+      tent.position.set(Math.cos(a) * 0.1, 0.1, Math.sin(a) * 0.1);
       tent.rotation.z = -Math.cos(a) * 0.65;
       tent.rotation.x = Math.sin(a) * 0.65;
       polpo.add(tent);
     }
-    for (const ez of [-0.045, 0.045]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), gemBlueMat);
-      eye.position.set(-0.11, 0.21, ez);
+    for (const ex of [-0.04, 0.04]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), gemBlueMat);
+      eye.position.set(ex, 0.19, 0.1);
       polpo.add(eye);
     }
     polpo.visible = false;
-    this.group.add(polpo);
+    cabinet.add(polpo);
     this._prestigePolpoGroup = polpo;
 
-    // 2. Corona Reale 3D Fluttuante (Prestigio ⭐⭐⭐⭐⭐ 5) in Camera del Berò
+    // 2. Corona Reale 3D Fluttuante (Prestigio ⭐⭐⭐⭐⭐ 5) — baia centrale (0.0)
     const crownPed = new THREE.Group();
-    crownPed.position.set(0.0, 0, 13.55);
-    const pedCol = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.85, 10), marbleMat);
-    pedCol.position.y = 0.425;
-    pedCol.castShadow = true;
-    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 12), velvetMat);
-    cushion.position.y = 0.88;
-    crownPed.add(pedCol, cushion);
+    crownPed.position.set(0.0, 1.17, 0);
+    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.07, 12), velvetMat);
+    cushion.position.y = 0.035;
+    crownPed.add(cushion);
 
     const crownPivot = new THREE.Group();
-    crownPivot.position.y = 1.18;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.12, 16, 1, true), goldMat);
+    crownPivot.position.y = 0.24;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.135, 0.095, 16, 1, true), goldMat);
     crownPivot.add(band);
     for (let i = 0; i < 6; i += 1) {
       const a = (i / 6) * Math.PI * 2;
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 4), goldMat);
-      spike.position.set(Math.cos(a) * 0.19, 0.11, Math.sin(a) * 0.19);
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), i % 2 === 0 ? gemRedMat : gemBlueMat);
-      gem.position.set(Math.cos(a) * 0.21, 0.0, Math.sin(a) * 0.21);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.11, 4), goldMat);
+      spike.position.set(Math.cos(a) * 0.14, 0.085, Math.sin(a) * 0.14);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), i % 2 === 0 ? gemRedMat : gemBlueMat);
+      gem.position.set(Math.cos(a) * 0.155, 0.0, Math.sin(a) * 0.155);
       crownPivot.add(spike, gem);
     }
-    const crownLight = new THREE.PointLight(0xffd54f, 10, 5.5, 1.6);
-    crownLight.position.set(0, 0.3, 0);
-    crownPivot.add(crownLight);
     crownPed.add(crownPivot);
-
     crownPed.visible = false;
-    this.group.add(crownPed);
+    cabinet.add(crownPed);
     this._prestigeCrownGroup = crownPed;
     this._prestigeCrownPivot = crownPivot;
+
+    // 3. Mini-Statua d'Oro del Berò (Endgame gold_statue) — baia destra (+0.50)
+    const miniStatue = new THREE.Group();
+    miniStatue.position.set(0.5, 1.17, 0);
+    const msBase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.06, 8), marbleMat);
+    msBase.position.y = 0.03;
+    const msTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.22, 8), goldMat);
+    msTorso.position.y = 0.17;
+    const msHead = new THREE.Mesh(new THREE.IcosahedronGeometry(0.065, 1), goldMat);
+    msHead.position.y = 0.34;
+    const msCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.05, 6), goldMat);
+    msCrown.position.y = 0.42;
+    const msHalo = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 16), goldMat);
+    msHalo.position.set(0, 0.34, -0.04);
+    miniStatue.add(msBase, msTorso, msHead, msCrown, msHalo);
+    miniStatue.visible = false;
+    cabinet.add(miniStatue);
+    this._miniGoldStatueGroup = miniStatue;
+
+    // === RIPIANO INFERIORE (y = 0.58): I 4 TROFEI DELLO SHOP (spostati via dal centro della Cucina!) ===
+    const ciabatta = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.1, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true })
+    );
+    ciabatta.position.set(-0.54, 0.64, 0);
+    ciabatta.visible = false;
+    cabinet.add(ciabatta);
+    this._trophyMeshes.set('ciabatte', ciabatta);
+
+    const pillow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.12, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true })
+    );
+    pillow.position.set(-0.18, 0.65, 0);
+    pillow.visible = false;
+    cabinet.add(pillow);
+    this._trophyMeshes.set('sedia-oro', pillow);
+
+    const padella = new THREE.Group();
+    const panBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.05, 10), goldMat);
+    const panHandle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.2), goldMat);
+    panHandle.position.z = 0.16;
+    padella.add(panBody, panHandle);
+    padella.position.set(0.18, 0.66, 0);
+    padella.rotation.x = -0.35;
+    padella.visible = false;
+    cabinet.add(padella);
+    this._trophyMeshes.set('padella', padella);
+
+    const diploma = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), goldMat);
+    diploma.position.set(0.54, 0.72, 0);
+    diploma.visible = false;
+    cabinet.add(diploma);
+    this._trophyMeshes.set('diploma', diploma);
+
+    cabinet.visible = false;
+    this.group.add(cabinet);
+    this._trophyCabinetGroup = cabinet;
+
+    // Collider compatto nell'angolo Sud-Ovest (fuori dal passaggio centrale e dal letto!)
+    this.colliders.push({
+      minX: -5.35,
+      maxX: -4.55,
+      minZ: 12.62,
+      maxZ: 14.42,
+    });
   }
 
   setWindowSkyColor(color) {
@@ -1683,11 +1837,27 @@ export class BeroBedroom {
     if (this._sslCrestGroup) {
       this._sslCrestGroup.visible = Boolean(gameState.rocketLeague?.reachedSsl);
     }
+    const hasPolpo = gameState.hasPrestige ? gameState.hasPrestige(2) : false;
+    const hasCrown = gameState.hasPrestige ? gameState.hasPrestige(5) : false;
+    const hasGoldStatue = Boolean(gameState.hasEndgameUpgrade?.('gold_statue'));
+    let hasAnyShopTrophy = false;
+    for (const [id, mesh] of this._trophyMeshes.entries()) {
+      const owned = Boolean(gameState.hasTrophy?.(id));
+      mesh.visible = owned;
+      if (owned) hasAnyShopTrophy = true;
+    }
     if (this._prestigePolpoGroup) {
-      this._prestigePolpoGroup.visible = gameState.hasPrestige ? gameState.hasPrestige(2) : false;
+      this._prestigePolpoGroup.visible = hasPolpo;
     }
     if (this._prestigeCrownGroup) {
-      this._prestigeCrownGroup.visible = gameState.hasPrestige ? gameState.hasPrestige(5) : false;
+      this._prestigeCrownGroup.visible = hasCrown;
+    }
+    if (this._miniGoldStatueGroup) {
+      this._miniGoldStatueGroup.visible = hasGoldStatue;
+    }
+    // L'espositore vicino alla finestra si sblocca in automatico appena possiedi almeno 1 statua/trofeo!
+    if (this._trophyCabinetGroup) {
+      this._trophyCabinetGroup.visible = hasPolpo || hasCrown || hasGoldStatue || hasAnyShopTrophy;
     }
     if (this._radioGroup) {
       this._radioGroup.visible = Boolean(gameState.hasRadio);
@@ -1742,12 +1912,20 @@ export class BeroBedroom {
     if (this._sslCrestMat && this._sslCrestGroup?.visible) {
       this._sslCrestMat.emissiveIntensity = 0.44 + 0.08 * Math.sin(this._time * 2.6);
     }
-    if (this._prestigePolpoGroup?.visible) {
-      this._prestigePolpoGroup.rotation.y += dt * 0.65;
-    }
-    if (this._prestigeCrownPivot && this._prestigeCrownGroup?.visible) {
-      this._prestigeCrownPivot.rotation.y += dt * 1.1;
-      this._prestigeCrownPivot.position.y = 1.18 + Math.sin(this._time * 2.4) * 0.06;
+    if (this._trophyCabinetGroup?.visible) {
+      if (this._prestigePolpoGroup?.visible) {
+        this._prestigePolpoGroup.rotation.y += dt * 0.65;
+      }
+      if (this._prestigeCrownPivot && this._prestigeCrownGroup?.visible) {
+        this._prestigeCrownPivot.rotation.y += dt * 1.1;
+        this._prestigeCrownPivot.position.y = 0.24 + Math.sin(this._time * 2.4) * 0.04;
+      }
+      if (this._miniGoldStatueGroup?.visible) {
+        this._miniGoldStatueGroup.rotation.y += dt * 0.55;
+      }
+      for (const mesh of this._trophyMeshes.values()) {
+        if (mesh.visible) mesh.rotation.y += dt * 0.7;
+      }
     }
     if (this._radioGroup?.visible && this._radioDialMat && this._radioLedMat) {
       this._radioDialMat.emissiveIntensity = 1.0 + 0.25 * Math.sin(this._time * 3.8);
@@ -1811,5 +1989,6 @@ export class BeroBedroom {
     this.colliders.length = 0;
     this._pcFans.length = 0;
     this._rgbLights.length = 0;
+    this._trophyMeshes.clear();
   }
 }

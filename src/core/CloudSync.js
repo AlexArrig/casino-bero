@@ -179,7 +179,11 @@ export class CloudSync {
       const res = await fetch(`/api/leaderboard?sort=${encodeURIComponent(sort)}`);
       const data = await res.json();
       if (!res.ok || !data.ok) return { ok: false, entries: [] };
-      return { ok: true, entries: data.entries || [] };
+      const entries = data.entries || [];
+      if (sort === 'money' && entries.length > 0) {
+        globalThis.__beroTopLeaderboard = entries.slice(0, 6);
+      }
+      return { ok: true, entries };
     } catch {
       return { ok: false, entries: [] };
     }

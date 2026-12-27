@@ -796,8 +796,9 @@ async function bootstrap() {
     hud.setCloudStatus(payload);
   });
 
-  // Carica piatti custom dagli amici salvati su D1
+  // Carica piatti custom dagli amici salvati su D1 + top classifica per il Tabellone 3D in Sala Giochi
   bindRecordsCloudSync(cloudSync);
+  cloudSync.fetchLeaderboard('money').catch(() => {});
   cloudSync.fetchCustomDishes().then((res) => {
     if (res.ok && res.dishes.length > 0) {
       registerCustomDishes(res.dishes);

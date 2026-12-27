@@ -122,11 +122,11 @@ export class World {
     this.callbacks = callbacks;
     this.root = new THREE.Group();
 
-    // Sala Giochi dedicata (Ovest): x in [-24.5, -8.5], z in [-9.5, 6.5]
+    // Sala Giochi dedicata (Ovest, estesa fin dietro la Camera!): x in [-26.5, -8.5], z in [-9.5, 14.5]
     // Cucina (Centro): x in [-8.5, 11.5], z in [-9.5, 6.5]
     // Camera di Berò (Sud): x in [-5.5, 5.5], z in [6.5, 14.5]
-    // Garage Jeep Avenger (Est): x in [11.5, 19.2], z in [-5.8, 1.2]
-    this.westX = -24.5;
+    // Garage (Est): x in [11.5, 19.2], z in [-5.8, 1.2]
+    this.westX = -26.5;
     this.arcadeDividerX = -8.5;
     this.eastKitchenX = 11.5;
     this.garageEastX = 19.2;
@@ -139,8 +139,6 @@ export class World {
     this.entities = [];
     this.interactableMeshes = [];
     this._chandeliers = [];
-    this._trophyMeshes = new Map();
-    this._trophyPivot = null;
 
     this._jeepGroup = null;
     this._jeepBodyMat = null;
@@ -179,7 +177,6 @@ export class World {
     this._buildGarage();
     this._buildPillarsAndDecor();
     this._buildChandeliers();
-    this._buildTrophyPedestal();
     this._buildGoldStatue();
     this._buildDadNpc();
     this._buildKitchenExtras();
@@ -213,10 +210,10 @@ export class World {
     this._dirLight.shadow.mapSize.set(shadowRes, shadowRes);
     this._dirLight.shadow.camera.near = 1;
     this._dirLight.shadow.camera.far = 40;
-    this._dirLight.shadow.camera.left = -26;
+    this._dirLight.shadow.camera.left = -28;
     this._dirLight.shadow.camera.right = 20;
-    this._dirLight.shadow.camera.top = 15;
-    this._dirLight.shadow.camera.bottom = -15;
+    this._dirLight.shadow.camera.top = 16;
+    this._dirLight.shadow.camera.bottom = -16;
     this._dirLight.shadow.bias = -0.0005;
     this.root.add(this._dirLight);
 
@@ -229,13 +226,16 @@ export class World {
     this.root.add(warmLightSouth);
     this._warmLights.push(warmLightNorth, warmLightSouth);
 
-    const slotAccentWest = new THREE.PointLight(0xff4d88, 28, 22, 1.45);
-    slotAccentWest.position.set(-14.5, 4.6, -1.5);
-    this.root.add(slotAccentWest);
-    const farWestLight = new THREE.PointLight(0x38e8ff, 26, 20, 1.45);
-    farWestLight.position.set(-20.8, 4.6, -1.5);
-    this.root.add(farWestLight);
-    this._warmLights.push(slotAccentWest, farWestLight);
+    const arcadeLightNorth = new THREE.PointLight(0xff4d88, 30, 24, 1.4);
+    arcadeLightNorth.position.set(-17.5, 4.8, -3.5);
+    this.root.add(arcadeLightNorth);
+    const arcadeLightMid = new THREE.PointLight(0x38e8ff, 30, 24, 1.4);
+    arcadeLightMid.position.set(-17.5, 4.8, 4.0);
+    this.root.add(arcadeLightMid);
+    const arcadeLightSouth = new THREE.PointLight(0xc084fc, 28, 22, 1.4);
+    arcadeLightSouth.position.set(-17.5, 4.8, 10.5);
+    this.root.add(arcadeLightSouth);
+    this._warmLights.push(arcadeLightNorth, arcadeLightMid, arcadeLightSouth);
 
     const garageLight = new THREE.PointLight(0xfff4d4, 28, 14, 1.4);
     garageLight.position.set(15.4, 3.8, -2.3);
@@ -243,15 +243,20 @@ export class World {
   }
 
   _buildKitchenCasinoRoom() {
-    const width = this.eastKitchenX - this.westX; // 36.0m totali (Sala Giochi 16m + Cucina 20m)
-    const centerX = (this.westX + this.eastKitchenX) / 2;
-    const depth = this.dividerZ - this.kitchenNorthZ; // 16m
-    const centerZ = (this.kitchenNorthZ + this.dividerZ) / 2; // -1.5
+    const kitchenW = this.eastKitchenX - this.arcadeDividerX; // 20m (x in [-8.5, 11.5])
+    const kitchenCX = (this.arcadeDividerX + this.eastKitchenX) / 2; // +1.5
+    const kitchenDepth = this.dividerZ - this.kitchenNorthZ; // 16m (z in [-9.5, 6.5])
+    const kitchenCZ = (this.kitchenNorthZ + this.dividerZ) / 2; // -1.5
+
+    const arcadeW = this.arcadeDividerX - this.westX; // 18m (x in [-26.5, -8.5])
+    const arcadeCX = (this.westX + this.arcadeDividerX) / 2; // -17.5
+    const arcadeDepth = this.bedroomSouthZ - this.kitchenNorthZ; // 24m (z in [-9.5, 14.5] fin dietro la Camera!)
+    const arcadeCZ = (this.kitchenNorthZ + this.bedroomSouthZ) / 2; // +2.5
+    const totalNorthW = this.eastKitchenX - this.westX; // 38m
+    const totalNorthCX = (this.westX + this.eastKitchenX) / 2; // -7.5
     const height = this.roomHeight;
 
-    // Pavimento Cucina (moquette bordeaux calda: x in [-8.5, 11.5])
-    const kitchenW = this.eastKitchenX - this.arcadeDividerX; // 20m
-    const kitchenCX = (this.arcadeDividerX + this.eastKitchenX) / 2; // +1.5
+    // Pavimento Cucina (moquette bordeaux calda: x in [-8.5, 11.5], z in [-9.5, 6.5])
     const carpetTex = createCarpetTexture();
     carpetTex.repeat.set(6, 5);
     const floorMat = new THREE.MeshStandardMaterial({
@@ -259,26 +264,24 @@ export class World {
       roughness: 0.92,
       metalness: 0.02,
     });
-    const kitchenFloor = new THREE.Mesh(new THREE.PlaneGeometry(kitchenW, depth), floorMat);
+    const kitchenFloor = new THREE.Mesh(new THREE.PlaneGeometry(kitchenW, kitchenDepth), floorMat);
     kitchenFloor.rotation.x = -Math.PI / 2;
-    kitchenFloor.position.set(kitchenCX, 0, centerZ);
+    kitchenFloor.position.set(kitchenCX, 0, kitchenCZ);
     kitchenFloor.receiveShadow = true;
     this.root.add(kitchenFloor);
 
-    // Pavimento Sala Giochi dedicata (moquette blu-viola casinò: x in [-24.5, -8.5])
-    const arcadeW = this.arcadeDividerX - this.westX; // 16m
-    const arcadeCX = (this.westX + this.arcadeDividerX) / 2; // -16.5
+    // Pavimento Sala Giochi espansa (moquette blu-viola casinò: x in [-26.5, -8.5], z in [-9.5, 14.5])
     const arcadeCarpetTex = createCarpetTexture();
-    arcadeCarpetTex.repeat.set(5, 5);
+    arcadeCarpetTex.repeat.set(6, 8);
     const arcadeFloorMat = new THREE.MeshStandardMaterial({
       map: arcadeCarpetTex,
       color: 0x5c72c8,
       roughness: 0.88,
       metalness: 0.06,
     });
-    const arcadeFloor = new THREE.Mesh(new THREE.PlaneGeometry(arcadeW, depth), arcadeFloorMat);
+    const arcadeFloor = new THREE.Mesh(new THREE.PlaneGeometry(arcadeW, arcadeDepth), arcadeFloorMat);
     arcadeFloor.rotation.x = -Math.PI / 2;
-    arcadeFloor.position.set(arcadeCX, 0.002, centerZ);
+    arcadeFloor.position.set(arcadeCX, 0.002, arcadeCZ);
     arcadeFloor.receiveShadow = true;
     this.root.add(arcadeFloor);
 
@@ -287,30 +290,41 @@ export class World {
       roughness: 0.85,
       flatShading: true,
     });
-    const runner = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, depth), runnerMat);
-    runner.position.set(0, 0.01, centerZ);
+    const runner = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, kitchenDepth), runnerMat);
+    runner.position.set(0, 0.01, kitchenCZ);
     runner.receiveShadow = true;
     this.root.add(runner);
 
-    // Passatoia verso l'arco della Sala Giochi (Ovest)
+    // Passatoia verso l'arco della Sala Giochi (Ovest) + passatoia centrale longitudinale Sala Giochi
     const arcadeRunnerMat = new THREE.MeshStandardMaterial({
       color: 0x2a1f5c,
       roughness: 0.82,
       flatShading: true,
     });
-    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.02, 2.4), arcadeRunnerMat);
-    westRunner.position.set(-11.8, 0.012, -1.5);
+    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.02, 2.6), arcadeRunnerMat);
+    westRunner.position.set(-10.8, 0.012, -1.5);
     westRunner.receiveShadow = true;
     this.root.add(westRunner);
 
+    const arcadeAisleRunner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.02, 16.5), arcadeRunnerMat);
+    arcadeAisleRunner.position.set(-17.5, 0.014, 2.4);
+    arcadeAisleRunner.receiveShadow = true;
+    this.root.add(arcadeAisleRunner);
+
+    // Soffitti Cucina e Sala Giochi espansa
     const ceilingMat = new THREE.MeshStandardMaterial({
       color: 0x1a1024,
       roughness: 0.85,
     });
-    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), ceilingMat);
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(centerX, height, centerZ);
-    this.root.add(ceiling);
+    const kitchenCeiling = new THREE.Mesh(new THREE.PlaneGeometry(kitchenW, kitchenDepth), ceilingMat);
+    kitchenCeiling.rotation.x = Math.PI / 2;
+    kitchenCeiling.position.set(kitchenCX, height, kitchenCZ);
+    this.root.add(kitchenCeiling);
+
+    const arcadeCeiling = new THREE.Mesh(new THREE.PlaneGeometry(arcadeW, arcadeDepth), ceilingMat);
+    arcadeCeiling.rotation.x = Math.PI / 2;
+    arcadeCeiling.position.set(arcadeCX, height, arcadeCZ);
+    this.root.add(arcadeCeiling);
 
     const wallMat = new THREE.MeshStandardMaterial({
       color: 0x2a1530,
@@ -329,10 +343,11 @@ export class World {
       flatShading: true,
     });
 
-    // Parete Nord e Ovest solide
+    // Parete Nord continua, Parete Ovest Sala Giochi (24m) e Parete Sud Sala Giochi (18m)
     for (const spec of [
-      { w: width, h: height, x: centerX, z: this.kitchenNorthZ, ry: 0, mat: wallMat },
-      { w: depth, h: height, x: this.westX, z: centerZ, ry: Math.PI / 2, mat: arcadeWallMat },
+      { w: totalNorthW, h: height, x: totalNorthCX, z: this.kitchenNorthZ, ry: 0, mat: wallMat },
+      { w: arcadeDepth, h: height, x: this.westX, z: arcadeCZ, ry: Math.PI / 2, mat: arcadeWallMat },
+      { w: arcadeW, h: height, x: arcadeCX, z: this.bedroomSouthZ, ry: Math.PI, mat: arcadeWallMat },
     ]) {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(spec.w, spec.h), spec.mat);
       wall.position.set(spec.x, height / 2, spec.z);
@@ -346,9 +361,10 @@ export class World {
       this.root.add(trim);
     }
 
-    // === MURO DIVISORIO CUCINA <-> SALA GIOCHI (x = -8.5) CON GRANDE ARCO (z in [-3.6, +0.6]) ===
+    // === MURO DIVISORIO EST DELLA SALA GIOCHI (x = -8.5, da z = -9.5 fino a z = +14.5!) ===
+    // Grande arco verso la Cucina: z in [-3.6, +0.6]
     const arcNorthLen = -3.6 - this.kitchenNorthZ; // 5.9m
-    const arcSouthLen = this.dividerZ - 0.6; // 5.9m
+    const arcSouthLen = this.bedroomSouthZ - 0.6; // 13.9m (continua fino a dietro la Camera!)
     const arcNorthWall = new THREE.Mesh(new THREE.BoxGeometry(0.32, height, arcNorthLen), wallMat);
     arcNorthWall.position.set(this.arcadeDividerX, height / 2, this.kitchenNorthZ + arcNorthLen / 2);
     this.root.add(arcNorthWall);
@@ -374,7 +390,7 @@ export class World {
     // Cartello luminoso lato Cucina -> Sala Giochi
     const toArcadeTex = createSignTexture(
       '← 🕹️ SALA GIOCHI',
-      'POKER · ROULETTE · 21 · SLOT · CLASSIFICA',
+      'CLASSIFICA LIVE · POKER · ROULETTE · 21 · SLOT · BAR',
       '#38e8ff'
     );
     const toArcadeSign = new THREE.Mesh(
@@ -415,7 +431,7 @@ export class World {
       '#38e8ff'
     );
     const barSign = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 1.35, 8.2),
+      new THREE.BoxGeometry(0.16, 1.45, 9.6),
       new THREE.MeshStandardMaterial({
         map: barSignTex,
         emissive: 0xffffff,
@@ -423,7 +439,7 @@ export class World {
         emissiveIntensity: 0.58,
       })
     );
-    barSign.position.set(this.westX + 0.14, 4.4, -1.5);
+    barSign.position.set(this.westX + 0.14, 4.45, 3.0);
     this.root.add(barSign);
 
     // Parete Est (x = 11.5) divisa con apertura Garage (z da -4.4 a -0.4)
@@ -456,9 +472,9 @@ export class World {
     garageSign.rotation.y = Math.PI;
     this.root.add(garageSign);
 
-    // Parete divisoria Sud (z = 6.5) con apertura porta Camera di Berò (x da -1.6 a +1.6)
-    const westSegmentW = Math.abs(this.westX) - 1.6;
-    const eastSegmentW = this.eastKitchenX - 1.6;
+    // Parete divisoria Sud della CUCINA (z = 6.5, SOLO tra x = -8.5 e x = +11.5!) con apertura porta Camera di Berò (x da -1.6 a +1.6)
+    const westSegmentW = Math.abs(this.arcadeDividerX) - 1.6; // 6.9m (da -8.5 a -1.6)
+    const eastSegmentW = this.eastKitchenX - 1.6; // 9.9m (da +1.6 a +11.5)
     const dividerMat = new THREE.MeshStandardMaterial({ color: 0x261733, roughness: 0.78, flatShading: true });
     const westDiv = new THREE.Mesh(new THREE.BoxGeometry(westSegmentW, height, 0.28), dividerMat);
     westDiv.position.set(-1.6 - westSegmentW / 2, height / 2, this.dividerZ);
@@ -472,13 +488,13 @@ export class World {
 
     // Collider dei muri perimetrali e divisori tra le 4 stanze
     this.colliders.push(
-      // Divisorio Camera <-> Cucina/Sala Giochi
-      { minX: this.westX, maxX: -1.65, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
+      // Divisorio Camera <-> Cucina (SOLO lato Cucina x >= -8.5, così la Sala Giochi si estende libera fino a z = 14.5!)
+      { minX: this.arcadeDividerX, maxX: -1.65, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
       { minX: 1.65, maxX: 19.5, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
-      // Muri laterali Camera (z > 6.5)
-      { minX: this.westX, maxX: -5.45, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
+      // Muri laterali Camera (z > 6.5): intercapedine tra Sala Giochi (-8.5) e Camera (-5.5), più lato Est Camera (+5.5..19.5)
+      { minX: this.arcadeDividerX, maxX: -5.45, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
       { minX: 5.45, maxX: 19.5, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
-      // Muro divisorio Cucina <-> Sala Giochi (x = -8.5, apertura arco z in [-3.6, +0.6])
+      // Muro divisorio Est Sala Giochi (x = -8.5, apertura arco z in [-3.6, +0.6], continua fino a z = 14.5!)
       {
         minX: this.arcadeDividerX - 0.22,
         maxX: this.arcadeDividerX + 0.22,
@@ -489,7 +505,7 @@ export class World {
         minX: this.arcadeDividerX - 0.22,
         maxX: this.arcadeDividerX + 0.22,
         minZ: 0.6,
-        maxZ: this.dividerZ,
+        maxZ: this.bedroomSouthZ,
       },
       // Parete Est Cucina <-> Garage (apertura z in [-4.4, -0.4])
       { minX: this.eastKitchenX - 0.2, maxX: this.eastKitchenX + 0.2, minZ: this.kitchenNorthZ, maxZ: -4.4 },
@@ -734,10 +750,10 @@ export class World {
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0be4a, roughness: 0.32, metalness: 0.72, flatShading: true });
 
     const pillarPositions = [
-      [-23.6, -8.6],
-      [-23.6, 5.6],
+      [-25.6, -8.6],
+      [-25.6, 13.6],
       [-9.3, -8.6],
-      [-9.3, 5.6],
+      [-9.3, 13.6],
       [-7.7, -8.6],
       [-7.7, 5.6],
       [10.6, -8.6],
@@ -769,8 +785,9 @@ export class World {
     for (const [cx, cz] of [
       [0, -3.6],
       [0, 2.4],
-      [-14.2, -1.5],
-      [-20.5, -1.5],
+      [-17.5, -3.0],
+      [-17.5, 4.0],
+      [-17.5, 10.0],
     ]) {
       const ch = new THREE.Group();
       ch.position.set(cx, this.roomHeight - 1.15, cz);
@@ -791,65 +808,10 @@ export class World {
     }
   }
 
-  _buildTrophyPedestal() {
-    const marbleMat = new THREE.MeshStandardMaterial({ color: 0x291738, roughness: 0.35, metalness: 0.25, flatShading: true });
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xffcf4d,
-      emissive: 0x6b4700,
-      emissiveIntensity: 0.35,
-      roughness: 0.2,
-      metalness: 0.88,
-      flatShading: true,
-    });
-
-    const pedestal = new THREE.Group();
-    pedestal.position.set(0, 0, 1.1);
-
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.76, 0.92, 8), marbleMat);
-    base.position.y = 0.46;
-    base.castShadow = true;
-    pedestal.add(base);
-
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.08, 8), goldMat);
-    ring.position.y = 0.94;
-    pedestal.add(ring);
-
-    this._trophyPivot = new THREE.Group();
-    this._trophyPivot.position.y = 1.38;
-    pedestal.add(this._trophyPivot);
-
-    const ciabatta = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, flatShading: true }));
-    ciabatta.position.set(-0.34, 0, 0.22);
-    this._trophyPivot.add(ciabatta);
-    this._trophyMeshes.set('ciabatte', ciabatta);
-
-    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.28), new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true }));
-    pillow.position.set(0.34, 0, 0.22);
-    this._trophyPivot.add(pillow);
-    this._trophyMeshes.set('sedia-oro', pillow);
-
-    const padella = new THREE.Group();
-    const panBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.07, 10), goldMat);
-    const panHandle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.32), goldMat);
-    panHandle.position.z = 0.26;
-    padella.add(panBody, panHandle);
-    padella.position.set(0, 0.14, -0.24);
-    this._trophyPivot.add(padella);
-    this._trophyMeshes.set('padella', padella);
-
-    const diploma = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), goldMat);
-    diploma.position.set(0, 0.48, 0);
-    this._trophyPivot.add(diploma);
-    this._trophyMeshes.set('diploma', diploma);
-
-    this.root.add(pedestal);
-    this.colliders.push({ minX: -0.78, maxX: 0.78, minZ: 1.1 - 0.78, maxZ: 1.1 + 0.78 });
-  }
-
   _buildGoldStatue() {
-    // Statua d'Oro del Berò (Endgame 55.000 €) al centro sotto l'insegna Nord (0, 0, -7.8)
+    // Statua d'Oro del Berò (Endgame 55.000 €) al centro sotto l'insegna Nord (0, 0, -8.2)
     const group = new THREE.Group();
-    group.position.set(0, 0, -7.8);
+    group.position.set(0, 0, -8.2);
 
     const marbleMat = new THREE.MeshStandardMaterial({
       color: 0x1e112b,
@@ -989,9 +951,6 @@ export class World {
 
   syncUnlocks(gameState) {
     if (!gameState) return;
-    for (const [id, mesh] of this._trophyMeshes.entries()) {
-      mesh.visible = gameState.hasTrophy(id);
-    }
     const ownsJeep = Boolean(gameState.jeep?.owned);
     const atMechanic = gameState.isJeepAtMechanic();
     if (this._jeepGroup) {
@@ -1031,13 +990,14 @@ export class World {
     const openStation = (stationType) => this.callbacks.onOpenStation?.(stationType);
 
     const stations = [
+      // === CUCINA: 3 TAVOLINI PRANZO · MERENDA · CENA ALLINEATI E ORDINATI (SENZA TAVOLO CENTRALE!) ===
       new BettingStation({
         stationType: 'pranzo',
         name: 'Pranzo',
         subtitle: 'SCOMMETTI 13:30',
         accentColor: 0xd9384a,
-        position: new THREE.Vector3(-4.2, 0, -2.5),
-        rotationY: 0.28,
+        position: new THREE.Vector3(-4.0, 0, -2.6),
+        rotationY: 0.14,
         onOpen: openStation,
       }),
       new BettingStation({
@@ -1045,7 +1005,7 @@ export class World {
         name: 'Merenda',
         subtitle: 'SPUNTINO 17:00',
         accentColor: 0xf4a236,
-        position: new THREE.Vector3(0, 0, -4.8),
+        position: new THREE.Vector3(0, 0, -3.2),
         rotationY: 0,
         onOpen: openStation,
       }),
@@ -1054,8 +1014,8 @@ export class World {
         name: 'Cena',
         subtitle: 'SCOMMETTI 20:30',
         accentColor: 0x2a9d6f,
-        position: new THREE.Vector3(4.2, 0, -2.5),
-        rotationY: -0.28,
+        position: new THREE.Vector3(4.0, 0, -2.6),
+        rotationY: -0.14,
         onOpen: openStation,
       }),
       new BettingStation({
@@ -1067,24 +1027,23 @@ export class World {
         rotationY: -0.9,
         onOpen: openStation,
       }),
-      // === STANZA DEDICATA A SINISTRA: SALA GIOCHI (TUTTI I GIOCHI AL MURO!) ===
-      // Parete Nord della Sala Giochi (guardano +Z)
+      // === SALA GIOCHI ESPANSA (TUTTI I GIOCHI A MURO, ORDINATI ED EQUIDISTANTI!) ===
+      // Parete Ovest (x = -24.8, guardano +X, passo esatto 4.0m!)
       new BettingStation({
         stationType: 'bar_race',
         name: 'Corsa dei Mezzi',
         subtitle: 'JEEP · LIBERTY · MULETTO',
         accentColor: 0xf97316,
-        position: new THREE.Vector3(-16.2, 0, -7.8),
-        rotationY: 0,
+        position: new THREE.Vector3(-24.8, 0, 0.0),
+        rotationY: Math.PI / 2,
         onOpen: openStation,
       }),
-      // Parete Ovest della Sala Giochi (guardano +X)
       new BettingStation({
         stationType: 'bar_foosball',
         name: 'Calcio Balilla',
         subtitle: 'BILIARDINO 1v1 · 2.4x!',
         accentColor: 0x16a34a,
-        position: new THREE.Vector3(-22.8, 0, -4.6),
+        position: new THREE.Vector3(-24.8, 0, 4.0),
         rotationY: Math.PI / 2,
         onOpen: openStation,
       }),
@@ -1093,7 +1052,7 @@ export class World {
         name: 'Padella Bomba',
         subtitle: 'MINES · FINO A 20x!',
         accentColor: 0xef4444,
-        position: new THREE.Vector3(-22.8, 0, -1.2),
+        position: new THREE.Vector3(-24.8, 0, 8.0),
         rotationY: Math.PI / 2,
         onOpen: openStation,
       }),
@@ -1102,17 +1061,17 @@ export class World {
         name: 'Plinko Patate',
         subtitle: 'CASCATA FINO A 25x!',
         accentColor: 0xeab308,
-        position: new THREE.Vector3(-22.8, 0, 2.2),
+        position: new THREE.Vector3(-24.8, 0, 12.0),
         rotationY: Math.PI / 2,
         onOpen: openStation,
       }),
-      // Parete Sud della Sala Giochi (guardano -Z)
+      // Parete Sud (z = +12.8, dietro la Camera, guardano -Z, passo esatto 4.8m!)
       new BettingStation({
         stationType: 'bar_darts',
         name: 'Freccette da Bar',
         subtitle: '3 FRECCE · FINO A 12x!',
         accentColor: 0xf43f5e,
-        position: new THREE.Vector3(-20.2, 0, 5.0),
+        position: new THREE.Vector3(-20.8, 0, 12.8),
         rotationY: Math.PI,
         onOpen: openStation,
       }),
@@ -1121,7 +1080,7 @@ export class World {
         name: 'Briscola del Bar',
         subtitle: '1v1 VS POLPO / MAMMA',
         accentColor: 0x22c55e,
-        position: new THREE.Vector3(-16.2, 0, 4.9),
+        position: new THREE.Vector3(-16.0, 0, 12.8),
         rotationY: Math.PI,
         onOpen: openStation,
       }),
@@ -1130,7 +1089,7 @@ export class World {
         name: 'Dadi da Bancone',
         subtitle: 'SOTTO 7 · ESATTO 7 · DOPPIO',
         accentColor: 0x38bdf8,
-        position: new THREE.Vector3(-11.6, 0, 5.0),
+        position: new THREE.Vector3(-11.2, 0, 12.8),
         rotationY: Math.PI,
         onOpen: openStation,
       }),
@@ -1144,14 +1103,14 @@ export class World {
       this.colliders.push(station.getColliderBounds());
     }
 
-    // Slot Friggitora al muro Nord-Ovest della Sala Giochi!
+    // Slot Friggitora allineata in cima alla parete Ovest della Sala Giochi (-24.8, 0, -4.0)!
     const slot = new SlotMachine({
       id: 'slot-friggitora',
       name: 'Slot Friggitora',
       betAmount: 10,
       accentColor: 0xe84365,
-      position: new THREE.Vector3(-20.4, 0, -7.8),
-      rotationY: 0,
+      position: new THREE.Vector3(-24.8, 0, -4.0),
+      rotationY: Math.PI / 2,
       onOpenSlot: (machine) => this.callbacks.onOpenSlot?.(machine),
     });
     slot.init();
@@ -1247,10 +1206,6 @@ export class World {
       ch.rotation.y += dt * 0.12;
     }
 
-    if (this._trophyPivot) {
-      this._trophyPivot.rotation.y += dt * 0.7;
-    }
-
     if (this._goldStatuePivot && this._goldStatueGroup?.visible) {
       this._goldStatuePivot.rotation.y += dt * 0.45;
     }
@@ -1338,7 +1293,6 @@ export class World {
     this.interactableMeshes.length = 0;
     this.colliders.length = 0;
     this._chandeliers.length = 0;
-    this._trophyMeshes.clear();
 
     disposeObject3D(this.root);
     this.scene.remove(this.root);

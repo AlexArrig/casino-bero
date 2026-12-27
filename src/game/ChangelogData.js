@@ -1,10 +1,20 @@
-export const APP_VERSION = '4.9.0';
+export const APP_VERSION = '4.10.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.10.0',
+    title: '🎰 Mega Sala Giochi Estesa, Tabellone Classifica Live, Cucina Pulita & Vetrina Trofei!',
+    tag: 'ATTUALE',
+    changes: [
+      '🏛️ Sala Giochi enormemente ampliata (18m × 24m): ora si estende in profondità fin dietro la Camera del Berò con tutti gli 11 giochi allineati con precisione ai muri Nord (Roulette, Poker 6-Max, Blackjack), Ovest (Slot, Corsa Mezzi, Calcio Balilla, Padella Bomba, Plinko) e Sud (Freccette, Briscola, Dadi)!',
+      '🏆 Nuovo Tabellone Casinò Dinamico della Classifica separato all’entrata della Sala Giochi: grafica LED animata stile Las Vegas con lampadine a rincorsa, classifica live degli amici, contatore Jackpot, statistiche in tempo reale e ticker scorrevole!',
+      '🍳 Cucina completamente ripulita: tolto il piedistallo/tavolo nel mezzo e riallineati in modo pulito e simmetrico i 3 tavolini di Pranzo, Merenda e Cena.',
+      '🪟 Nuovo Espositore Trofei & Statue VIP in vetro e oro vicino alla finestra in Camera del Berò: si sblocca in automatico non appena hai almeno una statua/trofeo e raccoglie Polpo d’Oro, Corona Reale, Mini-Statua d’Oro e i 4 Trofei senza più alcuna sovrapposizione!',
+    ],
+  },
+  {
     version: '4.9.0',
     title: '💰 Economia Prestigio Moltiplicativa, Puntate Piatti 50/100/300 & Fix 4° Monitor!',
-    tag: 'ATTUALE',
     changes: [
       '🖥️ Spostato leggermente a sinistra il 4° monitor verticale della postazione da gaming così non si sovrappone più al monitor principale!',
       '🪧 Semplificato il banner sopra l’ingresso del Garage: ora mostra solo "GARAGE".',
