@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.3.0`
+- **Versione attuale:** `v5.4.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -59,7 +59,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.3.0) + script build/deploy
+├── package.json                  # Versione corrente (5.4.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── worker/
@@ -87,6 +87,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── MoneySinkCatalog.js   # Carte collezionabili, PolpoCoin, Vacanze, Vernici/Tuning Jeep, Statua d'Oro
     │   ├── ExpansionCatalog.js   # Capitoli Carriera 1-5, Tier Prestigio, Ricettario milestone, NPC, Schedina
     │   ├── AscensionCatalog.js   # Ascensione Patron (P10+): Gradi, 9 Talenti permanenti, 3 Patti, Temi 3D, Mega-Item
+    │   ├── AvatarCatalog.js      # Catalogo Armadio 3D: Outfit, Cappelli, Occhiali, Aure, Pet 3D & Capelli
     │   ├── AchievementsCatalog.js# Catalogo obiettivi con popup stile Steam in basso a destra
     │   ├── RecordsCatalog.js     # ID e metadati Hall of Fame / Record del Gruppo per gioco
     │   ├── RadioCatalog.js       # Soundtrack Casinò Berò (MP3 in public/) + stazioni radio online
@@ -126,6 +127,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
         ├── GarageModal.js        # Jeep Avenger (vernici + tuning) & Liberty 150S
         ├── SocialModal.js        # Classifica (Saldo/Prestigio/Ascensione/Settimana), Sfide, Bacheca, Record
         ├── RadioModal.js         # Player Radio (Soundtrack Casinò Berò + replay/skip/shuffle + stazioni online)
+        ├── WardrobeModal.js      # Armadio & Stile Avatar 3D (anteprima animata + acquisto/equip instant sync)
         ├── ScratchCardModal.js   # Grattino giornaliero gratuito
         ├── CardsModal.js         # Bustine & Album carte collezionabili
         ├── BirthdayModal.js      # Evento compleanno amico (ogni 2-3 settimane)
@@ -176,9 +178,10 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Client:** `LobbyClient.js` + `RemotePlayersManager.js` (avatar 3D low-poly animati con colori deterministici, corona P5+, aura Ascensione 🔱 I+, nametag HD con attività live, saluto `[E]`/`👋`, puntini live sul radar 2D, badge `👥 in Casa` sull'HUD).
 - **Privacy / Controllo:** Impostazione in Telefono (`settingsManager.settings.multiplayerMode`): `all` (Ovunque), `common` (Solo Aree Comuni, nasconde chi è in Camera), `off` (Modalità Solo).
 
-### 🔜 Fase 2 — Personalizzazione Avatar & Armadio (Prossima)
-- Creare `AvatarCatalog.js` + stato persistito `gameState.avatarConfig` (`shirtId`, `hatId`, `glassesId`, `auraId`, `petId`) e includerlo nel payload `state` di `LobbyClient` / `LobbyRoom`.
-- Aggiungere **Armadio & Stile** nello Shop/Telefono con cappelli (Cuffie RGB, Occhiali tamarri, Cappello Chef, Caschetto Serra, Corona P5, Aureola Patron), outfit (Maglia Bianconera #10, Felpa RGB, Camicia Ibiza, Completo Oro VIP) e **Mini-Polpo Pet 3D** fluttuante sulla spalla.
+### ✅ Fase 2 — Completata (`v5.4.0`)
+- **Catalogo & Persistenza:** `AvatarCatalog.js` (8 outfit, 7 cappelli, 4 occhiali, 5 aure 3D, 4 pet sulla spalla, 6 toni capelli) + `gameState.avatarOwned` / `avatarEquipped` salvati in locale/cloud e conservati tra Prestigio e Ascensione.
+- **Sync Live & Rendering 3D:** payload compatto `avatar: { s, h, g, a, p, hr }` sincronizzato in tempo reale da `LobbyClient` → `LobbyRoom` → `RemotePlayersManager` (texture procedurali Juve/Ibiza, RGB animati, monete orbitanti, cuffie RGB, cappello chef, Mini-Polpo 3D & Polpo d'Oro 24K fluttuanti sulla spalla).
+- **UI:** `WardrobeModal.js` con anteprima animata dal vivo, accessibile dall'app `👔 Stile` nel Telefono e dal banner in cima al Negozio del Berò.
 
 ### 🔜 Fase 3 — Emote, Coriandoli Live & Ispezione Amici
 - Ruota Emote rapida (tasti `1–4` / bottone touch): 👋 Saluta, 🎉 Esulta, 😤 Sbuffa/Monty, 🐆 Mossa del Giaguaro, 🕺 Balletto con animazione 3D + nuvoletta visibile a tutti.

@@ -5919,3 +5919,59 @@ body.mobile-ui .touch-btn-jump {
   letter-spacing: 0.02em;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
+
+/* === WARDROBE / ARMADIO AVATAR 3D === */
+.wardrobe-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(28, 17, 46, 0.92), rgba(14, 10, 26, 0.96));
+  border: 1px solid rgba(244, 196, 78, 0.35);
+  margin-bottom: 12px;
+}
+
+.wardrobe-canvas {
+  width: 148px;
+  height: 132px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  background: #0e0918;
+}
+
+.wardrobe-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wardrobe-preview-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff3c4;
+}
+
+.wardrobe-preview-meta {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #38e8ff;
+}
+
+.wardrobe-preview-note {
+  font-size: 0.8rem;
+  color: rgba(235, 228, 248, 0.82);
+  line-height: 1.35;
+}
+
+.wardrobe-tabs {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.wardrobe-tabs > .stake-btn {
+  flex: 1 1 calc(33.33% - 6px);
+  min-width: 92px;
+}

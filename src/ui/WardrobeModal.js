@@ -1,0 +1,467 @@
+import { AVATAR_ITEMS, AVATAR_SLOTS, getAvatarItem } from '../game/AvatarCatalog.js';
+import { toRoman } from '../game/AscensionCatalog.js';
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+const HAIR_HEX = {
+  auto: '#4b2f21',
+  dark: '#16161d',
+  brown: '#4b2f21',
+  blonde: '#d4a338',
+  silver: '#cbd5e1',
+  neon: '#22d3ee',
+};
+
+export class WardrobeModal {
+  /**
+   * @param {HTMLElement} container
+   * @param {import('../game/GameState.js').GameState} gameState
+   * @param {import('../core/CloudSync.js').CloudSync} cloudSync
+   * @param {{ onClose: () => void }} callbacks
+   */
+  constructor(container, gameState, cloudSync, callbacks) {
+    this.container = container;
+    this.gameState = gameState;
+    this.cloudSync = cloudSync;
+    this.callbacks = callbacks;
+
+    this.root = null;
+    this.isOpen = false;
+    this.activeTab = 'shirt';
+    this._animRaf = null;
+  }
+
+  init() {
+    this.root = document.createElement('div');
+    this.root.className = 'modal-backdrop hidden';
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+    this.container.appendChild(this.root);
+  }
+
+  open(tab = 'shirt') {
+    this.activeTab = AVATAR_ITEMS[tab] ? tab : 'shirt';
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render(false);
+    this._startPreviewLoop();
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this._stopPreviewLoop();
+    this.root.classList.add('hidden');
+    this.callbacks.onClose?.();
+  }
+
+  _startPreviewLoop() {
+    this._stopPreviewLoop();
+    const tick = (ts) => {
+      if (!this.isOpen) return;
+      this._drawPreview(ts * 0.001);
+      this._animRaf = requestAnimationFrame(tick);
+    };
+    this._animRaf = requestAnimationFrame(tick);
+  }
+
+  _stopPreviewLoop() {
+    if (this._animRaf) {
+      cancelAnimationFrame(this._animRaf);
+      this._animRaf = null;
+    }
+  }
+
+  _drawPreview(t) {
+    const canvas = this.root?.querySelector('[data-ref="avatarPreview"]');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const gs = this.gameState;
+    const av = gs.getPublicAvatarPayload();
+    const cx = w / 2;
+
+    // Sfondo studio casinò
+    const bg = ctx.createRadialGradient(cx, h * 0.45, 14, cx, h * 0.5, w * 0.62);
+    bg.addColorStop(0, '#2a1842');
+    bg.addColorStop(1, '#0e0918');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Aura ai piedi
+    const effAura = av.a !== 'none' ? av.a : (gs.ascensionLevel || 0) >= 1 ? 'patron_aura' : 'none';
+    const footY = 176;
+    if (effAura !== 'none') {
+      ctx.save();
+      if (effAura === 'flow_fire') {
+        ctx.strokeStyle = '#ff6b1a';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 44 + Math.sin(t * 5) * 3, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (effAura === 'neon_rgb') {
+        ctx.strokeStyle = `hsl(${(t * 90) % 360}, 92%, 60%)`;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 46, 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (effAura === 'gold_coins') {
+        for (let i = 0; i < 6; i += 1) {
+          const a = t * 2 + (i / 6) * Math.PI * 2;
+          const ox = cx + Math.cos(a) * 46;
+          const oy = footY - 2 + Math.sin(a) * 11;
+          ctx.fillStyle = '#ffd54f';
+          ctx.beginPath();
+          ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (effAura === 'patron_aura') {
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 48, 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 34, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(cx, footY, 36, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const bob = Math.sin(t * 2.5) * 2.2;
+
+    // Gambe & scarpe
+    ctx.fillStyle = '#1f2538';
+    ctx.fillRect(cx - 19, 132 + bob, 14, 38);
+    ctx.fillRect(cx + 5, 132 + bob, 14, 38);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(cx - 21, 166 + bob, 18, 9);
+    ctx.fillRect(cx + 3, 166 + bob, 18, 9);
+
+    // Torso & maniche
+    const shirtItem = getAvatarItem('shirt', av.s);
+    const shirtBase = shirtItem?.color || '#3b82f6';
+    const torsoX = cx - 24;
+    const torsoY = 82 + bob;
+    const torsoW = 48;
+    const torsoH = 52;
+
+    ctx.fillStyle = av.s === 'gaming_rgb' ? '#1b1938' : shirtBase;
+    ctx.fillRect(torsoX - 12, torsoY + 2, 11, 38);
+    ctx.fillRect(torsoX + torsoW + 1, torsoY + 2, 11, 38);
+    ctx.fillStyle = '#f4c29f';
+    ctx.fillRect(torsoX - 11, torsoY + 39, 9, 9);
+    ctx.fillRect(torsoX + torsoW + 2, torsoY + 39, 9, 9);
+
+    if (av.s === 'juve10') {
+      for (let i = 0; i < 6; i += 1) {
+        ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#11131a';
+        ctx.fillRect(torsoX + i * 8, torsoY, 8, torsoH);
+      }
+      ctx.fillStyle = '#ffd54f';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('★', cx + 10, torsoY + 18);
+    } else if (av.s === 'ibiza') {
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+      const cols = ['#22d3ee', '#fde047', '#4ade80'];
+      for (let i = 0; i < 7; i += 1) {
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.beginPath();
+        ctx.arc(torsoX + 8 + ((i * 15) % 34), torsoY + 10 + ((i * 17) % 34), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = av.s === 'gaming_rgb' ? '#1b1938' : shirtBase;
+      ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+      if (av.s === 'serra') {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(torsoX, torsoY + 14, torsoW, 6);
+        ctx.fillRect(torsoX, torsoY + 34, torsoW, 6);
+      } else if (av.s === 'gaming_rgb') {
+        ctx.fillStyle = `hsl(${(t * 95) % 360}, 92%, 60%)`;
+        ctx.fillRect(torsoX, torsoY + 12, torsoW, 4);
+        ctx.fillRect(cx - 2, torsoY + 2, 4, torsoH - 4);
+      } else if (av.s === 'vip_gold') {
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillRect(cx - 7, torsoY + 6, 14, 6);
+        ctx.fillRect(cx - 12, torsoY + 14, 5, 30);
+        ctx.fillRect(cx + 7, torsoY + 14, 5, 30);
+      } else if (av.s === 'patron_diamond') {
+        ctx.fillStyle = '#ffe066';
+        ctx.fillRect(torsoX - 3, torsoY, 14, 7);
+        ctx.fillRect(torsoX + torsoW - 11, torsoY, 14, 7);
+        ctx.beginPath();
+        ctx.arc(cx, torsoY + 22, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Testa + Capelli + Occhi
+    const headX = cx - 17;
+    const headY = 44 + bob;
+    ctx.fillStyle = '#f4c29f';
+    ctx.fillRect(headX, headY, 34, 34);
+    ctx.fillStyle = HAIR_HEX[av.hr] || '#4b2f21';
+    ctx.fillRect(headX - 2, headY - 4, 38, 12);
+    ctx.fillStyle = '#11131a';
+    ctx.fillRect(cx - 9, headY + 14, 5, 5);
+    ctx.fillRect(cx + 4, headY + 14, 5, 5);
+
+    // Occhiali
+    if (av.g === 'shades' || av.g === 'gold_shades') {
+      ctx.fillStyle = av.g === 'gold_shades' ? '#ffd54f' : '#0f172a';
+      ctx.fillRect(cx - 16, headY + 12, 32, 3);
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(cx - 14, headY + 13, 11, 8);
+      ctx.fillRect(cx + 3, headY + 13, 11, 8);
+    } else if (av.g === 'cyber_visor') {
+      ctx.fillStyle = 'rgba(56, 232, 255, 0.9)';
+      ctx.fillRect(cx - 17, headY + 12, 34, 9);
+    }
+
+    // Cappello
+    const effHat =
+      av.h !== 'none'
+        ? av.h
+        : (gs.ascensionLevel || 0) >= 1
+          ? 'patron_halo'
+          : (gs.prestigeStars || 0) >= 5
+            ? 'royal_crown'
+            : 'none';
+
+    if (effHat === 'cap_versilia') {
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(headX - 2, headY - 10, 38, 14);
+      ctx.fillRect(headX + 6, headY + 1, 34, 5);
+    } else if (effHat === 'helmet_serra') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(cx, headY + 3, 21, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(headX - 6, headY + 1, 46, 5);
+    } else if (effHat === 'headset_rgb') {
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, headY + 12, 21, Math.PI, 0);
+      ctx.stroke();
+      const led = `hsl(${(t * 95) % 360}, 92%, 60%)`;
+      ctx.fillStyle = led;
+      ctx.fillRect(headX - 7, headY + 8, 7, 16);
+      ctx.fillRect(headX + 34, headY + 8, 7, 16);
+    } else if (effHat === 'chef_hat') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(headX + 1, headY - 14, 32, 16);
+      ctx.beginPath();
+      ctx.arc(cx, headY - 18, 18, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (effHat === 'royal_crown') {
+      ctx.fillStyle = '#ffd54f';
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, headY - 2);
+      ctx.lineTo(cx - 14, headY - 18);
+      ctx.lineTo(cx - 5, headY - 10);
+      ctx.lineTo(cx, headY - 21);
+      ctx.lineTo(cx + 5, headY - 10);
+      ctx.lineTo(cx + 14, headY - 18);
+      ctx.lineTo(cx + 14, headY - 2);
+      ctx.closePath();
+      ctx.fill();
+    } else if (effHat === 'patron_halo') {
+      ctx.strokeStyle = '#38e8ff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(cx, headY - 14 + Math.sin(t * 3) * 2, 20, 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Pet sulla spalla
+    if (av.p !== 'none') {
+      const px = cx + 56;
+      const py = 62 + Math.sin(t * 3.2) * 7;
+      if (av.p === 'mini_polpo' || av.p === 'golden_polpo') {
+        ctx.fillStyle = av.p === 'golden_polpo' ? '#ffd54f' : '#9333ea';
+        ctx.beginPath();
+        ctx.arc(px, py, 12, 0, Math.PI * 2);
+        ctx.fill();
+        for (let i = -2; i <= 2; i += 1) {
+          ctx.fillRect(px + i * 4 - 1.5, py + 9, 3, 9);
+        }
+        ctx.fillStyle = av.p === 'golden_polpo' ? '#38bdf8' : '#ffe066';
+        ctx.fillRect(px - 5, py - 2, 3, 3);
+        ctx.fillRect(px + 2, py - 2, 3, 3);
+      } else if (av.p === 'mini_pan') {
+        ctx.fillStyle = '#ffd54f';
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(px + 9, py - 2, 13, 4);
+        ctx.fillStyle = '#ff6b1a';
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (av.p === 'mini_ball') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#11131a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  render(preserveScroll = false) {
+    if (!this.isOpen || !this.root) return;
+
+    const prevBody = preserveScroll ? this.root.querySelector('.modal-body') : null;
+    const savedScrollTop = prevBody ? prevBody.scrollTop : 0;
+
+    const gs = this.gameState;
+    const eq = gs.avatarEquipped || {};
+    const username = this.cloudSync?.getUsername() || 'Ospite';
+    const items = AVATAR_ITEMS[this.activeTab] || [];
+
+    const tabsHtml = AVATAR_SLOTS.map(
+      (slot) => `
+        <button type="button" class="stake-btn ${this.activeTab === slot.id ? 'active' : ''}" data-tab="${slot.id}">
+          ${slot.icon} ${slot.label}
+        </button>
+      `
+    ).join('');
+
+    const itemsHtml = items
+      .map((item) => {
+        const isEquipped = eq[this.activeTab] === item.id;
+        const unlocked = gs.isAvatarItemUnlocked(this.activeTab, item);
+        const price = gs.getScaledPrice(item.price || 0);
+        const lockedPrestige =
+          item.minPrestige && (gs.prestigeStars || 0) < item.minPrestige && (gs.ascensionLevel || 0) < 1;
+        const lockedAscension = item.minAscension && (gs.ascensionLevel || 0) < item.minAscension;
+        const lockedSpecial = Boolean(lockedPrestige || lockedAscension);
+        const canAfford = gs.money >= price;
+
+        let badge = '';
+        let btnHtml = '';
+
+        if (isEquipped) {
+          badge = '<span class="shop-owned">INDOSSATO ✓</span>';
+          btnHtml = `<button type="button" class="shop-buy-btn" disabled>Attivo ✓</button>`;
+        } else if (lockedSpecial) {
+          const reqTxt = lockedAscension
+            ? `🔒 Asc. 🔱 ${toRoman(item.minAscension)}`
+            : `🔒 Prestigio ⭐${item.minPrestige}`;
+          badge = `<span class="shop-bonus">${reqTxt}</span>`;
+          btnHtml = `<button type="button" class="shop-buy-btn" disabled>${reqTxt}</button>`;
+        } else if (unlocked) {
+          badge = item.price > 0 ? '<span class="shop-owned">POSSEDUTO</span>' : '<span class="shop-bonus">GRATIS</span>';
+          btnHtml = `<button type="button" class="shop-buy-btn play" data-equip="${item.id}">Indossa</button>`;
+        } else {
+          btnHtml = `<button type="button" class="shop-buy-btn trophy" data-equip="${item.id}" ${canAfford ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`;
+        }
+
+        return `
+          <div class="shop-item ${isEquipped ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${item.icon}</span>
+              <div>
+                <div class="shop-item-title">${escapeHtml(item.name)} ${badge}</div>
+                <div class="shop-item-desc">${escapeHtml(item.desc)}</div>
+              </div>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+      })
+      .join('');
+
+    this.root.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">Stanza Condivisa · Personalizzazione 3D Live</div>
+            <h2 class="modal-title">👔 Armadio & Stile del Berò</h2>
+            <div class="modal-sub">
+              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Gli oggetti restano per sempre anche tra Prestigio e Ascensione!
+            </div>
+          </div>
+          <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="wardrobe-preview-card">
+            <canvas width="220" height="196" class="wardrobe-canvas" data-ref="avatarPreview"></canvas>
+            <div class="wardrobe-preview-info">
+              <div class="wardrobe-preview-name">${escapeHtml(username)}</div>
+              <div class="wardrobe-preview-meta">
+                ${gs.ascensionLevel > 0 ? `🔱 ${toRoman(gs.ascensionLevel)} · ` : ''}${gs.prestigeStars > 0 ? `⭐ Prestigio ${gs.prestigeStars}` : `Giorno ${gs.dayNumber}`}
+              </div>
+              <div class="wardrobe-preview-note">
+                Ogni modifica è visibile in <strong>tempo reale</strong> a tutti gli amici nella Stanza Condivisa!
+              </div>
+            </div>
+          </div>
+
+          <div class="stake-row wardrobe-tabs">${tabsHtml}</div>
+
+          <div class="shop-list">${itemsHtml}</div>
+
+          <div class="result-actions">
+            <button type="button" class="btn-primary" data-action="close">Fatto</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this._drawPreview(performance.now() * 0.001);
+
+    const newBody = this.root.querySelector('.modal-body');
+    if (preserveScroll && newBody) {
+      newBody.scrollTop = savedScrollTop;
+    }
+
+    this.root.querySelectorAll('[data-action="close"]').forEach((b) =>
+      b.addEventListener('click', () => this.close())
+    );
+    this.root.querySelectorAll('[data-tab]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.activeTab = b.dataset.tab;
+        this.render(false);
+      })
+    );
+    this.root.querySelectorAll('[data-equip]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const res = this.gameState.buyOrEquipAvatarItem(this.activeTab, b.dataset.equip);
+        if (!res.ok && res.message) {
+          this.gameState.notify(res.message, 'error');
+        }
+        this.render(true);
+      })
+    );
+  }
+
+  dispose() {
+    this._stopPreviewLoop();
+    if (this.root && this.root.parentElement) {
+      this.root.parentElement.removeChild(this.root);
+    }
+    this.root = null;
+  }
+}

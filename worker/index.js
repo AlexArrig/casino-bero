@@ -294,6 +294,23 @@ function sanitizeShortText(val, maxLen = 32) {
   return val.replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLen);
 }
 
+function sanitizeAvatar(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const cleanId = (v, fallback) => {
+    if (typeof v !== 'string') return fallback;
+    const cleaned = v.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20);
+    return cleaned || fallback;
+  };
+  return {
+    s: cleanId(src.s, 'auto'),
+    h: cleanId(src.h, 'none'),
+    g: cleanId(src.g, 'none'),
+    a: cleanId(src.a, 'none'),
+    p: cleanId(src.p, 'none'),
+    hr: cleanId(src.hr, 'auto'),
+  };
+}
+
 export class LobbyRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -333,6 +350,7 @@ export class LobbyRoom extends DurableObject {
       ascension: att.ascension || 0,
       vipTitle: att.vipTitle || '',
       dayNumber: att.dayNumber || 1,
+      avatar: att.avatar || sanitizeAvatar(null),
     };
   }
 
@@ -409,6 +427,7 @@ export class LobbyRoom extends DurableObject {
       ascension: 0,
       vipTitle: '',
       dayNumber: 1,
+      avatar: sanitizeAvatar(null),
       lastSeen: Date.now(),
     };
 
@@ -495,6 +514,7 @@ export class LobbyRoom extends DurableObject {
         ascension: Math.max(0, Math.min(99, Math.round(Number(data.ascension) || 0))),
         vipTitle: sanitizeShortText(data.vipTitle, 32),
         dayNumber: Math.max(1, Math.min(99999, Math.round(Number(data.dayNumber) || 1))),
+        avatar: data.avatar ? sanitizeAvatar(data.avatar) : att.avatar || sanitizeAvatar(null),
         lastSeen: Date.now(),
       };
       this._setAttachment(ws, next);

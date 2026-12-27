@@ -42,6 +42,7 @@ import { BirthdayModal } from './ui/BirthdayModal.js';
 import { SlotModal } from './ui/SlotModal.js';
 import { BarGamesModal } from './ui/BarGamesModal.js';
 import { RadioModal } from './ui/RadioModal.js';
+import { WardrobeModal } from './ui/WardrobeModal.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 
 const MOM_QUOTES = [
@@ -110,6 +111,7 @@ async function bootstrap() {
   let slotModal = null;
   let barGamesModal = null;
   let radioModal = null;
+  let wardrobeModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -160,6 +162,7 @@ async function bootstrap() {
       slotModal,
       barGamesModal,
       radioModal,
+      wardrobeModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -171,6 +174,11 @@ async function bootstrap() {
       consoleGameModal._stopLoops();
       consoleGameModal.isOpen = false;
       consoleGameModal.root?.classList.add('hidden');
+    }
+    if (wardrobeModal?.isOpen) {
+      wardrobeModal._stopPreviewLoop();
+      wardrobeModal.isOpen = false;
+      wardrobeModal.root?.classList.add('hidden');
     }
     if (pokerModal?.isOpen) {
       pokerModal.close();
@@ -350,6 +358,15 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     radioModal?.open();
+  };
+
+  const openWardrobe = (tab = 'shirt') => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    wardrobeModal?.open(tab);
   };
 
   const openProgression = (tab = 'chapters') => {
@@ -550,6 +567,7 @@ async function bootstrap() {
   shopModal = new ShopModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onOpenMenu: () => openStation('pranzo'),
+    onOpenWardrobe: () => openWardrobe('shirt'),
     onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
     onRadioBought: () => {
       sound.setRadioUnlocked(true);
@@ -674,6 +692,11 @@ async function bootstrap() {
   });
   radioModal.init();
 
+  wardrobeModal = new WardrobeModal(modalContainer, gameState, cloudSync, {
+    onClose: () => resumeExploration(),
+  });
+  wardrobeModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     isMobile: isMobileUi,
     onClose: () => resumeExploration(),
@@ -705,6 +728,7 @@ async function bootstrap() {
           MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';
         openStation(firstOpen);
       } else if (app === 'shop') openStation('shop');
+      else if (app === 'wardrobe') openWardrobe('shirt');
       else if (app === 'scratch') openScratch();
       else if (app === 'social')
         openSocial(gameState.hasClaimableWeeklyChallenge() ? 'challenges' : 'leaderboard');
@@ -873,6 +897,7 @@ async function bootstrap() {
     if (progressionModal.isOpen) return '🏆 Carriera & Trofei';
     if (lifestyleModal.isOpen) return '🐙 PolpoCoin & Spese';
     if (radioModal.isOpen) return '📻 Alla Radio';
+    if (wardrobeModal.isOpen) return '👔 All’Armadio';
     if (socialModal.isOpen) return '🏅 Classifica';
     return '';
   };
@@ -1090,6 +1115,7 @@ async function bootstrap() {
     else if (slotModal.isOpen) slotModal.close();
     else if (barGamesModal.isOpen) barGamesModal.close();
     else if (radioModal.isOpen) radioModal.close();
+    else if (wardrobeModal.isOpen) wardrobeModal.close();
     else if (phoneModal.isOpen) phoneModal.close();
     else if (bettingModal.isOpen) bettingModal.close();
     else if (shopModal.isOpen) shopModal.close();
@@ -1217,6 +1243,7 @@ async function bootstrap() {
         ascension: gameState.ascensionLevel || 0,
         vipTitle: gameState.getActiveVipTitleLabel?.() || '',
         dayNumber: gameState.dayNumber || 1,
+        avatar: gameState.getPublicAvatarPayload?.(),
       });
     }
 
@@ -1454,6 +1481,7 @@ async function bootstrap() {
     slotModal.dispose();
     barGamesModal.dispose();
     radioModal.dispose();
+    wardrobeModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

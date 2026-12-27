@@ -67,6 +67,12 @@ import {
   getPolpoPactById,
   toRoman,
 } from './AscensionCatalog.js';
+import {
+  avatarKey,
+  DEFAULT_AVATAR_EQUIPPED,
+  getAvatarItem,
+  sanitizeAvatarPayload,
+} from './AvatarCatalog.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -589,6 +595,18 @@ export class GameState {
     this.isSameSeedMode = Boolean(saved?.isSameSeedMode);
     this.playtimeSeconds = Math.max(0, Number(saved?.playtimeSeconds) || 0);
     this._playtimePersistAcc = 0;
+    this.avatarOwned = Array.isArray(saved?.avatarOwned)
+      ? [...new Set(saved.avatarOwned.filter((x) => typeof x === 'string'))]
+      : [];
+    const rawEq = saved?.avatarEquipped && typeof saved.avatarEquipped === 'object' ? saved.avatarEquipped : {};
+    this.avatarEquipped = {
+      shirt: getAvatarItem('shirt', rawEq.shirt) ? rawEq.shirt : DEFAULT_AVATAR_EQUIPPED.shirt,
+      hat: getAvatarItem('hat', rawEq.hat) ? rawEq.hat : DEFAULT_AVATAR_EQUIPPED.hat,
+      glasses: getAvatarItem('glasses', rawEq.glasses) ? rawEq.glasses : DEFAULT_AVATAR_EQUIPPED.glasses,
+      aura: getAvatarItem('aura', rawEq.aura) ? rawEq.aura : DEFAULT_AVATAR_EQUIPPED.aura,
+      pet: getAvatarItem('pet', rawEq.pet) ? rawEq.pet : DEFAULT_AVATAR_EQUIPPED.pet,
+      hair: getAvatarItem('hair', rawEq.hair) ? rawEq.hair : DEFAULT_AVATAR_EQUIPPED.hair,
+    };
 
     this.inventory = {
       sniff: 1,
@@ -764,6 +782,8 @@ export class GameState {
       isoWeekProfit: this.isoWeekProfit,
       isSameSeedMode: this.isSameSeedMode,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
+      avatarOwned: this.avatarOwned,
+      avatarEquipped: this.avatarEquipped,
       personalRecords: this.personalRecords,
       ledger: this.ledger,
       netWorthHistory: this.netWorthHistory,
@@ -848,6 +868,76 @@ export class GameState {
       return `${mins}m ${String(secs).padStart(2, '0')}s`;
     }
     return `${secs}s`;
+  }
+
+  isAvatarItemUnlocked(slot, itemOrId) {
+    const item = typeof itemOrId === 'string' ? getAvatarItem(slot, itemOrId) : itemOrId;
+    if (!item) return false;
+    if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
+      return false;
+    }
+    if (item.minAscension && (this.ascensionLevel || 0) < item.minAscension) {
+      return false;
+    }
+    if ((item.price || 0) <= 0) return true;
+    return this.avatarOwned.includes(avatarKey(slot, item.id));
+  }
+
+  buyOrEquipAvatarItem(slot, itemId) {
+    const item = getAvatarItem(slot, itemId);
+    if (!item) return { ok: false, message: 'Oggetto stile non trovato.' };
+
+    if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
+      return { ok: false, message: `Richiede Prestigio ⭐${item.minPrestige} (o Ascensione)!` };
+    }
+    if (item.minAscension && (this.ascensionLevel || 0) < item.minAscension) {
+      return { ok: false, message: `Richiede Ascensione 🔱 ${toRoman(item.minAscension)}!` };
+    }
+
+    const key = avatarKey(slot, item.id);
+    const alreadyUnlocked = this.isAvatarItemUnlocked(slot, item);
+    let bought = false;
+
+    if (!alreadyUnlocked) {
+      const price = this.getScaledPrice(item.price || 0);
+      if (this.money < price) {
+        return { ok: false, message: `Ti servono ${price.toLocaleString('it-IT')} € per comprare ${item.name}!` };
+      }
+      this.money -= price;
+      this.avatarOwned.push(key);
+      bought = true;
+      this._emit('chipsChange', { chips: this.money, delta: -price });
+    }
+
+    this.avatarEquipped = {
+      ...DEFAULT_AVATAR_EQUIPPED,
+      ...(this.avatarEquipped || {}),
+      [slot]: item.id,
+    };
+
+    this._saveLocal();
+    this._emit('sound', bought ? 'jackpot' : 'click');
+    if (bought) this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      bought
+        ? `${item.icon} ${item.name} acquistato e indossato! Tutti gli amici ti vedono subito così!`
+        : `${item.icon} Hai indossato: ${item.name}!`,
+      bought ? 'win' : 'info'
+    );
+    return { ok: true, bought, item };
+  }
+
+  getPublicAvatarPayload() {
+    const eq = this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED;
+    return sanitizeAvatarPayload({
+      s: eq.shirt,
+      h: eq.hat,
+      g: eq.glasses,
+      a: eq.aura,
+      p: eq.pet,
+      hr: eq.hair,
+    });
   }
 
   canAfford(amount) {
@@ -1683,6 +1773,8 @@ export class GameState {
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
+      avatarOwned: [...(this.avatarOwned || [])],
+      avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
     this._applySaveObject(kept, true);
     this._emit('sound', 'jackpot');
@@ -2021,6 +2113,8 @@ export class GameState {
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
+      avatarOwned: [...(this.avatarOwned || [])],
+      avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
     this._applySaveObject(kept, true);
     this._emit('sound', 'jackpot');

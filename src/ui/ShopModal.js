@@ -411,6 +411,17 @@ export class ShopModal {
               : ''
           }
 
+          <div class="shop-item unlocked" style="margin-bottom:10px">
+            <div class="shop-item-left">
+              <span class="shop-icon">👔</span>
+              <div>
+                <div class="shop-item-title">Armadio & Stile Avatar 3D <span class="shop-bonus">MULTIPLAYER</span></div>
+                <div class="shop-item-desc">Outfit, Cappelli, Occhiali, Aure 3D e Mini-Polpo Pet visibili in diretta a tutti gli amici!</div>
+              </div>
+            </div>
+            <button type="button" class="shop-buy-btn play" data-action="open-wardrobe">Apri 👔</button>
+          </div>
+
           <div class="shop-section-title">🍀 Perk Casinò & Power-Up</div>
           <div class="shop-list">${permanentPerksHtml}${powerupsHtml}</div>
 
@@ -545,6 +556,12 @@ export class ShopModal {
         if (action === 'allowance') {
           this.gameState.refillEmergencyChips();
           this.render(true);
+          return;
+        }
+        if (action === 'open-wardrobe') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenWardrobe?.();
           return;
         }
         if (action === 'open-menu') {

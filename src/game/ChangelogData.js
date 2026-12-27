@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.3.0';
+export const APP_VERSION = '5.4.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.4.0',
+    title: '👔 ARMADIO & STILE AVATAR 3D (Multiplayer Fase 2): Outfit, Cappelli, Occhiali, Aure & Mini-Polpo Pet!',
+    tag: 'ATTUALE',
+    changes: [
+      '👔 Nuovo "Armadio & Stile del Berò" accessibile dall’App 👔 Stile nello Smartphone e dal Negozio del Berò, con anteprima animata del tuo personaggio!',
+      '👕 8 Outfit 3D: Tuta da Divano, Gilet da Serra riflettente, Maglia Bianconera #10, Camicia Hawaiana Ibiza, Felpa Gaming RGB animata, Completo VIP Oro & Nero e Armatura del Patron (Ascensione 🔱 I+)!',
+      '🎩 7 Cappelli & 4 Occhiali 3D: Cappellino Versilia, Caschetto da Muletto, Cuffie Gaming RGB animate con microfono, Cappello da Chef della Friggitora, Corona Reale (Prestigio ⭐5+), Aureola del Patron, Occhiali Tamarri, Occhiali VIP Oro e Visiera Cyber Neon!',
+      '✨ 5 Aure 3D & 4 Pet fluttuanti sulla spalla: Fiamme da Flow, Aura Neon RGB, Scia di Monetine d’Oro orbitanti, Sigillo del Patron, Pallone Bianconero, Padellina d’Oro, Mini-Polpo 3D e Polpo d’Oro 24K (Prestigio ⭐2+)!',
+      '🌐 Sincronizzazione live istantanea via Durable Object WebSocket: appena indossi un oggetto, tutti gli amici nella Stanza Condivisa ti vedono cambiare look in tempo reale! Gli oggetti acquistati restano per sempre anche tra Prestigio e Ascensione.',
+    ],
+  },
+  {
     version: '5.3.0',
     title: '👥 STANZA CONDIVISA MULTIPLAYER (Fase 1): Avatar 3D, Nametag Live & Saluti in Tempo Reale!',
-    tag: 'ATTUALE',
     changes: [
       '👥 Stanza Condivisa Live (Cloudflare Durable Objects + WebSocket): vedi gli altri amici online camminare nella tua stessa casa in 3D in tempo reale, mentre ciascuno mantiene i propri soldi, giorno, menù e scommesse!',
       '🧍 Avatar 3D low-poly animati (camminata, corsa, salto, corona d’oro per Prestigio ⭐5+ e aura luminosa Patron per Ascensione 🔱 I+) con nametag fluttuante e attività in diretta sopra la testa (es. 🎰 Alla Slot, ♠️ Al Poker, 💻 Al PC, ⚽ Guarda la Juve)!',

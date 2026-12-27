@@ -223,7 +223,9 @@ export class LobbyClient {
     const ry = Math.round((state.y || 0) * 50) / 50;
     const rz = Math.round((state.z || 0) * 50) / 50;
     const ryaw = Math.round((state.yaw || 0) * 50) / 50;
-    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}`;
+    const av = state.avatar || {};
+    const avSig = `${av.s || 'auto'}.${av.h || 'none'}.${av.g || 'none'}.${av.a || 'none'}.${av.p || 'none'}.${av.hr || 'auto'}`;
+    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${avSig}`;
     const posSig = `${rx},${ry},${rz},${ryaw},${state.moving ? 1 : 0},${state.sprinting ? 1 : 0},${state.grounded === false ? 0 : 1}`;
     const fullSig = `${posSig}|${metaSig}`;
 
@@ -251,6 +253,14 @@ export class LobbyClient {
           ascension: state.ascension || 0,
           vipTitle: state.vipTitle || '',
           dayNumber: state.dayNumber || 1,
+          avatar: {
+            s: av.s || 'auto',
+            h: av.h || 'none',
+            g: av.g || 'none',
+            a: av.a || 'none',
+            p: av.p || 'none',
+            hr: av.hr || 'auto',
+          },
         })
       );
     } catch {
