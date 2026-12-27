@@ -77,6 +77,7 @@ const INITIAL_MONEY = 150;
 export const MAX_PLAYS_PER_CONSOLE_DAY = 3;
 export const MAX_RL_PLAYS_DAY = 4;
 export const MAX_PASSIVE_BONUS_PCT = 75;
+export const BASE_MEAL_STAKES = [50, 100, 300];
 export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
 export const MAX_BLACKJACK_BET = 200;
@@ -536,6 +537,10 @@ export class GameState {
     this.claimedChapters = Array.isArray(saved?.claimedChapters) ? [...saved.claimedChapters] : ['cap1'];
     if (!this.claimedChapters.includes('cap1')) this.claimedChapters.unshift('cap1');
     this.prestigeStars = Math.max(0, Math.round(Number(saved?.prestigeStars) || 0));
+    this.lastMealStake =
+      Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
+        ? Math.round(Number(saved.lastMealStake))
+        : null;
     this.maffucciCardLastUsedDay = Math.max(
       0,
       Math.round(Number(saved?.maffucciCardLastUsedDay) || 0)
@@ -715,6 +720,7 @@ export class GameState {
       tripleteClaimed: this.tripleteClaimed,
       claimedChapters: this.claimedChapters,
       prestigeStars: this.prestigeStars,
+      lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       lastMontyDay: this.lastMontyDay,
       npcXp: this.npcXp,
@@ -1419,9 +1425,42 @@ export class GameState {
     return lazyMult * flowMult * prestigeMult;
   }
 
+  getPrestigeEconomyMultiplier() {
+    const p = Math.max(0, Math.floor(Number(this.prestigeStars) || 0));
+    if (p <= 0) return 1;
+    if (p === 1) return 1.5;
+    return p;
+  }
+
+  getScaledPrice(basePrice) {
+    const base = Number(basePrice) || 0;
+    if (base <= 0) return 0;
+    return Math.round(base * this.getPrestigeEconomyMultiplier());
+  }
+
+  getMealBetPresets() {
+    const mult = this.getPrestigeEconomyMultiplier();
+    return BASE_MEAL_STAKES.map((v) => Math.round(v * mult));
+  }
+
+  getMaxMealBet() {
+    const presets = this.getMealBetPresets();
+    return presets[presets.length - 1] || MAX_MEAL_BET;
+  }
+
+  setLastMealStake(amount) {
+    const num = Math.round(Number(amount) || 0);
+    if (num <= 0) return;
+    if (this.lastMealStake !== num) {
+      this.lastMealStake = num;
+      this._saveLocal();
+    }
+  }
+
   getTechPrice(basePrice) {
+    const scaled = this.getScaledPrice(basePrice);
     const isBlackFriday = this.calendarEvent?.id === 'black_friday_tech';
-    return isBlackFriday ? Math.max(10, Math.round(basePrice * 0.7)) : basePrice;
+    return isBlackFriday ? Math.max(10, Math.round(scaled * 0.7)) : scaled;
   }
 
   isFlowActive() {
@@ -2325,15 +2364,16 @@ export class GameState {
 
   buyScooter() {
     if (this.scooterOwned) return { ok: false, reason: 'Hai già il motorino Liberty 150S!' };
-    if (!this.canAfford(LIBERTY_150S.price)) {
-      this.notify(`Ti servono ${LIBERTY_150S.price.toLocaleString('it-IT')} € per il Liberty 150S.`, 'error');
+    const price = this.getScaledPrice(LIBERTY_150S.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per il Liberty 150S.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
-    this.money -= LIBERTY_150S.price;
+    this.money -= price;
     this.scooterOwned = true;
     this.markGameplayAction();
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -LIBERTY_150S.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
@@ -2345,15 +2385,16 @@ export class GameState {
 
   buyPityPerk() {
     if (this.hasPityPerk) return { ok: false, reason: 'Hai già questo perk attivo!' };
-    if (!this.canAfford(GAMBLING_PITY_PERK.price)) {
-      this.notify(`Ti servono ${GAMBLING_PITY_PERK.price} € per ${GAMBLING_PITY_PERK.name}.`, 'error');
+    const price = this.getScaledPrice(GAMBLING_PITY_PERK.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${GAMBLING_PITY_PERK.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
-    this.money -= GAMBLING_PITY_PERK.price;
+    this.money -= price;
     this.hasPityPerk = true;
     this.markGameplayAction();
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -GAMBLING_PITY_PERK.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
@@ -2797,7 +2838,7 @@ export class GameState {
     const item = getEndgameUpgradeById(id);
     if (!item) return { ok: false, reason: 'Upgrade non trovato' };
     if (this.hasEndgameUpgrade(id)) return { ok: false, reason: 'Già acquistato' };
-    const price = item.room3d ? this.getTechPrice(item.price) : item.price;
+    const price = item.room3d ? this.getTechPrice(item.price) : this.getScaledPrice(item.price);
     if (!this.canAfford(price)) {
       this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
@@ -2827,13 +2868,14 @@ export class GameState {
     }
 
     if (!this.hasJeepPremiumPaint(paintId)) {
-      if (!this.canAfford(paint.price)) {
-        this.notify(`Servono ${paint.price.toLocaleString('it-IT')} € per vernice ${paint.name}.`, 'error');
+      const price = this.getScaledPrice(paint.price);
+      if (!this.canAfford(price)) {
+        this.notify(`Servono ${price.toLocaleString('it-IT')} € per vernice ${paint.name}.`, 'error');
         return { ok: false, reason: 'Fondi insufficienti' };
       }
-      this.money -= paint.price;
+      this.money -= price;
       this.jeep.premiumPaints.push(paintId);
-      this._emit('chipsChange', { chips: this.money, delta: -paint.price });
+      this._emit('chipsChange', { chips: this.money, delta: -price });
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
@@ -2931,15 +2973,16 @@ export class GameState {
     if (this.todayFlags.gourmetTier === 'stellato') {
       return { ok: false, reason: 'Hai già la Cesta IGP top attiva oggi!' };
     }
-    if (!this.canAfford(tier.price)) {
-      this.notify(`Servono ${tier.price} € per ${tier.name}.`, 'error');
+    const price = this.getScaledPrice(tier.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Servono ${price.toLocaleString('it-IT')} € per ${tier.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
-    this.money -= tier.price;
+    this.money -= price;
     this.todayFlags.gourmetTier = tierId;
     this.addNpcXp('friggitora', 45);
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -tier.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('sound', 'sizzle');
     this._emit('stateChange');
     this.notify(`${tier.icon} ${tier.name} portata alla Friggitora! Vincite menù ×${tier.bonusMult} oggi!`, 'win');
@@ -2956,12 +2999,13 @@ export class GameState {
     }
     const vac = getVacationById(vacationId);
     if (!vac) return { ok: false, reason: 'Vacanza non trovata' };
-    if (!this.canAfford(vac.price)) {
-      this.notify(`Ti servono ${vac.price.toLocaleString('it-IT')} € per ${vac.name}.`, 'error');
+    const price = this.getScaledPrice(vac.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${vac.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= vac.price;
+    this.money -= price;
     const isNew = !this.vacations.includes(vacationId);
     if (isNew) {
       this.vacations.push(vacationId);
@@ -3008,7 +3052,7 @@ export class GameState {
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
 
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -vac.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
@@ -3025,12 +3069,13 @@ export class GameState {
   openCardPack(packId) {
     const pack = CARD_PACKS.find((p) => p.id === packId);
     if (!pack) return { ok: false, reason: 'Bustina non trovata' };
-    if (!this.canAfford(pack.price)) {
-      this.notify(`Ti servono ${pack.price.toLocaleString('it-IT')} € per ${pack.name}.`, 'error');
+    const price = this.getScaledPrice(pack.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${pack.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= pack.price;
+    this.money -= price;
 
     const pickByRarity = (rarity) => {
       const pool = BERO_CARDS.filter((c) => c.rarity === rarity);
@@ -3077,7 +3122,7 @@ export class GameState {
     }
 
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: totalRefund - pack.price });
+    this._emit('chipsChange', { chips: this.money, delta: totalRefund - price });
     this._emit('unlocksChanged');
     this._emit('sound', hasBigHit ? 'jackpot' : 'win');
     if (hasBigHit) this._emit('confetti');
@@ -3090,13 +3135,14 @@ export class GameState {
     const item = getVipTitleById(titleId);
     if (!item) return { ok: false, reason: 'Titolo non trovato' };
     if (!this.hasVipTitle(titleId)) {
-      if (!this.canAfford(item.price)) {
-        this.notify(`Ti servono ${item.price.toLocaleString('it-IT')} € per ${item.label}.`, 'error');
+      const price = this.getScaledPrice(item.price);
+      if (!this.canAfford(price)) {
+        this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.label}.`, 'error');
         return { ok: false, reason: 'Fondi insufficienti' };
       }
-      this.money -= item.price;
+      this.money -= price;
       this.vipTitles.push(titleId);
-      this._emit('chipsChange', { chips: this.money, delta: -item.price });
+      this._emit('chipsChange', { chips: this.money, delta: -price });
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
@@ -3110,14 +3156,15 @@ export class GameState {
   }
 
   spendForFriendsRound() {
-    if (!this.canAfford(ROUND_FOR_FRIENDS_PRICE)) {
-      this.notify(`Servono ${ROUND_FOR_FRIENDS_PRICE.toLocaleString('it-IT')} € per offrire il giro al gruppo!`, 'error');
+    const price = this.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
+    if (!this.canAfford(price)) {
+      this.notify(`Servono ${price.toLocaleString('it-IT')} € per offrire il giro al gruppo!`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
-    this.money -= ROUND_FOR_FRIENDS_PRICE;
+    this.money -= price;
     this.todayFlags.dailyBonusPct += 5;
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -ROUND_FOR_FRIENDS_PRICE });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
@@ -3609,40 +3656,46 @@ export class GameState {
 
   buyJeepCash() {
     if (this.jeep.owned) return { ok: false, reason: 'Hai già la Jeep Avenger!' };
-    if (!this.canAfford(JEEP_AVENGER.cashPrice)) {
-      this.notify(`Servono ${JEEP_AVENGER.cashPrice.toLocaleString('it-IT')} € in contanti!`, 'error');
+    const cashPrice = this.getScaledPrice(JEEP_AVENGER.cashPrice);
+    if (!this.canAfford(cashPrice)) {
+      this.notify(`Servono ${cashPrice.toLocaleString('it-IT')} € in contanti!`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= JEEP_AVENGER.cashPrice;
+    this.money -= cashPrice;
     this.jeep = {
       ...createDefaultJeepState(),
       owned: true,
       financed: false,
-      paidAmount: JEEP_AVENGER.cashPrice,
-      totalCost: JEEP_AVENGER.cashPrice,
+      paidAmount: cashPrice,
+      totalCost: cashPrice,
       dailyRate: 0,
     };
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -JEEP_AVENGER.cashPrice });
+    this._emit('chipsChange', { chips: this.money, delta: -cashPrice });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
-    this.notify('🚙 JEEP AVENGER PRESA IN CONTANTI (27.000 €)! Vai a vederla nel Garage!', 'win');
+    this.notify(
+      `🚙 JEEP AVENGER PRESA IN CONTANTI (${cashPrice.toLocaleString('it-IT')} €)! Vai a vederla nel Garage!`,
+      'win'
+    );
     this._checkAchievements();
     return { ok: true };
   }
 
   buyJeepFinanced() {
     if (this.jeep.owned) return { ok: false, reason: 'Hai già la Jeep Avenger!' };
+    const financeTotal = this.getScaledPrice(JEEP_AVENGER.financeTotal);
+    const dailyRate = this.getScaledPrice(JEEP_AVENGER.dailyRate);
     this.jeep = {
       ...createDefaultJeepState(),
       owned: true,
       financed: true,
       paidAmount: 0,
-      totalCost: JEEP_AVENGER.financeTotal,
-      dailyRate: JEEP_AVENGER.dailyRate,
+      totalCost: financeTotal,
+      dailyRate,
     };
     this._saveLocal();
     this._emit('unlocksChanged');
@@ -3650,7 +3703,7 @@ export class GameState {
     this._emit('confetti');
     this._emit('stateChange');
     this.notify(
-      `🚙 JEEP AVENGER PRESA A RATE! Totale 45.000 € (${JEEP_AVENGER.dailyRate} €/g). È già nel Garage!`,
+      `🚙 JEEP AVENGER PRESA A RATE! Totale ${financeTotal.toLocaleString('it-IT')} € (${dailyRate.toLocaleString('it-IT')} €/g). È già nel Garage!`,
       'win'
     );
     this._checkAchievements();
@@ -4681,33 +4734,36 @@ export class GameState {
   }
 
   refillEmergencyChips() {
-    if (this.money >= 20) {
+    const minMeal = this.getMealBetPresets()[0];
+    const threshold = Math.max(20, Math.round(minMeal * 0.4));
+    if (this.money >= threshold) {
       this.notify('Hai ancora soldi! La Friggitora non apre il portafoglio.', 'info');
       return false;
     }
-    const bonus = 50;
+    const bonus = minMeal;
     this.money += bonus;
     this._emit('sound', 'win');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: bonus });
     this._emit('stateChange');
-    this.notify(`Paghetta della Mamma: +${bonus} € accreditati!`, 'win');
+    this.notify(`Paghetta della Mamma: +${bonus.toLocaleString('it-IT')} € accreditati!`, 'win');
     return true;
   }
 
   buyPowerUp(powerUpId) {
     const item = getPowerUpById(powerUpId);
     if (!item) return { ok: false, reason: 'Oggetto non trovato' };
-    if (!this.canAfford(item.price)) {
-      this.notify(`Ti servono ${item.price} € per ${item.name}.`, 'error');
+    const price = this.getScaledPrice(item.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= item.price;
+    this.money -= price;
     this.inventory[powerUpId] = (this.inventory[powerUpId] || 0) + 1;
     this._emit('sound', 'click');
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('stateChange');
     this.notify(`Acquistato: ${item.icon} ${item.name}!`, 'win');
     return { ok: true };
@@ -4717,17 +4773,18 @@ export class GameState {
     const trophy = getTrophyById(trophyId);
     if (!trophy) return { ok: false, reason: 'Premio non trovato' };
     if (this.hasTrophy(trophyId)) return { ok: false, reason: 'Già sbloccato' };
-    if (!this.canAfford(trophy.price)) {
-      this.notify(`Ti servono ${trophy.price} € per sbloccare ${trophy.name}.`, 'error');
+    const price = this.getScaledPrice(trophy.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per sbloccare ${trophy.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    this.money -= trophy.price;
+    this.money -= price;
     this.trophies.push(trophyId);
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -trophy.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('stateChange');
     this.notify(`Premio sbloccato! ${trophy.icon} ${trophy.name} (+${trophy.bonusPct}% vincite)`, 'win');
@@ -4931,10 +4988,12 @@ export class GameState {
     if (!meal || !progress) return { ok: false, message: 'Pasto non valido.' };
     if (progress.skippedByWork) return { ok: false, message: 'Pranzo saltato: oggi hai pranzato al lavoro!' };
     if (progress.resolved) return { ok: false, message: 'Hai già scommesso su questo pasto.' };
-    const cappedBet = Math.min(betAmount, MAX_MEAL_BET);
+    const maxMealBet = this.getMaxMealBet();
+    const cappedBet = Math.min(betAmount, maxMealBet);
     if (cappedBet <= 0 || !this.canAfford(cappedBet)) {
       return { ok: false, message: 'Fondi insufficienti per questa puntata.' };
     }
+    this.lastMealStake = cappedBet;
 
     const picked = meal.candidates.find((c) => c.id === dishId);
     if (!picked) return { ok: false, message: 'Seleziona un piatto valido.' };

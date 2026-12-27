@@ -1,4 +1,5 @@
 import { JEEP_PAINTS, JEEP_STICKERS } from '../game/AchievementsCatalog.js';
+import { JEEP_AVENGER } from '../game/ShopCatalog.js';
 import {
   JEEP_CARWASH_PRICE,
   JEEP_PREMIUM_PAINTS,
@@ -65,7 +66,7 @@ export class GarageModal {
                 : ''
             }
             <div class="morning-subcard">
-              Il posto auto è pronto! Compra la <strong>Jeep Avenger</strong> al Negozio (27.000 € cash oppure 45.000 € a rate da 250 €/giorno) per vederla parcheggiata qui e personalizzarla!
+              Il posto auto è pronto! Compra la <strong>Jeep Avenger</strong> al Negozio (${gs.getScaledPrice(JEEP_AVENGER.cashPrice).toLocaleString('it-IT')} € cash oppure ${gs.getScaledPrice(JEEP_AVENGER.financeTotal).toLocaleString('it-IT')} € a rate da ${gs.getScaledPrice(JEEP_AVENGER.dailyRate).toLocaleString('it-IT')} €/giorno) per vederla parcheggiata qui e personalizzarla!
             </div>
             <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai in Concessionaria</button>
           </div>
@@ -144,12 +145,15 @@ export class GarageModal {
         const owned = gs.hasJeepPremiumPaint(p.id);
         const active = jeep.paintId === p.id;
         const prestigeLocked = Boolean(p.requiresPrestige && !gs.hasPrestige(p.requiresPrestige));
-        const canBuy = !prestigeLocked && (owned || gs.money >= p.price);
+        const price = gs.getScaledPrice(p.price);
+        const canBuy = !prestigeLocked && (owned || gs.money >= price);
         const tag = prestigeLocked
           ? `🔒 P${p.requiresPrestige}`
           : owned
             ? '✓'
-            : `${p.price.toLocaleString('it-IT')}€`;
+            : price === 0
+              ? 'GRATIS'
+              : `${price.toLocaleString('it-IT')}€`;
         return `
           <button
             type="button"
@@ -166,6 +170,7 @@ export class GarageModal {
 
       const tuningHtml = JEEP_TUNING_PARTS.map((part) => {
         const owned = gs.hasJeepTuning(part.id);
+        const scaledBase = gs.getScaledPrice(part.price);
         const price = gs.getTechPrice(part.price);
         const canBuy = !owned && gs.money >= price;
         return `
@@ -173,7 +178,7 @@ export class GarageModal {
             <div class="shop-item-left">
               <span class="shop-icon">${part.icon}</span>
               <div>
-                <div class="shop-item-title">${part.name}${price < part.price ? ' <span class="shop-bonus">-30%!</span>' : ''}</div>
+                <div class="shop-item-title">${part.name}${price < scaledBase ? ' <span class="shop-bonus">-30%!</span>' : ''}</div>
                 <div class="shop-item-desc">${part.description}</div>
               </div>
             </div>

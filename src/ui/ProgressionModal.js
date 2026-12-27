@@ -142,10 +142,16 @@ export class ProgressionModal {
       }).join('');
 
       const maffucciCd = gs.getMaffucciCooldownLeft();
+      const econMult = gs.getPrestigeEconomyMultiplier();
+      const econMultStr = Number.isInteger(econMult) ? `×${econMult}` : `×${econMult.toFixed(1)}`;
+      const mealStakesStr = gs
+        .getMealBetPresets()
+        .map((v) => `${v.toLocaleString('it-IT')}€`)
+        .join(' / ');
       bodyHtml = `
         <div class="morning-subcard">
           🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
-          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong>!)` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% (+10% al cap per ogni Prestigio!)`}
+          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong> · Economia & Puntate piatti <strong>${econMultStr}</strong>: ${mealStakesStr})` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% · Puntate piatti: <strong>${mealStakesStr}</strong> (tutto moltiplicativo col Prestigio!)`}
           ${
             gs.hasMaffucciCard()
               ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o IP · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`

@@ -6,6 +6,7 @@ import { BeroBedroom } from './entities/BeroBedroom.js';
 import { KitchenExtras } from './entities/KitchenCharacters.js';
 import { ParticleSystem } from './ParticleSystem.js';
 import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
+import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 
 function createCarpetTexture() {
@@ -92,14 +93,19 @@ function createSignTexture(title, subtitle, accentHex) {
   ctx.strokeRect(8, 8, 752, 160);
 
   ctx.fillStyle = '#ffe082';
-  ctx.font = 'bold 48px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(title, 384, 68);
+  if (subtitle) {
+    ctx.font = 'bold 48px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(title, 384, 68);
 
-  ctx.fillStyle = '#e5def0';
-  ctx.font = '600 28px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(subtitle, 384, 128);
+    ctx.fillStyle = '#e5def0';
+    ctx.font = '600 28px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(subtitle, 384, 128);
+  } else {
+    ctx.font = 'bold 74px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(title, 384, 90);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -435,8 +441,8 @@ export class World {
     garageLintel.position.set(this.eastKitchenX, 3.6 + (height - 3.6) / 2, -2.4);
     this.root.add(garageLintel);
 
-    // Cartello luminoso verso il Garage Jeep Avenger
-    const garageSignTex = createSignTexture('🚙 GARAGE JEEP AVENGER →', 'ESPOSIZIONE & TUNING', '#f4c430');
+    // Cartello luminoso verso il Garage
+    const garageSignTex = createSignTexture('GARAGE', '', '#f4c430');
     const garageSign = new THREE.Mesh(
       new THREE.BoxGeometry(0.1, 0.72, 3.4),
       new THREE.MeshStandardMaterial({
@@ -691,7 +697,7 @@ export class World {
               : '[E] o [Click] Personalizza la tua Jeep Avenger (Colore & Tuning 3D)'
             : isTouch
               ? 'Compra Jeep Avenger (Shop)'
-              : '[E] o [Click] Apri Concessionaria (27.000 € cash / 45.000 € a rate)',
+              : `[E] o [Click] Apri Concessionaria (${gs.getScaledPrice(JEEP_AVENGER.cashPrice).toLocaleString('it-IT')} € cash / ${gs.getScaledPrice(JEEP_AVENGER.financeTotal).toLocaleString('it-IT')} € a rate)`,
       interact: () => this.callbacks.onOpenGarage?.(),
     };
 

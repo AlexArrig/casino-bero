@@ -141,7 +141,8 @@ export class LifestyleModal {
       const gourmetHtml = GOURMET_TIERS.map((g) => {
         const active = gs.todayFlags.gourmetTier === g.id;
         const overridden = gs.todayFlags.gourmetTier === 'stellato' && g.id === 'evo';
-        const canBuy = !active && !overridden && gs.money >= g.price;
+        const price = gs.getScaledPrice(g.price);
+        const canBuy = !active && !overridden && gs.money >= price;
         return `
           <div class="shop-item ${active ? 'unlocked' : ''}">
             <div class="shop-item-left">
@@ -154,7 +155,7 @@ export class LifestyleModal {
             ${
               active
                 ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
-                : `<button type="button" class="shop-buy-btn" data-action="buy-gourmet" data-id="${g.id}" ${canBuy ? '' : 'disabled'}>${g.price} €</button>`
+                : `<button type="button" class="shop-buy-btn" data-action="buy-gourmet" data-id="${g.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
             }
           </div>
         `;
@@ -218,7 +219,8 @@ export class LifestyleModal {
     } else {
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);
-        const canBuy = gs.money >= v.price;
+        const price = gs.getScaledPrice(v.price);
+        const canBuy = gs.money >= price;
         return `
           <div class="shop-item ${visited ? 'unlocked' : ''}">
             <div class="shop-item-left">
@@ -229,7 +231,7 @@ export class LifestyleModal {
               </div>
             </div>
             <button type="button" class="shop-buy-btn trophy" data-action="book-vac" data-id="${v.id}" ${canBuy ? '' : 'disabled'}>
-              ${v.price.toLocaleString('it-IT')} €
+              ${price.toLocaleString('it-IT')} €
             </button>
           </div>
         `;
@@ -238,7 +240,8 @@ export class LifestyleModal {
       const titlesHtml = VIP_TITLES.map((t) => {
         const owned = gs.hasVipTitle(t.id);
         const active = gs.activeVipTitle === t.id;
-        const canBuy = owned || gs.money >= t.price;
+        const price = gs.getScaledPrice(t.price);
+        const canBuy = owned || gs.money >= price;
         return `
           <div class="shop-item ${active ? 'unlocked' : ''}">
             <div class="shop-item-left">
@@ -251,12 +254,13 @@ export class LifestyleModal {
             ${
               active
                 ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
-                : `<button type="button" class="shop-buy-btn ${owned ? '' : 'trophy'}" data-action="vip-title" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Indossa' : `${t.price.toLocaleString('it-IT')} €`}</button>`
+                : `<button type="button" class="shop-buy-btn ${owned ? '' : 'trophy'}" data-action="vip-title" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Indossa' : `${price.toLocaleString('it-IT')} €`}</button>`
             }
           </div>
         `;
       }).join('');
 
+      const roundPrice = gs.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
       bodyHtml = `
         <div class="shop-section-title">✈️ Vacanze da Sogno (sbloccano Souvenir 3D in Camera!)</div>
         <div class="shop-list">${vacHtml}</div>
@@ -274,8 +278,8 @@ export class LifestyleModal {
               <div class="shop-item-desc">Pubblica un annuncio DORATO VIP in Bacheca Amici e carica il morale di Berò!</div>
             </div>
           </div>
-          <button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= ROUND_FOR_FRIENDS_PRICE ? '' : 'disabled'}>
-            ${ROUND_FOR_FRIENDS_PRICE.toLocaleString('it-IT')} €
+          <button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= roundPrice ? '' : 'disabled'}>
+            ${roundPrice.toLocaleString('it-IT')} €
           </button>
         </div>
       `;

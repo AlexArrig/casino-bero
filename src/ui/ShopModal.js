@@ -59,6 +59,19 @@ export class ShopModal {
     const gs = this.gameState;
     const money = gs.money;
     const passivePct = gs.getPassiveBonusPct();
+    const econMult = gs.getPrestigeEconomyMultiplier();
+    const econMultLabel = Number.isInteger(econMult) ? `×${econMult}` : `×${econMult.toFixed(1)}`;
+    const pityPrice = gs.getScaledPrice(GAMBLING_PITY_PERK.price);
+    const cyclistPrice = gs.getTechPrice(CYCLIST_STANCE_POWERUP.price);
+    const speedPrice = gs.getTechPrice(SPEED_SHOES_POWERUP.price);
+    const radioPrice = gs.getTechPrice(RADIO_ITEM.price);
+    const acPrice = gs.getTechPrice(AC_HEATER_POWERUP.price);
+    const jeepCashPrice = gs.getScaledPrice(JEEP_AVENGER.cashPrice);
+    const jeepFinanceTotal = gs.getScaledPrice(JEEP_AVENGER.financeTotal);
+    const jeepDailyRate = gs.getScaledPrice(JEEP_AVENGER.dailyRate);
+    const scooterPrice = gs.getScaledPrice(LIBERTY_150S.price);
+    const minMealStake = gs.getMealBetPresets()[0];
+    const allowanceThreshold = Math.max(20, Math.round(minMealStake * 0.4));
 
     // === 1. PERK CASINÒ & POWER-UP (SEMPRE IN CIMA! I perk già acquistati vengono nascosti) ===
     const permanentPerksHtml = [
@@ -72,7 +85,7 @@ export class ShopModal {
                 <div class="shop-item-desc">${GAMBLING_PITY_PERK.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-pity" ${money >= GAMBLING_PITY_PERK.price ? '' : 'disabled'}>${GAMBLING_PITY_PERK.price} €</button>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-pity" ${money >= pityPrice ? '' : 'disabled'}>${pityPrice.toLocaleString('it-IT')} €</button>
           </div>
         `
         : '',
@@ -86,7 +99,7 @@ export class ShopModal {
                 <div class="shop-item-desc">${CYCLIST_STANCE_POWERUP.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-cyclist" ${money >= gs.getTechPrice(CYCLIST_STANCE_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(CYCLIST_STANCE_POWERUP.price)} €</button>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-cyclist" ${money >= cyclistPrice ? '' : 'disabled'}>${cyclistPrice.toLocaleString('it-IT')} €</button>
           </div>
         `
         : '',
@@ -100,7 +113,7 @@ export class ShopModal {
                 <div class="shop-item-desc">${SPEED_SHOES_POWERUP.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-speed-shoes" ${money >= gs.getTechPrice(SPEED_SHOES_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(SPEED_SHOES_POWERUP.price)} €</button>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-speed-shoes" ${money >= speedPrice ? '' : 'disabled'}>${speedPrice.toLocaleString('it-IT')} €</button>
           </div>
         `
         : '',
@@ -114,7 +127,7 @@ export class ShopModal {
                 <div class="shop-item-desc">${RADIO_ITEM.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-radio" ${money >= gs.getTechPrice(RADIO_ITEM.price) ? '' : 'disabled'}>${gs.getTechPrice(RADIO_ITEM.price)} €</button>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-radio" ${money >= radioPrice ? '' : 'disabled'}>${radioPrice.toLocaleString('it-IT')} €</button>
           </div>
         `
         : '',
@@ -128,7 +141,7 @@ export class ShopModal {
                 <div class="shop-item-desc">${AC_HEATER_POWERUP.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-ac-heater" ${money >= gs.getTechPrice(AC_HEATER_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(AC_HEATER_POWERUP.price).toLocaleString('it-IT')} €</button>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-ac-heater" ${money >= acPrice ? '' : 'disabled'}>${acPrice.toLocaleString('it-IT')} €</button>
           </div>
         `
         : '',
@@ -138,7 +151,8 @@ export class ShopModal {
 
     const powerupsHtml = POWERUPS.map((pu) => {
       const owned = gs.inventory[pu.id] || 0;
-      const canBuy = money >= pu.price;
+      const price = gs.getScaledPrice(pu.price);
+      const canBuy = money >= price;
       return `
         <div class="shop-item">
           <div class="shop-item-left">
@@ -149,7 +163,7 @@ export class ShopModal {
             </div>
           </div>
           <button type="button" class="shop-buy-btn" data-action="buy-pu" data-id="${pu.id}" ${canBuy ? '' : 'disabled'}>
-            ${pu.price} €
+            ${price.toLocaleString('it-IT')} €
           </button>
         </div>
       `;
@@ -168,11 +182,11 @@ export class ShopModal {
             </div>
           </div>
           <div class="jeep-actions">
-            <button type="button" class="shop-buy-btn" data-action="jeep-cash" ${money >= JEEP_AVENGER.cashPrice ? '' : 'disabled'}>
-              💵 Cash: 27.000 €
+            <button type="button" class="shop-buy-btn" data-action="jeep-cash" ${money >= jeepCashPrice ? '' : 'disabled'}>
+              💵 Cash: ${jeepCashPrice.toLocaleString('it-IT')} €
             </button>
             <button type="button" class="shop-buy-btn finance" data-action="jeep-finance">
-              📄 A Rate: 45.000 € (250 €/g)
+              📄 A Rate: ${jeepFinanceTotal.toLocaleString('it-IT')} € (${jeepDailyRate.toLocaleString('it-IT')} €/g)
             </button>
           </div>
         </div>
@@ -187,7 +201,7 @@ export class ShopModal {
             <div>
               <div class="shop-item-title">Jeep Avenger (Finanziamento in corso)${gs.isJeepAtMechanic() ? ` <span class="shop-owned">🔧 Meccanico ${gs.jeep.mechanicDaysLeft}g</span>` : ''}</div>
               <div class="shop-item-desc">
-                Pagati <strong>${gs.jeep.paidAmount.toLocaleString('it-IT')} €</strong> / 45.000 € (${pctPaid}%) · Residuo: <strong>${remaining.toLocaleString('it-IT')} €</strong>
+                Pagati <strong>${gs.jeep.paidAmount.toLocaleString('it-IT')} €</strong> / ${gs.jeep.totalCost.toLocaleString('it-IT')} € (${pctPaid}%) · Residuo: <strong>${remaining.toLocaleString('it-IT')} €</strong>
                 ${gs.jeep.missedPayments > 0 ? ` · ⚠️ Rate saltate: ${gs.jeep.missedPayments}` : ''}
                 ${gs.isJeepAtMechanic() ? ` · 🔧 Dal meccanico (${gs.jeep.mechanicDaysLeft}g)` : ''}
               </div>
@@ -196,7 +210,7 @@ export class ShopModal {
           <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pctPaid}%"></div></div>
           <div class="jeep-actions">
             <button type="button" class="shop-buy-btn" data-action="jeep-pay-one" ${money >= Math.min(gs.jeep.dailyRate, remaining) ? '' : 'disabled'}>
-              Paga 1 rata (${Math.min(gs.jeep.dailyRate, remaining)} €)
+              Paga 1 rata (${Math.min(gs.jeep.dailyRate, remaining).toLocaleString('it-IT')} €)
             </button>
             <button type="button" class="shop-buy-btn trophy" data-action="jeep-pay-all" ${money >= remaining ? '' : 'disabled'}>
               Estingui (${remaining.toLocaleString('it-IT')} €)
@@ -223,7 +237,7 @@ export class ShopModal {
               <div class="shop-item-desc">${LIBERTY_150S.description}</div>
             </div>
           </div>
-          <button type="button" class="shop-buy-btn trophy" data-action="buy-scooter" ${money >= LIBERTY_150S.price ? '' : 'disabled'}>${LIBERTY_150S.price.toLocaleString('it-IT')} €</button>
+          <button type="button" class="shop-buy-btn trophy" data-action="buy-scooter" ${money >= scooterPrice ? '' : 'disabled'}>${scooterPrice.toLocaleString('it-IT')} €</button>
         </div>
       `
       : '';
@@ -240,6 +254,7 @@ export class ShopModal {
     // === 3. CONSOLE NON ANCORA ACQUISTATE ===
     const consolesHtml = CONSOLES.filter((c) => !gs.hasConsole(c.id))
       .map((c) => {
+        const scaledBase = gs.getScaledPrice(c.price);
         const price = gs.getTechPrice(c.price);
         const canBuy = money >= price;
         return `
@@ -247,11 +262,11 @@ export class ShopModal {
             <div class="shop-item-left">
               <span class="shop-icon">${c.icon}</span>
               <div>
-                <div class="shop-item-title">${c.name} <span class="shop-bonus">+${c.bonusPct}%${price < c.price ? ' · -30%!' : ''}</span></div>
+                <div class="shop-item-title">${c.name} <span class="shop-bonus">+${c.bonusPct}%${price < scaledBase ? ' · -30%!' : ''}</span></div>
                 <div class="shop-item-desc">${c.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${price} €</button>
+            <button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
           </div>
         `;
       })
@@ -267,6 +282,7 @@ export class ShopModal {
     // === 4. UPGRADE CAMERA 3D NON ANCORA ACQUISTATI ===
     const upgradesHtml = ROOM_UPGRADES.filter((u) => !gs.hasRoomUpgrade(u.id))
       .map((u) => {
+        const scaledBase = gs.getScaledPrice(u.price);
         const price = gs.getTechPrice(u.price);
         const canBuy = money >= price;
         return `
@@ -274,11 +290,11 @@ export class ShopModal {
             <div class="shop-item-left">
               <span class="shop-icon">${u.icon}</span>
               <div>
-                <div class="shop-item-title">${u.name} <span class="shop-bonus">+${u.bonusPct}%${price < u.price ? ' · -30%!' : ''}</span></div>
+                <div class="shop-item-title">${u.name} <span class="shop-bonus">+${u.bonusPct}%${price < scaledBase ? ' · -30%!' : ''}</span></div>
                 <div class="shop-item-desc">${u.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn" data-action="buy-upgrade" data-id="${u.id}" ${canBuy ? '' : 'disabled'}>${price} €</button>
+            <button type="button" class="shop-buy-btn" data-action="buy-upgrade" data-id="${u.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
           </div>
         `;
       })
@@ -294,7 +310,8 @@ export class ShopModal {
     // === 5. PREMI & TROFEI NON ANCORA ACQUISTATI ===
     const trophiesHtml = TROPHIES.filter((t) => !gs.hasTrophy(t.id))
       .map((trophy) => {
-        const canBuy = money >= trophy.price;
+        const price = gs.getScaledPrice(trophy.price);
+        const canBuy = money >= price;
         return `
           <div class="shop-item">
             <div class="shop-item-left">
@@ -304,7 +321,7 @@ export class ShopModal {
                 <div class="shop-item-desc">${trophy.description}</div>
               </div>
             </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-trophy" data-id="${trophy.id}" ${canBuy ? '' : 'disabled'}>${trophy.price} €</button>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-trophy" data-id="${trophy.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
           </div>
         `;
       })
@@ -320,14 +337,15 @@ export class ShopModal {
     // === 6. MEGA-ACQUISTI ENDGAME NON ANCORA ACQUISTATI ===
     const endgameHtml = ENDGAME_UPGRADES.filter((item) => !gs.hasEndgameUpgrade(item.id))
       .map((item) => {
-        const price = item.room3d ? gs.getTechPrice(item.price) : item.price;
+        const scaledBase = gs.getScaledPrice(item.price);
+        const price = item.room3d ? gs.getTechPrice(item.price) : scaledBase;
         const canBuy = money >= price;
         return `
           <div class="shop-item">
             <div class="shop-item-left">
               <span class="shop-icon">${item.icon}</span>
               <div>
-                <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%${price < item.price ? ' · -30%!' : ''}</span></div>
+                <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%${price < scaledBase ? ' · -30%!' : ''}</span></div>
                 <div class="shop-item-desc">${item.description}</div>
               </div>
             </div>
@@ -351,7 +369,7 @@ export class ShopModal {
             <div class="modal-kicker">Il Sogno di Vita del Berò</div>
             <h2 class="modal-title">🛋️ Negozio & Concessionaria</h2>
             <div class="modal-sub">
-              Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong> <span style="opacity:0.78">(cap ${gs.getMaxPassiveBonusPct()}%)</span>
+              Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong> <span style="opacity:0.78">(cap ${gs.getMaxPassiveBonusPct()}%)</span>${econMult > 1 ? ` · <span style="color:#fde047">⭐ Prezzi ${econMultLabel}</span>` : ''}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
@@ -359,8 +377,8 @@ export class ShopModal {
 
         <div class="modal-body">
           ${
-            money < 20
-              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Chiedi la Paghetta della Mamma (+50 €)</button>`
+            money < allowanceThreshold
+              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Chiedi la Paghetta della Mamma (+${minMealStake.toLocaleString('it-IT')} €)</button>`
               : ''
           }
 

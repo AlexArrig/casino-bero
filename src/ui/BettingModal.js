@@ -1,8 +1,5 @@
 import { MEAL_SLOTS, TAKEAWAY_DISHES } from '../game/data/menuCatalog.js';
-import { MAX_MEAL_BET } from '../game/GameState.js';
 import { POWERUPS } from '../game/ShopCatalog.js';
-
-const STAKE_PRESETS = [10, 25, 50, 100];
 
 export class BettingModal {
   /**
@@ -19,7 +16,7 @@ export class BettingModal {
     this.isOpen = false;
     this.activeMealId = 'pranzo';
     this.selectedDishId = null;
-    this.stake = 25;
+    this.stake = 50;
     this.lastResult = null;
     this.momAwayMode = 'junk'; // 'junk' | 'takeaway'
   }
@@ -50,13 +47,26 @@ export class BettingModal {
     this.selectedDishId = null;
     this.lastResult = null;
     this.momAwayMode = 'junk';
-    this.stake = Math.min(25, Math.max(10, this.gameState.money));
-    if (this.gameState.money > 0 && this.stake > this.gameState.money) {
-      this.stake = this.gameState.money;
-    }
+    this.stake = this._resolveInitialStake();
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
+  }
+
+  _resolveInitialStake() {
+    const presets = this.gameState.getMealBetPresets();
+    const money = this.gameState.money;
+    if (money <= 0) return 0;
+
+    const saved = this.gameState.lastMealStake;
+    if (saved && presets.includes(saved) && money >= saved) {
+      return saved;
+    }
+    if (saved && presets.includes(saved) && money < saved) {
+      const affordable = presets.filter((v) => v <= money);
+      return affordable.length > 0 ? affordable[affordable.length - 1] : money;
+    }
+    return money >= presets[0] ? presets[0] : money;
   }
 
   close() {
@@ -68,7 +78,13 @@ export class BettingModal {
 
   _getValidStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_MEAL_BET));
+    const maxBet = this.gameState.getMaxMealBet();
+    const presets = this.gameState.getMealBetPresets();
+    const clamped = Math.max(1, Math.min(this.stake, this.gameState.money, maxBet));
+    if (presets.includes(clamped)) return clamped;
+    if (this.gameState.money < presets[0]) return this.gameState.money;
+    const affordable = presets.filter((v) => v <= this.gameState.money);
+    return affordable.length > 0 ? affordable[0] : clamped;
   }
 
   render() {
@@ -265,29 +281,42 @@ export class BettingModal {
           <button type="button" class="${canNight ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire → Giorno ${this.gameState.dayNumber + 1}</button>
         `;
       } else if (!progress.resolved) {
-        const presetsHtml = STAKE_PRESETS.map((amount) => {
-          const active = validStake === amount ? 'active' : '';
-          const disabled = this.gameState.money < amount ? 'disabled' : '';
-          return `<button type="button" class="stake-btn ${active}" data-action="stake" data-amount="${amount}" ${disabled}>${amount} €</button>`;
-        }).join('');
+        const presets = this.gameState.getMealBetPresets();
+        const maxMealBet = this.gameState.getMaxMealBet();
+        const minPreset = presets[0];
+        const allowanceThreshold = Math.max(20, Math.round(minPreset * 0.4));
+        const presetsHtml = presets
+          .map((amount) => {
+            const active = validStake === amount ? 'active' : '';
+            const disabled = this.gameState.money < amount ? 'disabled' : '';
+            return `<button type="button" class="stake-btn ${active}" data-action="stake" data-amount="${amount}" ${disabled}>${amount.toLocaleString('it-IT')} €</button>`;
+          })
+          .join('');
 
-        const maxAllowed = Math.min(this.gameState.money, MAX_MEAL_BET);
+        const allInFallbackHtml =
+          this.gameState.money > 0 && this.gameState.money < minPreset
+            ? `<button type="button" class="stake-btn ${validStake === this.gameState.money ? 'active' : ''}" data-action="stake" data-amount="allin">ALL-IN (${this.gameState.money} €)</button>`
+            : '';
+
         const canBet = Boolean(selectedDish) && validStake > 0;
+        const prestigeMult = this.gameState.getPrestigeEconomyMultiplier();
+        const prestigeTag =
+          prestigeMult > 1 ? ` · ⭐×${Number.isInteger(prestigeMult) ? prestigeMult : prestigeMult.toFixed(1)}` : '';
         footerHtml = `
           <div class="stake-section">
             <div class="stake-header">
-              <span>Puntata: <strong>${validStake} €</strong> (Max ${MAX_MEAL_BET}€)</span>
+              <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong> (Max ${maxMealBet.toLocaleString('it-IT')}€${prestigeTag})</span>
               <span class="potential-win">
-                ${selectedDish ? `Vincita: <strong>+${potentialWin} €</strong>` : 'Scegli un piatto'}
+                ${selectedDish ? `Vincita: <strong>+${potentialWin.toLocaleString('it-IT')} €</strong>` : 'Scegli un piatto'}
               </span>
             </div>
             <div class="stake-row">
               ${presetsHtml}
-              <button type="button" class="stake-btn ${validStake === maxAllowed && validStake > 0 ? 'active' : ''}" data-action="stake" data-amount="max" ${this.gameState.money <= 0 ? 'disabled' : ''}>MAX</button>
+              ${allInFallbackHtml}
             </div>
             ${
-              this.gameState.money < 20
-                ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+50 €)</button>`
+              this.gameState.money < allowanceThreshold
+                ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+${minPreset.toLocaleString('it-IT')} €)</button>`
                 : ''
             }
             <button type="button" class="btn-primary" data-action="confirm" ${canBet ? '' : 'disabled'}>
@@ -536,10 +565,16 @@ export class BettingModal {
 
         if (action === 'stake') {
           const val = btn.dataset.amount;
-          this.stake =
-            val === 'max'
-              ? Math.min(this.gameState.money, MAX_MEAL_BET)
+          const nextStake =
+            val === 'allin'
+              ? Math.min(this.gameState.money, this.gameState.getMaxMealBet())
               : Number.parseInt(val, 10);
+          if (Number.isFinite(nextStake) && nextStake > 0) {
+            this.stake = nextStake;
+            if (val !== 'allin') {
+              this.gameState.setLastMealStake(nextStake);
+            }
+          }
           this.render();
           return;
         }
@@ -579,7 +614,7 @@ export class BettingModal {
 
         if (action === 'allowance') {
           this.gameState.refillEmergencyChips();
-          this.stake = Math.min(25, this.gameState.money);
+          this.stake = this._resolveInitialStake();
           this.render();
           return;
         }

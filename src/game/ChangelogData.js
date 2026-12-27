@@ -1,10 +1,20 @@
-export const APP_VERSION = '4.8.0';
+export const APP_VERSION = '4.9.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.9.0',
+    title: '💰 Economia Prestigio Moltiplicativa, Puntate Piatti 50/100/300 & Fix 4° Monitor!',
+    tag: 'ATTUALE',
+    changes: [
+      '🖥️ Spostato leggermente a sinistra il 4° monitor verticale della postazione da gaming così non si sovrappone più al monitor principale!',
+      '🪧 Semplificato il banner sopra l’ingresso del Garage: ora mostra solo "GARAGE".',
+      '🍽️ Scommesse sui piatti snellite a 3 tagli netti (50 € / 100 € / 300 €) e memoria automatica dell’ultima puntata usata (anche tra una sessione e l’altra)!',
+      '⭐ Economia Prestigio moltiplicativa: sia le puntate dei piatti che tutti i prezzi di negozio, power-up, veicoli, tuning e acquisti scalano col Prestigio (es. Prestigio 1 ×1.5, Prestigio 2 ×2, Prestigio 3 ×3 → 150 / 300 / 900 € — costa tutto di più, ma vinci molto di più!).',
+    ],
+  },
+  {
     version: '4.8.0',
     title: '🏛️ Nuova Stanza Dedicata "Sala Giochi" a Sinistra + Cucina Riordinata!',
-    tag: 'ATTUALE',
     changes: [
       '🍳 Cucina pulita e ordinata: al centro restano Pranzo, Merenda, Cena, La Friggitora ai fornelli, il Negozio a destra appena entri, i Trofei e il Garage a Est!',
       '🕹️ Nuova stanza dedicata a sinistra: "Sala Giochi" separata da muro e grande arco dorato con insegne bidirezionali e pavimentazione dedicata!',

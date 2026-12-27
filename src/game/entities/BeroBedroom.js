@@ -733,7 +733,7 @@ export class BeroBedroom {
     // 2. 4° Monitor Olografico Verticale (Discord live verticale!)
     const holoTex = this._screens.textures.verticalPc;
     const screen4Group = new THREE.Group();
-    screen4Group.position.set(-1.18, 1.32, -0.02);
+    screen4Group.position.set(-1.36, 1.34, 0.02);
     screen4Group.rotation.y = 0.42;
     const s4Frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.04), vipGoldMat);
     const s4Disp = new THREE.Mesh(

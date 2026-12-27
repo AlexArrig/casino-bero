@@ -75,7 +75,8 @@ export class CardsModal {
         : `<div class="morning-subcard">Colleziona tutte le ${totalCards} carte del mondo di Berò! A 6 carte diverse sblocchi l’<strong>Espositore Olografico 3D</strong> sulla mensola in Camera!</div>`;
 
       const packsHtml = CARD_PACKS.map((p) => {
-        const canBuy = gs.money >= p.price;
+        const price = gs.getScaledPrice(p.price);
+        const canBuy = gs.money >= price;
         return `
           <div class="shop-item">
             <div class="shop-item-left">
@@ -91,7 +92,7 @@ export class CardsModal {
               data-action="buy-pack"
               data-id="${p.id}"
               ${canBuy ? '' : 'disabled'}
-            >${p.price.toLocaleString('it-IT')} €</button>
+            >${price.toLocaleString('it-IT')} €</button>
           </div>
         `;
       }).join('');
