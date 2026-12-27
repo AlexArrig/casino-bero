@@ -54,5 +54,19 @@
     "name": "Trenta Gradi",
     "subtitle": "Il bunker tropicale a 32° · Soundtrack Casinò Berò",
     "src": "./audio/trenta-gradi.mp3"
+  },
+  {
+    "id": "il_campione",
+    "icon": "🪗",
+    "name": "Il Campione",
+    "subtitle": "Muletto Drift · Soundtrack Casinò Berò",
+    "src": "./audio/il-campione.mp3"
+  },
+  {
+    "id": "joga_benito",
+    "icon": "💿",
+    "name": "Joga Benito",
+    "subtitle": "Il suo idolo · Soundtrack Casinò Berò",
+    "src": "./audio/joga-benito.mp3"
   }
 ]
