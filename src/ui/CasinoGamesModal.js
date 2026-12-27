@@ -1,4 +1,5 @@
 import { BLACKJACK_RULES as BJ, GAME_MINUTES, ROULETTE_MULTS, ROULETTE_PITY } from '../game/GameBalance.js';
+import { rankBadgeHtml } from './GameRankBadge.js';
 const TABLE_STAKE_KEY = 'casino_bero_table_stake_v1';
 
 // Ruota da 25 tasche fisiche reali (probabilità 100% fedeli alle tasche!):
@@ -385,6 +386,7 @@ export class CasinoGamesModal {
         </div>
 
         <div class="modal-body">
+          ${rankBadgeHtml(gs, 'roulette')}
           ${wheelBlockHtml}
           ${resHtml}
           ${
@@ -564,7 +566,7 @@ export class CasinoGamesModal {
 
     if (won) {
       const mercMult = gs.getMercoldiMultiplier();
-      const payout = Math.round(bet * betSpec.mult * gs.getMinigameWinMultiplier());
+      const payout = Math.round(bet * betSpec.mult * gs.getGameWinMultiplier('roulette'));
       gs.addChips(payout);
       gs.recordLedger('roulette', { spent: bet, won: payout, play: true });
       gs.submitRecord('roulette', payout, `${betSpec.label} (${betSpec.mult}x)`);
@@ -1009,7 +1011,7 @@ export class CasinoGamesModal {
           <button type="button" class="meal-tab active" data-action="switch" data-game="blackjack"><span>🃏 Blackjack</span></button>
         </div>
 
-        <div class="modal-body">${debuffBannerHtml}${bjBody}
+        <div class="modal-body">${rankBadgeHtml(gs, 'blackjack')}${debuffBannerHtml}${bjBody}
           <button type="button" class="btn-secondary" data-action="toggle-casino-records">
             ${this._showRecords ? '✕ Nascondi Record Blackjack' : '🏆 Record del Gruppo — Blackjack'}
           </button>
@@ -1127,7 +1129,7 @@ export class CasinoGamesModal {
     const dScore = scoreHand(bj.dealer);
 
     const mercMult = gs.getMercoldiMultiplier();
-    const winMult = gs.getMinigameWinMultiplier();
+    const winMult = gs.getGameWinMultiplier('blackjack');
     const bjNaturalMult = gs.hasPatronTalent?.('hot_hand') ? BJ.naturalMultHotHand : BJ.naturalMult;
     if (isNatural && dScore !== 21) {
       const boosted = gs.applyPatronWinBoost

@@ -61,8 +61,8 @@ export const CONSOLES = [
     price: 850,
     bonusPct: 8,
     gameId: 'friggitora',
-    gameTitle: 'Aviator del Berò (fino a 50x!)',
-    description: 'Decolla con l’aereoplanino fino a 50x e incassa prima che voli via (anche da letto!) +8% vincite sul menù!',
+    gameTitle: 'Aviator ovunque (fino a 50x!)',
+    description: 'Porta Aviator sempre con te, anche lontano dal cabinato in Camera! +8% vincite sul menù!',
   },
 ];
 

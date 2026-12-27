@@ -5,8 +5,15 @@ import {
   SLOT_SYMBOLS,
   VIP_HIGH_ROLLER,
   VIP_WHEEL,
+  RANKED_GAMES,
+  RANK_XP_BOOST,
+  maxGameRank,
   minigameWinMultiplier,
   pickPrize,
+  rankFromXp,
+  rankPlayWeight,
+  rankWinMultiplier,
+  rankXpFor,
 } from './GameBalance.js';
 import {
   BERO_QUOTES,
@@ -665,6 +672,17 @@ export class GameState {
       saved?.ledger && typeof saved.ledger === 'object'
         ? JSON.parse(JSON.stringify(saved.ledger))
         : {};
+    // Rank per gioco: partite giocate a ogni gioco (pesate, vedi GameBalance). Chi non le
+    // ha ancora le recupera dalle giocate dell'Estratto Conto.
+    this.gameRankXp = {};
+    if (saved?.gameRankXp && typeof saved.gameRankXp === 'object') {
+      for (const [k, v] of Object.entries(saved.gameRankXp)) this.gameRankXp[k] = Math.max(0, Number(v) || 0);
+    } else {
+      for (const { key } of RANKED_GAMES) {
+        const plays = Number(this.ledger?.[key]?.plays) || 0;
+        if (plays > 0) this.gameRankXp[key] = plays;
+      }
+    }
     this.netWorthHistory =
       Array.isArray(saved?.netWorthHistory) && saved.netWorthHistory.length > 0
         ? saved.netWorthHistory.slice(-30)
@@ -795,6 +813,7 @@ export class GameState {
       avatarEquipped: this.avatarEquipped,
       personalRecords: this.personalRecords,
       ledger: this.ledger,
+      gameRankXp: this.gameRankXp,
       netWorthHistory: this.netWorthHistory,
     };
   }
@@ -1662,6 +1681,64 @@ export class GameState {
     return this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
   }
 
+  // === RANK PER GIOCO ===
+
+  getMaxGameRank() {
+    return maxGameRank(this.ascensionLevel || 0);
+  }
+
+  getGameRank(key) {
+    return rankFromXp(key, this.gameRankXp?.[key] || 0, this.getMaxGameRank());
+  }
+
+  /** Rank, rank massimo, partite che mancano al prossimo rank e moltiplicatore delle vincite. */
+  getGameRankInfo(key, mode) {
+    const max = this.getMaxGameRank();
+    const xp = this.gameRankXp?.[key] || 0;
+    const rank = rankFromXp(key, xp, max);
+    const nextXp = rank < max ? rankXpFor(key, rank + 1) : null;
+    const perPlay = rankPlayWeight(key, mode) * (RANK_XP_BOOST[key] || 1);
+    return {
+      rank,
+      max,
+      xp,
+      prevXp: rankXpFor(key, rank),
+      nextXp,
+      playsToNext: nextXp != null ? Math.max(1, Math.ceil((nextXp - xp) / perPlay)) : 0,
+      boosted: Boolean(RANK_XP_BOOST[key]),
+      mult: key === 'poker' ? 1 : this.getGameWinMultiplier(key, mode),
+    };
+  }
+
+  /** Vincite di un gioco col rank: Mercoldì × rank (il bonus di progressione vale sulla parte del rank). */
+  getGameWinMultiplier(key, mode) {
+    return (
+      this.getMercoldiMultiplier() *
+      rankWinMultiplier(key, this.getGameRank(key), {
+        mode,
+        progression: minigameWinMultiplier(this.getEffortMultiplier()),
+      })
+    );
+  }
+
+  /** Aggiunge partite al rank di un gioco (plays = peso della partita, es. Briscola classica 2). */
+  addGameRankXp(key, plays = 1) {
+    if (!key || !(plays > 0)) return;
+    if (!this.gameRankXp || typeof this.gameRankXp !== 'object') this.gameRankXp = {};
+    const before = this.getGameRank(key);
+    this.gameRankXp[key] = (this.gameRankXp[key] || 0) + plays * (RANK_XP_BOOST[key] || 1);
+    const after = this.getGameRank(key);
+    if (after > before) {
+      const meta = RANKED_GAMES.find((g) => g.key === key);
+      const mult = key === 'poker' ? null : this.getGameWinMultiplier(key);
+      this.notify(
+        `🏅 ${meta?.icon || ''} ${meta?.name || key}: sei salito al Rank ${after}!${mult ? ` Vincite ×${mult.toFixed(2)}` : ' Gli avversari ti rispettano meno…'}`,
+        'win'
+      );
+      this._emit('confetti');
+    }
+  }
+
   getEffortMultiplier() {
     const lazyMult = this.lazyPenaltyActive ? 0.75 : 1;
     const flowMult = this.isFlowActive() ? 1.15 : 1;
@@ -1852,6 +1929,7 @@ export class GameState {
       vipTitles: [...this.vipTitles],
       activeVipTitle: this.activeVipTitle,
       personalRecords: { ...this.personalRecords },
+      gameRankXp: { ...(this.gameRankXp || {}) },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
@@ -2196,6 +2274,7 @@ export class GameState {
       vipTitles: [...this.vipTitles],
       activeVipTitle: this.activeVipTitle,
       personalRecords: { ...this.personalRecords },
+      gameRankXp: { ...(this.gameRankXp || {}) },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
@@ -2409,8 +2488,11 @@ export class GameState {
 
   // === ESTRATTO CONTO & RECORD DI GRUPPO (HALL OF FAME) ===
 
-  recordLedger(category, { spent = 0, won = 0, play = true } = {}) {
+  recordLedger(category, { spent = 0, won = 0, play = true, rankPlays, mode } = {}) {
     if (!category) return;
+    if (play && RANKED_GAMES.some((g) => g.key === category)) {
+      this.addGameRankXp(category, rankPlays ?? rankPlayWeight(category, mode));
+    }
     if (!this.ledger || typeof this.ledger !== 'object') this.ledger = {};
     const cur = this.ledger[category] || { spent: 0, won: 0, plays: 0 };
     cur.spent = Math.max(0, Math.round((cur.spent || 0) + (Number(spent) || 0)));
@@ -2562,7 +2644,7 @@ export class GameState {
 
     // Premi calcolati sul prezzo pieno: lo sconto di Marika non li riduce.
     const payout = prize
-      ? Math.round(this.getScaledPrice(IP_SCRATCH.baseCost) * prize.mult * this.getMinigameWinMultiplier())
+      ? Math.round(this.getScaledPrice(IP_SCRATCH.baseCost) * prize.mult * this.getGameWinMultiplier('scratch'))
       : 0;
     const ticket = {
       cost,
@@ -2671,7 +2753,7 @@ export class GameState {
     this.recordActivityCategory('versilia');
     this.advanceClock(GAME_MINUTES.vipWheel);
     const prize = pickPrize(VIP_WHEEL.prizes, Math.random());
-    const finalPay = prize ? Math.round(cost * prize.mult * this.getMinigameWinMultiplier()) : 0;
+    const finalPay = prize ? Math.round(cost * prize.mult * this.getGameWinMultiplier('vipWheel')) : 0;
     const labels = {
       jackpot: '👑 JACKPOT SALA VIP!',
       platino: '💎 PREMIO PLATINO VIP!',
@@ -2724,7 +2806,7 @@ export class GameState {
     const isNumber = mode === 'number';
     const spec = VIP_HIGH_ROLLER.modes[isNumber ? 'number' : 'color'];
     const won = Math.random() < spec.chance;
-    const payout = won ? Math.round(bet * spec.mult * this.getMinigameWinMultiplier()) : 0;
+    const payout = won ? Math.round(bet * spec.mult * this.getGameWinMultiplier('vipHighRoller')) : 0;
     this.recordLedger('vipHighRoller', { spent: bet, won: payout, play: true });
     if (won) {
       this.money += payout;
@@ -3834,7 +3916,7 @@ export class GameState {
     const symbols = reels.map((idx) => SLOT_SYMBOLS[idx]);
     const mercMult = this.getMercoldiMultiplier();
     const hotSlotMult = this.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
-    const totalMult = this.getMinigameWinMultiplier() * hotSlotMult;
+    const totalMult = this.getGameWinMultiplier('slots') * hotSlotMult;
 
     let payout = 0;
     let message = '';
@@ -4300,6 +4382,55 @@ export class GameState {
     return { ok: true };
   }
 
+  /**
+   * Aviator del Berò: gioco fisso (cabinato in Camera, o Steam Deck ovunque), senza limite
+   * giornaliero. Puntata unificata, vincita col rank di Aviator e il bonus del condizionatore.
+   */
+  recordAviatorRound(stakeEuro, rawPayoutEuro, label) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) {
+      return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}, hai sonno! Vai a letto.` };
+    }
+    const requestedStake = Math.max(0, Math.floor(Number(stakeEuro) || 0));
+    const stake = Math.min(this.getMaxGameBet(), requestedStake);
+    const stakeRatio = requestedStake > 0 ? stake / requestedStake : 1;
+    if (stake > 0 && !this.canAfford(stake)) {
+      return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
+    }
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.markGameplayAction();
+    if (stake > 0) this.money -= stake;
+
+    const payout =
+      rawPayoutEuro > 0
+        ? Math.max(
+            1,
+            Math.round(rawPayoutEuro * stakeRatio * this.getGameWinMultiplier('aviator') * this.getBedroomAcMultiplier())
+          )
+        : 0;
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += Math.max(0, payout - stake);
+      if (this.isMercoldi()) this.mercoldiWins += 1;
+      if (payout >= stake * 2 && stake > 0) {
+        this._emit('sound', 'jackpot');
+        this._emit('confetti');
+      } else {
+        this._emit('sound', 'win');
+      }
+    } else {
+      this._emit('sound', 'loss');
+    }
+    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(GAME_MINUTES.aviator);
+    this._saveLocal();
+    const delta = payout - stake;
+    this._emit('chipsChange', { chips: this.money, delta });
+    this._emit('stateChange');
+    this._checkAchievements();
+    if (label) this.notify(label, delta >= 0 ? 'win' : 'loss');
+    return { ok: true, stake, payout, delta };
+  }
+
   recordConsoleMiniGame(consoleId, stakeEuro, rawPayoutEuro, label) {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (!this.hasConsole(consoleId)) return { ok: false, reason: 'Console non posseduta' };
@@ -4349,7 +4480,7 @@ export class GameState {
     }
 
     if (this.dayPhase !== DayPhase.MORNING) {
-      this.advanceClock(consoleId === 'steamdeck' ? GAME_MINUTES.aviator : 15);
+      this.advanceClock(15);
     }
     this._saveLocal();
     const delta = payout - stake;

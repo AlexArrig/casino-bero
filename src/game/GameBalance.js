@@ -257,3 +257,137 @@ export function pickPrize(prizes, roll) {
 export function briscolaMinutes(mode) {
   return mode === 'fast' ? GAME_MINUTES.briscolaFast : GAME_MINUTES.briscolaClassic;
 }
+
+// -----------------------------------------------------------------------------
+// Rank per gioco
+// -----------------------------------------------------------------------------
+// Ogni gioco ha un rank che sale con le partite giocate a quel gioco: i giochi rapidi
+// chiedono più partite per rank, quelli lunghi meno (vedi RANK_PLAYS_FOR_RANK2).
+// Rank 1 = ritorno rank1Rtp (in pratica nessun profitto); il ritorno cresce in modo
+// lineare e al rank fullModelRank vale targetRtp(minuti) del modello a tempo; oltre
+// continua a crescere. Il bonus di Prestigio/Ascensione (minigameWinMultiplier)
+// moltiplica solo la parte guadagnata coi rank, non il rank 1.
+// Le tabelle dei giochi restano tarate su targetRtp: il rank si applica come
+// moltiplicatore delle vincite (rankWinMultiplier).
+export const RANK_RULES = {
+  rank1Rtp: 0.99,
+  fullModelRank: 5,
+  baseMaxRank: 10,
+  maxRankPerAscension: 2,
+  // partite totali per il rank r = partite per il rank 2 × (r − 1)^xpExponent
+  xpExponent: 1.6,
+};
+
+// Partite per arrivare al rank 2, per gioco. Circa 10 × (5 / minuti di una partita)^0,75:
+// i giochi rapidi chiedono più partite, ma meno che in proporzione al tempo, così anche
+// a Briscola servono diverse partite per ogni rank. Poker: si contano le mani.
+// Gratta e Vinci e High-Roller (1 al giorno) e Ruota VIP (1 a settimana) hanno soglie basse.
+export const RANK_PLAYS_FOR_RANK2 = {
+  plinko: 20, // conta il lancio: una raffica da 5 o 10 patate vale come un lancio singolo
+  slots: 15,
+  roulette: 15,
+  dice: 15,
+  race: 12,
+  aviator: 10,
+  darts: 9,
+  mines: 7,
+  blackjack: 7,
+  poker: 7,
+  foosball: 6,
+  briscola: 4, // la Briscola classica (40 carte) vale 2 partite, la lampo 1
+  scratch: 2,
+  vipHighRoller: 2,
+  vipWheel: 1,
+};
+
+/** Quanto vale una partita per il rank (Briscola classica = 2). */
+export function rankPlayWeight(key, mode) {
+  return key === 'briscola' && mode !== 'fast' ? 2 : 1;
+}
+
+// Giochi poco giocati (dati D1 di dicembre 2026, meno di 20 giocate in tutto):
+// ogni loro partita vale 1,5 per il rank.
+export const RANK_XP_BOOST = {
+  roulette: 1.5,
+  briscola: 1.5,
+  poker: 1.5,
+  foosball: 1.5,
+  mines: 1.5,
+  dice: 1.5,
+  darts: 1.5,
+  race: 1.5,
+};
+
+export const RANKED_GAMES = [
+  { key: 'plinko', icon: '🥔', name: 'Plinko' },
+  { key: 'slots', icon: '🎰', name: 'Slot Friggitora' },
+  { key: 'roulette', icon: '🎡', name: 'Roulette' },
+  { key: 'blackjack', icon: '🃏', name: 'Blackjack' },
+  { key: 'poker', icon: '♠️', name: 'Texas Hold’em' },
+  { key: 'mines', icon: '💣', name: 'Padella Bomba' },
+  { key: 'briscola', icon: '🂡', name: 'Briscola' },
+  { key: 'race', icon: '🏁', name: 'Corsa dei Mezzi' },
+  { key: 'dice', icon: '🎲', name: 'Dadi' },
+  { key: 'foosball', icon: '⚽', name: 'Calcio Balilla' },
+  { key: 'darts', icon: '🎯', name: 'Freccette' },
+  { key: 'aviator', icon: '✈️', name: 'Aviator' },
+  { key: 'scratch', icon: '🎟️', name: 'Gratta e Vinci IP' },
+  { key: 'vipWheel', icon: '🎡', name: 'Ruota VIP' },
+  { key: 'vipHighRoller', icon: '💎', name: 'Tavolo High-Roller' },
+];
+
+/** Minuti di gioco di una giocata, per gioco del rank (Briscola: per modalità). */
+export function rankGameMinutes(key, mode) {
+  if (key === 'briscola') return briscolaMinutes(mode);
+  if (key === 'scratch') return GAME_MINUTES.ipScratch;
+  return GAME_MINUTES[key] ?? 5;
+}
+
+export function maxGameRank(ascensionLevel = 0) {
+  return RANK_RULES.baseMaxRank + RANK_RULES.maxRankPerAscension * Math.max(0, Math.floor(ascensionLevel || 0));
+}
+
+/** Partite totali (pesate) per arrivare al rank r nel gioco key. */
+export function rankXpFor(key, rank) {
+  if (rank <= 1) return 0;
+  return Math.round((RANK_PLAYS_FOR_RANK2[key] ?? 10) * (rank - 1) ** RANK_RULES.xpExponent);
+}
+
+export function rankFromXp(key, xp, maxRank) {
+  let r = 1;
+  while (r < maxRank && (Number(xp) || 0) >= rankXpFor(key, r + 1)) r += 1;
+  return r;
+}
+
+/** Ritorno medio del gioco al rank dato, senza bonus di progressione. */
+export function rankRtp(key, rank, mode) {
+  const target = targetRtp(rankGameMinutes(key, mode));
+  const t = (Math.max(1, rank) - 1) / (RANK_RULES.fullModelRank - 1);
+  return RANK_RULES.rank1Rtp + (target - RANK_RULES.rank1Rtp) * t;
+}
+
+/**
+ * Moltiplicatore da applicare alle vincite (tabelle tarate su targetRtp).
+ * progression = minigameWinMultiplier(effort): sopra 1 moltiplica solo il guadagno
+ * dato dai rank, sotto 1 (malus) riduce tutto.
+ */
+export function rankWinMultiplier(key, rank, { mode, progression = 1 } = {}) {
+  const target = targetRtp(rankGameMinutes(key, mode));
+  const base = RANK_RULES.rank1Rtp;
+  const edge = rankRtp(key, rank, mode) - base;
+  const bonus = Math.max(1, progression);
+  const malus = Math.min(1, progression);
+  return ((base + edge * bonus) / target) * malus;
+}
+
+// Poker: il rank cambia quanto i bot vedono le puntate (niente moltiplicatori sulle vincite).
+export const POKER_RANK_RULES = {
+  shiftAtRank1: 0.2,
+  shiftPerRank: -0.07,
+  minShift: -0.24, // oltre questo i bot non diventano più larghi (circa dal rank 7)
+};
+
+export function pokerBotShift(rank) {
+  const s = POKER_RANK_RULES.shiftAtRank1 + POKER_RANK_RULES.shiftPerRank * (Math.max(1, rank) - 1);
+  return Math.max(POKER_RANK_RULES.minShift, s);
+}

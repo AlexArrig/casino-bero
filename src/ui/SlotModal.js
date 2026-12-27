@@ -1,5 +1,6 @@
 import { GAME_MINUTES, SLOT_RULES, SLOT_SYMBOLS } from '../game/GameBalance.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
+import { rankBadgeHtml } from './GameRankBadge.js';
 
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
 
@@ -198,6 +199,7 @@ export class SlotModal {
         </div>
 
         <div class="modal-body">
+          ${rankBadgeHtml(gs, 'slots')}
           ${
             this._viewMode === 'records'
               ? '<div data-ref="slotRecordsMount"></div>'

@@ -49,7 +49,16 @@ import {
   IP_SCRATCH,
   VIP_HIGH_ROLLER,
   VIP_WHEEL,
+  RANKED_GAMES,
+  RANK_PLAYS_FOR_RANK2,
+  RANK_RULES,
+  RANK_XP_BOOST,
+  rankGameMinutes,
+  rankPlayWeight,
+  rankXpFor,
   pickPrize,
+  pokerBotShift,
+  rankWinMultiplier,
 } from '../src/game/GameBalance.js';
 import { DartsBoardEngine, FoosballTableEngine } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
@@ -516,10 +525,10 @@ const POKER_STYLES = {
     return ['fold'];
   },
 };
-function pokerRtp(style) {
+function pokerRtp(style, botShift = pokerBotShift(RANK_RULES.fullModelRank)) {
   const [table] = pokerTables([50, 100, 300]);
   const strat = POKER_STYLES[style]();
-  const e = new PokerEngine({ buyIn: table.buyIn, smallBlind: table.sb, bigBlind: table.bb });
+  const e = new PokerEngine({ buyIn: table.buyIn, smallBlind: table.sb, bigBlind: table.bb, botShift });
   const hands = Math.max(20000, Math.floor(N / 5));
   let net = 0;
   let played = 0;
@@ -568,11 +577,20 @@ function highRollerRtp(spec) {
 const rows = [];
 let outOfRange = 0;
 const TOLERANCE = 0.03; // scarto ammesso dal ritorno obiettivo
-const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true } = {}) => {
+// Gioco del rank per ogni riga del report (le tabelle sono tarate al rank fullModelRank).
+const RANK_OF = {
+  briscolaClassic: ['briscola', 'classic'],
+  briscolaFast: ['briscola', 'fast'],
+  ipScratch: ['scratch'],
+};
+const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true, target: targetOverride } = {}) => {
   const { rtp, note = '' } = typeof res === 'number' ? { rtp: res } : res;
   const min = minutes ?? GAME_MINUTES[key];
   const sec = seconds ?? REAL_SECONDS[key];
-  const target = inModel ? targetRtp(min) : null;
+  const target = targetOverride ?? (inModel ? targetRtp(min) : null);
+  const [rankKey, rankMode] = RANK_OF[key] || [key];
+  const atRank = (rank, progression = 1) =>
+    bonus ? `${(rtp * rankWinMultiplier(rankKey, rank, { mode: rankMode, progression }) * 100).toFixed(0)}%` : '—';
   const off = target != null && Math.abs(rtp - target) > TOLERANCE;
   if (off) outOfRange += 1;
   rows.push({
@@ -581,9 +599,11 @@ const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true
     'min gioco': min,
     'sec reali*': sec,
     obiettivo: target != null ? `${(target * 100).toFixed(0)}%` : 'fuori modello',
-    'RTP P0': `${(rtp * 100).toFixed(1)}%${off ? ' ⚠️' : ''}`,
+    'rank 1': atRank(1),
+    [`RTP rank ${RANK_RULES.fullModelRank}`]: `${(rtp * 100).toFixed(1)}%${off ? ' ⚠️' : ''}`,
     'netto/min gioco': min ? `${(((rtp - 1) / min) * 100).toFixed(2)}%` : '—',
-    ...Object.fromEntries(PROFILES.slice(1).map((p) => [`RTP ${p.id}`, `${(rtp * (bonus ? p.mult : 1) * 100).toFixed(0)}%`])),
+    'rank 10': atRank(10),
+    'rank 10 TOP': atRank(10, PROFILES[2].mult),
     note,
   });
 };
@@ -602,6 +622,9 @@ add('briscolaFast', 'lampo 16', briscolaRtp(true));
 for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false });
+// Poker: il rank cambia i bot. Rank 1 deve stare in pari; oltre il rank 7 i bot non si allargano più.
+add('poker', 'medio · rank 1', pokerRtp('medio', pokerBotShift(1)), { seconds: '—', bonus: false, target: RANK_RULES.rank1Rtp });
+add('poker', 'medio · rank 10', pokerRtp('medio', pokerBotShift(10)), { seconds: '—', inModel: false, bonus: false });
 for (const c of [1.5, 2, 5, 20]) add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—' });
 // Versilia: Gratta e Vinci d’Oro IP (1/giorno), Ruota VIP (1/sett.), High-Roller (1/giorno).
 const lv3Ratio = IP_SCRATCH.marikaLv3Cost / IP_SCRATCH.baseCost;
@@ -618,11 +641,33 @@ console.log(
     '* durata reale stimata: va misurata giocando.',
     'obiettivo = RTP_MODEL.base + RTP_MODEL.perMinute × minuti (src/game/GameBalance.js). ⚠️ = scarto oltre ±3 punti.',
     'netto/min gioco = (RTP − 100%) diviso i minuti: quanto della puntata guadagni (o perdi) in media per minuto.',
-    `Profili (vincite nei minigiochi): ${PROFILES.map((p) => `${p.id} = ×${p.mult.toFixed(2)} (${p.label}, bonus pieno ×${p.effort.toFixed(2)})`).join('; ')}.`,
+    `Rank: a rank 1 il ritorno è ${(RANK_RULES.rank1Rtp * 100).toFixed(0)}%, al rank ${RANK_RULES.fullModelRank} è l'obiettivo, poi continua a salire (rank massimo ${RANK_RULES.baseMaxRank} + ${RANK_RULES.maxRankPerAscension} per Ascensione).`,
+    `rank 10 TOP = bonus di ${PROFILES[2].label} (×${PROFILES[2].mult.toFixed(2)} sulla parte del rank).`,
     'Balilla, Freccette e Poker: bot novizio / medio / bravo, obiettivo sul medio. Aviator: incasso sempre allo stesso moltiplicatore.',
     'Esclusi: Mercoldì ×1,25, talenti del Patron (×1,2 e critico ×2), pity del giocatore, giochi Switch/PS5.',
   ].join('\n')
 );
+// Partite per rank: quante ne servono e quante ore di gioco (nel gioco) valgono.
+const rankRows = RANKED_GAMES.map(({ key, name }) => {
+  const mode = key === 'briscola' ? 'classic' : undefined;
+  const perPlay = rankPlayWeight(key, mode) * (RANK_XP_BOOST[key] || 1);
+  const plays = (r) => Math.ceil(rankXpFor(key, r) / perPlay);
+  const hours = (r) => ((plays(r) * rankGameMinutes(key, mode)) / 60).toFixed(1);
+  return {
+    gioco: name,
+    'partite rank 2': plays(2),
+    'rank 5': plays(5),
+    'rank 10': plays(10),
+    'ore di gioco al rank 10': hours(10),
+    note: [RANK_XP_BOOST[key] ? '⚡ ×1,5' : '', key === 'briscola' ? 'classica (vale 2)' : '', key === 'poker' ? 'mani' : '', key === 'plinko' ? 'lanci (raffica = 1)' : '']
+      .filter(Boolean)
+      .join(' · '),
+  };
+});
+console.log('\nPartite per rank (già con ⚡ e pesi):');
+console.table(rankRows);
+void RANK_PLAYS_FOR_RANK2;
+
 if (outOfRange > 0) {
   console.log(`\n⚠️  ${outOfRange} varianti fuori obiettivo.`);
   process.exitCode = 1;

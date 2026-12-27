@@ -1,10 +1,22 @@
-export const APP_VERSION = '5.10.0';
+export const APP_VERSION = '5.11.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.11.0',
+    title: '🏅 Rank per ogni gioco + ✈️ Cabinato Aviator in Camera!',
+    tag: 'ATTUALE',
+    changes: [
+      '🏅 Ogni gioco ha il suo Rank: sale a ogni partita (i giochi rapidi chiedono più partite, es. 20 lanci di Plinko (una raffica da 10 vale un lancio) o 2 partite di Briscola classica per il Rank 2) e aumenta il moltiplicatore delle vincite. A Rank 1 si va più o meno in pari (ritorno 99%), al Rank 5 si torna alle quote di prima, poi si guadagna sempre di più (es. Briscola classica al Rank 10: 163%).',
+      '📈 Rank massimo 10, +2 per ogni grado di Ascensione. I Rank restano tra Prestigio e Ascensione e i giochi già fatti contano subito.',
+      '⚡ Roulette, Briscola, Poker, Calcio Balilla, Padella Bomba, Dadi, Freccette e Corsa dei Mezzi (i meno giocati) salgono di Rank 1,5 volte più in fretta.',
+      '♠️ Poker: il Rank sale a ogni mano; niente moltiplicatore, ma più sali più gli avversari vedono le puntate alla leggera.',
+      '🔱 Il bonus vincite di Prestigio e Ascensione nei minigiochi ora vale sulla parte guadagnata coi Rank.',
+      '✈️ Aviator diventa un gioco fisso: c’è un cabinato in Camera del Berò, senza limite di partite al giorno. Lo Steam Deck lo porta ovunque (e tiene il +8% sul menù).',
+    ],
+  },
+  {
     version: '5.10.0',
     title: '🎰 Sala VIP e Gratta e Vinci IP ribilanciati: crescono con te!',
-    tag: 'ATTUALE',
     changes: [
       '🎟️ Gratta e Vinci d’Oro IP: costo e premi crescono con Prestigio e Ascensione (premio massimo 15 volte il biglietto). Ritorno medio dal 213% al 113%, in linea con i 15 minuti che costa.',
       '🎡 Ruota VIP: puntata e premi crescono col livello (jackpot 10 volte la puntata). Ritorno medio dal 244% al 118%.',

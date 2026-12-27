@@ -307,6 +307,7 @@ export class BeroBedroom {
     this._buildBedAndNightstand();
     this._buildRoomUpgrades();
     this._buildPrestigeTrophies();
+    this._buildAviatorCabinet();
     this._buildDoorwaySigns();
   }
 
@@ -1661,6 +1662,117 @@ export class BeroBedroom {
       maxX: 3.82,
       minZ: 6.52,
       maxZ: 7.16,
+    });
+  }
+
+  _buildAviatorCabinet() {
+    // === CABINATO AVIATOR DEL BERÒ (Parete Ovest, tra TV e letto: -5.0, 0, 8.6 — guarda +X) ===
+    // Sempre presente: Aviator è un gioco fisso, senza limite giornaliero.
+    const cab = new THREE.Group();
+    cab.position.set(-5.0, 0, 8.6);
+    cab.rotation.y = Math.PI / 2;
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x9b1c2c, roughness: 0.42, metalness: 0.2, flatShading: true });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x14161d, roughness: 0.6, flatShading: true });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0xf4c44e,
+      emissive: 0x7c4a00,
+      emissiveIntensity: 0.4,
+      metalness: 0.85,
+      roughness: 0.22,
+    });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.62, 0.6), bodyMat);
+    body.position.y = 0.81;
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.08, 0.34), darkMat);
+    panel.position.set(0, 1.0, 0.36);
+    panel.rotation.x = 0.28;
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), darkMat);
+    stick.position.set(-0.16, 1.1, 0.38);
+    const knob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.04, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xff3b5c, emissive: 0x660015, roughness: 0.3 })
+    );
+    knob.position.set(-0.16, 1.17, 0.38);
+    const cashBtn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.9 })
+    );
+    cashBtn.position.set(0.14, 1.07, 0.38);
+    cashBtn.rotation.x = 0.28;
+
+    // Schermo con l'aeroplanino rosso disegnato su canvas
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 192;
+    const ctx = canvas.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 192);
+    g.addColorStop(0, '#0b1020');
+    g.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 192);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    for (let x = 0; x <= 256; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 192);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#ff3b5c';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(16, 170);
+    ctx.quadraticCurveTo(150, 160, 200, 60);
+    ctx.stroke();
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.moveTo(228, 44);
+    ctx.lineTo(192, 56);
+    ctx.lineTo(200, 70);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('AVIATOR', 128, 40);
+    const screenTex = new THREE.CanvasTexture(canvas);
+    screenTex.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.42),
+      new THREE.MeshStandardMaterial({ map: screenTex, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.85 })
+    );
+    screen.position.set(0, 1.34, 0.305);
+
+    const marquee = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.16, 0.5), trimMat);
+    marquee.position.set(0, 1.7, 0.02);
+
+    cab.add(body, panel, stick, knob, cashBtn, screen, marquee);
+    for (const m of cab.children) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+    }
+    this.group.add(cab);
+
+    const aviatorInteractable = {
+      stationType: 'aviator',
+      name: 'Cabinato Aviator del Berò',
+      getPrompt: (gameState, isTouch = false) => {
+        const info = gameState.getGameRankInfo?.('aviator');
+        const rank = info ? ` · Rank ${info.rank}` : '';
+        return isTouch ? `✈️ Aviator${rank}` : `[E] o [Click] ✈️ Gioca ad Aviator${rank}`;
+      },
+      interact: () => this.callbacks.onOpenAviator?.(),
+    };
+    for (const mesh of cab.children) {
+      mesh.userData.interactable = aviatorInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
+    this.colliders.push({
+      minX: -5.45,
+      maxX: -4.55,
+      minZ: 8.2,
+      maxZ: 9.0,
     });
   }
 

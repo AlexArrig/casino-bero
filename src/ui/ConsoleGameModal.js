@@ -1,4 +1,7 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
+import { rankBadgeHtml } from './GameRankBadge.js';
+
+const AVIATOR_META = { icon: '✈️', name: 'Cabinato Aviator del Berò' };
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { AVIATOR_RULES, GAME_MINUTES, aviatorClimbSpeed, aviatorCrashPoint } from '../game/GameBalance.js';
 
@@ -62,7 +65,9 @@ export class ConsoleGameModal {
 
   open(consoleId) {
     this._stopLoops();
-    this.consoleId = consoleId;
+    // Aviator è un gioco fisso: lo Steam Deck lo apre ovunque, senza limite giornaliero.
+    this.consoleId = consoleId === 'steamdeck' ? 'aviator' : consoleId;
+    consoleId = this.consoleId;
     this.isOpen = true;
     this.root.classList.remove('hidden');
 
@@ -76,7 +81,7 @@ export class ConsoleGameModal {
 
     if (consoleId === 'switch') this._renderSwitchGame();
     else if (consoleId === 'ps5') this._renderPs5Game();
-    else if (consoleId === 'steamdeck') this._renderSteamDeckGame();
+    else if (consoleId === 'aviator') this._renderSteamDeckGame();
     else this.close();
   }
 
@@ -116,31 +121,34 @@ export class ConsoleGameModal {
       <div class="stake-section ${locked ? 'locked-stake' : ''}">
         <div class="stake-header">
           <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake.toLocaleString('it-IT')} €` : 'Gratis (0 €)'}</strong></span>
-          <span>Partite oggi: <strong>${this.gameState.getConsolePlaysLeft(this.consoleId)}/3</strong></span>
+          ${
+            this.consoleId === 'aviator'
+              ? ''
+              : `<span>Partite oggi: <strong>${this.gameState.getConsolePlaysLeft(this.consoleId)}/3</strong></span>`
+          }
         </div>
         <div class="stake-row">${buttons}</div>
       </div>
+      ${this.consoleId === 'aviator' ? rankBadgeHtml(this.gameState, 'aviator') : ''}
     `;
   }
 
   _finishGame(stake, rawPayout, title, summary) {
     this._stopLoops();
-    const consoleMeta = getConsoleById(this.consoleId);
-    const res = this.gameState.recordConsoleMiniGame(
-      this.consoleId,
-      stake,
-      rawPayout,
-      rawPayout > 0
-        ? `${consoleMeta?.icon || '🎮'} ${title}`
-        : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`
-    );
-    const ledgerCat = this.consoleId === 'steamdeck' ? 'aviator' : 'console';
+    const isAviator = this.consoleId === 'aviator';
+    const consoleMeta = isAviator ? AVIATOR_META : getConsoleById(this.consoleId);
+    const label =
+      rawPayout > 0 ? `${consoleMeta?.icon || '🎮'} ${title}` : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`;
+    const res = isAviator
+      ? this.gameState.recordAviatorRound(stake, rawPayout, label)
+      : this.gameState.recordConsoleMiniGame(this.consoleId, stake, rawPayout, label);
+    const ledgerCat = isAviator ? 'aviator' : 'console';
     if (res.ok) this.gameState.recordLedger(ledgerCat, { spent: res.stake, won: res.payout || 0, play: true });
-    if (this.consoleId === 'steamdeck' && (res.payout || 0) > 0) {
+    if (isAviator && (res.payout || 0) > 0) {
       this.gameState.submitRecord('aviator', res.payout, title);
     }
 
-    const playsLeft = this.gameState.getConsolePlaysLeft(this.consoleId);
+    const playsLeft = isAviator ? Infinity : this.gameState.getConsolePlaysLeft(this.consoleId);
     const won = (res.payout || 0) > 0;
     const delta = res.delta || 0;
     const deltaLabel =
@@ -165,16 +173,17 @@ export class ConsoleGameModal {
             <div class="result-quote">${summary}</div>
           </div>
           <div class="morning-subcard">
-            Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong> · Partite rimaste oggi: <strong>${playsLeft}/3</strong>
+            Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong>${isAviator ? '' : ` · Partite rimaste oggi: <strong>${playsLeft}/3</strong>`}
           </div>
+          ${isAviator ? rankBadgeHtml(this.gameState, 'aviator') : ''}
           <div class="result-actions">
             ${
               playsLeft > 0 && !this.gameState.isSleepyTime()
-                ? `<button type="button" class="btn-primary" data-action="replay">⚡ Rigiochi subito! (${playsLeft}/3)</button>`
+                ? `<button type="button" class="btn-primary" data-action="replay">⚡ Rigiochi subito!${isAviator ? '' : ` (${playsLeft}/3)`}</button>`
                 : ''
             }
             ${
-              this.consoleId === 'steamdeck'
+              isAviator
                 ? `<div data-ref="aviatorRecordsMount" style="margin-top:8px"></div>`
                 : ''
             }
@@ -190,7 +199,7 @@ export class ConsoleGameModal {
     this.root.querySelector('[data-action="replay"]')?.addEventListener('click', () => {
       this.open(this.consoleId);
     });
-    if (this.consoleId === 'steamdeck') {
+    if (isAviator) {
       const mount = this.root.querySelector('[data-ref="aviatorRecordsMount"]');
       if (mount) mountGameRecordsCard(mount, 'aviator', this.gameState);
     }
@@ -415,6 +424,9 @@ export class ConsoleGameModal {
     let crashAt = 1.0;
     let flyAwayT = 0;
     let lastTs = performance.now();
+    // Potenziale mostrato già col rank di Aviator e il condizionatore.
+    const aviatorPayMult =
+      this.gameState.getGameWinMultiplier('aviator') * (this.gameState.getBedroomAcMultiplier?.() || 1);
 
     const drawAviatorCanvas = (canvas, curMult, curElapsed, isFlying, isCrashed, awayT = 0) => {
       if (!canvas) return;
@@ -608,12 +620,12 @@ export class ConsoleGameModal {
     };
 
     const draw = () => {
-      const potential = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
+      const potential = Math.round((this.stake > 0 ? this.stake : 15) * mult * aviatorPayMult);
       this.root.innerHTML = `
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">📟 Steam Deck · ⏱️ +${GAME_MINUTES.aviator}m · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
+              <div class="modal-kicker">🕹️ Cabinato in Camera · ⏱️ +${GAME_MINUTES.aviator}m · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
               <h2 class="modal-title">✈️ Aviator del Berò</h2>
               <div class="modal-sub">Decolla con l’aereoplanino fino a 50x! Incassa PRIMA che voli via!</div>
             </div>
@@ -726,7 +738,7 @@ export class ConsoleGameModal {
             return;
           }
 
-          const curPot = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
+          const curPot = Math.round((this.stake > 0 ? this.stake : 15) * mult * aviatorPayMult);
           if (multEl) multEl.textContent = `${mult.toFixed(2)}x`;
           if (potEl) potEl.textContent = `Incasso attuale: ${curPot.toLocaleString('it-IT')} €`;
           if (btnValEl) btnValEl.textContent = curPot.toLocaleString('it-IT');

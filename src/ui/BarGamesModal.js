@@ -1,4 +1,5 @@
 import { BriscolaTableEngine } from './BriscolaRenderer.js';
+import { rankBadgeHtml } from './GameRankBadge.js';
 import { DartsBoardEngine, FoosballTableEngine } from './FoosballAndDartsEngines.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import {
@@ -276,9 +277,16 @@ export class BarGamesModal {
     }
   }
 
-  _payoutWin(rawAmount, isBig = false) {
+  /** Aggiorna il riquadro del rank senza ridisegnare il gioco (Plinko gira dal vivo). */
+  _refreshRankBadge() {
+    const el = this.root?.querySelector('.game-rank-badge');
+    if (el) el.outerHTML = rankBadgeHtml(this.gameState, this.gameType);
+  }
+
+  _payoutWin(rawAmount, isBig = false, mode) {
     const gs = this.gameState;
-    const mult = gs.getMinigameWinMultiplier();
+    // Vincite col rank del gioco aperto (Mercoldì e bonus di progressione inclusi).
+    const mult = gs.getGameWinMultiplier(this.gameType, mode);
     const boosted = gs.applyPatronWinBoost(Math.max(1, Math.round(rawAmount * mult)), {
       isCasinoGame: true,
     });
@@ -394,7 +402,11 @@ export class BarGamesModal {
           <button type="button" class="meal-tab ${this._viewMode === 'records' ? 'active' : ''}" data-action="view-mode" data-mode="records" ${busy ? 'disabled' : ''}><span>🏆 Record del Gruppo</span></button>
         </div>
 
-        <div class="modal-body">${bodyHtml}</div>
+        <div class="modal-body">${
+          this._viewMode === 'play'
+            ? rankBadgeHtml(gs, this.gameType, this.gameType === 'briscola' ? this._briscola.mode : undefined)
+            : ''
+        }${bodyHtml}</div>
       </div>
     `;
 
@@ -783,11 +795,11 @@ export class BarGamesModal {
     const won = slotMult >= 1.0;
     let payout = 0;
     if (rawPayout >= 1) {
-      const mult = gs.getMinigameWinMultiplier();
+      const mult = gs.getGameWinMultiplier('plinko');
       payout = Math.max(1, Math.round(rawPayout * mult));
       gs.addChips(payout);
     }
-    gs.recordLedger('plinko', { spent: bet, won: payout, play: true });
+    gs.recordLedger('plinko', { spent: bet, won: payout, play: true, rankPlays: 0 });
     if (payout > 0) {
       gs.submitRecord('plinko', payout, `${slotMult}x (puntata ${bet}€)`);
     }
@@ -940,6 +952,9 @@ export class BarGamesModal {
     });
 
     gs.advanceClock(GAME_MINUTES.plinko);
+    // Per il rank conta il lancio, non la patata: una raffica vale come un lancio singolo.
+    gs.addGameRankXp('plinko', 1);
+    this._refreshRankBadge();
     this._syncPlinkoLiveDom();
     this._ensurePlinkoLoop();
   }
@@ -953,7 +968,9 @@ export class BarGamesModal {
 
     const actual = Math.min(count, Math.floor(gs.money / bet));
     if (actual <= 0) return;
-
+    // Una raffica (5 o 10 patate) conta come un solo lancio per il rank.
+    gs.addGameRankXp('plinko', 1);
+    this._refreshRankBadge();
     for (let i = 0; i < actual; i += 1) {
       this._addTimer(() => {
         if (!this.isOpen || this.gameType !== 'plinko' || this._viewMode !== 'play') return;
@@ -1276,8 +1293,8 @@ export class BarGamesModal {
         b.table = null;
         const winMult = b.mode === 'fast' ? BRISCOLA_MULTS.fast : BRISCOLA_MULTS.classic;
         if (b.playerPts > b.aiPts) {
-          const payout = this._payoutWin(b.bet * winMult, true);
-          gs.recordLedger('briscola', { spent: b.bet, won: payout, play: true });
+          const payout = this._payoutWin(b.bet * winMult, true, b.mode);
+          gs.recordLedger('briscola', { spent: b.bet, won: payout, play: true, mode: b.mode });
           gs.submitRecord('briscola', payout, `${b.playerPts}–${b.aiPts} vs ${oppName}`);
           b.result = {
             tone: 'win',
@@ -1286,7 +1303,7 @@ export class BarGamesModal {
           };
         } else if (b.playerPts === b.aiPts) {
           gs.addChips(b.bet);
-          gs.recordLedger('briscola', { spent: b.bet, won: b.bet, play: true });
+          gs.recordLedger('briscola', { spent: b.bet, won: b.bet, play: true, mode: b.mode });
           gs.emitSound('click');
           b.result = {
             tone: 'info',
@@ -1294,7 +1311,7 @@ export class BarGamesModal {
             text: `Stessi punti! Puntata restituita (${b.bet} €).`,
           };
         } else {
-          gs.recordLedger('briscola', { spent: b.bet, won: 0, play: true });
+          gs.recordLedger('briscola', { spent: b.bet, won: 0, play: true, mode: b.mode });
           gs.recordGamblingOutcome(false);
           gs.emitSound('loss');
           b.result = {

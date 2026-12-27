@@ -460,6 +460,7 @@ async function bootstrap() {
     onOpenGarage: openGarage,
     onOpenRadio: openRadio,
     onOpenWardrobe: () => openWardrobe('shirt'),
+    onOpenAviator: () => openConsoleMiniGame('aviator', false),
     onToggleAcHeater: () => {
       if (blockIfJuveLive()) return;
       gameState.toggleAcHeater();
@@ -975,7 +976,7 @@ async function bootstrap() {
     if (casinoGamesModal.isOpen) return '🎡 Al Casinò';
     if (slotModal.isOpen) return '🎰 Alla Slot';
     if (barGamesModal.isOpen) return '🕹️ In Sala Giochi';
-    if (consoleGameModal.isOpen) return '🎮 Alla Console';
+    if (consoleGameModal.isOpen) return consoleGameModal.consoleId === 'aviator' ? '✈️ Ad Aviator' : '🎮 Alla Console';
     if (juveModal.isOpen) return '⚽ Guarda la Juve';
     if (tvHubModal.isOpen) return '📺 Alla TV';
     if (garageModal.isOpen) return '🚙 Nel Garage';

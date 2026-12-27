@@ -250,7 +250,7 @@ export class PokerEngine {
   /**
    * @param {{ buyIn: number, smallBlind: number, bigBlind: number }} config
    */
-  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10 }) {
+  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift }) {
     this.smallBlind = smallBlind;
     this.buyIn = buyIn;
     this.bigBlind = bigBlind;
@@ -275,7 +275,7 @@ export class PokerEngine {
       ...POKER_BOTS.map((bot, idx) => ({
         index: idx + 1,
         ...bot,
-        tightness: (bot.tightness || 0.35) + POKER_RULES.botTightnessShift,
+        tightness: (bot.tightness || 0.35) + botShift,
         isHuman: false,
         stack: Math.round(buyIn * (0.9 + Math.random() * 0.4)),
         cards: [],

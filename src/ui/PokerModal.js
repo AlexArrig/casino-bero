@@ -1,6 +1,7 @@
 import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { GAME_MINUTES, pokerTables } from '../game/GameBalance.js';
+import { GAME_MINUTES, pokerBotShift, pokerTables } from '../game/GameBalance.js';
+import { rankBadgeHtml } from './GameRankBadge.js';
 
 const POKER_HAND_MINUTES = GAME_MINUTES.poker;
 
@@ -78,7 +79,8 @@ export class PokerModal {
     // Restituisci sempre al saldo del Berò lo stack rimasto al tavolo!
     if (this.engine) {
       const remaining = this.engine.getHuman().stack;
-      this.gameState.recordLedger('poker', { spent: this._sessionBuyIn || 0, won: remaining, play: true });
+      // Per il rank si contano le mani (sotto), non la sessione.
+      this.gameState.recordLedger('poker', { spent: this._sessionBuyIn || 0, won: remaining, play: true, rankPlays: 0 });
       this._sessionBuyIn = 0;
       if (remaining > 0) {
         this.gameState.addChips(remaining);
@@ -110,7 +112,12 @@ export class PokerModal {
     }
     if (!this.gameState.spendChips(actualBuyIn)) return;
 
-    this.engine = new PokerEngine({ buyIn: actualBuyIn, smallBlind: sb, bigBlind: bb });
+    this.engine = new PokerEngine({
+      buyIn: actualBuyIn,
+      smallBlind: sb,
+      bigBlind: bb,
+      botShift: pokerBotShift(this.gameState.getGameRank('poker')),
+    });
     this._startHand();
   }
 
@@ -137,6 +144,7 @@ export class PokerModal {
       if (!this._celebratedHand) {
         this._celebratedHand = true;
         this.gameState.advanceClock(POKER_HAND_MINUTES);
+        this.gameState.addGameRankXp('poker', 1);
         this.gameState.recordActivityCategory('casino');
         this.gameState.addNpcXp('polpo', 14);
         if (this.engine.winners.includes(0)) {
@@ -248,6 +256,7 @@ export class PokerModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
         <div class="modal-body">
+          ${rankBadgeHtml(this.gameState, 'poker')}
           <div class="morning-subcard">
             Siediti al tavolo ovale da 6 contro <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima) e gli altri! Quando ti alzi, le tue fiches tornano subito nel tuo saldo.
           </div>
