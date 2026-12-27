@@ -164,7 +164,9 @@ export const VIP_TITLES = [
   { id: 'leggenda_bero', label: '👑 Leggenda del Sogno', price: 25000 },
 ];
 
-export const ROUND_FOR_FRIENDS_PRICE = 1500;
+export const ROUND_FOR_FRIENDS_PRICE = 2500;
+/** Giro al gruppo (Sala VIP, v5.18.0): vincite dei piatti ×2 a chi è in Casa fino a quando dorme. */
+export const GROUP_ROUND_DISH_MULT = 2;
 export const JEEP_CARWASH_PRICE = 150;
 
 export const PEC_NIGHT_TIERS = [

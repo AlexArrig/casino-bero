@@ -43,7 +43,8 @@ export class VersiliaModal {
 
   open(defaultTab = 'q8') {
     this._destroyScratchWidget();
-    this.tab = defaultTab;
+    // La Sala VIP ora è un'app a parte (LifestyleModal, v5.18.0).
+    this.tab = defaultTab === 'mechanic' ? 'mechanic' : 'q8';
     this._log = '';
     this._boltHits = 0;
     this._activeTicket = null;
@@ -208,69 +209,6 @@ export class VersiliaModal {
             </div>
           </div>
         `;
-    } else {
-      const wheelCost = gs.getVipWheelCost();
-      const wheelTop = Math.round(wheelCost * VIP_WHEEL.prizes[0].mult);
-      const hrBet = gs.getVipHighRollerBet();
-      const hrColor = VIP_HIGH_ROLLER.modes.color.mult;
-      const hrNumber = VIP_HIGH_ROLLER.modes.number.mult;
-      bodyHtml = `
-        <div class="morning-subcard">
-          🎰 <strong>Sala VIP Clandestina della Versilia</strong> — Riservata a chi arriva in <strong>Jeep Avenger</strong> (Capitolo 3+) + Torneo mensile <strong>Il Polpo Invitational</strong> (Giorno 21 o Cap. 4 · Polpo Lv.${polpoProg.level}).
-        </div>
-
-        <div class="shop-list">
-          <div class="shop-item ${!vipWheelReady ? 'unlocked' : ''}">
-            <div class="shop-item-left">
-              <span class="shop-icon">🎡</span>
-              <div>
-                <div class="shop-item-title">Ruota della Fortuna VIP (1/sett.) <span class="shop-bonus">fino a ${wheelTop.toLocaleString('it-IT')} €!</span></div>
-                <div class="shop-item-desc">${cap3 && travel.hasJeepReady ? `Puntata ${wheelCost.toLocaleString('it-IT')} € (⏱️ +${GAME_MINUTES.vipWheel}m): vinci premi platino o kit Power-Up!${rankInlineHtml(gs, 'vipWheel')}` : '🔒 Richiede Capitolo 3 + Jeep Avenger pronta.'}</div>
-              </div>
-            </div>
-            ${
-              !vipWheelReady
-                ? `<span class="shop-badge-owned">GIRATA ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="vip-wheel" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= wheelCost ? '' : 'disabled'}>${wheelCost.toLocaleString('it-IT')} €</button>`
-            }
-          </div>
-
-          <div class="shop-item ${gs.todayFlags.vipHighRollerToday ? 'unlocked' : ''}">
-            <div class="shop-item-left">
-              <span class="shop-icon">💎</span>
-              <div>
-                <div class="shop-item-title">Tavolo High-Roller (1/giorno · ${hrBet.toLocaleString('it-IT')} €)</div>
-                <div class="shop-item-desc">${cap3 && travel.hasJeepReady ? `Colpo secco da veri ricchi (⏱️ +${GAME_MINUTES.vipHighRoller}m): Colore (${hrColor}x) o Numero Secco (${hrNumber}x)!${rankInlineHtml(gs, 'vipHighRoller')}` : '🔒 Richiede Capitolo 3 + Jeep Avenger pronta.'}</div>
-              </div>
-            </div>
-            ${
-              gs.todayFlags.vipHighRollerToday
-                ? `<span class="shop-badge-owned">FATTO ✓</span>`
-                : `
-                  <div style="display:flex;gap:4px">
-                    <button type="button" class="shop-buy-btn" data-action="vip-hr-color" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= hrBet ? '' : 'disabled'}>${hrColor}x</button>
-                    <button type="button" class="shop-buy-btn trophy" data-action="vip-hr-num" ${travel.ok && travel.hasJeepReady && cap3 && gs.money >= hrBet ? '' : 'disabled'}>${hrNumber}x</button>
-                  </div>
-                `
-            }
-          </div>
-
-          <div class="shop-item ${gs.lastPolpoTourneyWeek === curWeek ? 'unlocked' : ''}">
-            <div class="shop-item-left">
-              <span class="shop-icon">🐙</span>
-              <div>
-                <div class="shop-item-title">Torneo "Il Polpo Invitational" <span class="shop-bonus">1° posto +2.200 €</span></div>
-                <div class="shop-item-desc">Buy-in 300 € (⏱️ +45m · +45 XP Polpo). Attivo il Giorno 21 del mese o con Capitolo 4!</div>
-              </div>
-            </div>
-            ${
-              gs.lastPolpoTourneyWeek === curWeek
-                ? `<span class="shop-badge-owned">GIOCATO ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="polpo-tourney" ${tourneyReady && gs.money >= 300 ? '' : 'disabled'}>300 €</button>`
-            }
-          </div>
-        </div>
-      `;
     }
 
     this._destroyScratchWidget();
@@ -279,7 +217,7 @@ export class VersiliaModal {
         <div class="modal-header">
           <div>
             <div class="modal-kicker">📍 Uscita in Versilia · ⏰ ${gs.clockText}</div>
-            <h2 class="modal-title">🗺️ Giro in Versilia</h2>
+            <h2 class="modal-title">${this.tab === 'mechanic' ? '🔧 Officina' : '⛽ IP da Marika'}</h2>
             <div class="modal-sub">
               Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Veicolo: <strong>${travel.hasJeepReady ? '🚙 Jeep Avenger' : travel.hasScooter ? '🛵 Liberty 150S' : 'Nessuno'}</strong>
             </div>
@@ -290,7 +228,6 @@ export class VersiliaModal {
         <div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'q8' ? 'active' : ''}" data-action="tab" data-tab="q8"><span>⛽ IP Marika</span></button>
           <button type="button" class="meal-tab ${this.tab === 'mechanic' ? 'active' : ''}" data-action="tab" data-tab="mechanic"><span>🔧 Officina${gs.isJeepAtMechanic() ? '!' : ''}</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'vip' ? 'active' : ''}" data-action="tab" data-tab="vip"><span>🎰 Sala VIP</span></button>
         </div>
 
         <div class="modal-body">

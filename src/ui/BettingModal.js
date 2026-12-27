@@ -505,7 +505,7 @@ export class BettingModal {
             </div>
             <h2 class="modal-title">${slotMeta.icon} ${slotMeta.label} in Cucina</h2>
             <div class="modal-sub">
-              Saldo: <strong>${this.gameState.money} €</strong>${passivePct > 0 ? ` · Bonus +${passivePct}%` : ''}
+              Saldo: <strong>${this.gameState.money} €</strong>${passivePct > 0 ? ` · Bonus +${passivePct}%` : ''}${this.gameState.hasGroupRoundToday?.() ? ' · <strong>🍻 Giro: vincite ×2</strong>' : ''}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>

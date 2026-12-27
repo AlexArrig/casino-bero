@@ -11,7 +11,7 @@ import {
   TROPHIES,
   WARDROBE_ITEM,
 } from '../game/ShopCatalog.js';
-import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
+import { ENDGAME_UPGRADES, GOURMET_TIERS } from '../game/MoneySinkCatalog.js';
 import { RADIO_ITEM } from '../game/RadioCatalog.js';
 
 export class ShopModal {
@@ -442,6 +442,8 @@ export class ShopModal {
                 </div>`
           }
 
+          ${this._gourmetSectionHtml()}
+
           <div class="shop-section-title">🍀 Perk Casinò & Power-Up</div>
           <div class="shop-list">${permanentPerksHtml}${powerupsHtml}</div>
 
@@ -469,6 +471,37 @@ export class ShopModal {
     }
   }
 
+  /** Spesa Gourmet della Friggitora (spostata qui dalle Spese, v5.18.0). */
+  _gourmetSectionHtml() {
+    const gs = this.gameState;
+    const items = GOURMET_TIERS.map((g) => {
+      const active = gs.todayFlags.gourmetTier === g.id;
+      const overridden = gs.todayFlags.gourmetTier === 'stellato' && g.id === 'evo';
+      const price = gs.getScaledPrice(g.price);
+      const canBuy = !active && !overridden && gs.money >= price;
+      return `
+        <div class="shop-item ${active ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">${g.icon}</span>
+            <div>
+              <div class="shop-item-title">${g.name} <span class="shop-bonus">×${g.bonusMult} oggi</span></div>
+              <div class="shop-item-desc">${g.description}</div>
+            </div>
+          </div>
+          ${
+            active
+              ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
+              : `<button type="button" class="shop-buy-btn" data-action="buy-gourmet" data-id="${g.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
+          }
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="shop-section-title">🍳 Spesa Gourmet per la Friggitora (Oggi)</div>
+      <div class="shop-list">${items}</div>
+    `;
+  }
+
   _bindEvents() {
     this.root.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -476,6 +509,11 @@ export class ShopModal {
 
         if (action === 'close') {
           this.close();
+          return;
+        }
+        if (action === 'buy-gourmet') {
+          this.gameState.buyGourmetForToday(btn.dataset.id);
+          this.render(true);
           return;
         }
         if (action === 'jeep-cash') {

@@ -614,6 +614,16 @@ export class LobbyRoom extends DurableObject {
       return;
     }
 
+    if (data.type === 'group_round') {
+      // Giro al gruppo dalla Sala VIP: a chi è in Casa vincite dei piatti ×2 fino a quando dorme.
+      const now = Date.now();
+      if (now - (att.lastGroupRound || 0) < 20000) return;
+      att.lastGroupRound = now;
+      this._setAttachment(ws, att);
+      this._broadcast({ type: 'group_round', fromId: att.id, fromName: att.username }, ws);
+      return;
+    }
+
     if (data.type === 'toast_round') {
       const targetId = sanitizeShortText(data.targetId || '', 64);
       const targetName = sanitizeShortText(data.targetName || 'Amico', 24);

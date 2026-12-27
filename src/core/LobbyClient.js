@@ -248,6 +248,11 @@ export class LobbyClient {
       return;
     }
 
+    if (msg.type === 'group_round' && msg.fromId && msg.fromId !== this.selfId) {
+      this._emit('groupRound', { fromId: msg.fromId, fromName: msg.fromName || 'Amico' });
+      return;
+    }
+
     if (msg.type === 'toast_round' && msg.fromId && msg.fromId !== this.selfId) {
       this._emit('toastRound', {
         fromId: msg.fromId,
@@ -358,6 +363,17 @@ export class LobbyClient {
     if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
     try {
       this._ws.send(JSON.stringify({ type: 'celebrate', kind, label: String(label || '').slice(0, 56) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Giro al gruppo pagato in Sala VIP: arriva a tutti quelli in stanza. */
+  sendGroupRound() {
+    if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'group_round' }));
       return true;
     } catch {
       return false;

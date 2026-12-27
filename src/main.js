@@ -336,6 +336,10 @@ async function bootstrap() {
   };
 
   const openVersilia = (tab = 'q8') => {
+    if (tab === 'vip') {
+      openLifestyle('vip');
+      return;
+    }
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
@@ -635,6 +639,8 @@ async function bootstrap() {
 
   lifestyleModal = new LifestyleModal(modalContainer, gameState, cloudSync, {
     onClose: () => resumeExploration(),
+    // Sala VIP: il Giro al gruppo arriva a chi è in Casa (true se inviato).
+    onGroupRound: () => Boolean(lobbyClient?.isConnected?.() && lobbyClient.sendGroupRound()),
     onVacationBooked: () => {
       world.syncUnlocks(gameState);
       player.teleportToBedroom();
@@ -793,6 +799,12 @@ async function bootstrap() {
       else if (app === 'tv') openTvHub('tg');
       else if (app === 'radio') openRadio();
       else if (app === 'career') openProgression(gameState.hasClaimableRecipeMilestone() ? 'recipes' : 'chapters');
+      else if (app === 'ip') openVersilia('q8');
+      else if (app === 'mechanic') openVersilia('mechanic');
+      else if (app === 'vacations') openLifestyle('vacations');
+      else if (app === 'vip') openLifestyle('vip');
+      else if (app === 'chapters') openProgression('chapters');
+      else if (app === 'recipes') openProgression('recipes');
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
     },
@@ -988,6 +1000,10 @@ async function bootstrap() {
       gameState.notify(`🎉 ${fromName}: ${label || 'Ha appena fatto un colpaccio!'}`, 'win');
     }
   });
+  lobbyClient.on('groupRound', ({ fromName }) => {
+    gameState.receiveGroupRound(fromName);
+  });
+
   lobbyClient.on('toastRound', ({ fromId, fromName, targetId, targetName, isForMe }) => {
     const senderPos = remotePlayers.triggerEmote(fromId, 'cheer', '🍻 Giro al Bar!');
     if (senderPos) world.spawnConfetti(senderPos);

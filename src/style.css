@@ -6639,3 +6639,24 @@ body.mobile-ui .chat-log {
 .phone-folder-grid .phone-app {
   padding: 16px 6px;
 }
+
+/* Smartphone v5.18.0: cartelle su 4 colonne e app bloccate */
+.phone-folders-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.phone-folders-row .phone-app {
+  padding: 10px 4px;
+}
+.phone-folders-row .phone-folder-icons {
+  font-size: 13px;
+  min-height: 28px;
+}
+.phone-folders-row strong {
+  font-size: 11px;
+}
+.phone-app.locked {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  border-style: dashed;
+}

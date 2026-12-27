@@ -60,14 +60,12 @@ function escapeHtml(text) {
 
 const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '🍰', '🍲', '🍤'];
 
-// Home dello Smartphone (v5.17.0): tre app rapide e il resto in cartelle.
-const PHONE_QUICK_APPS = ['menu', 'scratch', 'sleep'];
+// Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
+const PHONE_ROOT_APPS = ['menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
-  { id: 'games', icon: '🎰', label: 'Giochi', hint: 'Roulette, 21, Poker, PC', apps: ['casino', 'blackjack', 'poker', 'pc'] },
-  { id: 'shops', icon: '🛍️', label: 'Negozi', hint: 'Negozio, Stile, Garage', apps: ['shop', 'wardrobe', 'garage', 'versilia'] },
-  { id: 'money', icon: '💶', label: 'Soldi', hint: 'PolpoCoin, Spese, Estratto', apps: ['polpo', 'bills', 'ledger'] },
-  { id: 'fun', icon: '📺', label: 'Svago', hint: 'TV, Radio, Carte', apps: ['tv', 'radio', 'cards'] },
-  { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Amici, Piatti', apps: ['career', 'social', 'dishes'] },
+  { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
+  { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
+  { id: 'fun', icon: '📺', label: 'Svago', hint: 'TV & Radio', apps: ['tv', 'radio'] },
   { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud & Opzioni', apps: ['auth', 'settings'] },
 ];
 
@@ -117,9 +115,6 @@ export class PhoneModal {
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
-    if (view === 'dishes') {
-      this._loadDishes();
-    }
   }
 
   close() {
@@ -281,82 +276,6 @@ export class PhoneModal {
 
             <div class="shop-section-title">📋 Dettaglio per Gioco & Attività</div>
             <div class="ledger-list">${rowsHtml}</div>
-          </div>
-        </div>
-      `;
-    } else if (this.view === 'dishes') {
-      const listHtml = this.dishesLoading
-        ? `<div class="morning-subcard">Caricamento piatti della community...</div>`
-        : this.customDishes.length === 0
-          ? `<div class="morning-subcard">Nessun piatto custom ancora! Proponi il primo piatto della Friggitora!</div>`
-          : this.customDishes
-              .map(
-                (d) => `
-                  <div class="wall-msg">
-                    <div class="wall-msg-head">
-                      <strong>${escapeHtml(d.icon)} ${escapeHtml(d.name)}</strong>
-                      <span>${escapeHtml(d.mealSlot.toUpperCase())} · ${escapeHtml(d.author)}</span>
-                    </div>
-                    <div class="wall-msg-body">${escapeHtml(d.hint)}</div>
-                  </div>
-                `
-              )
-              .join('');
-
-      this.root.innerHTML = `
-        <div class="modal-sheet phone-sheet">
-          <div class="modal-header">
-            <div>
-              <div class="modal-kicker">Menù Community (Cloudflare D1)</div>
-              <h2 class="modal-title">➕ Proponi un Piatto</h2>
-              <div class="modal-sub">I piatti proposti dagli amici entrano nelle scommesse di tutti!</div>
-            </div>
-            <button type="button" class="modal-close" data-action="back">←</button>
-          </div>
-
-          <div class="modal-body">
-            ${this.dishMsg ? `<div class="result-banner win"><div class="result-quote">${escapeHtml(this.dishMsg)}</div></div>` : ''}
-            ${this.dishError ? `<div class="result-banner loss"><div class="result-quote">${escapeHtml(this.dishError)}</div></div>` : ''}
-
-            ${
-              username
-                ? `
-                  <form class="auth-form" data-ref="dishForm">
-                    <div class="jeep-actions">
-                      <label class="auth-label">
-                        <span>Pasto</span>
-                        <select name="mealSlot" class="auth-input">
-                          <option value="pranzo">🍝 Pranzo</option>
-                          <option value="merenda">🥪 Merenda</option>
-                          <option value="cena">🍗 Cena</option>
-                        </select>
-                      </label>
-                      <label class="auth-label">
-                        <span>Icona</span>
-                        <select name="icon" class="auth-input">
-                          ${DISH_EMOJIS.map((em) => `<option value="${em}">${em}</option>`).join('')}
-                        </select>
-                      </label>
-                    </div>
-
-                    <label class="auth-label">
-                      <span>Nome del Piatto (es. Crostini ai fegatini)</span>
-                      <input type="text" name="name" class="auth-input" required minlength="3" maxlength="48" placeholder="Nome del piatto..." />
-                    </label>
-
-                    <label class="auth-label">
-                      <span>Indizio WhatsApp del Berò (opzionale)</span>
-                      <input type="text" name="hint" class="auth-input" maxlength="120" placeholder="es. Profumo di soffritto dal corridoio!" />
-                    </label>
-
-                    <button type="submit" class="btn-primary">🍳 Aggiungi al Menù della Friggitora</button>
-                  </form>
-                `
-                : `<button type="button" class="btn-primary" data-app="auth">☁️ Accedi per proporre un piatto</button>`
-            }
-
-            <div class="shop-section-title">📜 Piatti proposti dagli amici (${this.customDishes.length})</div>
-            <div class="wall-list">${listHtml}</div>
           </div>
         </div>
       `;
@@ -576,28 +495,28 @@ export class PhoneModal {
   _appsRegistry(mealSummary, { username, scratchFree, billsDue, cardsUnique }) {
     const gs = this.gameState;
     const radioName = gs.hasRadio ? this.sound.getRadioInfo().station?.name?.slice(0, 14) || 'Sintonizza' : 'MP3 & Live';
-    const chapterPrize = gs.hasClaimableChapter() || gs.hasClaimableRecipeMilestone();
+    const vipOpen = gs.isVipLoungeUnlocked();
     return {
       menu: { id: 'menu', icon: '🍝', label: 'Menù', sub: mealSummary },
       scratch: { id: 'scratch', icon: '🎟️', label: 'Gratta', sub: scratchFree ? '1 oggi!' : 'Usato ✓', badge: scratchFree ? 'GRATIS' : '' },
       sleep: { id: 'sleep', icon: '🌙', label: 'Dormi', sub: `Vai a G${gs.dayNumber + 1}` },
-      casino: { id: 'casino', icon: '🎡', label: 'Roulette', sub: 'Rosso, Nero, Verde' },
-      blackjack: { id: 'blackjack', icon: '🃏', label: 'Blackjack', sub: 'Sfida la Friggitora' },
-      poker: { id: 'poker', icon: '♠️', label: 'Poker', sub: 'BeròStars 6-Max' },
-      pc: { id: 'pc', icon: '🎮', label: 'PC & Console', sub: 'Giochi, Discord, PEC' },
-      shop: { id: 'shop', icon: '🛋️', label: 'Negozio', sub: 'Jeep & Upgrade' },
-      wardrobe: { id: 'wardrobe', icon: '👔', label: 'Stile', sub: gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio', badge: gs.hasWardrobe ? '' : 'SHOP', soft: true },
-      garage: { id: 'garage', icon: '🚙', label: 'Garage', sub: gs.isJeepAtMechanic() ? `🔧 Officina ${gs.jeep.mechanicDaysLeft}g` : gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger' },
-      versilia: { id: 'versilia', icon: '🗺️', label: 'Versilia', sub: 'IP · Officina · VIP', badge: gs.canPlayPolpoInvitational() ? 'TORNEO!' : '' },
+      shop: { id: 'shop', icon: '🛋️', label: 'Negozio', sub: 'Upgrade & Spesa' },
+      wardrobe: { id: 'wardrobe', icon: '👔', label: 'Armadio', sub: gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio', badge: gs.hasWardrobe ? '' : 'SHOP', soft: true },
       polpo: { id: 'polpo', icon: '🐙', label: 'PolpoCoin', sub: `${gs.polpo.price} €` },
-      bills: { id: 'bills', icon: '🧾', label: 'Spese & VIP', sub: billsDue > 0 ? `${billsDue} €` : 'Gourmet & Vacanze', badge: billsDue > 0 ? 'PAGA!' : '', warn: billsDue > 0 },
+      bills: { id: 'bills', icon: '🧾', label: 'Bollette', sub: billsDue > 0 ? `${billsDue} €` : 'Tutto pagato ✓', badge: billsDue > 0 ? 'PAGA!' : '', warn: billsDue > 0 },
+      cards: { id: 'cards', icon: '🃏', label: 'Carte', sub: `Album ${cardsUnique}/16` },
+      vip: vipOpen
+        ? { id: 'vip', icon: '🎰', label: 'Sala VIP', sub: gs.hasGroupRoundToday() ? '🍻 Piatti ×2 oggi' : 'Ruota, Titoli, Giro', badge: gs.canPlayPolpoInvitational() ? 'TORNEO!' : '' }
+        : { id: 'vip', icon: '🔒', label: 'Sala VIP', sub: 'Cap.3 + Jeep', locked: true },
+      ip: { id: 'ip', icon: '⛽', label: 'IP da Marika', sub: 'Benzina & Gratta d’Oro' },
+      mechanic: { id: 'mechanic', icon: '🔧', label: 'Officina', sub: gs.isJeepAtMechanic() ? `Jeep: ${gs.jeep.mechanicDaysLeft}g` : 'Riparazioni Jeep' },
+      vacations: { id: 'vacations', icon: '✈️', label: 'Vacanze', sub: 'Viaggi possibili' },
+      chapters: { id: 'chapters', icon: '📜', label: 'Capitoli', sub: `Cap.${gs.getCurrentChapter().num} · NPC`, badge: gs.hasClaimableChapter() ? 'PREMIO!' : '' },
+      recipes: { id: 'recipes', icon: '📖', label: 'Ricettario', sub: '150 piatti', badge: gs.hasClaimableRecipeMilestone() ? 'PREMIO!' : '' },
+      social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },
       ledger: { id: 'ledger', icon: '📊', label: 'Estratto', sub: 'Grafico & P/L' },
       tv: { id: 'tv', icon: '📺', label: 'TV & TG', sub: 'PolpoCoin & Schedina' },
       radio: { id: 'radio', icon: '📻', label: 'Radio', sub: escapeHtml(radioName), badge: gs.hasRadio ? '' : 'NEW', soft: true },
-      cards: { id: 'cards', icon: '🃏', label: 'Carte', sub: `Album ${cardsUnique}/16` },
-      career: { id: 'career', icon: '🌟', label: 'Carriera', sub: `Cap.${gs.getCurrentChapter().num} · NPC · Ricette`, badge: chapterPrize ? 'PREMIO!' : '' },
-      social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },
-      dishes: { id: 'dishes', icon: '➕', label: 'Piatti', sub: 'Proponi Menù' },
       auth: { id: 'auth', icon: '☁️', label: 'Cloud', sub: username ? escapeHtml(username) : 'Accedi' },
       settings: { id: 'settings', icon: '⚙️', label: 'Opzioni', sub: 'UI, Audio & Reset' },
     };
@@ -606,7 +525,7 @@ export class PhoneModal {
   _appTileHtml(app) {
     if (!app) return '';
     return `
-      <button type="button" class="phone-app ${app.badge ? 'has-badge' : ''}" data-app="${app.id}">
+      <button type="button" class="phone-app ${app.badge ? 'has-badge' : ''} ${app.locked ? 'locked' : ''}" data-app="${app.id}" ${app.locked ? 'data-locked="1"' : ''}>
         ${app.badge ? `<span class="app-badge ${app.warn ? 'warn' : ''}">${app.badge}</span>` : ''}
         <span class="phone-app-icon">${app.icon}</span>
         <strong>${app.label}</strong>
@@ -614,12 +533,11 @@ export class PhoneModal {
       </button>`;
   }
 
-  /** Home: tre app rapide in alto e il resto raccolto in cartelle. */
+  /** Home: app principali in alto e cartelle sotto. */
   _homeGridHtml(mealSummary, info) {
     const apps = this._appsRegistry(mealSummary, info);
     const folderTile = (f) => {
       const inside = f.apps.map((id) => apps[id]).filter(Boolean);
-      // Sulle cartelle solo gli avvisi che chiedono di fare qualcosa (non SHOP/NEW).
       const badged = inside.find((a) => a.badge && !a.soft);
       return `
         <button type="button" class="phone-app phone-folder ${badged ? 'has-badge' : ''}" data-folder="${f.id}">
@@ -631,9 +549,9 @@ export class PhoneModal {
     };
     return `
       <div class="phone-grid phone-quick-row">
-        ${PHONE_QUICK_APPS.map((id) => this._appTileHtml(apps[id])).join('')}
+        ${PHONE_ROOT_APPS.map((id) => this._appTileHtml(apps[id])).join('')}
       </div>
-      <div class="phone-grid">
+      <div class="phone-grid phone-folders-row">
         ${PHONE_FOLDERS.map(folderTile).join('')}
       </div>
     `;
@@ -657,14 +575,8 @@ export class PhoneModal {
     this.root.querySelectorAll('[data-app]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const app = btn.dataset.app;
-        if (app === 'dishes') {
-          if (this.gameState.isJuventusMatchActive?.()) {
-            this.gameState.notifyJuveBlock?.();
-            return;
-          }
-          this.view = 'dishes';
-          this.render();
-          this._loadDishes();
+        if (btn.dataset.locked) {
+          this.gameState.notify('🔒 La Sala VIP apre col Capitolo 3 e la Jeep Avenger!', 'error');
           return;
         }
         if (app === 'ledger') {

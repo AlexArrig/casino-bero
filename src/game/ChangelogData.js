@@ -1,10 +1,23 @@
-export const APP_VERSION = '5.17.0';
+export const APP_VERSION = '5.18.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.18.0',
+    title: '📱 Telefono rifatto e 🎰 Sala VIP con il Giro al gruppo',
+    tag: 'ATTUALE',
+    changes: [
+      '📱 Nuova home: Menù, Gratta, Dormi, Negozio, Armadio, PolpoCoin, Bollette, Carte e Sala VIP, più le cartelle Luoghi, Carriera, Svago e Sistema.',
+      '🗺️ Luoghi: IP da Marika, Officina e Vacanze (con tutti i viaggi possibili).',
+      '🌟 Carriera: Capitoli, Ricettario, Amici & Sfide ed Estratto Conto.',
+      '🎰 Sala VIP: nuova app che si sblocca con il Capitolo 3 e la Jeep Avenger. Dentro: Ruota della Fortuna VIP, Tavolo High-Roller, Torneo del Polpo e i Titoli VIP della Classifica.',
+      '🍻 Offri il giro al gruppo (Sala VIP, 1 volta al giorno): tu e chi è in Casa in quel momento vincete il doppio sui piatti del giorno, fino a quando dormite.',
+      '🍳 La Spesa Gourmet della Friggitora ora si compra nel Negozio.',
+      '🧹 Tolti dal telefono Roulette, Blackjack, Poker, PC & Console e Garage (si usano in Casa) e il modulo "Proponi un piatto".',
+    ],
+  },
+  {
     version: '5.17.0',
     title: '📱 Smartphone in ordine: app nelle cartelle',
-    tag: 'ATTUALE',
     changes: [
       '📱 La home del telefono passa da 21 app a 9 riquadri: in alto Menù, Gratta e Dormi, sotto 6 cartelle.',
       '🗂️ Cartelle: 🎰 Giochi (Roulette, Blackjack, Poker, PC & Console), 🛍️ Negozi (Negozio, Stile, Garage, Versilia), 💶 Soldi (PolpoCoin, Spese & VIP, Estratto), 📺 Svago (TV, Radio, Carte), 🌟 Carriera (Capitoli, Amici & Sfide, Piatti), ⚙️ Sistema (Cloud, Opzioni).',

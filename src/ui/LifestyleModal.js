@@ -1,5 +1,7 @@
+import { GAME_MINUTES, VIP_HIGH_ROLLER, VIP_WHEEL } from '../game/GameBalance.js';
+import { rankInlineHtml } from './GameRankBadge.js';
 import {
-  GOURMET_TIERS,
+  GROUP_ROUND_DISH_MULT,
   ROUND_FOR_FRIENDS_PRICE,
   VACATIONS,
   VIP_TITLES,
@@ -62,6 +64,8 @@ export class LifestyleModal {
   open(tab = 'polpo') {
     this.tab = tab;
     this.roundStatus = '';
+    this._log = '';
+    this._logTone = 'win';
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -138,29 +142,6 @@ export class LifestyleModal {
       const nextGaming = gs.getWeeklyGamingBill();
       const nextJeep = gs.getWeeklyJeepBill();
 
-      const gourmetHtml = GOURMET_TIERS.map((g) => {
-        const active = gs.todayFlags.gourmetTier === g.id;
-        const overridden = gs.todayFlags.gourmetTier === 'stellato' && g.id === 'evo';
-        const price = gs.getScaledPrice(g.price);
-        const canBuy = !active && !overridden && gs.money >= price;
-        return `
-          <div class="shop-item ${active ? 'unlocked' : ''}">
-            <div class="shop-item-left">
-              <span class="shop-icon">${g.icon}</span>
-              <div>
-                <div class="shop-item-title">${g.name} <span class="shop-bonus">×${g.bonusMult} oggi</span></div>
-                <div class="shop-item-desc">${g.description}</div>
-              </div>
-            </div>
-            ${
-              active
-                ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
-                : `<button type="button" class="shop-buy-btn" data-action="buy-gourmet" data-id="${g.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
-            }
-          </div>
-        `;
-      }).join('');
-
       bodyHtml = `
         <div class="shop-section-title">🧾 Bollette & Mantenimento (ogni Domenica)</div>
         <div class="shop-list">
@@ -212,11 +193,8 @@ export class LifestyleModal {
               : ''
           }
         </div>
-
-        <div class="shop-section-title">🍳 Spesa Gourmet per la Friggitora (Oggi)</div>
-        <div class="shop-list">${gourmetHtml}</div>
       `;
-    } else {
+    } else if (this.tab === 'vacations') {
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);
         const price = gs.getScaledPrice(v.price);
@@ -236,61 +214,27 @@ export class LifestyleModal {
           </div>
         `;
       }).join('');
-
-      const titlesHtml = VIP_TITLES.map((t) => {
-        const owned = gs.hasVipTitle(t.id);
-        const active = gs.activeVipTitle === t.id;
-        const price = gs.getScaledPrice(t.price);
-        const canBuy = owned || gs.money >= price;
-        return `
-          <div class="shop-item ${active ? 'unlocked' : ''}">
-            <div class="shop-item-left">
-              <span class="shop-icon">👑</span>
-              <div>
-                <div class="shop-item-title">${t.label}</div>
-                <div class="shop-item-desc">Appare accanto al tuo username nella Classifica Amici!</div>
-              </div>
-            </div>
-            ${
-              active
-                ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
-                : `<button type="button" class="shop-buy-btn ${owned ? '' : 'trophy'}" data-action="vip-title" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Indossa' : `${price.toLocaleString('it-IT')} €`}</button>`
-            }
-          </div>
-        `;
-      }).join('');
-
-      const roundPrice = gs.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
       bodyHtml = `
-        <div class="shop-section-title">✈️ Vacanze da Sogno (sbloccano Souvenir 3D in Camera!)</div>
+        <div class="shop-section-title">✈️ Viaggi possibili (sbloccano Souvenir 3D in Camera!)</div>
         <div class="shop-list">${vacHtml}</div>
-
-        <div class="shop-section-title">👑 Titoli VIP in Classifica Amici</div>
-        <div class="shop-list">${titlesHtml}</div>
-
-        <div class="shop-section-title">🍾 Flex Sociale in Bacheca Amici</div>
-        ${this.roundStatus ? `<div class="result-banner win"><div class="result-quote">${this.roundStatus}</div></div>` : ''}
-        <div class="shop-item">
-          <div class="shop-item-left">
-            <span class="shop-icon">🍾</span>
-            <div>
-              <div class="shop-item-title">Offri un Giro al Gruppo! <span class="shop-bonus">+5% oggi</span></div>
-              <div class="shop-item-desc">Pubblica un annuncio DORATO VIP in Bacheca Amici e carica il morale del Berò!</div>
-            </div>
-          </div>
-          <button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= roundPrice ? '' : 'disabled'}>
-            ${roundPrice.toLocaleString('it-IT')} €
-          </button>
-        </div>
       `;
+    } else {
+      bodyHtml = this._vipHtml();
     }
+
+    const head = {
+      polpo: { kicker: 'Borsa del Polpo', title: '🐙 PolpoCoin' },
+      bills: { kicker: 'Ogni Domenica', title: '🧾 Bollette' },
+      vacations: { kicker: 'Luoghi', title: '✈️ Vacanze' },
+      vip: { kicker: 'Riservata: Capitolo 3 + Jeep Avenger', title: '🎰 Sala VIP' },
+    }[this.tab] || { kicker: '', title: '' };
 
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">Vita da Sogno & Finanza</div>
-            <h2 class="modal-title">🐙 PolpoCoin, Spese & VIP</h2>
+            <div class="modal-kicker">${head.kicker}</div>
+            <h2 class="modal-title">${head.title}</h2>
             <div class="modal-sub">
               Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>${totalBills > 0 ? ` · <span style="color:#ff8ca3">⚠️ Bollette: ${totalBills} €</span>` : ''}
             </div>
@@ -298,13 +242,8 @@ export class LifestyleModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
 
-        <div class="meal-tabs">
-          <button type="button" class="meal-tab ${this.tab === 'polpo' ? 'active' : ''}" data-action="tab" data-tab="polpo"><span>🐙 PolpoCoin</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'bills' ? 'active' : ''}" data-action="tab" data-tab="bills"><span>🧾 Spese${totalBills > 0 ? ' ⚠️' : ''}</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'vip' ? 'active' : ''}" data-action="tab" data-tab="vip"><span>✈️ VIP</span></button>
-        </div>
-
         <div class="modal-body">
+          ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
           ${bodyHtml}
         </div>
       </div>
@@ -312,6 +251,131 @@ export class LifestyleModal {
 
     this._bindEvents();
   }
+
+  /** Sala VIP: Ruota, High-Roller, Torneo del Polpo, Titoli VIP e Giro al gruppo. */
+  _vipHtml() {
+    const gs = this.gameState;
+    if (!gs.isVipLoungeUnlocked()) {
+      return `
+        <div class="result-banner loss">
+          <div class="result-title">🔒 Sala VIP chiusa</div>
+          <div class="result-quote">Il buttafuori fa entrare solo chi ha finito il <strong>Capitolo 3</strong> e arriva in <strong>Jeep Avenger</strong>.</div>
+        </div>`;
+    }
+    const travel = gs.canGoOutToVersilia();
+    const ready = travel.ok && travel.hasJeepReady;
+    const curWeek = gs.getWeekNumber();
+    const vipWheelReady = gs.lastVipWheelWeek !== curWeek;
+    const tourneyReady = gs.canPlayPolpoInvitational();
+    const wheelCost = gs.getVipWheelCost();
+    const wheelTop = Math.round(wheelCost * VIP_WHEEL.prizes[0].mult);
+    const hrBet = gs.getVipHighRollerBet();
+    const hrColor = VIP_HIGH_ROLLER.modes.color.mult;
+    const hrNumber = VIP_HIGH_ROLLER.modes.number.mult;
+    const roundPrice = gs.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
+    const roundDone = Boolean(gs.todayFlags.groupRoundOffered);
+
+    const titlesHtml = VIP_TITLES.map((t) => {
+      const owned = gs.hasVipTitle(t.id);
+      const active = gs.activeVipTitle === t.id;
+      const price = gs.getScaledPrice(t.price);
+      const canBuy = owned || gs.money >= price;
+      return `
+        <div class="shop-item ${active ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">👑</span>
+            <div>
+              <div class="shop-item-title">${t.label}</div>
+              <div class="shop-item-desc">Appare accanto al tuo nome nella Classifica Amici!</div>
+            </div>
+          </div>
+          ${
+            active
+              ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
+              : `<button type="button" class="shop-buy-btn ${owned ? '' : 'trophy'}" data-action="vip-title" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Indossa' : `${price.toLocaleString('it-IT')} €`}</button>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    return `
+      ${!travel.ok ? `<div class="result-banner loss"><div class="result-quote">${travel.reason}</div></div>` : !travel.hasJeepReady ? '<div class="result-banner loss"><div class="result-quote">🔧 La Jeep è in officina: Ruota e High-Roller riaprono quando torna pronta.</div></div>' : ''}
+      ${gs.hasGroupRoundToday() ? `<div class="result-banner win"><div class="result-quote">🍻 Giro ${gs.todayFlags.groupRoundFrom === 'te' ? 'offerto da te' : `di ${gs.todayFlags.groupRoundFrom}`}: oggi le vincite dei piatti valgono <strong>×${GROUP_ROUND_DISH_MULT}</strong> fino a quando dormi.</div></div>` : ''}
+
+      <div class="shop-section-title">🍻 Offri il giro al gruppo</div>
+      <div class="shop-item ${roundDone ? 'unlocked' : ''}">
+        <div class="shop-item-left">
+          <span class="shop-icon">🍾</span>
+          <div>
+            <div class="shop-item-title">Giro per tutta la Casa! <span class="shop-bonus">piatti ×${GROUP_ROUND_DISH_MULT} oggi</span></div>
+            <div class="shop-item-desc">Chi è in Casa adesso (tu compreso) vince il doppio sui piatti del giorno fino a quando dorme. Annuncio dorato in Bacheca. 1 volta al giorno.</div>
+          </div>
+        </div>
+        ${
+          roundDone
+            ? `<span class="shop-badge-owned">OFFERTO ✓</span>`
+            : `<button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= roundPrice ? '' : 'disabled'}>${roundPrice.toLocaleString('it-IT')} €</button>`
+        }
+      </div>
+
+      <div class="shop-section-title">🎰 Giochi VIP</div>
+      <div class="shop-list">
+        <div class="shop-item ${!vipWheelReady ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">🎡</span>
+            <div>
+              <div class="shop-item-title">Ruota della Fortuna VIP (1/sett.) <span class="shop-bonus">fino a ${wheelTop.toLocaleString('it-IT')} €!</span></div>
+              <div class="shop-item-desc">Puntata ${wheelCost.toLocaleString('it-IT')} € (⏱️ +${GAME_MINUTES.vipWheel}m): vinci premi platino o kit Power-Up!${rankInlineHtml(gs, 'vipWheel')}</div>
+            </div>
+          </div>
+          ${
+            !vipWheelReady
+              ? `<span class="shop-badge-owned">GIRATA ✓</span>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="vip-wheel" ${ready && gs.money >= wheelCost ? '' : 'disabled'}>${wheelCost.toLocaleString('it-IT')} €</button>`
+          }
+        </div>
+
+        <div class="shop-item ${gs.todayFlags.vipHighRollerToday ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">💎</span>
+            <div>
+              <div class="shop-item-title">Tavolo High-Roller (1/giorno · ${hrBet.toLocaleString('it-IT')} €)</div>
+              <div class="shop-item-desc">Colpo secco da veri ricchi (⏱️ +${GAME_MINUTES.vipHighRoller}m): Colore (${hrColor}x) o Numero Secco (${hrNumber}x)!${rankInlineHtml(gs, 'vipHighRoller')}</div>
+            </div>
+          </div>
+          ${
+            gs.todayFlags.vipHighRollerToday
+              ? `<span class="shop-badge-owned">FATTO ✓</span>`
+              : `
+                <div style="display:flex;gap:4px">
+                  <button type="button" class="shop-buy-btn" data-action="vip-hr-color" ${ready && gs.money >= hrBet ? '' : 'disabled'}>${hrColor}x</button>
+                  <button type="button" class="shop-buy-btn trophy" data-action="vip-hr-num" ${ready && gs.money >= hrBet ? '' : 'disabled'}>${hrNumber}x</button>
+                </div>
+              `
+          }
+        </div>
+
+        <div class="shop-item ${gs.lastPolpoTourneyWeek === curWeek ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">🐙</span>
+            <div>
+              <div class="shop-item-title">Torneo "Il Polpo Invitational" <span class="shop-bonus">1° posto +2.200 €</span></div>
+              <div class="shop-item-desc">Buy-in 300 € (⏱️ +45m · +45 XP Polpo). Attivo il Giorno 21 del mese o con Capitolo 4!</div>
+            </div>
+          </div>
+          ${
+            gs.lastPolpoTourneyWeek === curWeek
+              ? `<span class="shop-badge-owned">GIOCATO ✓</span>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="polpo-tourney" ${tourneyReady && gs.money >= 300 ? '' : 'disabled'}>300 €</button>`
+          }
+        </div>
+      </div>
+
+      <div class="shop-section-title">👑 Titoli VIP in Classifica Amici</div>
+      <div class="shop-list">${titlesHtml}</div>
+    `;
+  }
+
 
   _bindEvents() {
     this.root.querySelectorAll('[data-action]').forEach((btn) => {
@@ -366,19 +430,43 @@ export class LifestyleModal {
           this.render();
           return;
         }
+        if (action === 'vip-wheel') {
+          const res = this.gameState.spinVipWheel();
+          this._log = res.message;
+          this._logTone = res.payout > 0 ? 'win' : 'loss';
+          this.render();
+          return;
+        }
+        if (action === 'vip-hr-color' || action === 'vip-hr-num') {
+          const res = this.gameState.playVipHighRoller(action === 'vip-hr-num' ? 'number' : 'color');
+          this._log = res.message;
+          this._logTone = res.won ? 'win' : 'loss';
+          this.render();
+          return;
+        }
+        if (action === 'polpo-tourney') {
+          const res = this.gameState.playPolpoInvitational();
+          this._log = res.message;
+          this._logTone = res.payout > 0 ? 'win' : 'loss';
+          this.render();
+          return;
+        }
         if (action === 'offer-round') {
           const res = this.gameState.spendForFriendsRound();
           if (!res.ok) return;
+          // A chi è in Casa adesso arriva il ×2 sui piatti (via Stanza Condivisa).
+          const sent = this.callbacks.onGroupRound?.() || false;
+          const parts = [sent ? '🍻 Giro arrivato a chi è in Casa!' : '🍻 Giro offerto! Il ×2 sui piatti vale per te (Stanza Condivisa non connessa).'];
           if (this.cloudSync.isLoggedIn()) {
             const title = this.gameState.getActiveVipTitleLabel();
             const label = title ? ` (${title})` : '';
             await this.cloudSync.postWallMessage(
               `[VIP] 🍾 Ha offerto un giro di Spritz e Frittura a tutto il gruppo${label}!`
             );
-            this.roundStatus = '🍾 Annuncio DORATO VIP pubblicato in Bacheca Amici!';
-          } else {
-            this.roundStatus = '🍾 Giro offerto (+5% oggi)! Accedi al Cloud per pubblicare l’annuncio dorato in Bacheca.';
+            parts.push('Annuncio dorato pubblicato in Bacheca.');
           }
+          this._log = parts.join(' ');
+          this._logTone = 'win';
           this.render();
         }
       });

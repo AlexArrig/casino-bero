@@ -62,6 +62,7 @@ import {
   JEEP_CARWASH_PRICE,
   POLPO_NEWS,
   ROUND_FOR_FRIENDS_PRICE,
+  GROUP_ROUND_DISH_MULT,
 } from './MoneySinkCatalog.js';
 import { ACHIEVEMENTS } from './AchievementsCatalog.js';
 import {
@@ -343,6 +344,8 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     nerdedPc: false,
     checkedDiscord: false,
     dailyBonusPct: 0,
+    groupRoundOffered: false,
+    groupRoundFrom: '', // Giro al gruppo attivo oggi (vincite dei piatti ×2): chi l'ha offerto
     morningOutcome: null,
     discordRumor: null,
     discordRumorSlot: null,
@@ -3902,21 +3905,57 @@ export class GameState {
     return { ok: true };
   }
 
+  /** Sala VIP (app del telefono): si apre con Capitolo 3 + Jeep Avenger. */
+  isVipLoungeUnlocked() {
+    return this.hasStoryUnlock('cap3') && Boolean(this.jeep?.owned);
+  }
+
+  /** Giro al gruppo attivo oggi: vincite dei piatti ×2 fino a quando si dorme. */
+  hasGroupRoundToday() {
+    return Boolean(this.todayFlags.groupRoundFrom);
+  }
+
+  getGroupRoundDishMultiplier() {
+    return this.hasGroupRoundToday() ? GROUP_ROUND_DISH_MULT : 1;
+  }
+
+  /** Sala VIP: offri il giro a chi è in Casa (una volta al giorno). */
   spendForFriendsRound() {
+    if (this.todayFlags.groupRoundOffered) {
+      this.notify('🍾 Il giro l’hai già offerto oggi: domani si replica!', 'error');
+      return { ok: false, reason: 'Già offerto oggi' };
+    }
     const price = this.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
     if (!this.canAfford(price)) {
       this.notify(`Servono ${price.toLocaleString('it-IT')} € per offrire il giro al gruppo!`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
-    this.todayFlags.dailyBonusPct += 5;
+    this.todayFlags.groupRoundOffered = true;
+    this.todayFlags.groupRoundFrom = this.todayFlags.groupRoundFrom || 'te';
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
-    this.notify('🍾 Hai offerto il giro a tutto il gruppo! (+5% morale oggi)', 'win');
+    this.notify(`🍾 Giro offerto! Oggi le vincite dei piatti valgono ×${GROUP_ROUND_DISH_MULT} per te e per chi è in Casa.`, 'win');
     return { ok: true };
+  }
+
+  /** Un amico in Casa ha offerto il giro: piatti ×2 fino a quando dormi. */
+  receiveGroupRound(fromName = 'Un amico') {
+    const already = this.hasGroupRoundToday();
+    if (!already) this.todayFlags.groupRoundFrom = String(fromName).slice(0, 24);
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      already
+        ? `🍻 Anche ${fromName} ha offerto un giro! Il ×${GROUP_ROUND_DISH_MULT} sui piatti è già attivo oggi.`
+        : `🍻 ${fromName} offre il giro a tutta la Casa! Oggi le vincite dei piatti valgono ×${GROUP_ROUND_DISH_MULT}.`,
+      'win'
+    );
   }
 
   _tickPolpoPriceInternal() {
@@ -6008,6 +6047,8 @@ export class GameState {
         rawPayout += 50;
       }
       if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
+      // Giro al gruppo della Sala VIP: piatti ×2 per il resto del giorno.
+      rawPayout = Math.round(rawPayout * this.getGroupRoundDishMultiplier());
       const boosted = this.applyPatronWinBoost(rawPayout, { isCasinoGame: false });
       const payout = boosted.amount;
       if (this.isMercoldi()) {
