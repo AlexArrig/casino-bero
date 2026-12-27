@@ -1,10 +1,19 @@
-export const APP_VERSION = '4.5.1';
+export const APP_VERSION = '4.6.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.6.0',
+    title: '📱 Nuova UI Mobile Dedicata & Compatta (Separata dal PC!)',
+    tag: 'ATTUALE',
+    changes: [
+      '📱 Scala Interfaccia completamente separata tra Telefono e PC: su Smartphone ora parte all’85% con slider da 65% a 120% (su PC resta indipendente da 85% a 155%, default 128%)!',
+      '✨ Nuova HUD Mobile Compatta (attiva di serie su Smartphone, disattivabile nelle Opzioni): Da Fare, Quest Capitolo e Indizio Discord si raccolgono in piccole pillole cliccabili (📋 / 📜 / 💬) lasciando libera la visuale 3D!',
+      '🗺️ Radar 2D compatto da 84px su Smartphone, barra superiore più snella, pulsanti touch leggermente più puliti e corretto lo spazio nel titolo "Da Fare · Tocca per aprire".',
+    ],
+  },
+  {
     version: '4.5.1',
     title: '⭐ Cap Bonus Totale Dinamico: +10% al Cap per Ogni Prestigio!',
-    tag: 'ATTUALE',
     changes: [
       '⭐ Ogni stella Prestigio ora aumenta il cap del bonus totale di +10% (da 75% base a 85% al P1, 95% al P2, 105% al P3, 115% al P4, 125% al P5 e così via senza limiti!), così gli upgrade e i bonus continuano a crescere salendo di Prestigio!',
       '📊 Cap attuale sempre visibile nel Negozio e nella schermata Capitoli & Prestigio.',

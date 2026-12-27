@@ -1,6 +1,7 @@
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
 import { LEDGER_CATEGORIES } from '../game/RecordsCatalog.js';
+import { UI_SCALE_BOUNDS } from '../core/SettingsManager.js';
 
 function buildNetWorthSvg(history, currentDay, currentMoney) {
   const pts = [...(Array.isArray(history) ? history : [])];
@@ -75,6 +76,7 @@ export class PhoneModal {
     this.sound = sound;
     this.settingsManager = settingsManager;
     this.callbacks = callbacks;
+    this.isMobile = Boolean(callbacks?.isMobile);
 
     this.root = null;
     this.isOpen = false;
@@ -446,6 +448,8 @@ export class PhoneModal {
       `;
     } else if (this.view === 'settings') {
       const cfg = this.settingsManager.settings;
+      const scaleBounds = this.isMobile ? UI_SCALE_BOUNDS.mobile : UI_SCALE_BOUNDS.desktop;
+      const currentScale = this.settingsManager.getActiveUiScale(this.isMobile);
       this.root.innerHTML = `
         <div class="modal-sheet phone-sheet">
           <div class="modal-header">
@@ -534,25 +538,42 @@ export class PhoneModal {
                 : ''
             }
 
+            ${
+              this.isMobile
+                ? `<div class="shop-item">
+                    <div class="shop-item-left">
+                      <span class="shop-icon">📱</span>
+                      <div>
+                        <div class="shop-item-title">HUD Mobile Compatta</div>
+                        <div class="shop-item-desc">Riduce Da Fare, Quest e Discord in pillole apribili per lasciare libera la visuale 3D</div>
+                      </div>
+                    </div>
+                    <button type="button" class="shop-buy-btn" data-action="toggle-compact-hud">
+                      ${cfg.mobileCompactHud ? 'Attiva ✓' : 'Espansa'}
+                    </button>
+                  </div>`
+                : ''
+            }
+
             <div class="settings-box">
               <div class="stake-header">
-                <span>🔍 Dimensione Interfaccia (UI)</span>
-                <strong data-ref="uiScaleLabel">${Math.round((cfg.uiScale || 1.28) * 100)}%</strong>
+                <span>🔍 ${this.isMobile ? 'Dimensione UI Telefono' : 'Dimensione UI PC'}</span>
+                <strong data-ref="uiScaleLabel">${Math.round(currentScale * 100)}%</strong>
               </div>
               <input
                 type="range"
-                min="0.90"
-                max="1.55"
+                min="${scaleBounds.min}"
+                max="${scaleBounds.max}"
                 step="0.05"
-                value="${cfg.uiScale || 1.28}"
+                value="${currentScale}"
                 class="sens-slider"
                 data-ref="uiScaleSlider"
               />
               <div class="stake-row">
-                ${[0.95, 1.1, 1.28, 1.4, 1.55]
+                ${scaleBounds.presets
                   .map(
                     (val) =>
-                      `<button type="button" class="stake-btn ${Math.abs((cfg.uiScale || 1.28) - val) < 0.03 ? 'active' : ''}" data-action="ui-scale" data-val="${val}">${Math.round(val * 100)}%</button>`
+                      `<button type="button" class="stake-btn ${Math.abs(currentScale - val) < 0.03 ? 'active' : ''}" data-action="ui-scale" data-val="${val}">${Math.round(val * 100)}%</button>`
                   )
                   .join('')}
               </div>
@@ -678,6 +699,12 @@ export class PhoneModal {
       this.render();
     });
 
+    this.root.querySelector('[data-action="toggle-compact-hud"]')?.addEventListener('click', () => {
+      this.settingsManager.setMobileCompactHud(!this.settingsManager.settings.mobileCompactHud);
+      this.sound.playClick();
+      this.render();
+    });
+
     this.root.querySelector('[data-action="toggle-ac"]')?.addEventListener('click', () => {
       this.gameState.toggleAcHeater();
       this.render();
@@ -718,7 +745,7 @@ export class PhoneModal {
 
     this.root.querySelectorAll('[data-action="ui-scale"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.settingsManager.setUiScale(Number(btn.dataset.val));
+        this.settingsManager.setUiScale(Number(btn.dataset.val), this.isMobile);
         this.sound.playClick();
         this.render();
       });
@@ -738,7 +765,7 @@ export class PhoneModal {
     if (uiSlider) {
       uiSlider.addEventListener('input', () => {
         const v = Number(uiSlider.value);
-        this.settingsManager.setUiScale(v);
+        this.settingsManager.setUiScale(v, this.isMobile);
         const lbl = this.root.querySelector('[data-ref="uiScaleLabel"]');
         if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
       });

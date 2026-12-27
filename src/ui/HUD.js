@@ -16,6 +16,10 @@ export class HUD {
 
     this._fpsVisible = false;
     this._radarEnabled = true;
+    this._mobileCompactHud = true;
+    this._mobileOpenDrawer = null; // null | 'todo' | 'quest' | 'discord'
+    this._mobileTodoMeta = { count: 0, urgent: false, claimable: false };
+    this._mobileQuestMeta = { label: '', ready: false };
     this._radarCtx = null;
     this._pulseTimeout = null;
     this._elements = {};
@@ -55,6 +59,7 @@ export class HUD {
             <div class="clock-time" data-ref="clockTime">⏰ ${gameState.clockText}</div>
             <div class="clock-day" data-ref="clockDay">G${gameState.dayNumber} · ${gameState.weekdayName}</div>
           </div>
+          <div class="mobile-hud-pills hidden" data-ref="mobilePills"></div>
           <div class="discord-hud-pill hidden" data-ref="discordHint"></div>
           <div class="todo-hud-panel hidden" data-ref="todoPanel"></div>
         </div>
@@ -175,9 +180,22 @@ export class HUD {
       const btn = event.target.closest('[data-todo-action]');
       if (!btn) return;
       event.stopPropagation();
+      this._mobileOpenDrawer = null;
       this.callbacks.onTodoAction?.(btn.dataset.todoAction, btn.dataset.mealId || null);
     };
     this._elements.todoPanel?.addEventListener('click', this._onTodoClick);
+
+    this._onMobilePillClick = (event) => {
+      const btn = event.target.closest('[data-mobile-drawer]');
+      if (!btn) return;
+      event.stopPropagation();
+      const target = btn.dataset.mobileDrawer;
+      this._mobileOpenDrawer = this._mobileOpenDrawer === target ? null : target;
+      if (this._lastGameState) {
+        this.syncState(this._lastGameState);
+      }
+    };
+    this._elements.mobilePills?.addEventListener('click', this._onMobilePillClick);
 
     this._onQuestClick = (event) => {
       event.stopPropagation();
@@ -231,6 +249,20 @@ export class HUD {
         this._elements.gtaDist.textContent =
           mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : `🔴 LETTO · ${d}m`;
       }
+    }
+  }
+
+  _isMobileCompact() {
+    return Boolean(this.isTouchDevice && this._mobileCompactHud);
+  }
+
+  setMobileCompactHud(enabled) {
+    this._mobileCompactHud = Boolean(enabled);
+    if (!this._mobileCompactHud) {
+      this._mobileOpenDrawer = null;
+    }
+    if (this._lastGameState) {
+      this.syncState(this._lastGameState);
     }
   }
 
@@ -411,9 +443,13 @@ export class HUD {
 
     if (this._elements.discordHint) {
       const rumor = gameState.getActiveDiscordRumor?.();
-      const showRumor = Boolean(rumor) && gameState.mode === GameMode.PLAYING;
+      const compact = this._isMobileCompact();
+      const showRumor =
+        Boolean(rumor) &&
+        gameState.mode === GameMode.PLAYING &&
+        (!compact || this._mobileOpenDrawer === 'discord');
       this._elements.discordHint.classList.toggle('hidden', !showRumor);
-      if (showRumor) {
+      if (rumor) {
         this._elements.discordHint.textContent = `💬 Discord (${rumor.label}): ${rumor.text}`;
       }
     }
@@ -444,6 +480,57 @@ export class HUD {
 
     this._syncTodoPanel(gameState);
     this._syncQuestPanel(gameState);
+    this._syncMobilePills(gameState);
+  }
+
+  _syncMobilePills(gameState) {
+    const pills = this._elements.mobilePills;
+    if (!pills) return;
+    if (!this._isMobileCompact() || !gameState || gameState.mode !== GameMode.PLAYING) {
+      pills.classList.add('hidden');
+      return;
+    }
+
+    const rumor = gameState.getActiveDiscordRumor?.();
+    if (this._mobileOpenDrawer === 'discord' && !rumor) {
+      this._mobileOpenDrawer = null;
+    }
+    if (this._mobileOpenDrawer === 'todo' && this._mobileTodoMeta.count === 0) {
+      this._mobileOpenDrawer = null;
+    }
+
+    const parts = [];
+    if (this._mobileTodoMeta.count > 0) {
+      const toneCls = this._mobileTodoMeta.urgent
+        ? 'urgent'
+        : this._mobileTodoMeta.claimable
+          ? 'win'
+          : '';
+      const openCls = this._mobileOpenDrawer === 'todo' ? 'open' : '';
+      parts.push(
+        `<button type="button" class="m-hud-pill ${toneCls} ${openCls}" data-mobile-drawer="todo">📋 ${this._mobileTodoMeta.count}${openCls ? ' ✕' : ''}</button>`
+      );
+    }
+    if (this._mobileQuestMeta.label) {
+      const readyCls = this._mobileQuestMeta.ready ? 'win' : '';
+      const openCls = this._mobileOpenDrawer === 'quest' ? 'open' : '';
+      parts.push(
+        `<button type="button" class="m-hud-pill ${readyCls} ${openCls}" data-mobile-drawer="quest">${this._mobileQuestMeta.label}${openCls ? ' ✕' : ''}</button>`
+      );
+    }
+    if (rumor) {
+      const openCls = this._mobileOpenDrawer === 'discord' ? 'open' : '';
+      parts.push(
+        `<button type="button" class="m-hud-pill discord ${openCls}" data-mobile-drawer="discord">💬 Indizio${openCls ? ' ✕' : ''}</button>`
+      );
+    }
+
+    if (parts.length === 0) {
+      pills.classList.add('hidden');
+      return;
+    }
+    pills.innerHTML = parts.join('');
+    pills.classList.remove('hidden');
   }
 
   _syncQuestPanel(gameState) {
@@ -456,9 +543,11 @@ export class HUD {
 
     const quest = gameState.getNextChapterQuest();
     const showKey = !this.isTouchDevice;
+    const hideByCompact = this._isMobileCompact() && this._mobileOpenDrawer !== 'quest';
 
     if (quest.type === 'prestige') {
       const nt = quest.nextTier;
+      this._mobileQuestMeta = { label: `⭐ P${quest.nextPrestige}!`, ready: true };
       panel.className = 'quest-hud-panel quest-prestige';
       panel.innerHTML = `
         <div class="quest-hud-head">
@@ -476,12 +565,17 @@ export class HUD {
         </div>
         <div class="quest-hud-cta">Clicca per attivare Prestigio ⭐</div>
       `;
-      panel.classList.remove('hidden');
+      panel.classList.toggle('hidden', hideByCompact);
       return;
     }
 
     const ch = quest.chapter;
     const isReady = Boolean(ch.claimable);
+    const doneReqs = quest.reqs.filter((r) => r.done).length;
+    this._mobileQuestMeta = {
+      label: isReady ? `🏆 Cap.${ch.num}!` : `📜 Cap.${ch.num} (${doneReqs}/${quest.reqs.length})`,
+      ready: isReady,
+    };
     panel.className = `quest-hud-panel${isReady ? ' quest-ready' : ''}`;
     const reqsHtml = quest.reqs
       .map(
@@ -506,7 +600,7 @@ export class HUD {
           : ''
       }
     `;
-    panel.classList.remove('hidden');
+    panel.classList.toggle('hidden', hideByCompact);
   }
 
   _syncTodoPanel(gameState) {
@@ -662,6 +756,11 @@ export class HUD {
     }
 
     const visibleItems = items.slice(0, 5);
+    this._mobileTodoMeta = {
+      count: visibleItems.length,
+      urgent: visibleItems.some((it) => it.tone === 'urgent'),
+      claimable: visibleItems.some((it) => it.tone === 'win' || it.tone === 'gold'),
+    };
     if (visibleItems.length === 0) {
       panel.classList.add('hidden');
       return;
@@ -691,7 +790,8 @@ export class HUD {
           .join('')}
       </div>
     `;
-    panel.classList.remove('hidden');
+    const hideByCompact = this._isMobileCompact() && this._mobileOpenDrawer !== 'todo';
+    panel.classList.toggle('hidden', hideByCompact);
   }
 
   setMode(mode) {
@@ -715,7 +815,14 @@ export class HUD {
 
     if (this._elements.discordHint) {
       const rumor = this._lastGameState?.getActiveDiscordRumor?.();
-      this._elements.discordHint.classList.toggle('hidden', !(isPlaying && Boolean(rumor)));
+      const compact = this._isMobileCompact();
+      const showRumor =
+        isPlaying && Boolean(rumor) && (!compact || this._mobileOpenDrawer === 'discord');
+      this._elements.discordHint.classList.toggle('hidden', !showRumor);
+    }
+
+    if (!isPlaying) {
+      this._mobileOpenDrawer = null;
     }
 
     if (this._elements.radarWrap) {
@@ -735,6 +842,7 @@ export class HUD {
     if (this._lastGameState) {
       this._syncTodoPanel(this._lastGameState);
       this._syncQuestPanel(this._lastGameState);
+      this._syncMobilePills(this._lastGameState);
     }
 
     if (mode === GameMode.PAUSED) {
@@ -865,6 +973,7 @@ export class HUD {
     this._elements.overlayChangelogBtn?.removeEventListener('click', this._onChangelogClick);
     this._elements.pointerLockHint?.removeEventListener('click', this._onPointerLockHintClick);
     this._elements.todoPanel?.removeEventListener('click', this._onTodoClick);
+    this._elements.mobilePills?.removeEventListener('click', this._onMobilePillClick);
     this._elements.questPanel?.removeEventListener('click', this._onQuestClick);
     this.container.innerHTML = '';
     this._elements = {};

@@ -56,7 +56,6 @@ async function bootstrap() {
   const modalContainer = document.getElementById('modal-layer');
 
   const settingsManager = new SettingsManager();
-  document.documentElement.style.setProperty('--ui-scale', String(settingsManager.settings.uiScale));
 
   const engine = new Engine(appContainer);
   engine.init();
@@ -64,6 +63,14 @@ async function bootstrap() {
 
   const input = new InputManager(engine.renderer.domElement);
   input.init();
+
+  const isMobileUi = Boolean(input.isTouchDevice);
+  document.body.classList.toggle('mobile-ui', isMobileUi);
+  document.body.classList.toggle('desktop-ui', !isMobileUi);
+  document.documentElement.style.setProperty(
+    '--ui-scale',
+    String(settingsManager.getActiveUiScale(isMobileUi))
+  );
 
   const sound = new SoundManager();
   sound.init();
@@ -468,8 +475,12 @@ async function bootstrap() {
     engine.setGraphicsQuality(cfg.graphicsQuality);
     touchControls?.setSensitivity(cfg.touchSensitivity);
     gamepad?.setSensitivity(cfg.touchSensitivity);
-    document.documentElement.style.setProperty('--ui-scale', String(cfg.uiScale));
+    document.documentElement.style.setProperty(
+      '--ui-scale',
+      String(settingsManager.getActiveUiScale(isMobileUi))
+    );
     hud?.setRadarEnabled(cfg.showRadar);
+    hud?.setMobileCompactHud?.(cfg.mobileCompactHud);
   });
 
   workModal = new WorkMiniGameModal(modalContainer, gameState, {
@@ -647,6 +658,7 @@ async function bootstrap() {
   radioModal.init();
 
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
+    isMobile: isMobileUi,
     onClose: () => resumeExploration(),
     onOpenChangelog: openChangelog,
     onResetProgress: () => {
@@ -776,6 +788,7 @@ async function bootstrap() {
   );
   hud.init(gameState);
   hud.setRadarEnabled(settingsManager.settings.showRadar);
+  hud.setMobileCompactHud(settingsManager.settings.mobileCompactHud);
   hud.setMode(gameState.mode);
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 

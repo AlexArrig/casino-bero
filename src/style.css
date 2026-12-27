@@ -5737,3 +5737,167 @@ body {
   gap: 6px;
   margin-bottom: 10px;
 }
+
+/* ============================================================================
+   UI MOBILE DEDICATA (COMPATTA & LIBERA LA VISUALE 3D — SEPARATA DAL PC!)
+   ============================================================================ */
+.todo-hud-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-hud-pills {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 240px;
+}
+
+.m-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 10, 26, 0.82);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+}
+
+.m-hud-pill.win {
+  border-color: rgba(250, 204, 21, 0.85);
+  background: rgba(113, 63, 18, 0.86);
+  color: #fef08a;
+}
+
+.m-hud-pill.urgent {
+  border-color: rgba(248, 113, 113, 0.9);
+  background: rgba(153, 27, 27, 0.88);
+  color: #fecaca;
+}
+
+.m-hud-pill.discord {
+  border-color: rgba(192, 132, 252, 0.82);
+  background: rgba(59, 26, 98, 0.86);
+  color: #f3e8ff;
+}
+
+.m-hud-pill.open {
+  border-color: #38e8ff;
+  background: rgba(14, 116, 144, 0.9);
+  color: #ffffff;
+}
+
+body.mobile-ui .hud-topbar {
+  top: calc(8px + var(--safe-top));
+  left: calc(8px + var(--safe-left));
+  right: calc(8px + var(--safe-right));
+  gap: 6px;
+}
+
+body.mobile-ui .hud-left-stack {
+  gap: 5px;
+  max-width: 62vw;
+}
+
+body.mobile-ui .chips-card {
+  padding: 6px 10px;
+  gap: 7px;
+  border-radius: 12px;
+}
+
+body.mobile-ui .chips-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+
+body.mobile-ui .chips-label {
+  font-size: 9.5px;
+}
+
+body.mobile-ui .chips-value {
+  font-size: 17px;
+}
+
+body.mobile-ui .clock-card {
+  padding: 5px 10px;
+  border-radius: 11px;
+}
+
+body.mobile-ui .clock-time {
+  font-size: 15px;
+}
+
+body.mobile-ui .clock-day {
+  font-size: 10px;
+}
+
+body.mobile-ui .hud-quick-btn {
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+body.mobile-ui .hud-icon-btn {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+body.mobile-ui .gta-radar-wrap {
+  width: 84px;
+  height: 84px;
+}
+
+body.mobile-ui .gta-radar-canvas {
+  width: 84px;
+  height: 84px;
+}
+
+body.mobile-ui .todo-hud-panel,
+body.mobile-ui .discord-hud-pill,
+body.mobile-ui .quest-hud-panel {
+  max-width: 240px;
+  font-size: 11.5px;
+}
+
+body.mobile-ui .touch-joystick-zone {
+  width: 118px;
+  height: 118px;
+  bottom: calc(16px + var(--safe-bottom));
+  left: calc(14px + var(--safe-left));
+}
+
+body.mobile-ui .touch-joystick-ring {
+  width: 102px;
+  height: 102px;
+}
+
+body.mobile-ui .touch-actions {
+  bottom: calc(18px + var(--safe-bottom));
+  right: calc(14px + var(--safe-right));
+  gap: 8px;
+}
+
+body.mobile-ui .touch-btn-interact {
+  min-width: 78px;
+  height: 78px;
+  font-size: 12.5px;
+}
+
+body.mobile-ui .touch-btn-sprint,
+body.mobile-ui .touch-btn-jump {
+  padding: 8px 13px;
+  font-size: 11.5px;
+}
