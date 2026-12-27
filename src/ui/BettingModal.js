@@ -236,7 +236,7 @@ export class BettingModal {
           const isSelected = !progress.resolved && this.selectedDishIds.includes(dish.id);
           const isWinner =
             progress.resolved &&
-            (progress.surprisePizza ? dish.id === progress.pickedId : dish.id === menu.winnerId);
+            (progress.surprisePizza || progress.matuffi ? dish.id === progress.pickedId : dish.id === menu.winnerId);
           const isPicked =
             progress.resolved &&
             (Array.isArray(progress.pickedIds)
@@ -334,9 +334,12 @@ export class BettingModal {
         const nextUnresolved = MEAL_SLOTS.find((s) => !this.gameState.mealProgress[s.id].resolved);
         const resultTone = progress.won ? 'win' : progress.refunded ? 'info' : 'loss';
         const isPizzaSurprise = Boolean(progress.surprisePizza);
+        const isMatuffi = Boolean(progress.matuffi);
         const isVeggieDebuff = Boolean(progress.veggieDebuff);
 
-        const resultHeading = isPizzaSurprise
+        const resultHeading = isMatuffi
+          ? `🙅 La Friggitora ha fatto i Matuffi… NAGATE! Vella robaccia li te la mangi te!`
+          : isPizzaSurprise
           ? `🍕 SORPRESA! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza!!`
           : progress.won
             ? `🎉 PRESO! Hai vinto +${progress.payout} €`
@@ -350,7 +353,12 @@ export class BettingModal {
           ? `Pizza da asporto pagata dalla Friggitora! Boost <strong>+10%</strong> oggi e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`
           : this.lastResult?.mealId === this.activeMealId
             ? this.lastResult.quote
-            : `Piatto servito: ${menu.winner.icon} ${menu.winner.name}`;
+            : isMatuffi
+              ? (() => {
+                  const d = menu.candidates.find((c) => c.id === progress.pickedId);
+                  return `Niente Matuffi: ti sei fatto ${d ? `${d.icon} ${d.name}` : 'da mangiare'} e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`;
+                })()
+              : `Piatto servito: ${menu.winner.icon} ${menu.winner.name}`;
 
         const pizzaPopupHtml = isPizzaSurprise
           ? `

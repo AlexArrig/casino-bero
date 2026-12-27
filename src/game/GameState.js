@@ -312,6 +312,7 @@ function createEmptyMealProgress() {
       activeOil2x: false,
       activeShield: false,
       surprisePizza: false,
+      matuffi: false,
       veggieDebuff: false,
     };
   }
@@ -6354,18 +6355,21 @@ export class GameState {
     progress.pickedIds = uniquePickedIds;
     progress.bet = cappedBet;
     const isSurprisePizza = Boolean(meal.isSurprisePizza && !meal.isJunkMenu);
-    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza ? picked.id : meal.winnerId);
+    // Matuffi: il Berò li rifiuta e si mangia il piatto che ha scelto, che conta come indovinato.
+    const isMatuffi = Boolean(meal.isMatuffi && !meal.isJunkMenu && !isSurprisePizza);
+    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza || isMatuffi ? picked.id : meal.winnerId);
 
     // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti
     const mealMinutes = mealId === 'merenda' ? 10 : 15;
     this.advanceClock(mealMinutes);
 
-    const won = isSurprisePizza || Boolean(matchingDish);
+    const won = isSurprisePizza || isMatuffi || Boolean(matchingDish);
     progress.won = won;
     progress.surprisePizza = isSurprisePizza;
+    progress.matuffi = isMatuffi;
 
     // Debuff -5% morale se la Friggitora cucina verdure (oppure +5% con Talento Chef Stellato!)
-    const rawVeggie = Boolean(!isSurprisePizza && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
+    const rawVeggie = Boolean(!isSurprisePizza && !isMatuffi && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
     const starredChef = this.hasPatronTalent('starred_chef');
     const veggieDebuff = rawVeggie && !starredChef;
     progress.veggieDebuff = veggieDebuff;
@@ -6443,7 +6447,7 @@ export class GameState {
       this.submitRecord(
         'meals',
         payout,
-        isSurprisePizza ? '🍕 Pizza Sorpresa della Friggitora!' : `${picked.icon} ${picked.name}`
+        isSurprisePizza ? '🍕 Pizza Sorpresa della Friggitora!' : isMatuffi ? `🙅 NAGATE ai Matuffi · ${picked.icon} ${picked.name}` : `${picked.icon} ${picked.name}`
       );
       this._recordIsoWeekProfit(payout);
       this.totalMealWins += 1;
@@ -6452,7 +6456,9 @@ export class GameState {
       if (picked.id === 'merenda-q8-marika') this.addNpcXp('marika', 28);
       if (this.weekly) this.weekly.mealsWon += 1;
       if (picked.isSignature) this.finocchiniWins += 1;
-      quote = isSurprisePizza
+      quote = isMatuffi
+        ? `🙅 "NAGATE! Vella robaccia li te la mangi te!" Niente Matuffi: ti fai ${picked.icon} ${picked.name} e conta come indovinato!${newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : ''}`
+        : isSurprisePizza
         ? '🍕 Sorpresa! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza da asporto (pagata da lei)! Boost +10% e vinci come se avessi indovinato!'
         : randomFrom(BERO_QUOTES.win) +
           (boosted.isCrit ? ' ⚡ COLPO DEL PATRON ×2!' : '') +
@@ -6477,7 +6483,9 @@ export class GameState {
       this._emit('confetti');
 
       this.notify(
-        isSurprisePizza
+        isMatuffi
+          ? `🙅 La Friggitora ha fatto i Matuffi… NAGATE! Ti fai ${picked.name}: +${payout.toLocaleString('it-IT')} €!`
+          : isSurprisePizza
           ? `🍕 SORPRESA! Stasera la Friggitora ha ordinato la Pizza!! (+10% boost e vinci +${payout.toLocaleString('it-IT')} €!)`
           : tripleteBonus > 0
             ? `TRIPLETE DELLA MAMMA! +${payout.toLocaleString('it-IT')} € (+${tripleteBonus.toLocaleString('it-IT')} € bonus)!`
@@ -6523,6 +6531,7 @@ export class GameState {
       won,
       refunded: progress.refunded,
       surprisePizza: isSurprisePizza,
+      matuffi: isMatuffi,
       veggieDebuff,
       veggieQuote,
       payout: progress.payout,

@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.30.0';
+export const APP_VERSION = '5.31.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.31.0',
+    title: '🙅 I Matuffi della Friggitora',
+    tag: 'ATTUALE',
+    changes: [
+      '🙅 Una volta ogni due settimane, a pranzo o a cena, la Friggitora fa i Matuffi. Il Berò li rifiuta: "NAGATE! Vella robaccia li te la mangi te!"',
+      '🍽️ Quel giorno il piatto su cui hai puntato è quello che ti fai da mangiare: conta come indovinato, paga la sua quota ed entra nel Ricettario.',
+    ],
+  },
+  {
     version: '5.30.0',
     title: '⛽ Benzina a tutta la famiglia',
-    tag: 'ATTUALE',
     changes: [
       '⛽ Se la missione chiede di usare la Carta del Maffucci e oggi non puoi usarla in nessun modo (niente mezzi, bloccato in casa), a inizio giornata la famiglia chiede la benzina.',
       '💳 Una riga per parente ("Paga la benzina allo zio", "al nonno"…), 2-3 in più di quelle che servono: ogni pieno conta come un uso della Carta, +2% morale e un po’ di sospetto del Babbo.',

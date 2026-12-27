@@ -147,6 +147,18 @@ export function isSurprisePizzaDinnerDay(dayNumber, runSeed = 1, boostChance = f
 }
 
 /**
+ * Matuffi della Friggitora (v5.31.0): una volta ogni due settimane, a pranzo o a cena.
+ * Restituisce 'pranzo' | 'cena' per il giorno giusto, altrimenti null.
+ */
+export function matuffiSlotForDay(dayNumber, runSeed = 1) {
+  const period = Math.floor((Math.max(1, dayNumber) - 1) / 14);
+  const h = hashSeed(`MATUFFI-${runSeed}-P-${period}`)();
+  const targetDay = period * 14 + 1 + (h % 14);
+  if (dayNumber !== targetDay) return null;
+  return (h >>> 8) % 2 === 0 ? 'pranzo' : 'cena';
+}
+
+/**
  * Genera il menù di Pranzo, Merenda e Cena per il Giorno in-game `dayNumber` + `runSeed`.
  * - Se `momAway` è false: menù della Friggitora (150 piatti totali).
  *   - Patate novelle, Finocchini gratinati, Pasta al tonno e Merenda all'IP sono comuni (peso alto),
@@ -174,6 +186,9 @@ export function generateGameDayMenu(
   const candidateCount = extraCandidate ? CANDIDATES_PER_MEAL + 1 : CANDIDATES_PER_MEAL;
   const oddsBonusMult = extraCandidate ? 1.4 : 1;
   const surprisePizzaTonight = !momAway && isSurprisePizzaDinnerDay(dayNumber, runSeed, boostPizza);
+  // Matuffi: mai insieme alla Pizza a sorpresa (se capita la stessa sera, si spostano a pranzo).
+  let matuffiSlot = momAway ? null : matuffiSlotForDay(dayNumber, runSeed);
+  if (matuffiSlot === 'cena' && surprisePizzaTonight) matuffiSlot = 'pranzo';
   const meals = {};
   const usedWinnerNames = new Set();
 
@@ -255,6 +270,7 @@ export function generateGameDayMenu(
       winner,
       isJunkMenu: Boolean(momAway),
       isSurprisePizza: slot.id === 'cena' && surprisePizzaTonight,
+      isMatuffi: slot.id === matuffiSlot,
     };
   }
 
