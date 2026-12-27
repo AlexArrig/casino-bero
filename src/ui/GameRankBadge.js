@@ -1,3 +1,5 @@
+import { rankPerkInfo } from '../game/GameBalance.js';
+
 // Riquadro del rank di un gioco: rank attuale, rank massimo, moltiplicatore delle vincite
 // e partite che mancano al prossimo rank (niente probabilità).
 
@@ -20,6 +22,10 @@ export function rankBadgeHtml(gameState, key, mode) {
     info.nextXp != null
       ? `prossimo rank tra ${info.playsToNext} ${playsWord(key, info.playsToNext)}${info.boosted ? ' ⚡' : ''}`
       : 'rank massimo: sali di Ascensione per andare oltre';
+  const perk = rankPerkInfo(key, info.rank);
+  const perkHtml = perk
+    ? `<div class="game-rank-perk">🎁 ${perk.now}${perk.next && info.rank < info.max ? ` <span>· ${perk.next}</span>` : ''}</div>`
+    : '';
   return `
     <div class="game-rank-badge" title="${info.boosted ? '⚡ Gioco in promozione: il rank sale più in fretta' : ''}">
       <div class="game-rank-row">
@@ -28,6 +34,7 @@ export function rankBadgeHtml(gameState, key, mode) {
       </div>
       <div class="game-rank-bar"><div style="width:${pct.toFixed(1)}%"></div></div>
       <div class="game-rank-next">${next}</div>
+      ${perkHtml}
     </div>
   `;
 }

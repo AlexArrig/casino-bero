@@ -1,10 +1,28 @@
-export const APP_VERSION = '5.13.2';
+export const APP_VERSION = '5.14.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.14.0',
+    title: '🎰 Il Rank sblocca i giochi: più slot, più mani, più palline!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎰 Slot: col rank giri fino a 5 slot insieme; dal rank 6 si sblocca la Slot Avanzata a 3 file e 5 linee.',
+      '🎲 Dadi: fino a 4 tiri insieme, e dal rank 4 e 7 giochi con 3 e 4 dadi (Basso, Alto, Centro e Tutti uguali).',
+      '💣 Padella Bomba: ogni rank ti mostra una padella sicura ✨ (fino a 8). Aprile tutte per il bonus pieno del rank, ma per incassare devi scoprirne almeno una coperta.',
+      '🏎️ Corsa dei Mezzi: ogni rank la corsa va più veloce (+15% a rank, fino a ×2,5).',
+      '🃏 Blackjack: fino a 4 mani insieme contro la Friggitora, e il rank alza le vincite più in fretta.',
+      '🎡 Roulette semplificata: solo Rosso, Nero e Verde, giro più rapido e fino a 5 palline insieme.',
+      '♠️ Poker: limiti 5 volte più alti e bot 3 volte più veloci.',
+      '🃏 Briscola e ⚽ Balilla: vincite molto più alte col rank (Briscola 40 carte fino a ×3,9 al rank 5).',
+      '🎯 Freccette: mira tu col mouse (o col dito); il mirino ondeggia, aspetta il momento giusto. Il rank alza le vincite più in fretta.',
+      '⏱️ Più dura la partita, più rende ogni minuto: al rank 5 un gioco da 30 minuti rende circa il 3% della puntata a minuto, uno da 2 minuti lo 0,1%.',
+      '🏅 Le quote mostrate nei giochi hanno già dentro il bonus del rank, e il riquadro del rank dice cosa hai sbloccato e cosa arriva dopo.',
+      '🎲 Più slot, tiri, mani o palline insieme contano come una partita sola per il rank.',
+    ],
+  },
+  {
     version: '5.13.2',
     title: '🎵 Nuove canzoni nella Radio del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Nuova canzone nella Radio del Berò: “Il Campione”.',
       '🎵 Nuova canzone nella Radio del Berò: “Joga Benito”.',

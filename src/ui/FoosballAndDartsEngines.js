@@ -2,7 +2,21 @@
 // 1) Calcio Balilla del Bar (Biliardino 1v1 al meglio dei 3 gol)
 // 2) Freccette da Bar (Bersaglio 20 spicchi + Tripli/Doppi/Bullseye, 3 frecce)
 
-import { FOOSBALL_RULES } from '../game/GameBalance.js';
+import { DARTS_AIM, FOOSBALL_RULES } from '../game/GameBalance.js';
+
+/** Ondeggiamento del mirino delle Freccette dopo `ms` millisecondi (in raggi del bersaglio). */
+export function dartsSway(ms) {
+  const t = ms * DARTS_AIM.swaySpeed;
+  return { nx: Math.sin(t * 1.35) * DARTS_AIM.sway, ny: Math.sin(t * 1.95 + 0.6) * DARTS_AIM.sway };
+}
+
+/** Errore gaussiano del lancio (Box-Muller). */
+export function dartsScatter(rand = Math.random) {
+  const u = Math.max(1e-9, rand());
+  const v = rand();
+  const m = Math.sqrt(-2 * Math.log(u)) * DARTS_AIM.scatter;
+  return { nx: m * Math.cos(2 * Math.PI * v), ny: m * Math.sin(2 * Math.PI * v) };
+}
 
 const DART_SEGMENTS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
@@ -358,9 +372,27 @@ export class DartsBoardEngine {
     this._startTs = performance.now();
     this._darts = []; // { nx, ny, score, label }
     this._aim = { nx: 0, ny: 0 };
+    this._pointer = { nx: 0, ny: 0 }; // dove punta il mouse/dito (in raggi del bersaglio)
+    this._touchAiming = false;
 
-    this._onPointerDown = () => this.throwDart();
+    // Mouse: il mirino segue il puntatore e si tira col clic.
+    // Dito: si mira trascinando e si tira sollevando il dito.
+    canvas.style.touchAction = 'none';
+    this._onPointerMove = (e) => this._setPointer(e);
+    this._onPointerDown = (e) => {
+      this._setPointer(e);
+      if (e.pointerType === 'mouse') this.throwDart();
+      else this._touchAiming = true;
+    };
+    this._onPointerUp = (e) => {
+      if (!this._touchAiming) return;
+      this._touchAiming = false;
+      this._setPointer(e);
+      this.throwDart();
+    };
+    canvas.addEventListener('pointermove', this._onPointerMove);
     canvas.addEventListener('pointerdown', this._onPointerDown);
+    canvas.addEventListener('pointerup', this._onPointerUp);
     this._loop(performance.now());
   }
 
@@ -369,11 +401,20 @@ export class DartsBoardEngine {
     this._active = active;
   }
 
+  _setPointer(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    const R = Math.min(rect.width, rect.height) * 0.42 || 1;
+    const clamp = (v) => Math.max(-1.2, Math.min(1.2, v));
+    this._pointer.nx = clamp((e.clientX - rect.left - rect.width / 2) / R);
+    this._pointer.ny = clamp((e.clientY - rect.top - rect.height / 2) / R);
+  }
+
   throwDart() {
     if (!this._active) return null;
-    // Aggiunge una leggerissima imprecisione naturale da bar
-    const nx = this._aim.nx + (Math.random() - 0.5) * 0.045;
-    const ny = this._aim.ny + (Math.random() - 0.5) * 0.045;
+    // Errore naturale del lancio attorno al mirino
+    const err = dartsScatter();
+    const nx = this._aim.nx + err.nx;
+    const ny = this._aim.ny + err.ny;
     const hit = this._scoreDart(nx, ny);
     this.callbacks.onThrow?.({ ...hit, nx, ny });
     return hit;
@@ -487,11 +528,11 @@ export class DartsBoardEngine {
       ctx.stroke();
     }
 
-    // Mirino oscillante figura-8 quando il giocatore deve tirare
+    // Mirino: segue il puntatore e ondeggia piano (dartsSway)
     if (this._active) {
-      const t = (now - this._startTs) * 0.0022;
-      this._aim.nx = Math.sin(t * 1.35) * 0.72;
-      this._aim.ny = Math.sin(t * 1.95 + 0.6) * 0.62;
+      const sway = dartsSway(now - this._startTs);
+      this._aim.nx = this._pointer.nx + sway.nx;
+      this._aim.ny = this._pointer.ny + sway.ny;
       const mx = cx + this._aim.nx * R;
       const my = cy + this._aim.ny * R;
 
@@ -524,6 +565,8 @@ export class DartsBoardEngine {
     }
     if (this.canvas) {
       this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+      this.canvas.removeEventListener('pointermove', this._onPointerMove);
+      this.canvas.removeEventListener('pointerup', this._onPointerUp);
     }
   }
 }

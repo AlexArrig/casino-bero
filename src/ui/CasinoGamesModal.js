@@ -1,90 +1,46 @@
-import { BLACKJACK_RULES as BJ, GAME_MINUTES, ROULETTE_MULTS, ROULETTE_PITY } from '../game/GameBalance.js';
+import {
+  BLACKJACK_RULES as BJ,
+  GAME_MINUTES,
+  ROULETTE_MULTS,
+  ROULETTE_PITY,
+  ROULETTE_POCKETS,
+  blackjackHandsForRank,
+  rouletteBallsForRank,
+} from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 const TABLE_STAKE_KEY = 'casino_bero_table_stake_v1';
 
-// Ruota da 25 tasche fisiche reali (probabilità 100% fedeli alle tasche!):
-// - 6 tasche Primo (24%), 6 Secondo (24%), 6 Fritto (24%), 6 Al Forno (24%), 1 Sogno del Berò (4%)
-// - Puntate Esterne reali (48% -> 2.0x): Caldi (Primo+Fritto) e Classici (Secondo+Al Forno)!
-// - Quote delle puntate in ../game/GameBalance.js (ROULETTE_MULTS)
+// Ruota da 25 tasche (v5.14.0): tasca 0 Verde, poi 12 Rosse e 12 Nere alternate.
+// Probabilità reali sulle tasche; quote in ../game/GameBalance.js (ROULETTE_MULTS).
 const ROULETTE_POCKET_TYPES = [
-  { id: 'primo', label: '🍝 Primo', icon: '🍝', color: '#c92a2a' },
-  { id: 'secondo', label: '🍗 Secondo', icon: '🍗', color: '#1b1d24' },
-  { id: 'fritto', label: '🍳 Fritto', icon: '🍳', color: '#c26a0a' },
-  { id: 'forno', label: '🧀 Al Forno', icon: '🧀', color: '#1e4fa3' },
-  { id: 'bero', label: '⭐ Sogno del Berò (0)', icon: '⭐', color: '#15803d' },
+  { id: 'red', label: '🔴 Rosso', icon: '🔴', color: '#c92a2a' },
+  { id: 'black', label: '⚫ Nero', icon: '⚫', color: '#1b1d24' },
+  { id: 'green', label: '🟢 Verde', icon: '🟢', color: '#15803d' },
 ];
 
 const POCKET_BY_ID = Object.fromEntries(ROULETTE_POCKET_TYPES.map((s) => [s.id, s]));
 
-const ROULETTE_BETS = [
-  {
-    id: 'caldi',
-    label: '🔴 Caldi (🍝+🍳)',
-    color: '#c92a2a',
-    mult: ROULETTE_MULTS.caldi,
-    matches: (pid) => pid === 'primo' || pid === 'fritto',
-  },
-  {
-    id: 'classici',
-    label: '⚫ Classici (🍗+🧀)',
-    color: '#1b1d24',
-    mult: ROULETTE_MULTS.classici,
-    matches: (pid) => pid === 'secondo' || pid === 'forno',
-  },
-  {
-    id: 'primo',
-    label: '🍝 Solo Primo',
-    color: '#c92a2a',
-    mult: ROULETTE_MULTS.primo,
-    matches: (pid) => pid === 'primo',
-  },
-  {
-    id: 'secondo',
-    label: '🍗 Solo Secondo',
-    color: '#1b1d24',
-    mult: ROULETTE_MULTS.secondo,
-    matches: (pid) => pid === 'secondo',
-  },
-  {
-    id: 'fritto',
-    label: '🍳 Solo Fritto',
-    color: '#c26a0a',
-    mult: ROULETTE_MULTS.fritto,
-    matches: (pid) => pid === 'fritto',
-  },
-  {
-    id: 'forno',
-    label: '🧀 Solo Al Forno',
-    color: '#1e4fa3',
-    mult: ROULETTE_MULTS.forno,
-    matches: (pid) => pid === 'forno',
-  },
-  {
-    id: 'bero',
-    label: '⭐ Sogno del Berò (Jackpot 0)',
-    color: '#15803d',
-    mult: ROULETTE_MULTS.bero,
-    matches: (pid) => pid === 'bero',
-  },
-];
+const ROULETTE_BETS = ROULETTE_POCKET_TYPES.map((p) => ({
+  id: p.id,
+  label: p.id === 'green' ? '🟢 Verde (Sogno del Berò)' : p.label,
+  color: p.color,
+  mult: ROULETTE_MULTS[p.id],
+  matches: (pid) => pid === p.id,
+}));
 
 const BET_BY_ID = Object.fromEntries(ROULETTE_BETS.map((b) => [b.id, b]));
 
-// Ruota reale da 25 tasche: tasca 0 = ⭐ Sogno del Berò (4%), tasche 1..24 = 6 cicli alternati (24% ciascuno)
 const WHEEL_POCKETS = (() => {
-  const pockets = [POCKET_BY_ID.bero];
-  const cycle = ['primo', 'secondo', 'fritto', 'forno'];
-  for (let rep = 0; rep < 6; rep += 1) {
-    for (const id of cycle) {
-      pockets.push(POCKET_BY_ID[id]);
-    }
+  const pockets = [{ ...POCKET_BY_ID.green, num: 0 }];
+  for (let i = 1; i <= ROULETTE_POCKETS.red + ROULETTE_POCKETS.black; i += 1) {
+    pockets.push({ ...POCKET_BY_ID[i % 2 === 1 ? 'red' : 'black'], num: i });
   }
   return pockets;
 })();
 
 const POCKET_COUNT = WHEEL_POCKETS.length; // 25
 const SLICE_ANGLE = (Math.PI * 2) / POCKET_COUNT;
-const SPIN_DURATION = 4.6; // secondi di animazione completa
+const SPIN_DURATION = 2.7; // secondi di animazione completa (più rapida dalla v5.14.0)
 
 function drawCard(filterFn = null) {
   const ranks = [
@@ -163,18 +119,16 @@ export class CasinoGamesModal {
     this.gameType = 'roulette';
     this.stake = 25;
 
-    this._pickedSector = 'caldi';
+    this._pickedSector = 'red';
+    this._ballsWanted = null;
+    this._balls = []; // palline sulla ruota: { angle, r, trail, landedIdx }
     this._rouletteResult = null;
     this._bj = null;
     this._showRecords = false;
 
     // Stato ruota & pallina Roulette
     this._wheelAngle = -Math.PI / 2;
-    this._ballAngle = -Math.PI / 2;
-    this._ballRadiusNorm = 0.88; // normalizzato rispetto al raggio ruota
-    this._ballVisible = false;
-    this._ballTrail = [];
-    this._landedPocketIdx = -1;
+    this._balls = [];
     this._spinState = null; // animazione attiva
     this._rafId = null;
     this._lastFrameTime = 0;
@@ -198,9 +152,7 @@ export class CasinoGamesModal {
     this._bj = null;
     this._showRecords = false;
     this._spinState = null;
-    this._ballVisible = false;
-    this._ballTrail = [];
-    this._landedPocketIdx = -1;
+    this._balls = [];
     this._savedStake = this._loadSavedStake();
     this.stake = this.gameState.resolveDefaultStake(this._getPresets(), this._savedStake);
     this.isOpen = true;
@@ -299,12 +251,21 @@ export class CasinoGamesModal {
     `;
   }
 
+  /** Palline insieme sbloccate dal rank, ridotte a quelle pagabili. */
+  _rouletteBallsCount(stake = this._validStake()) {
+    const max = rouletteBallsForRank(this.gameState.getGameRank('roulette'));
+    const want = this._ballsWanted == null ? max : Math.min(this._ballsWanted, max);
+    const affordable = stake > 0 ? Math.floor(this.gameState.money / stake) : 1;
+    return Math.max(1, Math.min(want, affordable || 1));
+  }
+
   _renderRoulette() {
     const gs = this.gameState;
     const validStake = this._validStake();
     this.stake = validStake;
     const sleepy = gs.isSleepyTime();
     const isSpinning = Boolean(this._spinState);
+    if (!BET_BY_ID[this._pickedSector]) this._pickedSector = 'red';
 
     const sectorsHtml = ROULETTE_BETS.map(
       (b) => `
@@ -313,7 +274,7 @@ export class CasinoGamesModal {
             <span class="roulette-swatch" style="background:${b.color}"></span>
             <div class="dish-name">${b.label}</div>
           </div>
-          <div class="dish-odds">${b.mult}x</div>
+          <div class="dish-odds">${Math.round(b.mult * gs.getGameWinMultiplier('roulette') * 100) / 100}x</div>
         </button>
       `
     ).join('');
@@ -331,49 +292,58 @@ export class CasinoGamesModal {
         ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${isSpinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
         : '';
 
+    const maxBalls = rouletteBallsForRank(gs.getGameRank('roulette'));
+    const balls = this._rouletteBallsCount(validStake);
+    const ballBtns = Array.from({ length: maxBalls }, (_, i) => i + 1)
+      .map(
+        (n) =>
+          `<button type="button" class="stake-btn ${balls === n ? 'active' : ''}" data-action="roul-balls" data-n="${n}" ${isSpinning || gs.money < validStake * n ? 'disabled' : ''}>${n} ⚪</button>`
+      )
+      .join('');
+    const ballsHtml = maxBalls > 1 ? `<div class="multi-count-row"><span>⚪ Palline insieme:</span>${ballBtns}</div>` : '';
+
+    const r = this._rouletteResult;
+    const landedTxt = r ? r.landed.map((p) => `${p.icon} ${p.num}`).join(' · ') : '';
     const resHtml =
-      this._rouletteResult && !isSpinning
+      r && !isSpinning
         ? `
-          <div class="result-banner ${this._rouletteResult.won ? 'win' : 'loss'}">
-            <div class="result-title">🎡 Uscito: ${this._rouletteResult.landed.label}</div>
-            <div class="result-quote">${this._rouletteResult.text}</div>
+          <div class="result-banner ${r.won ? 'win' : 'loss'}">
+            <div class="result-title">🎡 Uscito: ${landedTxt}</div>
+            <div class="result-quote">${r.text}</div>
           </div>
         `
         : '';
 
-    const wheelBlockHtml = !sleepy || isSpinning
-      ? `
+    const pickedLabel = BET_BY_ID[this._pickedSector]?.label || '';
+    const wheelBlockHtml =
+      !sleepy || isSpinning
+        ? `
         <div class="roulette-stage">
           <div class="roulette-wheel-wrap">
             <canvas class="roulette-canvas" width="268" height="268" data-ref="rouletteCanvas"></canvas>
             <div class="roulette-status-pill" data-ref="rouletteStatus">
-              ${
-                isSpinning
-                  ? '⚪ Pallina in corsa...'
-                  : this._rouletteResult
-                    ? `${this._rouletteResult.landed.icon} ${this._rouletteResult.landed.label}`
-                    : `🎯 Puntato: ${BET_BY_ID[this._pickedSector]?.label || ''}`
-              }
+              ${isSpinning ? '⚪ Pallina in corsa...' : r ? landedTxt : `🎯 Puntato: ${pickedLabel}`}
             </div>
           </div>
           ${
             isSpinning
-              ? `
-                <button type="button" class="btn-secondary roulette-skip-btn" data-action="skip-spin">
-                  ⏭️ Skip · Salta Animazione
-                </button>
-              `
+              ? '<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip-spin">⏭️ Skip · Salta Animazione</button>'
               : ''
           }
         </div>
       `
-      : '';
+        : '';
+
+    const spinLabel =
+      balls > 1
+        ? `🎡 Lancia ${balls} Palline (${(validStake * balls).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette * balls}m)`
+        : `🎡 Lancia la Pallina (⏱️ +${GAME_MINUTES.roulette}m)`;
 
     this.root.innerHTML = `
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette}m/pallina${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -396,17 +366,18 @@ export class CasinoGamesModal {
                 <div class="dish-list roulette-sectors-grid">${sectorsHtml}</div>
                 <div class="stake-section">
                   <div class="stake-header">
-                    <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
+                    <span>Puntata a pallina: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
                     <span>Max tavolo: ${maxCap.toLocaleString('it-IT')} €</span>
                   </div>
                   <div class="stake-row">
                     ${stakesHtml}
                     ${allInFallbackHtml}
                   </div>
+                  ${ballsHtml}
                   ${
                     isSpinning
-                      ? `<button type="button" class="btn-primary" disabled>⚪ La pallina sta girando...</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎡 Lancia la Pallina (⏱️ +${GAME_MINUTES.roulette}m)</button>`
+                      ? '<button type="button" class="btn-primary" disabled>⚪ La pallina sta girando...</button>'
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>${spinLabel}</button>`
                   }
                 </div>
               `
@@ -429,6 +400,13 @@ export class CasinoGamesModal {
         this.render();
       })
     );
+    this.root.querySelectorAll('[data-action="roul-balls"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (this._spinState) return;
+        this._ballsWanted = Number(b.dataset.n) || 1;
+        this.render();
+      })
+    );
 
     this.root.querySelector('[data-action="skip-spin"]')?.addEventListener('click', () => {
       if (!this._spinState) return;
@@ -446,9 +424,9 @@ export class CasinoGamesModal {
         return;
       }
       const bet = this._validStake();
-      if (bet <= 0 || !gs.spendChips(bet)) return;
-
-      this._startRouletteSpin(bet);
+      const n = this._rouletteBallsCount(bet);
+      if (bet <= 0 || !gs.spendChips(bet * n)) return;
+      this._startRouletteSpin(bet, n);
     });
   }
 
@@ -478,58 +456,59 @@ export class CasinoGamesModal {
     this._startAnimationLoop();
   }
 
-  _startRouletteSpin(bet) {
+  _startRouletteSpin(bet, ballsCount = 1) {
     const gs = this.gameState;
     const betSpec = BET_BY_ID[this._pickedSector] || ROULETTE_BETS[0];
     const pityActive = ROULETTE_PITY.bets.includes(betSpec.id) && gs.shouldTriggerRoulettePity();
 
-    let targetPocketIdx = 0;
-    if (pityActive) {
-      const matchingIndices = [];
-      for (let i = 0; i < POCKET_COUNT; i += 1) {
-        if (betSpec.matches(WHEEL_POCKETS[i].id)) matchingIndices.push(i);
-      }
-      targetPocketIdx =
-        matchingIndices[Math.floor(Math.random() * matchingIndices.length)] ?? 0;
-      gs.consumeRoulettePityWin();
-    } else {
-      // Probabilità 100% reali sulle 25 tasche fisiche della ruota!
-      targetPocketIdx = Math.floor(Math.random() * POCKET_COUNT);
-    }
-
     const wheelStart = this._wheelAngle;
-    const wheelDelta = (2.2 + Math.random() * 1.0) * Math.PI * 2;
+    const wheelDelta = (1.6 + Math.random() * 0.8) * Math.PI * 2;
     const wheelEnd = wheelStart + wheelDelta;
-
-    const tDrop = 0.56;
+    const tDrop = 0.5;
     const tSettle = 0.84;
-
     const wheelEase = (t) => 1 - Math.pow(1 - t, 2.25);
     const wheelAtSettle = wheelStart + wheelDelta * wheelEase(tSettle);
-    const pocketCenterAtSettle = wheelAtSettle + (targetPocketIdx + 0.5) * SLICE_ANGLE;
 
-    // La pallina parte in senso ANTI-ORARIO (angolo decrescente) dal bordo esterno
-    // e atterra esattamente nella tasca target al momento tSettle!
-    const ballTurns = 5.5 + Math.random() * 1.4;
-    const ballStart = pocketCenterAtSettle + ballTurns * Math.PI * 2;
+    const targets = [];
+    for (let b = 0; b < ballsCount; b += 1) {
+      let idx;
+      if (b === 0 && pityActive) {
+        const matching = [];
+        for (let i = 0; i < POCKET_COUNT; i += 1) if (betSpec.matches(WHEEL_POCKETS[i].id)) matching.push(i);
+        idx = matching[Math.floor(Math.random() * matching.length)] ?? 0;
+      } else {
+        // Probabilità reali sulle 25 tasche della ruota.
+        idx = Math.floor(Math.random() * POCKET_COUNT);
+      }
+      targets.push(idx);
+    }
+    if (pityActive) gs.consumeRoulettePityWin();
+
+    // Ogni pallina parte in senso anti-orario con giri e ritardi diversi e atterra nella
+    // sua tasca al momento tSettle (ruota e tasca coincidono per tutte).
+    const ballSpecs = targets.map((targetPocketIdx, b) => {
+      const pocketCenterAtSettle = wheelAtSettle + (targetPocketIdx + 0.5) * SLICE_ANGLE;
+      const ballTurns = 3.6 + Math.random() * 1.2 + b * 0.35;
+      return {
+        targetPocketIdx,
+        pocketCenterAtSettle,
+        ballStart: pocketCenterAtSettle + ballTurns * Math.PI * 2,
+        dropOffset: b * 0.03,
+      };
+    });
 
     this._rouletteResult = null;
-    this._ballVisible = true;
-    this._ballTrail = [];
-    this._landedPocketIdx = -1;
+    this._balls = ballSpecs.map(() => ({ angle: 0, r: 0.875, trail: [], landedIdx: -1 }));
     this._spinState = {
       bet,
       pickedSector: this._pickedSector,
       pityActive,
-      targetPocketIdx,
-      landed: WHEEL_POCKETS[targetPocketIdx],
+      ballSpecs,
       startTime: performance.now(),
       duration: SPIN_DURATION * 1000,
       wheelStart,
       wheelDelta,
       wheelEnd,
-      ballStart,
-      pocketCenterAtSettle,
       tDrop,
       tSettle,
       lastTickIdx: -1,
@@ -543,13 +522,14 @@ export class CasinoGamesModal {
     const st = this._spinState;
     if (!st) return;
 
-    // Porta ruota e pallina esattamente nella posizione finale nella tasca vincente
+    // Porta ruota e palline esattamente nella posizione finale nelle loro tasche
     this._wheelAngle = st.wheelEnd;
-    this._ballAngle = st.wheelEnd + (st.targetPocketIdx + 0.5) * SLICE_ANGLE;
-    this._ballRadiusNorm = 0.595;
-    this._ballVisible = true;
-    this._ballTrail = [];
-    this._landedPocketIdx = st.targetPocketIdx;
+    this._balls = st.ballSpecs.map((spec) => ({
+      angle: st.wheelEnd + (spec.targetPocketIdx + 0.5) * SLICE_ANGLE,
+      r: 0.595,
+      trail: [],
+      landedIdx: spec.targetPocketIdx,
+    }));
     this._spinState = null;
 
     this._resolveRouletteOutcome(st);
@@ -560,39 +540,55 @@ export class CasinoGamesModal {
 
   _resolveRouletteOutcome(st) {
     const gs = this.gameState;
-    const { bet, pickedSector, pityActive, landed } = st;
+    const { bet, pickedSector } = st;
     const betSpec = BET_BY_ID[pickedSector] || ROULETTE_BETS[0];
-    const won = betSpec.matches(landed.id);
-
-    if (won) {
-      const mercMult = gs.getMercoldiMultiplier();
-      const payout = Math.round(bet * betSpec.mult * gs.getGameWinMultiplier('roulette'));
-      gs.addChips(payout);
-      gs.recordLedger('roulette', { spent: bet, won: payout, play: true });
-      gs.submitRecord('roulette', payout, `${betSpec.label} (${betSpec.mult}x)`);
-      gs.recordRouletteOutcome(true);
-      gs.recordMercoldiWinIfActive();
-      const isJackpot = pickedSector === 'bero' && landed.id === 'bero';
+    const landed = st.ballSpecs.map((s) => WHEEL_POCKETS[s.targetPocketIdx]);
+    const mercMult = gs.getMercoldiMultiplier();
+    const winMult = gs.getGameWinMultiplier('roulette');
+    let totalWon = 0;
+    let hits = 0;
+    landed.forEach((pocket, i) => {
+      // Più palline insieme contano come una partita sola per il rank.
+      const rankPlays = i === 0 ? undefined : 0;
+      if (betSpec.matches(pocket.id)) {
+        const payout = Math.round(bet * betSpec.mult * winMult);
+        gs.addChips(payout);
+        totalWon += payout;
+        hits += 1;
+        gs.recordLedger('roulette', { spent: bet, won: payout, play: true, rankPlays });
+        gs.submitRecord('roulette', payout, `${betSpec.label} (${betSpec.mult}x)`);
+        gs.recordRouletteOutcome(true);
+        gs.recordMercoldiWinIfActive();
+      } else {
+        gs.recordLedger('roulette', { spent: bet, won: 0, play: true, rankPlays });
+        gs.recordRouletteOutcome(false);
+      }
+    });
+    const spent = bet * landed.length;
+    const isJackpot = pickedSector === 'green' && hits > 0;
+    const merc = mercMult > 1 ? ' con il Mercoldì!' : '';
+    const shownMult = Math.round(betSpec.mult * winMult * 100) / 100;
+    if (hits > 0) {
       gs.emitSound(isJackpot ? 'jackpot' : 'win');
       if (isJackpot) gs.emitConfetti();
+      const many = landed.length > 1 ? `${hits} palline su ${landed.length} sul ${betSpec.label}` : `Preso con ${betSpec.label}`;
+      const net = totalWon - spent;
       this._rouletteResult = {
-        won: true,
+        won: totalWon >= spent,
         landed,
         text: isJackpot
-          ? `COLPACCIO DA SOGNO DEL BERÒ (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
-          : `Preso con ${betSpec.label} (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Incassi +${payout.toLocaleString('it-IT')} €!`,
+          ? `SOGNO DEL BERÒ! ${many} (${shownMult}x${merc}): +${totalWon.toLocaleString('it-IT')} €!`
+          : `${many} (${shownMult}x${merc})! Incassi +${totalWon.toLocaleString('it-IT')} €${landed.length > 1 ? ` · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €` : ''}!`,
       };
     } else {
-      gs.recordLedger('roulette', { spent: bet, won: 0, play: true });
-      gs.recordRouletteOutcome(false);
       gs.emitSound('loss');
       this._rouletteResult = {
         won: false,
         landed,
-        text: 'Niente da fare stavolta, gira ancora!',
+        text: `Niente da fare stavolta (-${spent.toLocaleString('it-IT')} €), gira ancora!`,
       };
     }
-    gs.advanceClock(GAME_MINUTES.roulette);
+    gs.advanceClock(GAME_MINUTES.roulette * landed.length);
   }
 
   _startAnimationLoop() {
@@ -610,11 +606,11 @@ export class CasinoGamesModal {
       if (this._spinState) {
         this._updateSpinPhysics(now);
       } else {
-        // Rotazione lenta da casinò quando la ruota è a riposo (anche con pallina ferma nella tasca!)
+        // Rotazione lenta da casinò quando la ruota è a riposo (palline ferme nelle tasche)
         const idleOmega = 0.28;
         this._wheelAngle += idleOmega * dt;
-        if (this._ballVisible && this._landedPocketIdx >= 0) {
-          this._ballAngle = this._wheelAngle + (this._landedPocketIdx + 0.5) * SLICE_ANGLE;
+        for (const ball of this._balls) {
+          if (ball.landedIdx >= 0) ball.angle = this._wheelAngle + (ball.landedIdx + 0.5) * SLICE_ANGLE;
         }
       }
 
@@ -644,60 +640,58 @@ export class CasinoGamesModal {
     const R_TRACK = 0.875;
     const R_POCKET = 0.595;
 
-    if (t < st.tSettle) {
-      const u = t / st.tSettle; // 0 -> 1 fino all'ingresso in tasca
-      const ballEase = 1 - Math.pow(1 - u, 2.65);
-      let angle = st.ballStart + (st.pocketCenterAtSettle - st.ballStart) * ballEase;
-
-      if (t < st.tDrop) {
-        this._ballRadiusNorm = R_TRACK;
+    st.ballSpecs.forEach((spec, b) => {
+      const ball = this._balls[b];
+      if (!ball) return;
+      const tDrop = Math.min(st.tSettle - 0.1, st.tDrop + spec.dropOffset);
+      if (t < st.tSettle) {
+        const u = t / st.tSettle;
+        const ballEase = 1 - Math.pow(1 - u, 2.65);
+        let angle = spec.ballStart + (spec.pocketCenterAtSettle - spec.ballStart) * ballEase;
+        if (t < tDrop) {
+          ball.r = R_TRACK - b * 0.012;
+        } else {
+          // Caduta dal binario esterno + rimbalzi sui divisori metallici
+          const d = (t - tDrop) / (st.tSettle - tDrop);
+          const baseR = R_TRACK - (R_TRACK - R_POCKET) * Math.pow(d, 1.35);
+          ball.r = baseR + Math.abs(Math.sin(d * Math.PI * 3.2)) * 0.085 * (1 - d);
+          angle += Math.sin(d * Math.PI * 6.4) * 0.045 * (1 - d);
+        }
+        ball.angle = angle;
+        ball.trail.push({ angle: ball.angle, r: ball.r });
+        if (ball.trail.length > 7) ball.trail.shift();
       } else {
-        // Caduta dal binario esterno + rimbalzi fisici sui divisori metallici
-        const d = (t - st.tDrop) / (st.tSettle - st.tDrop); // 0 -> 1
-        const baseR = R_TRACK - (R_TRACK - R_POCKET) * Math.pow(d, 1.35);
-        const bounce = Math.abs(Math.sin(d * Math.PI * 3.2)) * 0.085 * (1 - d);
-        this._ballRadiusNorm = baseR + bounce;
-        // Leggera deviazione angolare ad ogni rimbalzo sui divisori
-        angle += Math.sin(d * Math.PI * 6.4) * 0.045 * (1 - d);
+        const s = (t - st.tSettle) / (1 - st.tSettle);
+        const decay = Math.exp(-s * 5.5);
+        ball.angle = this._wheelAngle + (spec.targetPocketIdx + 0.5) * SLICE_ANGLE + Math.sin(s * Math.PI * 5) * 0.03 * decay;
+        ball.r = R_POCKET + Math.abs(Math.sin(s * Math.PI * 3)) * 0.025 * decay;
+        ball.landedIdx = spec.targetPocketIdx;
+        ball.trail = [];
       }
+    });
 
-      this._ballAngle = angle;
-
-      // Scia luminosa della pallina quando corre veloce
-      this._ballTrail.push({ angle: this._ballAngle, r: this._ballRadiusNorm });
-      if (this._ballTrail.length > 9) this._ballTrail.shift();
-
-      // Ticchettio sonoro proporzionale al passaggio sui divisori/tasche
-      const relAngle = this._ballAngle - this._wheelAngle;
-      const tickStep = t < st.tDrop ? Math.PI / 4 : SLICE_ANGLE; // 8 deflettori fuori, 25 tasche dentro
+    // Ticchettio sonoro sul passaggio della prima pallina
+    const first = this._balls[0];
+    if (first && t < st.tSettle) {
+      const relAngle = first.angle - this._wheelAngle;
+      const tickStep = t < st.tDrop ? Math.PI / 4 : SLICE_ANGLE;
       const tickIdx = Math.floor(relAngle / tickStep);
       if (tickIdx !== st.lastTickIdx) {
         st.lastTickIdx = tickIdx;
         this.gameState.emitSound('rouletteTick');
       }
+    }
 
-      // Aggiorna etichetta stato in tempo reale senza rifare il DOM
-      const statusEl = this.root.querySelector('[data-ref="rouletteStatus"]');
-      if (statusEl) {
-        statusEl.textContent =
-          t < st.tDrop ? '⚪ Lancio della pallina...' : '💥 Rimbalza sulle tasche...';
-      }
-    } else {
-      // Fase finale: pallina agganciata nella tasca vincente con micro-assestamento
-      const s = (t - st.tSettle) / (1 - st.tSettle); // 0 -> 1
-      const decay = Math.exp(-s * 5.5);
-      const rattleAngle = Math.sin(s * Math.PI * 5) * 0.03 * decay;
-      const rattleR = Math.abs(Math.sin(s * Math.PI * 3)) * 0.025 * decay;
-
-      this._ballAngle = this._wheelAngle + (st.targetPocketIdx + 0.5) * SLICE_ANGLE + rattleAngle;
-      this._ballRadiusNorm = R_POCKET + rattleR;
-      this._landedPocketIdx = st.targetPocketIdx;
-      this._ballTrail = [];
-
-      const statusEl = this.root.querySelector('[data-ref="rouletteStatus"]');
-      if (statusEl) {
-        statusEl.textContent = `🎯 Caduta su ${st.landed.icon} ${st.landed.label}!`;
-      }
+    const statusEl = this.root.querySelector('[data-ref="rouletteStatus"]');
+    if (statusEl) {
+      statusEl.textContent =
+        t < st.tDrop
+          ? st.ballSpecs.length > 1
+            ? `⚪ ${st.ballSpecs.length} palline in corsa...`
+            : '⚪ Lancio della pallina...'
+          : t < st.tSettle
+            ? '💥 Rimbalzano sulle tasche...'
+            : `🎯 ${st.ballSpecs.map((s) => `${WHEEL_POCKETS[s.targetPocketIdx].icon} ${WHEEL_POCKETS[s.targetPocketIdx].num}`).join(' · ')}`;
     }
   }
 
@@ -766,7 +760,7 @@ export class CasinoGamesModal {
       const startA = this._wheelAngle + i * SLICE_ANGLE;
       const endA = startA + SLICE_ANGLE;
       const midA = startA + SLICE_ANGLE * 0.5;
-      const isLanded = this._landedPocketIdx === i;
+      const isLanded = this._balls.some((b) => b.landedIdx === i);
       const isPicked = pickedSpec.matches(sector.id);
 
       ctx.beginPath();
@@ -796,10 +790,11 @@ export class CasinoGamesModal {
       ctx.save();
       ctx.translate(cx + Math.cos(midA) * iconR, cy + Math.sin(midA) * iconR);
       ctx.rotate(midA + Math.PI / 2);
-      ctx.font = '12px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(sector.icon, 0, 0);
+      ctx.fillStyle = '#fff7e0';
+      ctx.fillText(String(sector.num), 0, 0);
       ctx.restore();
     }
 
@@ -859,11 +854,11 @@ export class CasinoGamesModal {
     ctx.restore();
 
     // 4. Pallina d'avorio con scia di velocità e riflesso realistico
-    if (this._ballVisible) {
+    for (const ball of this._balls) {
       // Scia durante la corsa
-      for (let i = 0; i < this._ballTrail.length; i += 1) {
-        const pt = this._ballTrail[i];
-        const alpha = ((i + 1) / (this._ballTrail.length + 1)) * 0.32;
+      for (let i = 0; i < ball.trail.length; i += 1) {
+        const pt = ball.trail[i];
+        const alpha = ((i + 1) / (ball.trail.length + 1)) * 0.32;
         const bx = cx + Math.cos(pt.angle) * (pt.r * R);
         const by = cy + Math.sin(pt.angle) * (pt.r * R);
         ctx.beginPath();
@@ -872,8 +867,8 @@ export class CasinoGamesModal {
         ctx.fill();
       }
 
-      const bx = cx + Math.cos(this._ballAngle) * (this._ballRadiusNorm * R);
-      const by = cy + Math.sin(this._ballAngle) * (this._ballRadiusNorm * R);
+      const bx = cx + Math.cos(ball.angle) * (ball.r * R);
+      const by = cy + Math.sin(ball.angle) * (ball.r * R);
 
       // Ombra morbida della pallina
       ctx.beginPath();
@@ -896,6 +891,14 @@ export class CasinoGamesModal {
     }
   }
 
+  /** Mani insieme sbloccate dal rank, ridotte a quelle pagabili. */
+  _bjHandsCount(stake = this._validStake()) {
+    const max = blackjackHandsForRank(this.gameState.getGameRank('blackjack'));
+    const want = this._bjHandsWanted == null ? max : Math.min(this._bjHandsWanted, max);
+    const affordable = stake > 0 ? Math.floor(this.gameState.money / stake) : 1;
+    return Math.max(1, Math.min(want, affordable || 1));
+  }
+
   _renderBlackjack() {
     const gs = this.gameState;
     const validStake = this._validStake();
@@ -906,17 +909,19 @@ export class CasinoGamesModal {
       cards
         .map((c, idx) =>
           hideSecond && idx === 1
-            ? `<span class="bj-card hidden-card">🂠</span>`
+            ? '<span class="bj-card hidden-card">🂠</span>'
             : `<span class="bj-card ${c.red ? 'red' : ''}">${c.label}</span>`
         )
         .join('');
 
     const presets = this._getPresets();
     const maxCap = this._maxCap();
+    const maxHands = blackjackHandsForRank(gs.getGameRank('blackjack'));
     let bjBody = '';
     if (!this._bj && sleepy) {
       bjBody = this._sleepyCardHtml();
     } else if (!this._bj) {
+      const hands = this._bjHandsCount(validStake);
       const stakesHtml = presets
         .map(
           (amt) =>
@@ -927,9 +932,17 @@ export class CasinoGamesModal {
         gs.money > 0 && gs.money < presets[0]
           ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin">ALL-IN (${gs.money} €)</button>`
           : '';
+      const handBtns = Array.from({ length: maxHands }, (_, i) => i + 1)
+        .map(
+          (n) =>
+            `<button type="button" class="stake-btn ${hands === n ? 'active' : ''}" data-action="bj-hands" data-n="${n}" ${gs.money < validStake * n ? 'disabled' : ''}>${n} ${n === 1 ? 'mano' : 'mani'}</button>`
+        )
+        .join('');
+      const handsHtml = maxHands > 1 ? `<div class="multi-count-row"><span>🃏 Mani insieme:</span>${handBtns}</div>` : '';
+      const dealCost = hands > 1 ? `${hands} mani · ${(validStake * hands).toLocaleString('it-IT')} € · ` : '';
       bjBody = `
         <div class="morning-subcard">
-          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> · ogni mano fa passare <strong>⏱️ +${GAME_MINUTES.blackjack}m</strong>.
+          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> a mano · ogni mano fa passare <strong>⏱️ +${GAME_MINUTES.blackjack}m</strong>.
         </div>
         <div class="stake-section">
           <div class="stake-header">
@@ -940,26 +953,46 @@ export class CasinoGamesModal {
             ${stakesHtml}
             ${allInFallbackHtml}
           </div>
+          ${handsHtml}
           <button type="button" class="btn-primary" data-action="bj-deal" ${validStake > 0 ? '' : 'disabled'}>
-            🃏 Dai le Carte (⏱️ +${GAME_MINUTES.blackjack}m)
+            🃏 Dai le Carte (${dealCost}⏱️ +${GAME_MINUTES.blackjack * hands}m)
           </button>
         </div>
       `;
     } else {
       const bj = this._bj;
-      const pScore = scoreHand(bj.player);
       const dScore = bj.done ? scoreHand(bj.dealer) : bj.dealer[0].val;
-
+      const multi = bj.hands.length > 1;
+      const handsHtml = bj.hands
+        .map((h, i) => {
+          const sc = scoreHand(h.cards);
+          const cur = !bj.done && i === bj.active;
+          const tag = h.result ? ` · ${h.result.short}` : h.done ? ' · ✋' : '';
+          const name = multi ? `${cur ? '👉 ' : ''}Mano ${i + 1}` : '🛋️ Berò';
+          return `
+            <div class="bj-hand ${cur ? 'bj-hand-active' : ''} ${h.result ? `bj-hand-${h.result.tone}` : ''}">
+              <div class="bj-label">${name} (${sc}) · ${h.bet} €${tag}</div>
+              <div class="bj-cards">${renderCards(h.cards, false)}</div>
+            </div>`;
+        })
+        .join('');
+      const curHand = bj.hands[bj.active];
+      const againCost = (bj.hands.length * bj.baseBet).toLocaleString('it-IT');
+      const doneHtml = sleepy
+        ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Sono le ${gs.clockText}! Vai a Dormire</button>`
+        : `<button type="button" class="btn-primary" data-action="bj-again">🔁 Stessa Puntata (${againCost} €)</button>
+           <button type="button" class="btn-secondary" data-action="bj-reset">🃏 Cambia Puntata</button>`;
+      const doubleHtml =
+        curHand && curHand.cards.length === 2 && gs.canAfford(curHand.bet)
+          ? `<button type="button" class="btn-secondary" data-action="bj-double">⚡ Raddoppia (+${curHand.bet} €)</button>`
+          : '';
       bjBody = `
         <div class="bj-table">
           <div class="bj-hand">
             <div class="bj-label">👩 La Friggitora (${bj.done ? dScore : `${dScore} + ?`})</div>
             <div class="bj-cards">${renderCards(bj.dealer, !bj.done)}</div>
           </div>
-          <div class="bj-hand">
-            <div class="bj-label">🛋️ Berò (${pScore}) · Puntata ${bj.bet} €</div>
-            <div class="bj-cards">${renderCards(bj.player, false)}</div>
-          </div>
+          ${handsHtml}
         </div>
         ${
           bj.done
@@ -968,23 +1001,13 @@ export class CasinoGamesModal {
                 <div class="result-title">${bj.resultTitle}</div>
                 <div class="result-quote">${bj.resultMsg}</div>
               </div>
-              ${
-                sleepy
-                  ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Sono le ${gs.clockText}! Vai a Dormire</button>`
-                  : `<button type="button" class="btn-primary" data-action="bj-reset">🔁 Nuova Mano</button>`
-              }
-            `
+              ${doneHtml}`
             : `
               <div class="jeep-actions">
                 <button type="button" class="btn-primary" data-action="bj-hit">➕ Carta</button>
                 <button type="button" class="btn-secondary" data-action="bj-stand">✋ Stai</button>
               </div>
-              ${
-                bj.player.length === 2 && gs.canAfford(bj.bet)
-                  ? `<button type="button" class="btn-secondary" data-action="bj-double">⚡ Raddoppia (+${bj.bet} €)</button>`
-                  : ''
-              }
-            `
+              ${doubleHtml}`
         }
       `;
     }
@@ -992,7 +1015,7 @@ export class CasinoGamesModal {
     const friggitoraDebuff = Boolean(gs.isFriggitoraDebuffedToday?.());
     const debuffBannerHtml =
       friggitoraDebuff && !sleepy
-        ? `<div class="result-banner win"><div class="result-title">🍳 DEBUFF DELLA FRIGGITORA ATTIVO!</div><div class="result-quote">La Friggitora è distratta dai fornelli: oggi al Blackjack sballa molto più facilmente!</div></div>`
+        ? '<div class="result-banner win"><div class="result-title">🍳 DEBUFF DELLA FRIGGITORA ATTIVO!</div><div class="result-quote">La Friggitora è distratta dai fornelli: oggi al Blackjack sballa molto più facilmente!</div></div>'
         : '';
 
     this.root.innerHTML = `
@@ -1022,75 +1045,44 @@ export class CasinoGamesModal {
 
     this._bindCommon();
 
-    this.root.querySelector('[data-action="bj-deal"]')?.addEventListener('click', () => {
-      if (gs.isJuventusMatchActive()) {
-        gs.notifyJuveBlock();
-        return;
-      }
-      if (gs.isSleepyTime()) {
+    this.root.querySelectorAll('[data-action="bj-hands"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this._bjHandsWanted = Number(b.dataset.n) || 1;
         this.render();
-        return;
+      })
+    );
+    this.root.querySelector('[data-action="bj-deal"]')?.addEventListener('click', () => this._dealBlackjack());
+    this.root.querySelector('[data-action="bj-again"]')?.addEventListener('click', () => {
+      const prev = this._bj;
+      this._bj = null;
+      if (prev) {
+        this._setStake(prev.baseBet);
+        this._bjHandsWanted = prev.hands.length;
       }
-      const bet = this._validStake();
-      if (bet <= 0 || !gs.spendChips(bet)) return;
-      gs.emitSound('click');
-      const pityActive = gs.shouldTriggerPityWin();
-      const debuffActive = Boolean(gs.isFriggitoraDebuffedToday?.());
-      let player;
-      let dealer;
-      if (pityActive) {
-        player = [
-          { label: 'A♠', val: 11, red: false },
-          { label: 'K♥', val: 10, red: true },
-        ];
-        dealer = [
-          { label: '9♣', val: 9, red: false },
-          { label: '8♦', val: 8, red: true },
-        ];
-      } else {
-        player = [drawCard(), drawCard()];
-        // Leggero boost alle mani iniziali del giocatore (evita troppo spesso mani deboli 12-15)
-        const pInit = scoreHand(player);
-        if (pInit >= 12 && pInit <= 15 && Math.random() < BJ.playerInitBoost) {
-          player[1] = drawCard((r) => r.val >= 9);
-        }
-        dealer = debuffActive
-          ? [drawCard((r) => r.val >= 4 && r.val <= 6), drawCard((r) => r.val >= 7 && r.val <= 10)]
-          : [drawCard(), drawCard()];
-        // Evita che la Friggitora faccia troppo spesso 21 secco in faccia al giocatore
-        if (scoreHand(dealer) === 21 && Math.random() < BJ.dealerNaturalDodge) {
-          dealer[1] = drawCard((r) => r.val <= 8);
-        }
-      }
-      if (pityActive) gs.consumePityWin();
-      this._bj = { bet, player, dealer, done: false, pityActive, debuffActive };
-      if (scoreHand(player) === 21) {
-        this._finishBlackjack(true);
-      }
-      this.render();
+      this._dealBlackjack();
     });
 
     this.root.querySelector('[data-action="bj-hit"]')?.addEventListener('click', () => {
-      if (!this._bj || this._bj.done) return;
+      const h = this._bj && !this._bj.done ? this._bj.hands[this._bj.active] : null;
+      if (!h) return;
       gs.emitSound('click');
-      this._bj.player.push(drawPlayerHitCard(this._bj.player));
-      if (scoreHand(this._bj.player) >= 21) {
-        this._finishBlackjack(false);
-      }
+      h.cards.push(drawPlayerHitCard(h.cards));
+      if (scoreHand(h.cards) >= 21) this._nextBlackjackHand();
       this.render();
     });
 
     this.root.querySelector('[data-action="bj-stand"]')?.addEventListener('click', () => {
       if (!this._bj || this._bj.done) return;
-      this._finishBlackjack(false);
+      this._nextBlackjackHand();
       this.render();
     });
 
     this.root.querySelector('[data-action="bj-double"]')?.addEventListener('click', () => {
-      if (!this._bj || this._bj.done || !gs.spendChips(this._bj.bet)) return;
-      this._bj.bet *= 2;
-      this._bj.player.push(drawPlayerHitCard(this._bj.player));
-      this._finishBlackjack(false);
+      const h = this._bj && !this._bj.done ? this._bj.hands[this._bj.active] : null;
+      if (!h || h.cards.length !== 2 || !gs.spendChips(h.bet)) return;
+      h.bet *= 2;
+      h.cards.push(drawPlayerHitCard(h.cards));
+      this._nextBlackjackHand();
       this.render();
     });
 
@@ -1100,87 +1092,170 @@ export class CasinoGamesModal {
     });
   }
 
-  _finishBlackjack(isNatural) {
+  /** Distribuisce: una o più mani del Berò contro una sola mano della Friggitora. */
+  _dealBlackjack() {
+    const gs = this.gameState;
+    if (gs.isJuventusMatchActive()) {
+      gs.notifyJuveBlock();
+      return;
+    }
+    if (gs.isSleepyTime()) {
+      this.render();
+      return;
+    }
+    const bet = this._validStake();
+    const n = this._bjHandsCount(bet);
+    if (bet <= 0 || !gs.spendChips(bet * n)) return;
+    gs.emitSound('click');
+    const pityActive = gs.shouldTriggerPityWin();
+    const debuffActive = Boolean(gs.isFriggitoraDebuffedToday?.());
+    const dealHand = () => {
+      const cards = [drawCard(), drawCard()];
+      // Leggero boost alle mani iniziali del giocatore (evita troppo spesso mani deboli 12-15)
+      const init = scoreHand(cards);
+      if (init >= 12 && init <= 15 && Math.random() < BJ.playerInitBoost) cards[1] = drawCard((r) => r.val >= 9);
+      return cards;
+    };
+    let dealer;
+    const hands = [];
+    if (pityActive) {
+      hands.push([
+        { label: 'A♠', val: 11, red: false },
+        { label: 'K♥', val: 10, red: true },
+      ]);
+      dealer = [
+        { label: '9♣', val: 9, red: false },
+        { label: '8♦', val: 8, red: true },
+      ];
+      gs.consumePityWin();
+    } else {
+      dealer = debuffActive
+        ? [drawCard((r) => r.val >= 4 && r.val <= 6), drawCard((r) => r.val >= 7 && r.val <= 10)]
+        : [drawCard(), drawCard()];
+      // Evita che la Friggitora faccia troppo spesso 21 secco in faccia al giocatore
+      if (scoreHand(dealer) === 21 && Math.random() < BJ.dealerNaturalDodge) dealer[1] = drawCard((r) => r.val <= 8);
+    }
+    while (hands.length < n) hands.push(dealHand());
+    this._bj = {
+      baseBet: bet,
+      hands: hands.map((cards) => ({ cards, bet, done: false, natural: scoreHand(cards) === 21, result: null })),
+      dealer,
+      active: 0,
+      done: false,
+      pityActive,
+      debuffActive,
+    };
+    for (const h of this._bj.hands) if (h.natural) h.done = true;
+    this._bj.active = this._bj.hands.findIndex((h) => !h.done);
+    if (this._bj.active < 0) this._finishBlackjack();
+    this.render();
+  }
+
+  /** Chiude la mano in corso e passa alla prossima; finite tutte, gioca il banco. */
+  _nextBlackjackHand() {
+    const bj = this._bj;
+    bj.hands[bj.active].done = true;
+    const next = bj.hands.findIndex((h, i) => i > bj.active && !h.done);
+    if (next >= 0) bj.active = next;
+    else this._finishBlackjack();
+  }
+
+  _finishBlackjack() {
     const bj = this._bj;
     const gs = this.gameState;
     bj.done = true;
-
-    const pScore = scoreHand(bj.player);
-    if (pScore > 21) {
-      const hrRefund = gs.tryHighRollerRefund?.(bj.bet) || 0;
-      bj.tone = hrRefund > 0 ? 'info' : 'loss';
-      bj.resultTitle = hrRefund > 0 ? `🛡️ ASSICURAZIONE +${hrRefund.toLocaleString('it-IT')} €` : '💥 SBALLATO!';
-      bj.resultMsg =
-        hrRefund > 0
-          ? `Hai fatto ${pScore}, ma l’Assicurazione High-Roller recupera il 50% (+${hrRefund.toLocaleString('it-IT')} €)!`
-          : `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!`;
-      gs.recordLedger('blackjack', { spent: bj.bet, won: hrRefund, play: true });
-      gs.recordGamblingOutcome(false);
-      gs.emitSound(hrRefund > 0 ? 'click' : 'loss');
-      gs.advanceClock(GAME_MINUTES.blackjack);
-      return;
-    }
-
     const friggitoraDebuff = Boolean(bj.debuffActive || gs.isFriggitoraDebuffedToday?.());
+    // Il banco pesca solo se almeno una mano è ancora in gioco (non sballata e non 21 secco).
+    const anyAlive = bj.hands.some((h) => scoreHand(h.cards) <= 21 && !h.natural);
     const dealerStandAt = friggitoraDebuff ? BJ.debuff.dealerStandAt : BJ.dealerStandAt;
-    while (scoreHand(bj.dealer) < dealerStandAt) {
-      bj.dealer.push(drawDealerHitCard(bj.dealer, friggitoraDebuff));
+    if (anyAlive) {
+      while (scoreHand(bj.dealer) < dealerStandAt) bj.dealer.push(drawDealerHitCard(bj.dealer, friggitoraDebuff));
     }
     const dScore = scoreHand(bj.dealer);
-
     const mercMult = gs.getMercoldiMultiplier();
     const winMult = gs.getGameWinMultiplier('blackjack');
     const bjNaturalMult = gs.hasPatronTalent?.('hot_hand') ? BJ.naturalMultHotHand : BJ.naturalMult;
-    if (isNatural && dScore !== 21) {
-      const boosted = gs.applyPatronWinBoost
-        ? gs.applyPatronWinBoost(Math.round(bj.bet * bjNaturalMult * winMult), { isCasinoGame: true })
-        : { amount: Math.round(bj.bet * bjNaturalMult * winMult), isCrit: false };
-      const payout = boosted.amount;
-      gs.addChips(payout);
-      gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
-      gs.submitRecord('blackjack', payout, `Blackjack 21 (puntata ${bj.bet}€)`);
-      gs.recordGamblingOutcome(true);
-      gs.recordMercoldiWinIfActive();
-      bj.tone = 'win';
-      bj.resultTitle = `🌟 BLACKJACK! +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' ⚡×2!' : ''}`;
-      bj.resultMsg = `21 secco (${bjNaturalMult}x)${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}! Berò esulta sul divano!`;
+    let totalBet = 0;
+    let totalWon = 0;
+    let anyCrit = false;
+    let naturals = 0;
+    bj.hands.forEach((h, i) => {
+      const pScore = scoreHand(h.cards);
+      // Più mani insieme contano come una partita sola per il rank.
+      const rankPlays = i === 0 ? undefined : 0;
+      totalBet += h.bet;
+      if (pScore > 21) {
+        const hrRefund = gs.tryHighRollerRefund?.(h.bet) || 0;
+        totalWon += hrRefund;
+        h.result = {
+          tone: 'loss',
+          short: hrRefund ? `💥 sballata (🛡️ +${hrRefund.toLocaleString('it-IT')} €)` : '💥 sballata',
+        };
+        gs.recordLedger('blackjack', { spent: h.bet, won: hrRefund, play: true, rankPlays });
+        gs.recordGamblingOutcome(false);
+        return;
+      }
+      let payout = 0;
+      if (h.natural && dScore !== 21) {
+        const boosted = gs.applyPatronWinBoost(Math.round(h.bet * bjNaturalMult * winMult), { isCasinoGame: true });
+        payout = boosted.amount;
+        anyCrit = anyCrit || boosted.isCrit;
+        naturals += 1;
+        h.result = { tone: 'win', short: `🌟 Blackjack +${payout.toLocaleString('it-IT')} €` };
+      } else if (dScore > 21 || pScore > dScore) {
+        const boosted = gs.applyPatronWinBoost(Math.round(h.bet * 2 * winMult), { isCasinoGame: true });
+        payout = boosted.amount;
+        anyCrit = anyCrit || boosted.isCrit;
+        h.result = { tone: 'win', short: `🎉 +${payout.toLocaleString('it-IT')} €` };
+      } else if (pScore === dScore) {
+        payout = h.bet;
+        h.result = { tone: 'info', short: '🤝 pari' };
+      } else {
+        h.result = { tone: 'loss', short: '👩 persa' };
+      }
+      if (payout > 0) gs.addChips(payout);
+      totalWon += payout;
+      if (h.result.tone === 'win') {
+        gs.recordLedger('blackjack', { spent: h.bet, won: payout, play: true, rankPlays });
+        gs.submitRecord('blackjack', payout, h.natural ? `Blackjack 21 (puntata ${h.bet}€)` : `${pScore} vs ${dScore}`);
+        gs.recordGamblingOutcome(true);
+        gs.recordMercoldiWinIfActive();
+      } else if (h.result.tone === 'loss') {
+        gs.recordLedger('blackjack', { spent: h.bet, won: 0, play: true, rankPlays });
+        gs.recordGamblingOutcome(false);
+      } else {
+        gs.recordLedger('blackjack', { spent: h.bet, won: h.bet, play: true, rankPlays });
+        gs.markGameplayAction();
+      }
+    });
+    const net = totalWon - totalBet;
+    const wins = bj.hands.filter((h) => h.result.tone === 'win').length;
+    const extra = `${anyCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}`;
+    bj.tone = net > 0 ? 'win' : net === 0 ? 'info' : 'loss';
+    if (bj.hands.length === 1) {
+      const h = bj.hands[0];
+      const pScore = scoreHand(h.cards);
+      const won = totalWon.toLocaleString('it-IT');
+      if (h.natural && dScore !== 21) bj.resultTitle = `🌟 BLACKJACK! +${won} €`;
+      else if (h.result.tone === 'win') bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${won} €` : `🎉 HAI VINTO! +${won} €`;
+      else if (h.result.tone === 'info') bj.resultTitle = '🤝 PAREGGIO (Push)';
+      else if (pScore > 21) bj.resultTitle = totalWon > 0 ? `🛡️ ASSICURAZIONE +${won} €` : '💥 SBALLATO!';
+      else bj.resultTitle = '👩 Vince La Friggitora!';
+      bj.resultMsg =
+        pScore > 21 ? `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!` : `Berò ${pScore} vs La Friggitora ${dScore}${extra}.`;
+    } else {
+      const handsN = bj.hands.length;
+      if (net > 0) bj.resultTitle = `🎉 ${wins} MANI SU ${handsN}! +${totalWon.toLocaleString('it-IT')} €`;
+      else if (net === 0) bj.resultTitle = '🤝 In pari con la Friggitora';
+      else bj.resultTitle = `👩 La Friggitora vince il giro (${wins}/${handsN} mani tue)`;
+      const dealerTxt = dScore > 21 ? `sballata a ${dScore}` : `${dScore}`;
+      bj.resultMsg = `Friggitora ${dealerTxt} · puntati ${totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${naturals ? ` · ${naturals} Blackjack!` : ''}${extra}`;
+    }
+    if (naturals || anyCrit) {
       gs.emitSound('jackpot');
       gs.emitConfetti();
-    } else if (dScore > 21 || pScore > dScore) {
-      const boosted = gs.applyPatronWinBoost
-        ? gs.applyPatronWinBoost(Math.round(bj.bet * 2 * winMult), { isCasinoGame: true })
-        : { amount: Math.round(bj.bet * 2 * winMult), isCrit: false };
-      const payout = boosted.amount;
-      gs.addChips(payout);
-      gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
-      gs.submitRecord('blackjack', payout, `${pScore} vs ${dScore}`);
-      gs.recordGamblingOutcome(true);
-      gs.recordMercoldiWinIfActive();
-      bj.tone = 'win';
-      bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${payout.toLocaleString('it-IT')} €` : `🎉 HAI VINTO! +${payout.toLocaleString('it-IT')} €`;
-      bj.resultMsg =
-        dScore > 21 && friggitoraDebuff
-          ? `La Friggitora si è girata a controllare la padella e ha sballato a ${dScore}! Incassi +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
-          : dScore > 21
-            ? `La Friggitora sballa a ${dScore} contro il tuo ${pScore}${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}!`
-            : `Berò ${pScore} vs La Friggitora ${dScore}${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${mercMult > 1 ? ' (1.25x Mercoldì!)' : ''}.`;
-      gs.emitSound('win');
-    } else if (pScore === dScore) {
-      gs.addChips(bj.bet);
-      gs.markGameplayAction();
-      bj.tone = 'info';
-      bj.resultTitle = '🤝 PAREGGIO (Push)';
-      bj.resultMsg = `Entrambi a ${pScore}: puntata restituita (${bj.bet} €).`;
-      gs.emitSound('click');
-    } else {
-      bj.tone = 'loss';
-      bj.resultTitle = '👩 Vince La Friggitora!';
-      bj.resultMsg = `La Friggitora fa ${dScore} contro il tuo ${pScore}.`;
-      gs.recordLedger('blackjack', { spent: bj.bet, won: 0, play: true });
-      gs.recordGamblingOutcome(false);
-      gs.emitSound('loss');
-    }
-    gs.advanceClock(GAME_MINUTES.blackjack);
+    } else gs.emitSound(net > 0 ? 'win' : net === 0 ? 'click' : 'loss');
+    gs.advanceClock(GAME_MINUTES.blackjack * bj.hands.length);
   }
 
   _bindCommon() {
@@ -1203,8 +1278,7 @@ export class CasinoGamesModal {
         this.gameType = b.dataset.game;
         this._rouletteResult = null;
         this._bj = null;
-        this._ballVisible = false;
-        this._landedPocketIdx = -1;
+        this._balls = [];
         this.render();
       })
     );

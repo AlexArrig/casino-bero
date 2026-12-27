@@ -5,7 +5,6 @@ import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import {
   BRISCOLA_MULTS,
   DARTS_TIERS,
-  DICE_MULTS,
   FOOSBALL_MULT,
   GAME_MINUTES,
   PLINKO_MODES,
@@ -13,6 +12,11 @@ import {
   RACE_ODDS,
   briscolaMinutes,
   computeMinesMultiplier,
+  diceBetsFor,
+  minesHintsForRank,
+  raceSpeedForRank,
+  diceTablesForRank,
+  maxDiceForRank,
 } from '../game/GameBalance.js';
 
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v2';
@@ -92,13 +96,7 @@ const RACERS = [
   { id: 'bici', icon: '🚲', name: 'Bici Ciclista', ...RACE_ODDS.bici, baseSpeed: 0.91, color: '#4ade80' },
 ];
 
-// === 5. DADI DA BANCONE ===
-const DICE_BETS = [
-  { id: 'under7', label: '⬇️ Sotto 7 (2–6)', mult: DICE_MULTS.under7, check: (a, b) => a + b < 7 },
-  { id: 'over7', label: '⬆️ Sopra 7 (8–12)', mult: DICE_MULTS.over7, check: (a, b) => a + b > 7 },
-  { id: 'exact7', label: '🎯 Esatto 7', mult: DICE_MULTS.exact7, check: (a, b) => a + b === 7 },
-  { id: 'double', label: '👯 Coppia (Doppio)', mult: DICE_MULTS.double, check: (a, b) => a === b },
-];
+// === 5. DADI DA BANCONE: scommesse e quote in ../game/GameBalance.js (diceBetsFor) ===
 const DIE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
 export class BarGamesModal {
@@ -126,11 +124,11 @@ export class BarGamesModal {
     this._viewMode = 'play'; // 'play' | 'records'
 
     // Stati dei 7 giochi
-    this._mines = { bombsCount: 5, active: false, bet: 0, bombs: new Set(), revealed: new Set(), hitBomb: -1, result: null };
+    this._mines = { bombsCount: 5, active: false, bet: 0, bombs: new Set(), revealed: new Set(), hints: new Set(), hitBomb: -1, result: null };
     this._plinko = { risk: 'med', balls: [], lastResult: null, lastSlot: -1, lastTickSoundMs: 0, lastLandSoundMs: 0 };
     this._briscola = { opponent: 'polpo', mode: 'classic', active: false, bet: 0, deck: [], briscolaCard: null, playerHand: [], aiHand: [], playerPts: 0, aiPts: 0, table: null, turn: 'player', log: '', result: null };
     this._race = { pick: 'jeep', running: false, positions: [0, 0, 0, 0], eventText: '', result: null };
-    this._dice = { pick: 'over7', rolling: false, d1: 4, d2: 5, result: null };
+    this._dice = { pick: 'over7', nDice: 2, tables: null, rolling: false, faces: [[4, 5]], wins: [], result: null };
     this._foosball = { opponent: 'polpo', active: false, bet: 0, pScore: 0, aiScore: 0, result: null };
     this._darts = { active: false, bet: 0, darts: [], total: 0, lastHit: '', result: null };
   }
@@ -239,7 +237,7 @@ export class BarGamesModal {
     this._stopAsync();
     if (!this.isOpen) return;
     // Se il giocatore chiude mentre ha una partita attiva di Mines con almeno 1 coperchio sicuro, incassa automaticamente!
-    if (this._mines.active && this._mines.revealed.size > 0) {
+    if (this._mines.active && this._minesRiskHits() > 0) {
       this._cashoutMines(false);
     } else if (this._mines.active) {
       this._mines.active = false;
@@ -281,6 +279,12 @@ export class BarGamesModal {
   _refreshRankBadge() {
     const el = this.root?.querySelector('.game-rank-badge');
     if (el) el.outerHTML = rankBadgeHtml(this.gameState, this.gameType);
+  }
+
+  /** Quota mostrata col rank già dentro (Mercoldì e bonus di progressione inclusi). */
+  _rankQuote(base, mode) {
+    const q = base * this.gameState.getGameWinMultiplier(this.gameType, mode);
+    return Math.round(q * 100) / 100;
   }
 
   _payoutWin(rawAmount, isBig = false, mode) {
@@ -473,19 +477,25 @@ export class BarGamesModal {
   // =========================================================================
   _buildMinesBody() {
     const m = this._mines;
-    const safeHits = m.revealed.size;
-    const curMult = computeMinesMultiplier(m.bombsCount, safeHits);
-    const nextMult = computeMinesMultiplier(m.bombsCount, safeHits + 1);
-    const curCashout = Math.round(m.bet * curMult);
+    const safeHits = this._minesRiskHits();
+    const bonus = this._minesHintBonus();
+    const curMult = computeMinesMultiplier(m.bombsCount, safeHits, 25 - (m.hints?.size || 0)) * bonus;
+    const nextMult = computeMinesMultiplier(m.bombsCount, safeHits + 1, 25 - (m.hints?.size || 0)) * bonus;
+    const curCashout = Math.round(m.bet * curMult * this.gameState.getGameWinMultiplier('mines', undefined, 1));
+    const hintsLeft = [...m.hints].filter((i) => !m.revealed.has(i)).length;
     const showAll = !m.active && m.result !== null;
 
     const cellsHtml = Array.from({ length: 25 }, (_, i) => {
       const isBomb = m.bombs.has(i);
       const isRevealed = m.revealed.has(i);
       const isBoom = m.hitBomb === i;
+      const isHint = m.active && m.hints.has(i) && !isRevealed;
       let cls = 'mines-cell';
       let icon = '🍳';
-      if (isBoom) {
+      if (isHint) {
+        cls += ' hint';
+        icon = '✨';
+      } else if (isBoom) {
         cls += ' boom';
         icon = '💥';
       } else if (isRevealed) {
@@ -522,9 +532,10 @@ export class BarGamesModal {
           ? `
             <div class="morning-subcard" style="text-align:center">
               Moltiplicatore attuale: <strong>${curMult.toFixed(2)}x</strong> · Prossimo coperchio: <strong>${nextMult.toFixed(2)}x</strong>
+              ${m.hints.size ? `<br/>✨ Padelle sicure del rank: <strong>${m.hints.size - hintsLeft}/${m.hints.size}</strong> aperte · bonus <strong>×${bonus.toFixed(2)}</strong>${hintsLeft ? ' (aprile tutte per il bonus pieno!)' : ' (pieno!)'}` : ''}
             </div>
             <button type="button" class="btn-primary aviator-cashout" data-action="mines-cashout" ${safeHits > 0 ? '' : 'disabled'}>
-              ${safeHits > 0 ? `💸 INCASSA ORA (${curCashout.toLocaleString('it-IT')} € · ${curMult.toFixed(2)}x)` : '👆 Scopri almeno 1 coperchio!'}
+              ${safeHits > 0 ? `💸 INCASSA ORA (${curCashout.toLocaleString('it-IT')} € · ${curMult.toFixed(2)}x)` : m.hints.size ? '👆 Scopri almeno 1 padella coperta (non ✨)!' : '👆 Scopri almeno 1 coperchio!'}
             </button>
           `
           : `
@@ -537,6 +548,27 @@ export class BarGamesModal {
     `;
   }
 
+  /** Padelle coperte scoperte a rischio (quelle ✨ svelate dal rank non contano). */
+  _minesRiskHits() {
+    const m = this._mines;
+    return [...m.revealed].filter((i) => !m.hints?.has(i)).length;
+  }
+
+  /** Bonus delle padelle sicure aperte: aprendole tutte si arriva al moltiplicatore del rank. */
+  _minesHintBonus() {
+    const m = this._mines;
+    const total = m.hints?.size || 0;
+    if (!total) return this._minesFullRankRatio();
+    const opened = [...m.hints].filter((i) => m.revealed.has(i)).length;
+    return this._minesFullRankRatio() ** (opened / total);
+  }
+
+  /** Rapporto fra il moltiplicatore del rank attuale e quello del rank 1. */
+  _minesFullRankRatio() {
+    const gs = this.gameState;
+    return gs.getGameWinMultiplier('mines') / gs.getGameWinMultiplier('mines', undefined, 1);
+  }
+
   _startMines() {
     const gs = this.gameState;
     if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
@@ -547,12 +579,20 @@ export class BarGamesModal {
     while (bombs.size < this._mines.bombsCount) {
       bombs.add(Math.floor(Math.random() * 25));
     }
+    // Padelle sicure svelate dal rank (una per rank dal 2): vanno cliccate per il bonus.
+    const hints = new Set();
+    const nHints = Math.min(minesHintsForRank(gs.getGameRank('mines')), 25 - this._mines.bombsCount - 1);
+    while (hints.size < nHints) {
+      const i = Math.floor(Math.random() * 25);
+      if (!bombs.has(i)) hints.add(i);
+    }
     this._mines = {
       bombsCount: this._mines.bombsCount,
       active: true,
       bet,
       bombs,
       revealed: new Set(),
+      hints,
       hitBomb: -1,
       result: null,
     };
@@ -596,8 +636,15 @@ export class BarGamesModal {
     if (!m.active || m.revealed.size <= 0) return;
     const gs = this.gameState;
     m.active = false;
-    const mult = computeMinesMultiplier(m.bombsCount, m.revealed.size);
-    const payout = this._payoutWin(m.bet * mult, mult >= 3.0);
+    if (this._minesRiskHits() <= 0) {
+      m.active = true;
+      return;
+    }
+    const mult = computeMinesMultiplier(m.bombsCount, this._minesRiskHits(), 25 - (m.hints?.size || 0)) * this._minesHintBonus();
+    // _payoutWin applica il moltiplicatore del rank pieno: qui lo si riporta al rank 1,
+    // il resto lo danno le padelle sicure aperte (_minesHintBonus).
+    const rankScale = gs.getGameWinMultiplier('mines', undefined, 1) / gs.getGameWinMultiplier('mines');
+    const payout = this._payoutWin(m.bet * mult * rankScale, mult >= 3.0);
     gs.recordLedger('mines', { spent: m.bet, won: payout, play: true });
     gs.submitRecord('mines', payout, `${m.revealed.size} sicure (${mult.toFixed(2)}x)`);
     gs.advanceClock(GAME_MINUTES.mines);
@@ -1066,7 +1113,7 @@ export class BarGamesModal {
     const b = this._briscola;
     const oppName = b.opponent === 'polpo' ? '🐙 Il Polpo' : '👩 La Friggitora';
     const isClassic = b.mode !== 'fast';
-    const payoutMult = isClassic ? 2.5 : 2.2;
+    const payoutMult = this._rankQuote(isClassic ? BRISCOLA_MULTS.classic : BRISCOLA_MULTS.fast, isClassic ? 'classic' : 'fast');
 
     if (!b.active) {
       return `
@@ -1081,8 +1128,8 @@ export class BarGamesModal {
         <div class="bar-info-row">
           <span>Mazzo:</span>
           <div class="stake-row" style="margin:0">
-            <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (${BRISCOLA_MULTS.classic}x · ⏱️ ${GAME_MINUTES.briscolaClassic}m)</button>
-            <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (${BRISCOLA_MULTS.fast}x · ⏱️ ${GAME_MINUTES.briscolaFast}m)</button>
+            <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (${this._rankQuote(BRISCOLA_MULTS.classic, 'classic')}x · ⏱️ ${GAME_MINUTES.briscolaClassic}m)</button>
+            <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (${this._rankQuote(BRISCOLA_MULTS.fast, 'fast')}x · ⏱️ ${GAME_MINUTES.briscolaFast}m)</button>
           </div>
         </div>
         <div class="morning-subcard">
@@ -1368,7 +1415,7 @@ export class BarGamesModal {
         <button type="button" class="race-lane ${selected ? 'selected' : ''}" data-action="race-pick" data-id="${rc.id}" ${r.running ? 'disabled' : ''}>
           <div class="race-lane-head">
             <span>${rc.icon} <strong>${rc.name}</strong></span>
-            <span class="dish-odds">${rc.mult}x</span>
+            <span class="dish-odds">${this._rankQuote(rc.mult)}x</span>
           </div>
           <div class="race-track">
             <div class="race-fill" style="width:${pct.toFixed(1)}%;background:${rc.color}"></div>
@@ -1416,7 +1463,8 @@ export class BarGamesModal {
     }
 
     const startTs = performance.now();
-    const raceDur = 4400;
+    // Ogni rank accelera la corsa (RANK_PERKS.race).
+    const raceDur = 4400 / raceSpeedForRank(gs.getGameRank('race'));
     const speeds = RACERS.map((_, i) => (i === winnerIdx ? 1.0 : 0.78 + Math.random() * 0.19));
     const phase = RACERS.map(() => Math.random() * Math.PI * 2);
 
@@ -1448,7 +1496,7 @@ export class BarGamesModal {
           gs.submitRecord('race', payout, `${winner.icon} ${winner.name} (${winner.mult}x)`);
           this._race.result = {
             won: true,
-            title: `🏆 VINCE ${winner.icon} ${winner.name.toUpperCase()} (${winner.mult}x)! +${payout.toLocaleString('it-IT')} €`,
+            title: `🏆 VINCE ${winner.icon} ${winner.name.toUpperCase()} (${this._rankQuote(winner.mult)}x)! +${payout.toLocaleString('it-IT')} €`,
             text: 'Volata pazzesca fino al traguardo! Hai azzeccato il mezzo giusto!',
           };
         } else {
@@ -1472,33 +1520,78 @@ export class BarGamesModal {
   // =========================================================================
   // 5) DADI DA BANCONE (Tiro fulmineo 2 dadi)
   // =========================================================================
+  _diceRank() {
+    return this.gameState.getGameRank('dice');
+  }
+
+  /** Numero di dadi scelto, ridotto a quelli sbloccati dal rank. */
+  _diceCount() {
+    return Math.max(2, Math.min(this._dice.nDice || 2, maxDiceForRank(this._diceRank())));
+  }
+
+  _diceBets() {
+    return diceBetsFor(this._diceCount());
+  }
+
+  /** Tiri insieme: la scelta del giocatore, ridotta a quelli sbloccati e pagabili. */
+  _diceTables(stake = this._validStake()) {
+    const max = diceTablesForRank(this._diceRank());
+    const want = this._dice.tables == null ? max : Math.min(this._dice.tables, max);
+    const affordable = stake > 0 ? Math.floor(this.gameState.money / stake) : 1;
+    return Math.max(1, Math.min(want, affordable || 1));
+  }
+
   _buildDiceBody() {
     const d = this._dice;
-    const sum = d.d1 + d.d2;
+    const n = this._diceCount();
+    const bets = this._diceBets();
+    if (!bets.some((b) => b.id === d.pick)) d.pick = bets[1].id;
+    const stake = this._validStake();
+    const tables = this._diceTables(stake);
+    const maxDice = maxDiceForRank(this._diceRank());
+    const maxTables = diceTablesForRank(this._diceRank());
+    const shown = d.rolling ? tables : d.faces.length;
+    const stages = Array.from({ length: shown }, (_, t) => {
+      const faces = d.faces[t] || Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
+      const won = !d.rolling && d.wins[t];
+      return `
+        <div class="dice-stage ${d.rolling ? 'rolling' : ''} ${won ? 'win' : ''}">
+          <div class="dice-pair">${faces.map((x, i) => `<span class="dice-face" data-ref="die-${t}-${i}">${DIE_FACES[x - 1]}</span>`).join('')}</div>
+          <div class="dice-sum">${d.rolling ? 'Rotolano...' : `Totale: ${faces.reduce((a, b) => a + b, 0)}${d.wins.length ? (won ? ' ✅' : ' ❌') : ''}`}</div>
+        </div>`;
+    }).join('');
+    const diceBtns =
+      maxDice > 2
+        ? `<div class="multi-count-row"><span>🎲 Dadi:</span>${[2, 3, 4]
+            .filter((x) => x <= maxDice)
+            .map((x) => `<button type="button" class="stake-btn ${n === x ? 'active' : ''}" data-action="dice-n" data-n="${x}" ${d.rolling ? 'disabled' : ''}>${x} dadi</button>`)
+            .join('')}</div>`
+        : '';
+    const tableBtns =
+      maxTables > 1
+        ? `<div class="multi-count-row"><span>🎲 Tiri insieme:</span>${Array.from({ length: maxTables }, (_, i) => i + 1)
+            .map((x) => `<button type="button" class="stake-btn ${tables === x ? 'active' : ''}" data-action="dice-tables" data-n="${x}" ${d.rolling || this.gameState.money < stake * x ? 'disabled' : ''}>${x}</button>`)
+            .join('')}</div>`
+        : '';
     return `
       ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
-      <div class="dice-stage ${d.rolling ? 'rolling' : ''}">
-        <div class="dice-pair">
-          <span class="dice-face" data-ref="die1">${DIE_FACES[d.d1 - 1]}</span>
-          <span class="dice-face" data-ref="die2">${DIE_FACES[d.d2 - 1]}</span>
-        </div>
-        <div class="dice-sum" data-ref="diceSum">${d.rolling ? 'Rotolano...' : `Totale: ${sum}`}</div>
-      </div>
-
+      ${diceBtns}
+      <div class="${shown > 1 ? 'dice-multi' : ''}">${stages}</div>
       <div class="dish-list roulette-sectors-grid">
-        ${DICE_BETS.map(
-          (b) => `
+        ${bets
+          .map(
+            (b) => `
             <button type="button" class="dish-card roulette-sector-btn ${d.pick === b.id ? 'selected' : ''}" data-action="dice-pick" data-id="${b.id}" ${d.rolling ? 'disabled' : ''}>
               <div class="dish-main"><div class="dish-name">${b.label}</div></div>
-              <div class="dish-odds">${b.mult}x</div>
-            </button>
-          `
-        ).join('')}
+              <div class="dish-odds">${this._rankQuote(b.mult)}x</div>
+            </button>`
+          )
+          .join('')}
       </div>
-
       ${this._stakeBarHtml(d.rolling)}
-      <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 Tira i Dadi! (${this._validStake()} € · ⏱️ +${GAME_MINUTES.dice}m)`}
+      ${tableBtns}
+      <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || stake <= 0 ? 'disabled' : ''}>
+        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 ${tables > 1 ? `${tables} Tiri` : 'Tira i Dadi'}! (${(stake * tables).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.dice * tables}m)`}
       </button>
     `;
   }
@@ -1507,54 +1600,71 @@ export class BarGamesModal {
     const gs = this.gameState;
     if (gs.isJuventusMatchActive()) { gs.notifyJuveBlock(); return; }
     const bet = this._validStake();
-    if (bet <= 0 || !gs.spendChips(bet)) return;
+    const tables = this._diceTables(bet);
+    const n = this._diceCount();
+    if (bet <= 0 || !gs.spendChips(bet * tables)) return;
+    const spec = this._diceBets().find((b) => b.id === this._dice.pick) || this._diceBets()[0];
 
     this._dice.rolling = true;
     this._dice.result = null;
+    this._dice.wins = [];
     this.render();
 
-    const spec = DICE_BETS.find((b) => b.id === this._dice.pick) || DICE_BETS[0];
+    const roll = () => Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
+    const finals = Array.from({ length: tables }, roll);
     let ticks = 0;
     const rollStep = () => {
       if (!this.isOpen || !this._dice.rolling) return;
       ticks += 1;
-      const f1 = 1 + Math.floor(Math.random() * 6);
-      const f2 = 1 + Math.floor(Math.random() * 6);
-      const e1 = this.root?.querySelector('[data-ref="die1"]');
-      const e2 = this.root?.querySelector('[data-ref="die2"]');
-      if (e1) e1.textContent = DIE_FACES[f1 - 1];
-      if (e2) e2.textContent = DIE_FACES[f2 - 1];
+      const last = ticks >= 9;
+      for (let t = 0; t < tables; t += 1) {
+        const faces = last ? finals[t] : roll();
+        faces.forEach((x, i) => {
+          const el = this.root?.querySelector(`[data-ref="die-${t}-${i}"]`);
+          if (el) el.textContent = DIE_FACES[x - 1];
+        });
+      }
       if (ticks % 2 === 0) gs.emitSound('rouletteTick');
-
-      if (ticks < 9) {
+      if (!last) {
         this._addTimer(rollStep, 65);
-      } else {
-        this._dice.rolling = false;
-        this._dice.d1 = f1;
-        this._dice.d2 = f2;
-        const won = spec.check(f1, f2);
+        return;
+      }
+      this._dice.rolling = false;
+      this._dice.faces = finals;
+      this._dice.wins = finals.map((f) => spec.check(f));
+      let totalWon = 0;
+      finals.forEach((f, t) => {
+        const won = this._dice.wins[t];
+        // Più tiri insieme contano come una partita sola per il rank.
+        const rankPlays = t === 0 ? undefined : 0;
         if (won) {
           const payout = this._payoutWin(bet * spec.mult, spec.mult >= 4.5);
-          gs.recordLedger('dice', { spent: bet, won: payout, play: true });
-          gs.submitRecord('dice', payout, `${f1}+${f2}=${f1 + f2} (${spec.mult}x)`);
-          this._dice.result = {
-            won: true,
-            title: `🎲 PRESO ${f1} + ${f2} = ${f1 + f2}! +${payout.toLocaleString('it-IT')} €`,
-            text: `Tiro magistrale sul bancone (${spec.label} · ${spec.mult}x)!`,
-          };
+          totalWon += payout;
+          gs.recordLedger('dice', { spent: bet, won: payout, play: true, rankPlays });
+          gs.submitRecord('dice', payout, `${f.join('+')}=${f.reduce((a, b) => a + b, 0)} (${spec.mult}x)`);
         } else {
-          gs.recordLedger('dice', { spent: bet, won: 0, play: true });
+          gs.recordLedger('dice', { spent: bet, won: 0, play: true, rankPlays });
           gs.recordGamblingOutcome(false);
-          gs.emitSound('loss');
-          this._dice.result = {
-            won: false,
-            title: `🎲 Uscito ${f1} + ${f2} = ${f1 + f2}`,
-            text: `Niente da fare stavolta su ${spec.label} (-${bet} €).`,
-          };
         }
-        gs.advanceClock(GAME_MINUTES.dice);
-        this.render();
-      }
+      });
+      const hits = this._dice.wins.filter(Boolean).length;
+      const spent = bet * tables;
+      if (hits === 0) gs.emitSound('loss');
+      const sums = finals.map((f) => f.reduce((a, b) => a + b, 0)).join(', ');
+      this._dice.result =
+        hits > 0
+          ? {
+              won: totalWon >= spent,
+              title: `🎲 ${tables > 1 ? `${hits} su ${tables} presi` : `PRESO ${sums}`}! +${totalWon.toLocaleString('it-IT')} €`,
+              text: `${spec.label} · ${this._rankQuote(spec.mult)}x${tables > 1 ? ` · netto ${totalWon - spent >= 0 ? '+' : ''}${(totalWon - spent).toLocaleString('it-IT')} €` : ''}`,
+            }
+          : {
+              won: false,
+              title: `🎲 Uscito ${sums}`,
+              text: `Niente da fare stavolta su ${spec.label} (-${spent.toLocaleString('it-IT')} €).`,
+            };
+      gs.advanceClock(GAME_MINUTES.dice * tables);
+      this.render();
     };
     this._addTimer(rollStep, 65);
   }
@@ -1569,7 +1679,7 @@ export class BarGamesModal {
       return `
         ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
         <div class="bar-info-row">
-          <span>Avversario (${FOOSBALL_MULT}x):</span>
+          <span>Avversario (${this._rankQuote(FOOSBALL_MULT)}x):</span>
           <div class="stake-row" style="margin:0">
             <button type="button" class="stake-btn ${f.opponent === 'polpo' ? 'active' : ''}" data-action="foos-opp" data-val="polpo">🐙 Il Polpo</button>
             <button type="button" class="stake-btn ${f.opponent === 'mom' ? 'active' : ''}" data-action="foos-opp" data-val="mom">👩 Friggitora</button>
@@ -1659,8 +1769,8 @@ export class BarGamesModal {
       return `
         ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
         <div class="morning-subcard">
-          🎯 <strong>Freccette da Bar (3 frecce):</strong> clicca sul bersaglio o premi il bottone quando il mirino passa sul Centro o sui Tripli!<br/>
-          Premi: ${[...DARTS_TIERS].reverse().map((t, i, arr) => `<strong>${t.minScore}+ pt = ${t.mult}x${i === arr.length - 1 ? ' JACKPOT!' : ''}</strong>`).join(' · ')}
+          🎯 <strong>Freccette da Bar (3 frecce):</strong> muovi il mouse (o trascina il dito) per mirare e clicca (o solleva il dito) per tirare. Il mirino ondeggia: aspetta che passi sul punto giusto, il Triplo 20 vale 60!<br/>
+          Premi: ${[...DARTS_TIERS].reverse().map((t, i, arr) => `<strong>${t.minScore}+ pt = ${this._rankQuote(t.mult)}x${i === arr.length - 1 ? ' JACKPOT!' : ''}</strong>`).join(' · ')}
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
@@ -1678,7 +1788,7 @@ export class BarGamesModal {
       <div class="briscola-stage-wrap">
         <canvas class="darts-canvas" data-ref="dartsCanvas"></canvas>
       </div>
-      <div class="morning-subcard briscola-log-bar" data-ref="dartsLog">${d.lastHit || 'Mira bene e clicca sul bersaglio o sul tasto sotto!'}</div>
+      <div class="morning-subcard briscola-log-bar" data-ref="dartsLog">${d.lastHit || 'Muovi il mouse sul bersaglio e clicca per tirare!'}</div>
       <button type="button" class="btn-primary" data-action="darts-throw" ${left > 0 ? '' : 'disabled'}>
         🎯 LANCIA FRECCIA (${3 - left + 1}/3)!
       </button>
@@ -1696,7 +1806,7 @@ export class BarGamesModal {
       bet,
       darts: [],
       total: 0,
-      lastHit: 'Mirino attivo! Colpisci il centro o gli anelli Tripli!',
+      lastHit: 'Mira col mouse (o col dito) e tira: il Triplo 20 vale 60!',
       result: null,
     };
     gs.emitSound('click');
@@ -1737,7 +1847,7 @@ export class BarGamesModal {
           gs.submitRecord('darts', d.total, `${breakdown} (+${payout.toLocaleString('it-IT')} €)`);
           d.result = {
             won: true,
-            title: `🎯 ${d.total} PUNTI (${mult}x)! +${payout.toLocaleString('it-IT')} €`,
+            title: `🎯 ${d.total} PUNTI (${this._rankQuote(mult)}x)! +${payout.toLocaleString('it-IT')} €`,
             text: `Mano ferma da campione del bar (${breakdown})!`,
           };
         } else {
@@ -1836,6 +1946,19 @@ export class BarGamesModal {
           return;
         }
         if (action === 'dice-roll') { this._rollDice(); return; }
+        if (action === 'dice-n') {
+          this._dice.nDice = Number(btn.dataset.n) || 2;
+          this._dice.faces = [Array.from({ length: this._diceCount() }, () => 1 + Math.floor(Math.random() * 6))];
+          this._dice.wins = [];
+          this._dice.result = null;
+          this.render();
+          return;
+        }
+        if (action === 'dice-tables') {
+          this._dice.tables = Number(btn.dataset.n) || 1;
+          this.render();
+          return;
+        }
         // Calcio Balilla
         if (action === 'foos-opp') {
           this._foosball.opponent = btn.dataset.val;

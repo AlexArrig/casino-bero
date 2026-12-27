@@ -5,18 +5,32 @@
 // sue tabelle di vincita. Il simulatore `node tools/balance-sim.mjs` importa lo
 // stesso file: dopo ogni ritocco va rilanciato per controllare i ritorni.
 //
-// Modello: un gioco che "porta via" più tempo deve rendere di più.
-//   ritorno atteso (RTP) = RTP_MODEL.base + RTP_MODEL.perMinute × minuti di gioco
-// Con base 0,98 e +1% al minuto: un giro rapido da 3 minuti torna circa pari
-// (101%), una Briscola da 30 minuti rende il 128%. Per minuto di gioco i giochi
-// lunghi rendono un po' di più dei rapidi, così non conviene solo spammare.
-// Le quote qui sotto sono a Prestigio 0, senza Mercoldì né talenti.
+// Modello: un gioco che "porta via" più tempo deve rendere di più, e sempre di più
+// per ogni minuto (v5.14.0):
+//   ritorno atteso (RTP) = base + perMinute × minuti + perMinuteSq × minuti²
+// Un giro rapido da 3 minuti torna circa pari (101%), una Briscola da 30 minuti
+// rende il 173% (più il bonus del gioco). Per minuto i giochi lunghi rendono molto
+// di più dei rapidi, così conviene sedersi a un tavolo invece di spammare.
+// Le tabelle di vincita qui sotto sono tarate su tableRtp (la parte lineare): la
+// differenza fino a targetRtp la aggiunge il moltiplicatore del rank (rankWinMultiplier).
+// Le quote sono a Prestigio 0, senza Mercoldì né talenti.
 
-export const RTP_MODEL = { base: 0.98, perMinute: 0.01 };
+export const RTP_MODEL = { base: 0.98, perMinute: 0.01, perMinuteSq: 0.0005 };
 
-export function targetRtp(minutes) {
+/** Ritorno su cui sono tarate le tabelle dei giochi (parte lineare del modello). */
+export function tableRtp(minutes) {
   return RTP_MODEL.base + RTP_MODEL.perMinute * minutes;
 }
+
+/** Ritorno obiettivo al rank pieno: cresce più che in proporzione ai minuti. */
+export function targetRtp(minutes) {
+  return tableRtp(minutes) + RTP_MODEL.perMinuteSq * minutes * minutes;
+}
+
+// Bonus extra di alcuni giochi sul ritorno obiettivo (richieste dei giocatori).
+export const RTP_BONUS = { briscola: 0.2, foosball: 0.12 };
+// Quanto cresce il ritorno per ogni rank oltre il rank pieno (1 = come fino al rank 5).
+export const RANK_SLOPE = { blackjack: 1.6, darts: 1.6, foosball: 1.3 };
 
 // Minuti di gioco consumati da una giocata (proporzionali alla durata reale).
 export const GAME_MINUTES = {
@@ -86,20 +100,20 @@ export const SLOT_RULES = {
 };
 
 // -----------------------------------------------------------------------------
-// Roulette del Berò — 25 tasche: 6 per tipo di piatto + 1 Sogno del Berò
+// Roulette della Friggitora (v5.14.0) — 25 tasche: 12 Rosse, 12 Nere, 1 Verde
 // -----------------------------------------------------------------------------
+// Quota = tableRtp(minuti roulette) / probabilità, arrotondata per difetto a 0,05.
+// Il rank alza le vincite come negli altri giochi (rankWinMultiplier).
+export const ROULETTE_POCKETS = { red: 12, black: 12, green: 1 };
+const ROULETTE_TOTAL = ROULETTE_POCKETS.red + ROULETTE_POCKETS.black + ROULETTE_POCKETS.green;
+const rouletteQuote = (pockets) => Math.floor(((tableRtp(GAME_MINUTES.roulette) * ROULETTE_TOTAL) / pockets) * 20) / 20;
 export const ROULETTE_MULTS = {
-  caldi: 2.0,
-  classici: 2.0,
-  primo: 4.2,
-  secondo: 4.2,
-  fritto: 4.2,
-  forno: 4.2,
-  bero: 25,
+  red: rouletteQuote(ROULETTE_POCKETS.red),
+  black: rouletteQuote(ROULETTE_POCKETS.black),
+  green: rouletteQuote(ROULETTE_POCKETS.green),
 };
-// La vincita garantita dopo una serie di sconfitte vale solo sulle puntate a 2x:
-// sulle puntate secche e sul Sogno del Berò era una vincita sicura da sfruttare.
-export const ROULETTE_PITY = { streak: 5, bets: ['caldi', 'classici'] };
+// La vincita garantita dopo una serie di sconfitte vale solo su Rosso e Nero.
+export const ROULETTE_PITY = { streak: 5, bets: ['red', 'black'] };
 
 // -----------------------------------------------------------------------------
 // Dadi da Bancone e Corsa dei Mezzi
@@ -118,11 +132,12 @@ export const RACE_ODDS = {
 // -----------------------------------------------------------------------------
 export const MINES_RULES = { fairFactor: 1.06, maxMult: 35 };
 
-export function computeMinesMultiplier(bombs, safeHits) {
+/** cells = padelle coperte in gioco (25 meno quelle sicure svelate dal rank). */
+export function computeMinesMultiplier(bombs, safeHits, cells = 25) {
   if (safeHits <= 0) return 1.0;
   let prob = 1;
   for (let i = 0; i < safeHits; i += 1) {
-    prob *= (25 - bombs - i) / (25 - i);
+    prob *= (cells - bombs - i) / (cells - i);
   }
   const raw = MINES_RULES.fairFactor / Math.max(0.001, prob);
   return Math.min(MINES_RULES.maxMult, Math.round(raw * 100) / 100);
@@ -154,11 +169,13 @@ export const BRISCOLA_MULTS = { classic: 2.6, fast: 2.25 };
 export const FOOSBALL_MULT = 2.45;
 // Velocità delle stecche dell'avversario (campo al secondo): più bassa = avversario più battibile.
 export const FOOSBALL_RULES = { aiSpeed: 0.58 };
+// Tarati (v5.14.0) sulla mira a mouse: il giocatore medio mira al Triplo 20 senza
+// aspettare il mirino; chi aspetta che il mirino si fermi fa molto di più.
 export const DARTS_TIERS = [
-  { minScore: 150, mult: 13 },
-  { minScore: 115, mult: 5.5 },
-  { minScore: 80, mult: 2.7 },
-  { minScore: 45, mult: 1.6 },
+  { minScore: 140, mult: 5.5 },
+  { minScore: 100, mult: 3 },
+  { minScore: 80, mult: 2.1 },
+  { minScore: 60, mult: 1.3 },
 ];
 
 // -----------------------------------------------------------------------------
@@ -171,7 +188,7 @@ export const AVIATOR_RULES = { instantCrashChance: 0.06, maxMult: 50 };
 
 export function aviatorCrashPoint(random = Math.random) {
   if (random() < AVIATOR_RULES.instantCrashChance) return 1.0;
-  const k = targetRtp(GAME_MINUTES.aviator) / (1 - AVIATOR_RULES.instantCrashChance);
+  const k = tableRtp(GAME_MINUTES.aviator) / (1 - AVIATOR_RULES.instantCrashChance);
   const u = random();
   return Math.min(AVIATOR_RULES.maxMult, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100);
 }
@@ -188,8 +205,11 @@ export function aviatorClimbSpeed(mult) {
 // Il Poker non applica moltiplicatori alle vincite: si vincono le fiches dei bot.
 // Obiettivo per il giocatore "medio": guadagno a mano = (targetRtp(minuti) − 1) ×
 // puntata del tavolo. Si regola con la "larghezza" dei bot nel vedere le puntate.
+// buyInPerStake 10 (v5.14.0): limiti 5 volte più alti. I bot sono tarati in big blind,
+// quindi il ritorno si misura su metà buy-in (= la vecchia puntata di riferimento).
 export const POKER_RULES = {
-  buyInPerStake: 2,
+  buyInPerStake: 10,
+  botDelayMs: 170, // attesa fra un'azione dei bot e la successiva (era 480)
   bigBlindsPerBuyIn: 20,
   botTightnessShift: -0.08,
   botRefillMaxBuyIns: 1.3,
@@ -359,20 +379,27 @@ export function rankFromXp(key, xp, maxRank) {
   return r;
 }
 
+/** Ritorno obiettivo di un gioco al rank pieno: modello a tempo + bonus del gioco. */
+export function gameTargetRtp(key, mode) {
+  return targetRtp(rankGameMinutes(key, mode)) + (RTP_BONUS[key] || 0);
+}
+
 /** Ritorno medio del gioco al rank dato, senza bonus di progressione. */
 export function rankRtp(key, rank, mode) {
-  const target = targetRtp(rankGameMinutes(key, mode));
+  const target = gameTargetRtp(key, mode);
   const t = (Math.max(1, rank) - 1) / (RANK_RULES.fullModelRank - 1);
-  return RANK_RULES.rank1Rtp + (target - RANK_RULES.rank1Rtp) * t;
+  const step = target - RANK_RULES.rank1Rtp;
+  if (t <= 1) return RANK_RULES.rank1Rtp + step * t;
+  return target + step * (t - 1) * (RANK_SLOPE[key] || 1);
 }
 
 /**
- * Moltiplicatore da applicare alle vincite (tabelle tarate su targetRtp).
+ * Moltiplicatore da applicare alle vincite (tabelle tarate su tableRtp).
  * progression = minigameWinMultiplier(effort): sopra 1 moltiplica solo il guadagno
  * dato dai rank, sotto 1 (malus) riduce tutto.
  */
 export function rankWinMultiplier(key, rank, { mode, progression = 1 } = {}) {
-  const target = targetRtp(rankGameMinutes(key, mode));
+  const target = tableRtp(rankGameMinutes(key, mode));
   const base = RANK_RULES.rank1Rtp;
   const edge = rankRtp(key, rank, mode) - base;
   const bonus = Math.max(1, progression);
@@ -391,3 +418,170 @@ export function pokerBotShift(rank) {
   const s = POKER_RANK_RULES.shiftAtRank1 + POKER_RANK_RULES.shiftPerRank * (Math.max(1, rank) - 1);
   return Math.max(POKER_RANK_RULES.minShift, s);
 }
+
+// -----------------------------------------------------------------------------
+// Cosa sblocca il rank in ogni gioco (v5.14.0)
+// -----------------------------------------------------------------------------
+// Liste "…At" = rank a cui si aggiunge un elemento (slot, tavolo, mano, pallina).
+export const RANK_PERKS = {
+  slots: { machinesAt: [1, 3, 5, 7, 9], advancedAt: 6 },
+  dice: { tablesAt: [1, 3, 5, 8], threeDiceAt: 4, fourDiceAt: 7 },
+  mines: { maxHints: 8 },
+  race: { speedPerRank: 0.15, maxSpeed: 2.5 },
+  blackjack: { handsAt: [1, 4, 7, 10] },
+  roulette: { ballsAt: [1, 3, 5, 7, 9] },
+};
+
+const countUnlocked = (list, rank) => list.filter((r) => rank >= r).length;
+const nextUnlock = (list, rank) => list.find((r) => r > rank) ?? null;
+
+export const slotMachinesForRank = (rank) => countUnlocked(RANK_PERKS.slots.machinesAt, rank);
+export const diceTablesForRank = (rank) => countUnlocked(RANK_PERKS.dice.tablesAt, rank);
+export const blackjackHandsForRank = (rank) => countUnlocked(RANK_PERKS.blackjack.handsAt, rank);
+export const rouletteBallsForRank = (rank) => countUnlocked(RANK_PERKS.roulette.ballsAt, rank);
+export const maxDiceForRank = (rank) =>
+  rank >= RANK_PERKS.dice.fourDiceAt ? 4 : rank >= RANK_PERKS.dice.threeDiceAt ? 3 : 2;
+export const minesHintsForRank = (rank) => Math.min(RANK_PERKS.mines.maxHints, Math.max(0, rank - 1));
+export const raceSpeedForRank = (rank) =>
+  Math.min(RANK_PERKS.race.maxSpeed, 1 + RANK_PERKS.race.speedPerRank * (Math.max(1, rank) - 1));
+
+/** Testo del vantaggio attuale e del prossimo sblocco del rank, per il riquadro del rank. */
+export function rankPerkInfo(key, rank) {
+  const p = RANK_PERKS[key];
+  if (!p) return null;
+  const at = (list, word, plural) => {
+    const n = countUnlocked(list, rank);
+    const nx = nextUnlock(list, rank);
+    return { now: n === 1 ? `1 ${word} alla volta` : `${n} ${plural} insieme`, next: nx ? `rank ${nx}: ${n + 1} ${plural}` : null };
+  };
+  if (key === 'slots') {
+    const m = at(p.machinesAt, 'slot', 'slot');
+    const adv = rank >= p.advancedAt;
+    return {
+      now: `${m.now}${adv ? ' · 🎰 Slot Avanzata' : ''}`,
+      next: [m.next, adv ? null : `rank ${p.advancedAt}: Slot Avanzata a 3 file`].filter(Boolean).join(' · ') || null,
+    };
+  }
+  if (key === 'dice') {
+    const t = at(p.tablesAt, 'tiro', 'tiri');
+    const d = maxDiceForRank(rank);
+    const nd = d < 3 ? `rank ${p.threeDiceAt}: 3 dadi` : d < 4 ? `rank ${p.fourDiceAt}: 4 dadi` : null;
+    const nexts = [
+      [nextUnlock(p.tablesAt, rank), t.next],
+      [d < 3 ? p.threeDiceAt : d < 4 ? p.fourDiceAt : null, nd],
+    ]
+      .filter(([r, txt]) => r && txt)
+      .sort((a, b) => a[0] - b[0])
+      .map(([, txt]) => txt);
+    return { now: `${t.now} · fino a ${d} dadi`, next: nexts.join(' · ') || null };
+  }
+  if (key === 'mines') {
+    const h = minesHintsForRank(rank);
+    return {
+      now: h ? `${h} ${h === 1 ? 'padella sicura svelata' : 'padelle sicure svelate'}` : 'nessuna padella svelata',
+      next: h < p.maxHints ? `rank ${rank + 1}: ${h + 1} ${h + 1 === 1 ? 'svelata' : 'svelate'}` : null,
+    };
+  }
+  if (key === 'race') {
+    const s = raceSpeedForRank(rank);
+    return {
+      now: s > 1 ? `corsa ×${s.toFixed(2)} più veloce` : 'corsa a velocità normale',
+      next: s < p.maxSpeed ? `rank ${rank + 1}: ancora più veloce` : null,
+    };
+  }
+  if (key === 'blackjack') return at(p.handsAt, 'mano', 'mani');
+  if (key === 'roulette') return at(p.ballsAt, 'pallina', 'palline');
+  return null;
+}
+
+// -----------------------------------------------------------------------------
+// Slot Avanzata (rank 6+) — 3 rulli × 3 file, 5 linee (3 orizzontali + 2 diagonali)
+// -----------------------------------------------------------------------------
+// Ogni casella pesca un simbolo con i pesi di SLOT_SYMBOLS. Su ogni linea paga il tris
+// (payout3 × scale) o la coppia sui primi due rulli (pairMult). La puntata si divide
+// sulle 5 linee. scale è calcolato in modo esatto per avere tableRtp(slots).
+export const SLOT_ADVANCED = { lines: 5, pairMult: 1 };
+export const SLOT_ADVANCED_LINES = [
+  [[0, 0], [1, 0], [2, 0]],
+  [[0, 1], [1, 1], [2, 1]],
+  [[0, 2], [1, 2], [2, 2]],
+  [[0, 0], [1, 1], [2, 2]],
+  [[0, 2], [1, 1], [2, 0]],
+];
+{
+  const totalW = SLOT_SYMBOLS.reduce((a, s) => a + s.weight, 0);
+  let tris = 0;
+  let pairs = 0;
+  for (const s of SLOT_SYMBOLS) {
+    const p = s.weight / totalW;
+    tris += p ** 3 * s.payout3;
+    pairs += p * p * (1 - p);
+  }
+  const scale = (tableRtp(GAME_MINUTES.slots) - pairs * SLOT_ADVANCED.pairMult) / tris;
+  // Moltiplicatore per linea (sulla puntata di una linea), arrotondato a 0,5.
+  SLOT_ADVANCED.linePays = Object.fromEntries(
+    SLOT_SYMBOLS.map((s) => [s.id, Math.max(1.5, Math.round(s.payout3 * scale * 2) / 2)])
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Dadi con 3 e 4 dadi (rank 4 e 7) — quote esatte dalle combinazioni
+// -----------------------------------------------------------------------------
+// Scommesse: Basso (somma sotto la fascia centrale), Alto (sopra), Centro (la fascia
+// più probabile) e Tutti uguali. Quota = tableRtp(dadi) / probabilità, arrotondata
+// per difetto a 0,05. Con 2 dadi restano le quote classiche di DICE_MULTS.
+function diceSumCounts(n) {
+  let counts = { 0: 1 };
+  for (let d = 0; d < n; d += 1) {
+    const next = {};
+    for (const [sum, c] of Object.entries(counts)) {
+      for (let f = 1; f <= 6; f += 1) next[Number(sum) + f] = (next[Number(sum) + f] || 0) + c;
+    }
+    counts = next;
+  }
+  return counts;
+}
+
+export function diceBetsFor(n) {
+  if (n <= 2) {
+    return [
+      { id: 'under7', label: '⬇️ Sotto 7 (2–6)', mult: DICE_MULTS.under7, check: (f) => f[0] + f[1] < 7 },
+      { id: 'over7', label: '⬆️ Sopra 7 (8–12)', mult: DICE_MULTS.over7, check: (f) => f[0] + f[1] > 7 },
+      { id: 'exact7', label: '🎯 Esatto 7', mult: DICE_MULTS.exact7, check: (f) => f[0] + f[1] === 7 },
+      { id: 'double', label: '👯 Coppia (Doppio)', mult: DICE_MULTS.double, check: (f) => f[0] === f[1] },
+    ];
+  }
+  const counts = diceSumCounts(n);
+  const total = 6 ** n;
+  // Fascia centrale: 3 dadi = 10–11, 4 dadi = 14.
+  const lo = n === 3 ? 10 : 14;
+  const hi = n === 3 ? 11 : 14;
+  const p = (fn) => Object.entries(counts).reduce((a, [s, c]) => a + (fn(Number(s)) ? c : 0), 0) / total;
+  const quote = (prob) => Math.floor((tableRtp(GAME_MINUTES.dice) / prob) * 20) / 20;
+  const sum = (f) => f.reduce((a, b) => a + b, 0);
+  const max = 6 * n;
+  return [
+    { id: `low${n}`, label: `⬇️ Basso (${n}–${lo - 1})`, mult: quote(p((s) => s < lo)), check: (f) => sum(f) < lo },
+    { id: `high${n}`, label: `⬆️ Alto (${hi + 1}–${max})`, mult: quote(p((s) => s > hi)), check: (f) => sum(f) > hi },
+    {
+      id: `mid${n}`,
+      label: lo === hi ? `🎯 Esatto ${lo}` : `🎯 Centro (${lo} o ${hi})`,
+      mult: quote(p((s) => s >= lo && s <= hi)),
+      check: (f) => sum(f) >= lo && sum(f) <= hi,
+    },
+    {
+      id: `same${n}`,
+      label: n === 3 ? '👑 Tris (tutti uguali)' : '👑 Poker (tutti uguali)',
+      mult: quote(6 / total),
+      check: (f) => f.every((x) => x === f[0]),
+    },
+  ];
+}
+
+// -----------------------------------------------------------------------------
+// Freccette con mira a mouse (v5.14.0)
+// -----------------------------------------------------------------------------
+// Il mirino segue il puntatore e ondeggia (sway, in raggi del bersaglio) con un otto
+// lento; al lancio la freccia devia con un errore gaussiano (scatter). Chi aspetta che
+// il mirino passi sul punto voluto fa di più: è la bravura che il rank premia.
+export const DARTS_AIM = { sway: 0.12, swaySpeed: 0.0021, scatter: 0.09 };

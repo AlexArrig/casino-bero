@@ -33,7 +33,6 @@ import {
   SLOT_RULES,
   ROULETTE_MULTS,
   ROULETTE_PITY,
-  DICE_MULTS,
   RACE_ODDS,
   MINES_RULES,
   BLACKJACK_RULES as BJ,
@@ -46,6 +45,10 @@ import {
   computeMinesMultiplier,
   minigameWinMultiplier,
   targetRtp,
+  tableRtp,
+  diceBetsFor,
+  SLOT_ADVANCED,
+  SLOT_ADVANCED_LINES,
   IP_SCRATCH,
   VIP_HIGH_ROLLER,
   VIP_WHEEL,
@@ -60,34 +63,19 @@ import {
   pokerBotShift,
   rankWinMultiplier,
 } from '../src/game/GameBalance.js';
-import { DartsBoardEngine, FoosballTableEngine } from '../src/ui/FoosballAndDartsEngines.js';
+import { DartsBoardEngine, FoosballTableEngine, dartsScatter, dartsSway } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
 
 // Quote e tempi vengono da src/game/GameBalance.js (la stessa fonte del gioco).
 const PLINKO_MODES = Object.fromEntries(Object.entries(PLINKO_CFG).map(([k, m]) => [k, m.slots]));
 const RACERS = Object.entries(RACE_ODDS).map(([id, r]) => ({ id, ...r }));
-const DICE_CHECKS = {
-  under7: (a, b) => a + b < 7,
-  over7: (a, b) => a + b > 7,
-  exact7: (a, b) => a + b === 7,
-  double: (a, b) => a === b,
-};
-const DICE_BETS = Object.entries(DICE_MULTS).map(([id, mult]) => ({ id, mult, check: DICE_CHECKS[id] }));
-const ROULETTE_POCKETS = [
-  ...Array(6).fill('primo'),
-  ...Array(6).fill('secondo'),
-  ...Array(6).fill('fritto'),
-  ...Array(6).fill('forno'),
-  'bero',
-];
-const ROULETTE_MATCH = {
-  caldi: (p) => p === 'primo' || p === 'fritto',
-  primo: (p) => p === 'primo',
-  bero: (p) => p === 'bero',
-};
-const ROULETTE_BETS = Object.entries(ROULETTE_MATCH).map(([id, matches]) => ({
+// Dadi: 2 dadi, poi 3 (rank 4) e 4 (rank 7) con le quote di diceBetsFor.
+const DICE_BETS = [2, 3, 4].flatMap((n) => diceBetsFor(n).map((b) => ({ ...b, n })));
+// Roulette (v5.14.0): 12 Rosse, 12 Nere, 1 Verde.
+const ROULETTE_POCKETS = [...Array(12).fill('red'), ...Array(12).fill('black'), 'green'];
+const ROULETTE_BETS = ['red', 'green'].map((id) => ({
   id,
-  matches,
+  matches: (p) => p === id,
   mult: ROULETTE_MULTS[id],
   pity: ROULETTE_PITY.bets.includes(id),
 }));
@@ -182,10 +170,43 @@ function rouletteRtp(bet) {
   return won / N;
 }
 
+// Esatto: tutte le combinazioni di n dadi.
 function diceRtp(bet) {
   let hits = 0;
-  for (let a = 1; a <= 6; a += 1) for (let b = 1; b <= 6; b += 1) if (bet.check(a, b)) hits += 1;
-  return (hits / 36) * bet.mult;
+  const total = 6 ** bet.n;
+  for (let i = 0; i < total; i += 1) {
+    const faces = [];
+    let x = i;
+    for (let d = 0; d < bet.n; d += 1) {
+      faces.push((x % 6) + 1);
+      x = Math.floor(x / 6);
+    }
+    if (bet.check(faces)) hits += 1;
+  }
+  return (hits / total) * bet.mult;
+}
+
+// Slot Avanzata: griglia 3×3 con i pesi di SLOT_SYMBOLS, 5 linee, puntata divisa sulle linee.
+function slotsAdvancedRtp() {
+  const totalW = SLOT_SYMBOLS.reduce((a, x) => a + x.weight, 0);
+  const pickSym = () => {
+    let r = rand() * totalW;
+    for (const x of SLOT_SYMBOLS) {
+      r -= x.weight;
+      if (r <= 0) return x;
+    }
+    return SLOT_SYMBOLS[SLOT_SYMBOLS.length - 1];
+  };
+  let won = 0;
+  for (let i = 0; i < N; i += 1) {
+    const grid = [0, 1, 2].map(() => [0, 1, 2].map(() => pickSym()));
+    for (const line of SLOT_ADVANCED_LINES) {
+      const [a, b, c] = line.map(([reel, row]) => grid[reel][row]);
+      if (a.id === b.id && b.id === c.id) won += SLOT_ADVANCED.linePays[a.id] / SLOT_ADVANCED.lines;
+      else if (a.id === b.id) won += SLOT_ADVANCED.pairMult / SLOT_ADVANCED.lines;
+    }
+  }
+  return won / N;
 }
 
 function raceRtp(racer) {
@@ -227,9 +248,9 @@ function aviatorRtp(cashAt) {
 
 // Livelli di bravura dei "bot" usati per i giochi di abilità.
 const SKILLS = {
-  novizio: { foos: { delay: 0.32, noise: 0.09, speed: 1.6, kick: 0.15 }, dartsSigmaMs: null },
-  medio: { foos: { delay: 0.2, noise: 0.05, speed: 2.6, kick: 0.5 }, dartsSigmaMs: 60 },
-  bravo: { foos: { delay: 0.1, noise: 0.025, speed: 4.0, kick: 0.9 }, dartsSigmaMs: 30 },
+  novizio: { foos: { delay: 0.32, noise: 0.09, speed: 1.6, kick: 0.15 } },
+  medio: { foos: { delay: 0.2, noise: 0.05, speed: 2.6, kick: 0.5 } },
+  bravo: { foos: { delay: 0.1, noise: 0.025, speed: 4.0, kick: 0.9 } },
 };
 function gauss() {
   const u = Math.max(1e-12, rand());
@@ -322,33 +343,36 @@ function foosballRtp(skillId) {
   };
 }
 
-// Freccette: mirino a otto di DartsBoardEngine (t = ms × 0,0022) e punteggio vero.
-// Il bot aspetta il passaggio del mirino più vicino al centro nei prossimi 3 s e clicca
-// con un errore di tempo gaussiano; il novizio clicca a caso.
+// Freccette (v5.14.0): il mirino segue il mouse e ondeggia (dartsSway), il lancio devia
+// con dartsScatter. Novizio: mira al centro con mano incerta e tira subito. Medio: mira al
+// Triplo 20 e tira subito. Bravo: mira al Triplo 20 e aspetta che il mirino si fermi.
 const dartsScorer = Object.create(DartsBoardEngine.prototype);
-const aimAt = (ms) => {
-  const t = ms * 0.0022;
-  return { nx: Math.sin(t * 1.35) * 0.72, ny: Math.sin(t * 1.95 + 0.6) * 0.62 };
+const DARTS_PROFILES = {
+  novizio: { tx: 0, ty: 0, mouse: 0.12, waitSigma: null },
+  medio: { tx: 0, ty: -0.575, mouse: 0.04, waitSigma: null },
+  bravo: { tx: 0, ty: -0.575, mouse: 0.02, waitSigma: 40 },
 };
-function dartsThrow(sigmaMs) {
+function dartsThrow(skillId) {
+  const p = DARTS_PROFILES[skillId];
+  const tx = p.tx + gauss() * p.mouse;
+  const ty = p.ty + gauss() * p.mouse;
   const start = rand() * 60000;
-  let clickAt = start;
-  if (sigmaMs != null) {
-    let bestD = Infinity;
-    for (let ms = start; ms < start + 3000; ms += 4) {
-      const a = aimAt(ms);
-      const d = Math.hypot(a.nx, a.ny);
-      if (d < bestD) {
-        bestD = d;
-        clickAt = ms;
+  let ms = start;
+  if (p.waitSigma != null) {
+    let best = Infinity;
+    for (let m = start; m < start + 3000; m += 5) {
+      const w = dartsSway(m);
+      const dd = Math.hypot(w.nx, w.ny);
+      if (dd < best) {
+        best = dd;
+        ms = m;
       }
     }
-    clickAt += gauss() * sigmaMs;
+    ms += gauss() * p.waitSigma;
   }
-  const a = aimAt(clickAt);
-  const nx = a.nx + (rand() - 0.5) * 0.045;
-  const ny = a.ny + (rand() - 0.5) * 0.045;
-  return { score: dartsScorer._scoreDart(nx, ny).score, waitMs: Math.max(0, clickAt - start) };
+  const w = dartsSway(ms);
+  const e = dartsScatter(rand);
+  return { score: dartsScorer._scoreDart(tx + w.nx + e.nx, ty + w.ny + e.ny).score, waitMs: Math.max(0, ms - start) };
 }
 function dartsRtp(skillId) {
   const games = Math.max(5000, Math.floor(N / 10));
@@ -357,7 +381,7 @@ function dartsRtp(skillId) {
   for (let g = 0; g < games; g += 1) {
     let total = 0;
     for (let k = 0; k < 3; k += 1) {
-      const t = dartsThrow(SKILLS[skillId].dartsSigmaMs);
+      const t = dartsThrow(skillId);
       total += t.score;
       secs += t.waitMs / 1000 + 1.2;
     }
@@ -552,7 +576,8 @@ function pokerRtp(style, botShift = pokerBotShift(RANK_RULES.fullModelRank)) {
   }
   const bbPerHand = net / played / table.bb;
   return {
-    rtp: 1 + net / played / table.stake,
+    // Riferimento: metà buy-in (con buyInPerStake 2 era la puntata del tavolo).
+    rtp: 1 + net / played / (table.buyIn / 2),
     note: `${bbPerHand >= 0 ? '+' : ''}${bbPerHand.toFixed(2)} BB/mano${leaks ? ` ⚠️ ${leaks} mani con fiches perse` : ''}`,
   };
 }
@@ -587,8 +612,11 @@ const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true
   const { rtp, note = '' } = typeof res === 'number' ? { rtp: res } : res;
   const min = minutes ?? GAME_MINUTES[key];
   const sec = seconds ?? REAL_SECONDS[key];
-  const target = targetOverride ?? (inModel ? targetRtp(min) : null);
   const [rankKey, rankMode] = RANK_OF[key] || [key];
+  // Le tabelle sono tarate su tableRtp (i minuti della partita); il rank porta le vincite
+  // fino a gameTargetRtp al rank fullModelRank. Il Poker non ha moltiplicatore: i bot al
+  // rank fullModelRank restano su tableRtp (più larghi di così non rendono di più).
+  const target = targetOverride ?? (inModel ? tableRtp(min) : null);
   const atRank = (rank, progression = 1) =>
     bonus ? `${(rtp * rankWinMultiplier(rankKey, rank, { mode: rankMode, progression }) * 100).toFixed(0)}%` : '—';
   const off = target != null && Math.abs(rtp - target) > TOLERANCE;
@@ -599,9 +627,12 @@ const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true
     'min gioco': min,
     'sec reali*': sec,
     obiettivo: target != null ? `${(target * 100).toFixed(0)}%` : 'fuori modello',
+    tavolo: `${(rtp * 100).toFixed(1)}%${off ? ' ⚠️' : ''}`,
     'rank 1': atRank(1),
-    [`RTP rank ${RANK_RULES.fullModelRank}`]: `${(rtp * 100).toFixed(1)}%${off ? ' ⚠️' : ''}`,
-    'netto/min gioco': min ? `${(((rtp - 1) / min) * 100).toFixed(2)}%` : '—',
+    [`rank ${RANK_RULES.fullModelRank}`]: bonus ? atRank(RANK_RULES.fullModelRank) : `${(rtp * 100).toFixed(0)}%`,
+    'netto/min rank 5': min
+      ? `${((((bonus ? rtp * rankWinMultiplier(rankKey, RANK_RULES.fullModelRank, { mode: rankMode }) : rtp) - 1) / min) * 100).toFixed(2)}%`
+      : '—',
     'rank 10': atRank(10),
     'rank 10 TOP': atRank(10, PROFILES[2].mult),
     note,
@@ -610,8 +641,9 @@ const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true
 
 for (const [mode, slots] of Object.entries(PLINKO_MODES)) add('plinko', mode, plinkoRtp(slots));
 add('slots', 'normale', slotsRtp());
+add('slots', 'avanzata 3×3 · 5 linee', slotsAdvancedRtp());
 for (const b of ROULETTE_BETS) add('roulette', b.id, rouletteRtp(b));
-for (const b of DICE_BETS) add('dice', b.id, diceRtp(b));
+for (const b of DICE_BETS) add('dice', `${b.n} dadi · ${b.id}`, diceRtp(b));
 for (const r of RACERS) add('race', r.id, raceRtp(r));
 for (const [bombs, cash] of [[3, 3], [3, 8], [5, 5]]) add('mines', `${bombs} bombe, incassa a ${cash}`, minesRtp(bombs, cash));
 add('blackjack', 'normale', blackjackRtp(false));
@@ -639,8 +671,9 @@ console.table(rows);
 console.log(
   [
     '* durata reale stimata: va misurata giocando.',
-    'obiettivo = RTP_MODEL.base + RTP_MODEL.perMinute × minuti (src/game/GameBalance.js). ⚠️ = scarto oltre ±3 punti.',
-    'netto/min gioco = (RTP − 100%) diviso i minuti: quanto della puntata guadagni (o perdi) in media per minuto.',
+    'obiettivo = tableRtp(minuti) = RTP_MODEL.base + RTP_MODEL.perMinute × minuti: il ritorno del tavolo (src/game/GameBalance.js). ⚠️ = scarto oltre ±3 punti.',
+    `rank ${RANK_RULES.fullModelRank} = gameTargetRtp: tableRtp + RTP_MODEL.perMinuteSq × minuti² (+ bonus Briscola/Balilla): più dura la partita, più rende ogni minuto.`,
+    'netto/min rank 5 = (ritorno al rank 5 − 100%) diviso i minuti: quanto della puntata guadagni in media per minuto.',
     `Rank: a rank 1 il ritorno è ${(RANK_RULES.rank1Rtp * 100).toFixed(0)}%, al rank ${RANK_RULES.fullModelRank} è l'obiettivo, poi continua a salire (rank massimo ${RANK_RULES.baseMaxRank} + ${RANK_RULES.maxRankPerAscension} per Ascensione).`,
     `rank 10 TOP = bonus di ${PROFILES[2].label} (×${PROFILES[2].mult.toFixed(2)} sulla parte del rank).`,
     'Balilla, Freccette e Poker: bot novizio / medio / bravo, obiettivo sul medio. Aviator: incasso sempre allo stesso moltiplicatore.',

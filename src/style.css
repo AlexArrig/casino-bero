@@ -6130,3 +6130,89 @@ body.mobile-ui .touch-btn-jump {
 .story-act-chip.locked {
   opacity: 0.55;
 }
+
+/* Sblocchi del rank e giochi multipli (v5.14.0) */
+.game-rank-perk {
+  margin-top: 4px;
+  font-weight: 700;
+  color: #fde68a;
+}
+.game-rank-perk span {
+  font-weight: 400;
+  opacity: 0.8;
+  color: inherit;
+}
+.multi-count-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 6px 0;
+}
+.multi-count-row .stake-btn {
+  flex: 1 1 0;
+}
+.slot-multi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.slot-multi-grid .slot-stage {
+  margin: 0;
+}
+.slot-multi-grid .slot-reel-cell {
+  height: 52px;
+  font-size: 1.5em;
+  border-width: 2px;
+}
+.slot-multi-grid .slot-adv-grid .slot-reel-cell {
+  height: 44px;
+  font-size: 1.3em;
+  padding: 0;
+}
+.slot-adv-grid .slot-reel-cell {
+  height: 60px;
+}
+.slot-machine-tag {
+  font-size: 0.75em;
+  text-align: center;
+  margin-top: 4px;
+  opacity: 0.85;
+}
+.slot-machine-tag.win {
+  color: #4ade80;
+  font-weight: 700;
+  opacity: 1;
+}
+.slot-adv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.slot-adv-grid .slot-reel-cell {
+  font-size: 1.7em;
+  padding: 6px 0;
+}
+.slot-adv-grid .slot-reel-cell.hit {
+  outline: 2px solid #4ade80;
+  background: rgba(74, 222, 128, 0.18);
+}
+.mines-cell.hint {
+  outline: 2px dashed #fde047;
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.55);
+}
+.dice-multi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.dice-multi .dice-stage {
+  margin: 0;
+}
+.dice-multi .dice-face {
+  font-size: 2.2em;
+}
+.dice-multi .dice-stage.win {
+  border-color: #4ade80;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+}

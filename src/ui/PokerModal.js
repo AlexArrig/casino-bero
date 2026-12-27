@@ -1,6 +1,6 @@
 import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { GAME_MINUTES, pokerBotShift, pokerTables } from '../game/GameBalance.js';
+import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 
 const POKER_HAND_MINUTES = GAME_MINUTES.poker;
@@ -169,7 +169,7 @@ export class PokerModal {
         this.gameState.emitSound('click');
         this.render();
         this._scheduleBotsIfNeeded();
-      }, 480);
+      }, POKER_RULES.botDelayMs);
     }
   }
 

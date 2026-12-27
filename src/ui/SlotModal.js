@@ -1,4 +1,11 @@
-import { GAME_MINUTES, SLOT_RULES, SLOT_SYMBOLS } from '../game/GameBalance.js';
+import {
+  GAME_MINUTES,
+  RANK_PERKS,
+  SLOT_ADVANCED,
+  SLOT_RULES,
+  SLOT_SYMBOLS,
+  slotMachinesForRank,
+} from '../game/GameBalance.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 
@@ -21,6 +28,10 @@ export class SlotModal {
     this._savedStake = this._loadSavedStake();
     this.stake = this._savedStake ?? 25;
     this._reels = ['🍳', '🍗', '🥟'];
+    this._count = null; // quante slot girare insieme (null = tutte quelle sbloccate)
+    this._advanced = false;
+    this._batch = null; // ultimo risultato di spinSlotBatch
+    this._pendingBatch = null;
     this._spinning = false;
     this._spinInterval = null;
     this._spinTimeout = null;
@@ -73,6 +84,8 @@ export class SlotModal {
     this._spinning = false;
     this._pendingRes = null;
     this._lastResult = null;
+    this._batch = null;
+    this._pendingBatch = null;
     const presets = this._getPresets();
     this.stake = this.gameState.resolveDefaultStake(presets, this._savedStake);
     this.isOpen = true;
@@ -81,7 +94,7 @@ export class SlotModal {
   }
 
   close() {
-    if (this._spinning && this._pendingRes) {
+    if (this._spinning && (this._pendingRes || this._pendingBatch)) {
       this._finishSpinNow(false);
     }
     this._clearTimers();
@@ -114,6 +127,28 @@ export class SlotModal {
 
   _finishSpinNow(shouldRender = true) {
     this._clearTimers();
+    if (this._pendingBatch) {
+      const batch = this._pendingBatch;
+      this._pendingBatch = null;
+      this._spinning = false;
+      this._batch = batch;
+      const anyTris = batch.results.some((r) => r.outcome === 'tris');
+      const net = batch.totalPayout - batch.totalBet;
+      if (anyTris) {
+        this.gameState.emitSound('jackpot');
+        this.gameState.emitConfetti();
+      } else if (batch.totalPayout > 0) this.gameState.emitSound('win');
+      else this.gameState.emitSound('loss');
+      const n = batch.results.length;
+      this.gameState.notify(
+        batch.totalPayout > 0
+          ? `🎰 ${n > 1 ? `${n} slot: ` : ''}incassi +${batch.totalPayout.toLocaleString('it-IT')} € (${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} € netti)`
+          : `🎰 ${n > 1 ? `${n} slot a vuoto` : 'Giro a vuoto'} (-${batch.totalBet.toLocaleString('it-IT')} €)`,
+        batch.totalPayout > batch.totalBet ? 'win' : 'loss'
+      );
+      if (shouldRender && this.isOpen) this.render();
+      return;
+    }
     const res = this._pendingRes;
     this._pendingRes = null;
     this._spinning = false;
@@ -160,27 +195,7 @@ export class SlotModal {
         ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${this._spinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
         : '';
 
-    const resHtml =
-      this._lastResult && !this._spinning
-        ? `
-          <div class="result-banner ${this._lastResult.outcome === 'loss' ? 'loss' : 'win'}">
-            <div class="result-title">
-              ${
-                this._lastResult.outcome === 'tris'
-                  ? `🌟 TRIS! +${this._lastResult.payout.toLocaleString('it-IT')} €`
-                  : this._lastResult.outcome === 'pair'
-                    ? `🎉 COPPIA (${SLOT_RULES.pairMult}x)! +${this._lastResult.payout.toLocaleString('it-IT')} €`
-                    : '😅 GIRO A VUOTO'
-              }
-            </div>
-            <div class="result-quote">${this._lastResult.message}</div>
-          </div>
-        `
-        : '';
-
-    const paytableHtml = SLOT_SYMBOLS.map(
-      (s) => `<span class="slot-pay-chip">${s.label}×3 = <strong>${s.payout3}x</strong></span>`
-    ).join('');
+    const resHtml = this._batch && !this._spinning ? this._batchResultHtml() : '';
 
     this.root.innerHTML = `
       <div class="modal-sheet">
@@ -204,17 +219,8 @@ export class SlotModal {
             this._viewMode === 'records'
               ? '<div data-ref="slotRecordsMount"></div>'
               : `
-          <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${this._lastResult && this._lastResult.outcome !== 'loss' && !this._spinning ? 'won' : ''}">
-            <div class="slot-reels-row">
-              <div class="slot-reel-cell" data-ref="r0">${this._reels[0]}</div>
-              <div class="slot-reel-cell" data-ref="r1">${this._reels[1]}</div>
-              <div class="slot-reel-cell" data-ref="r2">${this._reels[2]}</div>
-            </div>
-            <div class="slot-paytable">
-              ${paytableHtml}
-              <span class="slot-pay-chip">Coppia = <strong>${SLOT_RULES.pairMult}x</strong></span>
-            </div>
-          </div>
+          ${this._modeHtml()}
+          ${this._stageHtml()}
 
           ${resHtml}
 
@@ -241,7 +247,7 @@ export class SlotModal {
                   ${
                     this._spinning
                       ? `<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots}m)</button>`
+                      : `${this._countHtml(validStake)}<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 && gs.money >= validStake * this._machineCount(validStake) ? '' : 'disabled'}>🎰 ${this._machineCount(validStake) > 1 ? `Tira ${this._machineCount(validStake)} Leve` : 'Tira la Leva'} (${(validStake * this._machineCount(validStake)).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots * this._machineCount(validStake)}m)</button>`
                   }
                 </div>
               `
@@ -289,48 +295,154 @@ export class SlotModal {
       if (!this._spinning) return;
       this._finishSpinNow(true);
     });
-    this.root.querySelector('[data-action="spin"]')?.addEventListener('click', () => {
-      if (this._spinning) return;
-      const bet = this._validStake();
-      const res = this.gameState.spinSlotMachine(bet);
-      if (!res.ok) {
-        if (res.message) this.gameState.notify(res.message, 'error');
+    this.root.querySelectorAll('[data-action="slot-count"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (this._spinning) return;
+        this._count = Number(b.dataset.n) || 1;
         this.render();
-        return;
+      })
+    );
+    this.root.querySelectorAll('[data-action="slot-mode"]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (this._spinning) return;
+        this._advanced = b.dataset.mode === 'advanced' && this._advancedUnlocked();
+        this._batch = null;
+        this.render();
+      })
+    );
+    this.root.querySelector('[data-action="spin"]')?.addEventListener('click', () => this._spin());
+  }
+
+  _maxMachines() {
+    return slotMachinesForRank(this.gameState.getGameRank('slots'));
+  }
+
+  _advancedUnlocked() {
+    return this.gameState.getGameRank('slots') >= RANK_PERKS.slots.advancedAt;
+  }
+
+  /** Quante slot girano: la scelta del giocatore, ridotta a quelle sbloccate e pagabili. */
+  _machineCount(stake = this._validStake()) {
+    const max = this._maxMachines();
+    const want = this._count == null ? max : Math.min(this._count, max);
+    const affordable = stake > 0 ? Math.floor(this.gameState.money / stake) : 1;
+    return Math.max(1, Math.min(want, affordable || 1));
+  }
+
+  _modeHtml() {
+    const unlocked = this._advancedUnlocked();
+    if (!unlocked) this._advanced = false;
+    return `
+      <div class="multi-count-row">
+        <button type="button" class="stake-btn ${!this._advanced ? 'active' : ''}" data-action="slot-mode" data-mode="classic" ${this._spinning ? 'disabled' : ''}>🎰 Classica</button>
+        <button type="button" class="stake-btn ${this._advanced ? 'active' : ''}" data-action="slot-mode" data-mode="advanced" ${this._spinning || !unlocked ? 'disabled' : ''}>${unlocked ? '🎰 Avanzata · 3 file, 5 linee' : `🔒 Avanzata (Rank ${RANK_PERKS.slots.advancedAt})`}</button>
+      </div>
+    `;
+  }
+
+  _countHtml(stake) {
+    const max = this._maxMachines();
+    if (max <= 1) return '';
+    const cur = this._machineCount(stake);
+    const btns = Array.from({ length: max }, (_, i) => i + 1)
+      .map(
+        (n) =>
+          `<button type="button" class="stake-btn ${cur === n ? 'active' : ''}" data-action="slot-count" data-n="${n}" ${this.gameState.money < stake * n ? 'disabled' : ''}>${n} slot</button>`
+      )
+      .join('');
+    return `<div class="multi-count-row"><span>🎰 Slot insieme:</span>${btns}</div>`;
+  }
+
+  /** Rulli di tutte le slot: durante il giro mostrano simboli a caso (data-cell). */
+  _stageHtml() {
+    const n = this._spinning ? this._spinningCount : this._batch?.results.length || this._machineCount();
+    const results = !this._spinning ? this._batch?.results || [] : [];
+    const randomLabel = () => SLOT_SYMBOLS[Math.floor(Math.random() * SLOT_SYMBOLS.length)].label;
+    const machines = Array.from({ length: n }, (_, m) => {
+      const res = results[m];
+      const won = res && res.payout > 0;
+      if (this._advanced) {
+        const hitCells = new Set((res?.hits || []).flatMap((h) => h.cells.map(([a, b]) => `${a}-${b}`)));
+        const cells = [0, 1, 2]
+          .flatMap((row) =>
+            [0, 1, 2].map((reel) => {
+              const sym = res ? res.grid[reel][row].label : randomLabel();
+              return `<div class="slot-reel-cell ${hitCells.has(`${reel}-${row}`) ? 'hit' : ''}" data-cell="1">${sym}</div>`;
+            })
+          )
+          .join('');
+        return `
+          <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${won ? 'won' : ''}">
+            <div class="slot-adv-grid">${cells}</div>
+            ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} € · ${res.hits.length} ${res.hits.length === 1 ? 'linea' : 'linee'}` : 'nessuna linea'}</div>` : ''}
+          </div>`;
       }
+      const labels = res ? res.symbols.map((x) => x.label) : m === 0 ? this._reels : [randomLabel(), randomLabel(), randomLabel()];
+      return `
+        <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${won ? 'won' : ''}">
+          <div class="slot-reels-row">${labels.map((l) => `<div class="slot-reel-cell" data-cell="1">${l}</div>`).join('')}</div>
+          ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} €` : 'a vuoto'}</div>` : ''}
+        </div>`;
+    }).join('');
+    const pays = this._advanced
+      ? SLOT_SYMBOLS.map((x) => `<span class="slot-pay-chip">${x.label}×3 = <strong>${SLOT_ADVANCED.linePays[x.id]}x</strong></span>`).join('') +
+        `<span class="slot-pay-chip">2 uguali a sinistra = <strong>${SLOT_ADVANCED.pairMult}x</strong></span><span class="slot-pay-chip">quote per linea (puntata ÷ 5)</span>`
+      : SLOT_SYMBOLS.map((x) => `<span class="slot-pay-chip">${x.label}×3 = <strong>${x.payout3}x</strong></span>`).join('') +
+        `<span class="slot-pay-chip">Coppia = <strong>${SLOT_RULES.pairMult}x</strong></span>`;
+    return `
+      <div class="${n > 1 ? 'slot-multi-grid' : ''}">${machines}</div>
+      <div class="slot-paytable">${pays}</div>
+    `;
+  }
 
-      // Anima anche i rulli 3D della macchinetta nella sala!
-      this.machine?.triggerVisualSpin(res.reels, res.outcome !== 'loss');
-      this._spinning = true;
-      this._pendingRes = res;
-      this._lastResult = null;
-      this.gameState.emitSound('click');
+  _batchResultHtml() {
+    const b = this._batch;
+    const n = b.results.length;
+    const net = b.totalPayout - b.totalBet;
+    const tris = b.results.filter((r) => r.outcome === 'tris').length;
+    const title =
+      b.totalPayout <= 0
+        ? `😅 ${n > 1 ? `${n} SLOT A VUOTO` : 'GIRO A VUOTO'}`
+        : `${tris ? '🌟' : '🎉'} +${b.totalPayout.toLocaleString('it-IT')} €${n > 1 ? ` su ${n} slot` : ''}`;
+    const quote =
+      n === 1 && !b.advanced
+        ? b.results[0].message
+        : `Puntati ${b.totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${tris ? ` · ${tris} tris!` : ''}`;
+    return `
+      <div class="result-banner ${net >= 0 && b.totalPayout > 0 ? 'win' : 'loss'}">
+        <div class="result-title">${title}</div>
+        <div class="result-quote">${quote}</div>
+      </div>`;
+  }
+
+  _spin() {
+    if (this._spinning) return;
+    const bet = this._validStake();
+    const n = this._machineCount(bet);
+    const res = this.gameState.spinSlotBatch(bet, n, { advanced: this._advanced });
+    if (!res.ok) {
+      if (res.message) this.gameState.notify(res.message, 'error');
       this.render();
+      return;
+    }
+    const first = res.results[0];
+    if (!res.advanced && first?.reels) this.machine?.triggerVisualSpin(first.reels, first.outcome !== 'loss');
+    this._spinning = true;
+    this._spinningCount = res.results.length;
+    this._pendingBatch = res;
+    this._batch = null;
+    this.gameState.emitSound('click');
+    this.render();
 
-      const r0 = this.root.querySelector('[data-ref="r0"]');
-      const r1 = this.root.querySelector('[data-ref="r1"]');
-      const r2 = this.root.querySelector('[data-ref="r2"]');
-      const allLabels = SLOT_SYMBOLS.map((s) => s.label);
-      let ticks = 0;
-
-      this._spinInterval = setInterval(() => {
-        ticks += 1;
-        if (r0 && ticks < 8) r0.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
-        else if (r0) r0.textContent = res.symbols[0].label;
-
-        if (r1 && ticks < 12) r1.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
-        else if (r1) r1.textContent = res.symbols[1].label;
-
-        if (r2 && ticks < 16) r2.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
-        else if (r2) r2.textContent = res.symbols[2].label;
-
-        if (ticks % 3 === 0) this.gameState.emitSound('rouletteTick');
-      }, 65);
-
-      this._spinTimeout = setTimeout(() => {
-        this._finishSpinNow(true);
-      }, 1150);
-    });
+    const cells = [...this.root.querySelectorAll('[data-cell]')];
+    const allLabels = SLOT_SYMBOLS.map((x) => x.label);
+    let ticks = 0;
+    this._spinInterval = setInterval(() => {
+      ticks += 1;
+      for (const c of cells) c.textContent = allLabels[Math.floor(Math.random() * allLabels.length)];
+      if (ticks % 3 === 0) this.gameState.emitSound('rouletteTick');
+    }, 65);
+    this._spinTimeout = setTimeout(() => this._finishSpinNow(true), 1000);
   }
 
   dispose() {

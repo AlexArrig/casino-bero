@@ -3,9 +3,13 @@ import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
   GAME_MINUTES,
   IP_SCRATCH,
+  RANK_PERKS,
+  SLOT_ADVANCED,
+  SLOT_ADVANCED_LINES,
   SLOT_RULES,
   SLOT_SYMBOLS,
   VIP_HIGH_ROLLER,
+  slotMachinesForRank,
   VIP_WHEEL,
   RANKED_GAMES,
   RANK_XP_BOOST,
@@ -1836,10 +1840,10 @@ export class GameState {
   }
 
   /** Vincite di un gioco col rank: Mercoldì × rank (il bonus di progressione vale sulla parte del rank). */
-  getGameWinMultiplier(key, mode) {
+  getGameWinMultiplier(key, mode, rank = this.getGameRank(key)) {
     return (
       this.getMercoldiMultiplier() *
-      rankWinMultiplier(key, this.getGameRank(key), {
+      rankWinMultiplier(key, rank, {
         mode,
         progression: minigameWinMultiplier(this.getEffortMultiplier()),
       })
@@ -4001,7 +4005,7 @@ export class GameState {
    * - Anti-streak: se vinci troppo di fila (3-4 vittorie consecutive), la macchinetta ti fa perdere per forza!
    * - Pity 5 sconfitte (con Perk Pietà): TRIS garantito!
    */
-  spinSlotMachine(betAmount) {
+  spinSlotMachine(betAmount, { rankPlay = true } = {}) {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, message: `😴 Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a letto!` };
@@ -4126,7 +4130,8 @@ export class GameState {
         : `${comboTxt} — La Friggitora incassa stavolta!`;
     }
 
-    this.recordLedger('slots', { spent: bet, won: payout, play: true });
+    // Più slot insieme (rank): conta come una partita sola per il rank, come la raffica di Plinko.
+    this.recordLedger('slots', { spent: bet, won: payout, play: true, rankPlays: rankPlay ? undefined : 0 });
     if (payout > 0) {
       this.submitRecord('slots', payout, `${comboTxt} (puntata ${bet}€)`);
     }
@@ -4142,6 +4147,87 @@ export class GameState {
       payout,
       message,
     };
+  }
+
+  /**
+   * Gira più slot insieme (sbloccate col rank) o la Slot Avanzata a 3 file.
+   * Ogni slot costa la puntata e il suo tempo; per il rank conta come una partita.
+   */
+  spinSlotBatch(betAmount, count = 1, { advanced = false } = {}) {
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) {
+      return { ok: false, message: `😴 Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a letto!` };
+    }
+    const rank = this.getGameRank('slots');
+    const n = Math.max(1, Math.min(Math.floor(count) || 1, slotMachinesForRank(rank)));
+    if (advanced && rank < RANK_PERKS.slots.advancedAt) {
+      return { ok: false, message: `La Slot Avanzata si sblocca al Rank ${RANK_PERKS.slots.advancedAt}!` };
+    }
+    const bet = Math.max(1, Math.min(Math.floor(Number(betAmount) || 0), this.getMaxGameBet()));
+    if (!this.canAfford(bet * n)) {
+      return { ok: false, message: `Servono ${(bet * n).toLocaleString('it-IT')} € per ${n} slot insieme!` };
+    }
+    const results = [];
+    for (let i = 0; i < n; i += 1) {
+      const res = advanced ? this._spinAdvancedSlot(bet, i === 0) : this.spinSlotMachine(bet, { rankPlay: i === 0 });
+      if (!res?.ok) break;
+      results.push(res);
+    }
+    if (!results.length) return { ok: false, message: 'Soldi insufficienti!' };
+    const totalBet = results.reduce((a, r) => a + r.bet, 0);
+    const totalPayout = results.reduce((a, r) => a + r.payout, 0);
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, results, totalBet, totalPayout, advanced };
+  }
+
+  /** Slot Avanzata: 3 rulli × 3 file, 5 linee. La puntata si divide sulle linee. */
+  _spinAdvancedSlot(bet, rankPlay = true) {
+    if (!this.canAfford(bet)) return { ok: false };
+    this.money -= bet;
+    this._emit('chipsChange', { chips: this.money, delta: -bet });
+    const totalW = SLOT_SYMBOLS.reduce((a, s) => a + s.weight, 0);
+    const pick = () => {
+      let r = Math.random() * totalW;
+      for (const s of SLOT_SYMBOLS) {
+        r -= s.weight;
+        if (r <= 0) return s;
+      }
+      return SLOT_SYMBOLS[SLOT_SYMBOLS.length - 1];
+    };
+    const grid = [0, 1, 2].map(() => [0, 1, 2].map(() => pick())); // grid[rullo][fila]
+    const lineBet = bet / SLOT_ADVANCED.lines;
+    const mult = this.getGameWinMultiplier('slots') * (this.dailyEvent?.id === 'slot_calde' ? 1.35 : 1);
+    let raw = 0;
+    const hits = [];
+    SLOT_ADVANCED_LINES.forEach((line, li) => {
+      const [a, b, c] = line.map(([reel, row]) => grid[reel][row]);
+      if (a.id === b.id && b.id === c.id) {
+        raw += lineBet * SLOT_ADVANCED.linePays[a.id];
+        hits.push({ line: li, cells: line, kind: 'tris', sym: a });
+      } else if (a.id === b.id) {
+        raw += lineBet * SLOT_ADVANCED.pairMult;
+        hits.push({ line: li, cells: line.slice(0, 2), kind: 'pair', sym: a });
+      }
+    });
+    let payout = 0;
+    let isCrit = false;
+    if (raw > 0) {
+      const boosted = this.applyPatronWinBoost(Math.max(1, Math.round(raw * mult)), { isCasinoGame: true });
+      payout = boosted.amount;
+      isCrit = boosted.isCrit;
+      this.addChips(payout);
+      this.recordGamblingOutcome(payout > bet);
+      if (payout > bet) this.recordMercoldiWinIfActive();
+    } else {
+      this.recordGamblingOutcome(false);
+    }
+    this.recordLedger('slots', { spent: bet, won: payout, play: true, rankPlays: rankPlay ? undefined : 0 });
+    if (payout > 0) this.submitRecord('slots', payout, `Slot Avanzata: ${hits.length} linee (puntata ${bet}€)`);
+    this.advanceClock(GAME_MINUTES.slots);
+    const tris = hits.filter((h) => h.kind === 'tris');
+    const outcome = payout <= 0 ? 'loss' : tris.length ? 'tris' : 'pair';
+    return { ok: true, advanced: true, grid, hits, bet, payout, isCrit, outcome };
   }
 
   buyPolpoCoin(euroAmount) {
