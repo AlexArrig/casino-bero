@@ -724,6 +724,7 @@ export class GameState {
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
         : null;
+    this.familyFuelLastDay = Math.max(0, Math.round(Number(saved?.familyFuelLastDay) || 0));
     this.maffucciCardLastUsedDay = Math.max(
       0,
       Math.round(Number(saved?.maffucciCardLastUsedDay) || 0)
@@ -976,6 +977,7 @@ export class GameState {
       patronPurchases: this.patronPurchases,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
+      familyFuelLastDay: this.familyFuelLastDay || 0,
       lastMontyDay: this.lastMontyDay,
       npcXp: this.npcXp,
       dadSuspicion: this.dadSuspicion,
@@ -2413,14 +2415,19 @@ export class GameState {
   }
 
   /**
-   * Missione "Usa la Carta del Maffucci" ma oggi non si può usare in nessun modo: la famiglia
-   * chiede la benzina. Un parente per ogni uso mancante, più 2-3 in più.
+   * Missione "Usa la Carta del Maffucci": la famiglia chiede la benzina se oggi la Carta non si può
+   * usare in nessun modo, e in ogni caso almeno un giorno ogni 3 (v5.31.1). Un parente per ogni uso mancante, più 2-3 in più.
    */
   _ensureFamilyFuel() {
     if (!this.hasMaffucciCard() || this.getFamilyFuel()) return false;
     const quest = this.getNextChapterQuest();
     const req = quest.type === 'chapter' ? quest.reqs.find((r) => r.key === 'story_maffucci' && !r.done) : null;
-    if (!req || this._maffucciUsableToday()) return false;
+    if (!req) return false;
+    // Arriva se oggi la Carta non si può usare, e comunque almeno un giorno ogni 3 finché la missione è aperta.
+    const last = this.familyFuelLastDay || 0;
+    // Dopo un Prestigio i giorni ripartono da capo: in quel caso vale come "passati 3 giorni".
+    const every3 = this.dayNumber < last || this.dayNumber - last >= 3;
+    if (!every3 && this._maffucciUsableToday()) return false;
     const [have, need] = String(req.progress || '0/1').split('/').map((x) => parseInt(String(x).replace(/\D/g, ''), 10) || 0);
     const missing = Math.max(1, need - have);
     const count = Math.min(MAFFUCCI_FAMILY.length, missing + 2 + (this.dayNumber % 2));
@@ -2430,6 +2437,7 @@ export class GameState {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     this.todayFlags.familyFuel = { day: this.dayNumber, options: pool.slice(0, count).map((p) => p.id), paid: [] };
+    this.familyFuelLastDay = this.dayNumber;
     this._saveLocal();
     this._emit('stateChange');
     this.notify('⛽ La famiglia chiede la benzina! Oggi puoi strisciare la Carta del Maffucci per i parenti (📱 Bollette).', 'info');

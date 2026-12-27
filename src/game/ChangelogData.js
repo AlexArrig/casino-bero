@@ -1,10 +1,17 @@
-export const APP_VERSION = '5.31.0';
+export const APP_VERSION = '5.31.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.31.1',
+    title: '⛽ Benzina alla famiglia più spesso',
+    tag: 'ATTUALE',
+    changes: [
+      '⛽ Con la missione "Usa la Carta del Maffucci" aperta, la famiglia chiede la benzina almeno un giorno ogni 3, qualunque sia la situazione (mezzi, raffreddamento della Carta, infortunio). Se oggi la Carta non si può usare in nessun modo, arriva anche negli altri giorni.',
+    ],
+  },
+  {
     version: '5.31.0',
     title: '🙅 I Matuffi della Friggitora',
-    tag: 'ATTUALE',
     changes: [
       '🙅 Una volta ogni due settimane, a pranzo o a cena, la Friggitora fa i Matuffi. Il Berò li rifiuta: "NAGATE! Vella robaccia li te la mangi te!"',
       '🍽️ Quel giorno il piatto su cui hai puntato è quello che ti fai da mangiare: conta come indovinato, paga la sua quota ed entra nel Ricettario.',
