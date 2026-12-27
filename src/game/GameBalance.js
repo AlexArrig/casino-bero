@@ -29,8 +29,9 @@ export const GAME_MINUTES = {
   blackjack: 8,
   briscolaClassic: 30,
   briscolaFast: 15,
-  foosball: 10, // abilità: da misurare
-  darts: 10, // abilità: da misurare
+  foosball: 10, // partita a 3 gol: ~30 s reali
+  darts: 6, // 3 freccette: ~10-15 s reali
+  aviator: 5, // un volo: ~5-8 s reali
 };
 
 // -----------------------------------------------------------------------------
@@ -145,13 +146,35 @@ export const BLACKJACK_RULES = {
 // Briscola, Calcio Balilla e Freccette
 // -----------------------------------------------------------------------------
 export const BRISCOLA_MULTS = { classic: 2.6, fast: 2.25 };
-export const FOOSBALL_MULT = 2.4;
+export const FOOSBALL_MULT = 2.45;
+// Velocità delle stecche dell'avversario (campo al secondo): più bassa = avversario più battibile.
+export const FOOSBALL_RULES = { aiSpeed: 0.58 };
 export const DARTS_TIERS = [
-  { minScore: 150, mult: 12 },
-  { minScore: 115, mult: 5 },
-  { minScore: 80, mult: 2.5 },
-  { minScore: 45, mult: 1.5 },
+  { minScore: 150, mult: 13 },
+  { minScore: 115, mult: 5.5 },
+  { minScore: 80, mult: 2.7 },
+  { minScore: 45, mult: 1.6 },
 ];
+
+// -----------------------------------------------------------------------------
+// Aviator (Steam Deck) — "crash" a ritorno costante
+// -----------------------------------------------------------------------------
+// Con probabilità instantCrashChance l'aereo esplode subito (1.00x). Altrimenti il
+// punto di crash segue P(crash ≥ x) = k / x: qualunque moltiplicatore incassi
+// (sopra la soglia minima k) il ritorno atteso è lo stesso, targetRtp(minuti).
+export const AVIATOR_RULES = { instantCrashChance: 0.06, maxMult: 50 };
+
+export function aviatorCrashPoint(random = Math.random) {
+  if (random() < AVIATOR_RULES.instantCrashChance) return 1.0;
+  const k = targetRtp(GAME_MINUTES.aviator) / (1 - AVIATOR_RULES.instantCrashChance);
+  const u = random();
+  return Math.min(AVIATOR_RULES.maxMult, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100);
+}
+
+// Velocità di salita del moltiplicatore (x al secondo): 1x → 2x in ~4,5 s, poi accelera.
+export function aviatorClimbSpeed(mult) {
+  return 0.14 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.26;
+}
 
 export function briscolaMinutes(mode) {
   return mode === 'fast' ? GAME_MINUTES.briscolaFast : GAME_MINUTES.briscolaClassic;

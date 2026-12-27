@@ -1552,14 +1552,14 @@ export class BarGamesModal {
       return `
         ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
         <div class="bar-info-row">
-          <span>Avversario (2.4x):</span>
+          <span>Avversario (${FOOSBALL_MULT}x):</span>
           <div class="stake-row" style="margin:0">
             <button type="button" class="stake-btn ${f.opponent === 'polpo' ? 'active' : ''}" data-action="foos-opp" data-val="polpo">🐙 Il Polpo</button>
             <button type="button" class="stake-btn ${f.opponent === 'mom' ? 'active' : ''}" data-action="foos-opp" data-val="mom">👩 Friggitora</button>
           </div>
         </div>
         <div class="morning-subcard">
-          ⚽ <strong>Biliardino del Bar (al meglio dei 3 gol):</strong> muovi le tue stecche rosse col mouse/dito (o <code>W/S</code>) e clicca / premi <code>Spazio</code> per tirare la bordata! Vinci <strong>2.4x</strong>!
+          ⚽ <strong>Biliardino del Bar (al meglio dei 3 gol):</strong> muovi le tue stecche rosse col mouse/dito (o <code>W/S</code>) e clicca / premi <code>Spazio</code> per tirare la bordata! Vinci <strong>${FOOSBALL_MULT}x</strong>!
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
@@ -1643,7 +1643,7 @@ export class BarGamesModal {
         ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
         <div class="morning-subcard">
           🎯 <strong>Freccette da Bar (3 frecce):</strong> clicca sul bersaglio o premi il bottone quando il mirino passa sul Centro o sui Tripli!<br/>
-          Premi: <strong>45+ pt = 1.5x</strong> · <strong>80+ pt = 2.5x</strong> · <strong>115+ pt = 5x</strong> · <strong>150+ pt = 12x JACKPOT!</strong>
+          Premi: ${[...DARTS_TIERS].reverse().map((t, i, arr) => `<strong>${t.minScore}+ pt = ${t.mult}x${i === arr.length - 1 ? ' JACKPOT!' : ''}</strong>`).join(' · ')}
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>

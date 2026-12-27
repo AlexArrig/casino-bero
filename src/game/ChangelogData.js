@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.7.0';
+export const APP_VERSION = '5.8.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.8.0',
+    title: '⚽ Ribilanciati anche Calcio Balilla, Freccette e Aviator!',
+    tag: 'ATTUALE',
+    changes: [
+      '⚽ Calcio Balilla: l’avversario muove le stecche un po’ più piano, ora è una sfida alla pari, e la vittoria paga 2.45x.',
+      '🎯 Freccette: premi più alti (45+ pt 1.6x, 80+ pt 2.7x, 115+ pt 5.5x, 150+ pt 13x JACKPOT) e la partita costa +6m invece di +10m. Più sei preciso col mirino, più guadagni!',
+      '✈️ Aviator rifatto: l’aereoplanino è onesto a qualunque moltiplicatore incassi, con qualche esplosione al decollo e voli fino a 50x. Ogni volo costa +5m invece di +15m.',
+      '⭐ Anche nell’Aviator i bonus vincita di Prestigio, Ascensione e Patti valgono un quinto, come negli altri minigiochi.',
+      '🛠️ Aviator: la puntata scelta ora è quella addebitata davvero (prima oltre i 100 € ne veniva scalata solo una parte, ma la vincita era calcolata sull’intera puntata) e non c’è più il tetto di vincita a 8.000 €.',
+    ],
+  },
+  {
     version: '5.7.0',
     title: '⚖️ GRANDE RIBILANCIAMENTO: ogni gioco rende in base al tempo che ti porta via!',
-    tag: 'ATTUALE',
     changes: [
       '⏱️ Il tempo di gioco ora segue la durata reale: Slot, Roulette e Dadi +3m, Corsa +4m, Padella Bomba e Blackjack +8m, Briscola Lampo +15m e Briscola a 40 carte +30m. Ogni patata del Plinko costa +2m, anche in raffica.',
       '🃏 I giochi lunghi rendono di più: la Briscola a 40 carte paga 2.6x (Lampo 2.25x), mentre i giochi rapidi tornano circa pari con la possibilità di colpacci.',

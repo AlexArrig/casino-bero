@@ -4296,7 +4296,10 @@ export class GameState {
       return { ok: false, reason: 'Hai già giocato 3 volte oggi su questa console!' };
     }
 
-    const stake = Math.max(0, Math.min(100, Math.floor(Number(stakeEuro) || 0)));
+    // Aviator segue le puntate unificate dei minigiochi; Switch e PS5 restano a max 100 €.
+    const isAviator = consoleId === 'steamdeck';
+    const maxStake = isAviator ? this.getMaxGameBet() : 100;
+    const stake = Math.max(0, Math.min(maxStake, Math.floor(Number(stakeEuro) || 0)));
     if (stake > 0 && !this.canAfford(stake)) {
       return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
     }
@@ -4311,13 +4314,19 @@ export class GameState {
 
     const won = rawPayoutEuro > 0;
     const acMult = this.getBedroomAcMultiplier();
-    const maxPayoutCap = Math.round((consoleId === 'steamdeck' ? 8000 : 420) * acMult);
+    const maxPayoutCap = isAviator ? Infinity : Math.round(420 * acMult);
     const payout = won
       ? Math.max(
           1,
           Math.min(
             maxPayoutCap,
-            Math.round(rawPayoutEuro * this.getMercoldiMultiplier() * this.getEffortMultiplier() * acMult)
+            Math.round(
+              rawPayoutEuro *
+                (isAviator
+                  ? this.getMinigameWinMultiplier()
+                  : this.getMercoldiMultiplier() * this.getEffortMultiplier()) *
+                acMult
+            )
           )
         )
       : 0;
@@ -4337,7 +4346,7 @@ export class GameState {
     }
 
     if (this.dayPhase !== DayPhase.MORNING) {
-      this.advanceClock(15);
+      this.advanceClock(consoleId === 'steamdeck' ? GAME_MINUTES.aviator : 15);
     }
     this._saveLocal();
     const delta = payout - stake;

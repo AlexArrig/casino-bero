@@ -2,6 +2,8 @@
 // 1) Calcio Balilla del Bar (Biliardino 1v1 al meglio dei 3 gol)
 // 2) Freccette da Bar (Bersaglio 20 spicchi + Tripli/Doppi/Bullseye, 3 frecce)
 
+import { FOOSBALL_RULES } from '../game/GameBalance.js';
+
 const DART_SEGMENTS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
 export class FoosballTableEngine {
@@ -119,7 +121,7 @@ export class FoosballTableEngine {
     // IA equilibrata e divertente (insegue la pallina con leggero ritardo umano)
     const targetAiY = Math.max(0.16, Math.min(0.84, this._ball.y + Math.sin(now * 0.0028) * 0.04));
     const aiDiff = targetAiY - this._aiY;
-    this._aiY += Math.sign(aiDiff) * Math.min(Math.abs(aiDiff), dt * 0.62);
+    this._aiY += Math.sign(aiDiff) * Math.min(Math.abs(aiDiff), dt * FOOSBALL_RULES.aiSpeed);
 
     if (now < this._pauseUntil) return;
 

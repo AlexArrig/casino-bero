@@ -1,5 +1,6 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
+import { AVIATOR_RULES, GAME_MINUTES, aviatorClimbSpeed, aviatorCrashPoint } from '../game/GameBalance.js';
 
 const LAST_STAKE_KEY = 'casino_bero_console_stake_v2';
 
@@ -134,7 +135,7 @@ export class ConsoleGameModal {
         : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`
     );
     const ledgerCat = this.consoleId === 'steamdeck' ? 'aviator' : 'console';
-    this.gameState.recordLedger(ledgerCat, { spent: stake, won: res.payout || 0, play: true });
+    if (res.ok) this.gameState.recordLedger(ledgerCat, { spent: res.stake, won: res.payout || 0, play: true });
     if (this.consoleId === 'steamdeck' && (res.payout || 0) > 0) {
       this.gameState.submitRecord('aviator', res.payout, title);
     }
@@ -406,7 +407,7 @@ export class ConsoleGameModal {
   // =========================================================================
   _renderSteamDeckGame() {
     this._stopLoops();
-    const MAX_AVIATOR_MULT = 50.0;
+    const MAX_AVIATOR_MULT = AVIATOR_RULES.maxMult;
     let flying = false;
     let crashed = false;
     let mult = 1.0;
@@ -612,7 +613,7 @@ export class ConsoleGameModal {
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">📟 Steam Deck · ⏱️ +15m · Max 50.00x!</div>
+              <div class="modal-kicker">📟 Steam Deck · ⏱️ +${GAME_MINUTES.aviator}m · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
               <h2 class="modal-title">✈️ Aviator del Berò</h2>
               <div class="modal-sub">Decolla con l’aereoplanino fino a 50x! Incassa PRIMA che voli via!</div>
             </div>
@@ -662,15 +663,8 @@ export class ConsoleGameModal {
         elapsed = 0;
         flyAwayT = 0;
 
-        // Distribuzione generosa fino a 50.00x: rari crash immediati, ottime corse e voli epici!
-        const r = Math.random();
-        if (r < 0.06) crashAt = 1.08 + Math.random() * 0.24;
-        else if (r < 0.38) crashAt = 1.45 + Math.random() * 1.45;
-        else if (r < 0.68) crashAt = 2.9 + Math.random() * 3.8;
-        else if (r < 0.87) crashAt = 6.7 + Math.random() * 9.5;
-        else if (r < 0.965) crashAt = 16.2 + Math.random() * 18.8;
-        else crashAt = 35.0 + Math.random() * 15.0;
-        crashAt = Math.min(MAX_AVIATOR_MULT, crashAt);
+        // Punto di crash a ritorno costante (GameBalance.aviatorCrashPoint)
+        crashAt = aviatorCrashPoint();
 
         lastTs = performance.now();
         this.gameState.emitSound('click');
@@ -689,7 +683,7 @@ export class ConsoleGameModal {
           elapsed += dt;
 
           // Salita dolce e ben controllabile (1.0x -> 2.0x in ~4.5s, poi accelera gradualmente fino a 50x!)
-          const speed = 0.14 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.26;
+          const speed = aviatorClimbSpeed(mult);
           mult = Math.min(MAX_AVIATOR_MULT, mult + dt * speed);
 
           if (mult >= MAX_AVIATOR_MULT && crashAt >= MAX_AVIATOR_MULT - 0.05) {

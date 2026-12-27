@@ -23,6 +23,7 @@ function rand() {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+Math.random = rand; // i motori di gioco usano Math.random: così la simulazione è riproducibile
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
 import {
@@ -37,10 +38,15 @@ import {
   MINES_RULES,
   BLACKJACK_RULES as BJ,
   BRISCOLA_MULTS,
+  DARTS_TIERS,
+  FOOSBALL_MULT,
+  aviatorClimbSpeed,
+  aviatorCrashPoint,
   computeMinesMultiplier,
   minigameWinMultiplier,
   targetRtp,
 } from '../src/game/GameBalance.js';
+import { DartsBoardEngine, FoosballTableEngine } from '../src/ui/FoosballAndDartsEngines.js';
 
 // Quote e tempi vengono da src/game/GameBalance.js (la stessa fonte del gioco).
 const PLINKO_MODES = Object.fromEntries(Object.entries(PLINKO_CFG).map(([k, m]) => [k, m.slots]));
@@ -179,21 +185,171 @@ function minesRtp(bombs, cashAt) {
   return prob * computeMinesMultiplier(bombs, cashAt);
 }
 
-function aviatorCrash() {
-  const r = rand();
-  let c;
-  if (r < 0.06) c = 1.08 + rand() * 0.24;
-  else if (r < 0.38) c = 1.45 + rand() * 1.45;
-  else if (r < 0.68) c = 2.9 + rand() * 3.8;
-  else if (r < 0.87) c = 6.7 + rand() * 9.5;
-  else if (r < 0.965) c = 16.2 + rand() * 18.8;
-  else c = 35.0 + rand() * 15.0;
-  return Math.min(50, c);
+// Aviator: il giocatore incassa sempre allo stesso moltiplicatore. Restituisce anche
+// la durata media del volo in secondi reali (salita da GameBalance.aviatorClimbSpeed).
+function aviatorFlightSeconds(target) {
+  let m = 1;
+  let t = 0;
+  while (m < target) {
+    m += aviatorClimbSpeed(m) / 60;
+    t += 1 / 60;
+  }
+  return t;
 }
 function aviatorRtp(cashAt) {
   let won = 0;
-  for (let i = 0; i < N; i += 1) if (aviatorCrash() >= cashAt) won += cashAt;
-  return won / N;
+  let secs = 0;
+  const full = aviatorFlightSeconds(cashAt);
+  for (let i = 0; i < N; i += 1) {
+    const crash = aviatorCrashPoint(rand);
+    if (crash >= cashAt) {
+      won += cashAt;
+      secs += full;
+    } else secs += aviatorFlightSeconds(crash);
+  }
+  return { rtp: won / N, note: `volo medio ${(secs / N + 3).toFixed(0)} s con decollo` };
+}
+
+// Livelli di bravura dei "bot" usati per i giochi di abilità.
+const SKILLS = {
+  novizio: { foos: { delay: 0.32, noise: 0.09, speed: 1.6, kick: 0.15 }, dartsSigmaMs: null },
+  medio: { foos: { delay: 0.2, noise: 0.05, speed: 2.6, kick: 0.5 }, dartsSigmaMs: 60 },
+  bravo: { foos: { delay: 0.1, noise: 0.025, speed: 4.0, kick: 0.9 }, dartsSigmaMs: 30 },
+};
+function gauss() {
+  const u = Math.max(1e-12, rand());
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+}
+
+// Calcio Balilla: usa la fisica vera di FoosballTableEngine (senza canvas). Il bot muove
+// le stecche come col mouse: segue la pallina con ritardo, errore e velocità limitata,
+// e tira con una certa probabilità quando la pallina arriva su un suo omino.
+const FOOS_ROWS = [
+  { x: 0.11, offs: [0] },
+  { x: 0.36, offs: [-0.19, 0.19] },
+  { x: 0.66, offs: [-0.14, 0.14] },
+];
+function foosballMatch(skill) {
+  const e = Object.create(FoosballTableEngine.prototype);
+  let simNow = 0;
+  let result = null;
+  Object.assign(e, {
+    _running: true,
+    _playerScore: 0,
+    _aiScore: 0,
+    _targetGoals: 3,
+    _playerY: 0.5,
+    _aiY: 0.5,
+    _playerKick: 0,
+    _aiKick: 0,
+    _ball: { x: 0.5, y: 0.5, vx: 0.42, vy: 0.22 },
+    _pauseUntil: 550,
+    _keys: { up: false, down: false },
+    _banner: null,
+    callbacks: { onMatchEnd: (won) => (result = won) },
+  });
+  const baseReset = FoosballTableEngine.prototype._resetBall;
+  e._resetBall = function reset(toward) {
+    baseReset.call(this, toward);
+    this._pauseUntil = simNow + 700;
+  };
+  const dt = 1 / 60;
+  const hist = [];
+  let noise = 0;
+  let nextNoise = 0;
+  let kickedRow = -1;
+  while (result === null && simNow < 600000) {
+    simNow += dt * 1000;
+    hist.push(e._ball.y);
+    const lag = Math.min(hist.length - 1, Math.round(skill.delay / dt));
+    const seenY = hist[hist.length - 1 - lag];
+    if (simNow >= nextNoise) {
+      noise = gauss() * skill.noise;
+      nextNoise = simNow + 250;
+    }
+    const b = e._ball;
+    const ahead = FOOS_ROWS.filter((r) => r.x < b.x);
+    const row = b.vx < 0 && ahead.length ? ahead[ahead.length - 1] : FOOS_ROWS[0];
+    let best = e._playerY;
+    let bestD = Infinity;
+    for (const off of row.offs) {
+      const py = Math.max(0.14, Math.min(0.86, seenY - off + noise));
+      const d = Math.abs(py - e._playerY);
+      if (d < bestD) {
+        bestD = d;
+        best = py;
+      }
+    }
+    const step = skill.speed * dt;
+    e._playerY += Math.sign(best - e._playerY) * Math.min(Math.abs(best - e._playerY), step);
+    const rowIdx = FOOS_ROWS.indexOf(row);
+    if (b.vx < 0 && b.x - row.x < 0.07 && b.x > row.x && kickedRow !== rowIdx) {
+      kickedRow = rowIdx;
+      if (rand() < skill.kick) e.kick();
+    }
+    if (b.vx > 0) kickedRow = -1;
+    e._step(dt, simNow);
+  }
+  return { won: result === true, seconds: simNow / 1000 };
+}
+function foosballRtp(skillId) {
+  const games = Math.max(3000, Math.floor(N / 50));
+  let wins = 0;
+  let secs = 0;
+  for (let g = 0; g < games; g += 1) {
+    const r = foosballMatch(SKILLS[skillId].foos);
+    if (r.won) wins += 1;
+    secs += r.seconds;
+  }
+  return {
+    rtp: (wins / games) * FOOSBALL_MULT,
+    note: `vittorie ${Math.round((wins / games) * 100)}%, partita ~${Math.round(secs / games)} s`,
+  };
+}
+
+// Freccette: mirino a otto di DartsBoardEngine (t = ms × 0,0022) e punteggio vero.
+// Il bot aspetta il passaggio del mirino più vicino al centro nei prossimi 3 s e clicca
+// con un errore di tempo gaussiano; il novizio clicca a caso.
+const dartsScorer = Object.create(DartsBoardEngine.prototype);
+const aimAt = (ms) => {
+  const t = ms * 0.0022;
+  return { nx: Math.sin(t * 1.35) * 0.72, ny: Math.sin(t * 1.95 + 0.6) * 0.62 };
+};
+function dartsThrow(sigmaMs) {
+  const start = rand() * 60000;
+  let clickAt = start;
+  if (sigmaMs != null) {
+    let bestD = Infinity;
+    for (let ms = start; ms < start + 3000; ms += 4) {
+      const a = aimAt(ms);
+      const d = Math.hypot(a.nx, a.ny);
+      if (d < bestD) {
+        bestD = d;
+        clickAt = ms;
+      }
+    }
+    clickAt += gauss() * sigmaMs;
+  }
+  const a = aimAt(clickAt);
+  const nx = a.nx + (rand() - 0.5) * 0.045;
+  const ny = a.ny + (rand() - 0.5) * 0.045;
+  return { score: dartsScorer._scoreDart(nx, ny).score, waitMs: Math.max(0, clickAt - start) };
+}
+function dartsRtp(skillId) {
+  const games = Math.max(5000, Math.floor(N / 10));
+  let won = 0;
+  let secs = 0;
+  for (let g = 0; g < games; g += 1) {
+    let total = 0;
+    for (let k = 0; k < 3; k += 1) {
+      const t = dartsThrow(SKILLS[skillId].dartsSigmaMs);
+      total += t.score;
+      secs += t.waitMs / 1000 + 1.2;
+    }
+    const tier = DARTS_TIERS.find((x) => total >= x.minScore);
+    if (tier) won += tier.mult;
+  }
+  return { rtp: won / games, note: `partita ~${Math.round(secs / games)} s` };
 }
 
 // Blackjack con i favori al giocatore del codice attuale, giocato con strategia base
@@ -370,9 +526,11 @@ add('blackjack', 'normale', blackjackRtp(false));
 add('blackjack', 'Friggitora distratta', blackjackRtp(true), { inModel: false });
 add('briscolaClassic', 'classica 40', briscolaRtp(false));
 add('briscolaFast', 'lampo 16', briscolaRtp(true));
-// Aviator (Steam Deck: 3 partite al giorno, max 100 € di puntata) e Gratta e Vinci IP
-// (1 al giorno) restano fuori dal modello: impatto limitato, non ribilanciati.
-for (const c of [2, 6]) add('aviator', `incassa a ${c}x`, aviatorRtp(c), { minutes: 15, seconds: 15, inModel: false });
+// Giochi di abilità: l'obiettivo vale per il giocatore "medio"; novizio e bravo sono di riferimento.
+for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { seconds: '—', inModel: sk === 'medio' });
+for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
+for (const c of [1.5, 2, 5, 20]) add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—' });
+// Gratta e Vinci IP (1 al giorno) resta fuori dal modello: impatto limitato.
 add('scratch', 'IP 100 €, 1 al giorno', scratchRtp(100), { minutes: 15, seconds: 8, inModel: false });
 
 console.log(`\nSimulazione bilanciamento — ${N.toLocaleString('it-IT')} giocate per variante\n`);
@@ -383,7 +541,8 @@ console.log(
     'obiettivo = RTP_MODEL.base + RTP_MODEL.perMinute × minuti (src/game/GameBalance.js). ⚠️ = scarto oltre ±3 punti.',
     'netto/min gioco = (RTP − 100%) diviso i minuti: quanto della puntata guadagni (o perdi) in media per minuto.',
     `Profili (vincite nei minigiochi): ${PROFILES.map((p) => `${p.id} = ×${p.mult.toFixed(2)} (${p.label}, bonus pieno ×${p.effort.toFixed(2)})`).join('; ')}.`,
-    'Esclusi: Mercoldì ×1,25, talenti del Patron (×1,2 e critico ×2), pity del giocatore, Balilla, Freccette, giochi console e Poker.',
+    'Balilla e Freccette: bot novizio / medio / bravo, obiettivo sul medio. Aviator: incasso sempre allo stesso moltiplicatore.',
+    'Esclusi: Mercoldì ×1,25, talenti del Patron (×1,2 e critico ×2), pity del giocatore, giochi Switch/PS5 e Poker.',
   ].join('\n')
 );
 if (outOfRange > 0) {
