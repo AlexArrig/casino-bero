@@ -1225,6 +1225,10 @@ export class GameState {
     return false;
   }
 
+  getMaxPassiveBonusPct() {
+    return MAX_PASSIVE_BONUS_PCT + (this.prestigeStars || 0) * 10;
+  }
+
   getPassiveBonusPct() {
     let pct = 0;
     for (const id of this.trophies) {
@@ -1262,7 +1266,7 @@ export class GameState {
     if (this.dailyEvent?.id === 'domenica_nonna') {
       pct += this.dailyEvent.bonusPct;
     }
-    return Math.max(-50, Math.min(MAX_PASSIVE_BONUS_PCT, pct + (this.todayFlags.dailyBonusPct || 0)));
+    return Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
   }
 
   getPassiveMultiplier() {
@@ -1695,7 +1699,7 @@ export class GameState {
       ? ` ${unlockedTier.icon} ${unlockedTier.title}: ${unlockedTier.shortUnlock}!`
       : '';
     this.notify(
-      `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 10}% permanente su tutto)${tierTxt}`,
+      `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 10}% permanente su tutto · Cap bonus salito a ${this.getMaxPassiveBonusPct()}%!)${tierTxt}`,
       'win'
     );
     this._checkAchievements();

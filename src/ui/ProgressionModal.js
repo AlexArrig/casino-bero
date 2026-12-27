@@ -97,7 +97,7 @@ export class ProgressionModal {
           <div class="result-banner win">
             <div class="result-title">⭐ PRESTIGIO ${nextPrestigeNum} PRONTO! ${nextTier ? `${nextTier.icon} ${nextTier.title}` : `(Stelle attuali: ${gs.prestigeStars})`}</div>
             <div class="result-quote">
-              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente ciascuna)</strong>, <strong>Ricettario</strong> (con i premi da 15/40/75/110/150 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
+              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente & +10% al cap bonus totale ciascuna → cap ${75 + nextPrestigeNum * 10}%!)</strong>, <strong>Ricettario</strong> (con i premi da 15/40/75/110/150 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
               ${
                 nextTier
                   ? `<br/>🎁 <strong>PREMIO PRESTIGIO ${nextPrestigeNum}:</strong> ${nextTier.shortUnlock}`
@@ -145,7 +145,7 @@ export class ProgressionModal {
       bodyHtml = `
         <div class="morning-subcard">
           🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
-          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente!)` : ''}
+          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong>!)` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% (+10% al cap per ogni Prestigio!)`}
           ${
             gs.hasMaffucciCard()
               ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o IP · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`

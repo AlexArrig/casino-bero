@@ -351,7 +351,7 @@ export class ShopModal {
             <div class="modal-kicker">Il Sogno di Vita del Berò</div>
             <h2 class="modal-title">🛋️ Negozio & Concessionaria</h2>
             <div class="modal-sub">
-              Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong>
+              Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong> <span style="opacity:0.78">(cap ${gs.getMaxPassiveBonusPct()}%)</span>
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>

@@ -1,10 +1,18 @@
-export const APP_VERSION = '4.5.0';
+export const APP_VERSION = '4.5.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.5.1',
+    title: '⭐ Cap Bonus Totale Dinamico: +10% al Cap per Ogni Prestigio!',
+    tag: 'ATTUALE',
+    changes: [
+      '⭐ Ogni stella Prestigio ora aumenta il cap del bonus totale di +10% (da 75% base a 85% al P1, 95% al P2, 105% al P3, 115% al P4, 125% al P5 e così via senza limiti!), così gli upgrade e i bonus continuano a crescere salendo di Prestigio!',
+      '📊 Cap attuale sempre visibile nel Negozio e nella schermata Capitoli & Prestigio.',
+    ],
+  },
+  {
     version: '4.5.0',
     title: '🍽️ Grande Rework Menù da 150 Piatti, Pizza a Sorpresa & Verdure (-5%)!',
-    tag: 'ATTUALE',
     changes: [
       '📖 Menù completamente ripensato ed espanso da 71 a 150 piatti (55 Pranzo · 40 Merenda · 55 Cena) con nuovi traguardi Ricettario (15/40/75/110/150 fino a 15.000 €!), Capitolo 5 (+10 piatti a Prestigio) e filtri rapidi Tutti/Mancanti/Pasto!',
       '🥕 Piatti unici veri (Carne/Pesce + Patate, Finocchini gratinati o nuove Carotine al forno, Pasta e Porzioni al forno): via tutte le torte salate e le verdure sparse, con migrazione automatica 1-a-1 di ogni piatto già sbloccato!',
