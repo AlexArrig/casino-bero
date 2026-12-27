@@ -1,3 +1,5 @@
+import { POKER_RULES } from './GameBalance.js';
+
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J, 12=Q, 13=K, 14=A
 const RANK_LABELS = {
@@ -226,7 +228,7 @@ export function evaluateBestHand(cards) {
   };
 }
 
-function estimatePreflopStrength(cards) {
+export function estimatePreflopStrength(cards) {
   if (cards.length < 2) return 0.3;
   const [c1, c2] = cards;
   const hi = Math.max(c1.rank, c2.rank);
@@ -250,6 +252,7 @@ export class PokerEngine {
    */
   constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10 }) {
     this.smallBlind = smallBlind;
+    this.buyIn = buyIn;
     this.bigBlind = bigBlind;
     this.dealerIndex = 0;
 
@@ -272,6 +275,7 @@ export class PokerEngine {
       ...POKER_BOTS.map((bot, idx) => ({
         index: idx + 1,
         ...bot,
+        tightness: (bot.tightness || 0.35) + POKER_RULES.botTightnessShift,
         isHuman: false,
         stack: Math.round(buyIn * (0.9 + Math.random() * 0.4)),
         cards: [],
@@ -302,7 +306,10 @@ export class PokerEngine {
 
   startNewHand() {
     // Ricarica i bot rimasti a secco per mantenere vivo il tavolo da 6
-    const refStack = Math.max(this.bigBlind * 15, Math.min(600, this.getHuman().stack || this.bigBlind * 20));
+    const refStack = Math.max(
+      this.bigBlind * 15,
+      Math.min(Math.round(this.buyIn * POKER_RULES.botRefillMaxBuyIns), this.getHuman().stack || this.bigBlind * 20)
+    );
     for (const p of this.players) {
       if (!p.isHuman && p.stack < this.bigBlind) {
         p.stack = refStack;
@@ -572,24 +579,60 @@ export class PokerEngine {
   _resolveShowdown() {
     this.street = 'SHOWDOWN';
     const alive = this.players.filter((p) => !p.folded);
-
-    let bestScore = null;
-    let bestPlayers = [];
-    let bestHandName = 'Carta Alta';
-
+    const scores = new Map();
     for (const p of alive) {
       const res = evaluateBestHand([...p.cards, ...this.community]);
       p.bestHandName = res.name;
-      if (!bestScore || compareHandScores(res.score, bestScore) > 0) {
-        bestScore = res.score;
-        bestPlayers = [p];
-        bestHandName = res.name;
-      } else if (compareHandScores(res.score, bestScore) === 0) {
-        bestPlayers.push(p);
-      }
+      scores.set(p.index, res);
     }
+    const bestAmong = (eligible) => {
+      let best = [];
+      for (const p of eligible) {
+        const cmp = best.length ? compareHandScores(scores.get(p.index).score, scores.get(best[0].index).score) : 1;
+        if (cmp > 0) best = [p];
+        else if (cmp === 0) best.push(p);
+      }
+      return best;
+    };
 
-    this._awardPotTo(bestPlayers, bestHandName);
+    // Piatti laterali: chi va all-in con meno fiches può vincere solo quanto ha coperto.
+    const levels = [...new Set(alive.map((p) => p.totalBet))].sort((x, y) => x - y);
+    const pots = [];
+    let prev = 0;
+    levels.forEach((level, i) => {
+      const isLast = i === levels.length - 1;
+      let amount = 0;
+      for (const p of this.players) {
+        const upTo = isLast ? p.totalBet : Math.min(p.totalBet, level);
+        amount += Math.max(0, upTo - Math.min(p.totalBet, prev));
+      }
+      if (amount > 0) pots.push({ amount, eligible: alive.filter((p) => p.totalBet >= level) });
+      prev = level;
+    });
+    const assigned = pots.reduce((acc, pot) => acc + pot.amount, 0);
+    if (pots.length && assigned < this.pot) pots[0].amount += this.pot - assigned;
+
+    const mainWinners = bestAmong(pots[0]?.eligible || alive);
+    const handLabel = scores.get(mainWinners[0].index)?.name || 'Carta Alta';
+    if (pots.length <= 1) {
+      this._awardPotTo(mainWinners, handLabel);
+      return;
+    }
+    this.handOver = true;
+    this.activeIndex = -1;
+    const winnerIdx = new Set();
+    for (const pot of pots) {
+      const potWinners = bestAmong(pot.eligible);
+      const share = Math.floor(pot.amount / potWinners.length);
+      const remainder = pot.amount - share * potWinners.length;
+      potWinners.forEach((w, idx) => {
+        w.stack += share + (idx === 0 ? remainder : 0);
+        winnerIdx.add(w.index);
+      });
+    }
+    this.winners = [...winnerIdx];
+    const names = mainWinners.map((w) => `${w.icon} ${w.name}`).join(' & ');
+    this.log = `🏆 ${names} vince il piatto principale con ${handLabel} (piatti laterali divisi)!`;
   }
 
   _awardPotTo(winners, handLabel) {

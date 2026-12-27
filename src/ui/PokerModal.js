@@ -1,13 +1,8 @@
 import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
+import { GAME_MINUTES, pokerTables } from '../game/GameBalance.js';
 
-const TABLE_TIERS = [
-  { id: 'amici', name: 'Tavolo Amici', buyIn: 100, sb: 5, bb: 10 },
-  { id: 'serra', name: 'Tavolo della Serra', buyIn: 250, sb: 10, bb: 20 },
-  { id: 'vip', name: 'Tavolo VIP Friggitora', buyIn: 500, sb: 25, bb: 50 },
-];
-
-const POKER_HAND_MINUTES = 10;
+const POKER_HAND_MINUTES = GAME_MINUTES.poker;
 
 function splitRankSuit(card) {
   const suit = card.suit || card.label.slice(-1);
@@ -213,23 +208,24 @@ export class PokerModal {
       return;
     }
 
-    const tiersHtml = TABLE_TIERS.map((t) => {
+    const tables = pokerTables(this.gameState.getGameBetPresets());
+    const tiersHtml = tables.map((t) => {
       const canJoin = money >= t.buyIn;
       return `
         <button type="button" class="decision-card ${canJoin ? 'giaguaro' : ''}" data-join="${t.id}" ${canJoin ? '' : 'disabled'}>
           <div class="decision-head">
             <span>♠️ ${t.name}</span>
-            <span class="decision-tag">Buy-in ${t.buyIn} €</span>
+            <span class="decision-tag">Buy-in ${t.buyIn.toLocaleString('it-IT')} €</span>
           </div>
           <div class="decision-desc">
-            Blinds ${t.sb}/${t.bb} € · ⏱️ +${POKER_HAND_MINUTES}m/mano · 6-Max con <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
+            Blinds ${t.sb.toLocaleString('it-IT')}/${t.bb.toLocaleString('it-IT')} € · ⏱️ +${POKER_HAND_MINUTES}m/mano · 6-Max con <strong>🐙 Il Polpo</strong>, <strong>👩 La Friggitora</strong>, 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista!
           </div>
         </button>
       `;
     }).join('');
 
     const lowStackBtn =
-      money >= 20 && money < 100
+      money >= 20 && money < tables[0].buyIn
         ? `
           <button type="button" class="decision-card work" data-join="custom-all">
             <div class="decision-head">
@@ -293,7 +289,7 @@ export class PokerModal {
           this._sitDown(this.gameState.money, 2, 5);
           return;
         }
-        const tier = TABLE_TIERS.find((t) => t.id === id);
+        const tier = pokerTables(this.gameState.getGameBetPresets()).find((t) => t.id === id);
         if (tier) {
           this._sessionBuyIn = tier.buyIn;
           this._sitDown(tier.buyIn, tier.sb, tier.bb);

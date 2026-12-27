@@ -39,6 +39,7 @@ import {
   BLACKJACK_RULES as BJ,
   BRISCOLA_MULTS,
   DARTS_TIERS,
+  pokerTables,
   FOOSBALL_MULT,
   aviatorClimbSpeed,
   aviatorCrashPoint,
@@ -47,6 +48,7 @@ import {
   targetRtp,
 } from '../src/game/GameBalance.js';
 import { DartsBoardEngine, FoosballTableEngine } from '../src/ui/FoosballAndDartsEngines.js';
+import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
 
 // Quote e tempi vengono da src/game/GameBalance.js (la stessa fonte del gioco).
 const PLINKO_MODES = Object.fromEntries(Object.entries(PLINKO_CFG).map(([k, m]) => [k, m.slots]));
@@ -483,6 +485,65 @@ function briscolaRtp(fast) {
   return { rtp: won / games, note: `vittorie ${Math.round((wins / games) * 100)}% vs IA a pari abilità` };
 }
 
+// Poker: il motore vero contro i 5 bot. Il giocatore usa la stessa stima di forza dei bot
+// con tre stili. Ogni mano riparte con il buy-in del tavolo Amici (puntata 50 € × 2).
+// "RTP" = 1 + guadagno medio a mano / puntata del tavolo, così è confrontabile col modello.
+const pokerStrength = (e, p) => {
+  if (e.street === 'PREFLOP') return estimatePreflopStrength(p.cards);
+  const r = evaluateBestHand([...p.cards, ...e.community]);
+  return Math.min(0.99, 0.22 + r.score[0] * 0.14 + (r.score[1] || 7) / 140);
+};
+const POKER_STYLES = {
+  novizio: () => (e, p, toCall) => (toCall === 0 ? ['check'] : ['call']), // vede sempre
+  medio: () => (e, p, toCall) => {
+    const st = pokerStrength(e, p);
+    const potOdds = toCall / Math.max(1, e.pot + toCall);
+    if (toCall === 0) return st > 0.7 ? ['raise', p.betThisStreet + Math.max(e.bigBlind * 2, Math.round(e.pot * 0.6))] : ['check'];
+    if (st > 0.82) return ['raise', e.currentBet + Math.max(e.minRaise, Math.round(e.pot * 0.6))];
+    if (st >= Math.max(0.45, potOdds + 0.1) || toCall <= e.bigBlind / 2) return ['call'];
+    return ['fold'];
+  },
+  bravo: () => (e, p, toCall) => {
+    const st = pokerStrength(e, p);
+    const potOdds = toCall / Math.max(1, e.pot + toCall);
+    if (toCall === 0) return st > 0.62 ? ['raise', p.betThisStreet + Math.max(e.bigBlind * 2, Math.round(e.pot * 0.75))] : ['check'];
+    if (st > 0.78) return ['raise', e.currentBet + Math.max(e.minRaise, Math.round(e.pot * 0.8))];
+    if (st >= Math.max(e.street === 'PREFLOP' ? 0.5 : 0.42, potOdds + 0.06)) return ['call'];
+    return ['fold'];
+  },
+};
+function pokerRtp(style) {
+  const [table] = pokerTables([50, 100, 300]);
+  const strat = POKER_STYLES[style]();
+  const e = new PokerEngine({ buyIn: table.buyIn, smallBlind: table.sb, bigBlind: table.bb });
+  const hands = Math.max(20000, Math.floor(N / 5));
+  let net = 0;
+  let played = 0;
+  let leaks = 0;
+  for (let h = 0; h < hands; h += 1) {
+    e.getHuman().stack = table.buyIn;
+    if (!e.startNewHand()) continue;
+    const before = e.players.reduce((a, p) => a + p.stack, 0) + e.pot;
+    let guard = 0;
+    while (!e.handOver && guard < 500) {
+      guard += 1;
+      if (e.isHumanTurn()) {
+        const p = e.getHuman();
+        const [type, amount] = strat(e, p, e.getCallAmount(p));
+        if (!e.applyAction(0, type, amount)) e.applyAction(0, 'fold');
+      } else if (!e.stepBotAction()) break;
+    }
+    if (e.players.reduce((a, p) => a + p.stack, 0) !== before) leaks += 1;
+    net += e.getHuman().stack - table.buyIn;
+    played += 1;
+  }
+  const bbPerHand = net / played / table.bb;
+  return {
+    rtp: 1 + net / played / table.stake,
+    note: `${bbPerHand >= 0 ? '+' : ''}${bbPerHand.toFixed(2)} BB/mano${leaks ? ` ⚠️ ${leaks} mani con fiches perse` : ''}`,
+  };
+}
+
 // Gratta e Vinci IP (GameState): costo fisso 100 € (80 € dal livello Marika 3), premi fissi.
 function scratchRtp(cost = 100) {
   const ev = 0.028 * 2500 + 0.077 * 750 + 0.185 * 260 + 0.29 * 130;
@@ -496,7 +557,7 @@ function scratchRtp(cost = 100) {
 const rows = [];
 let outOfRange = 0;
 const TOLERANCE = 0.03; // scarto ammesso dal ritorno obiettivo
-const add = (key, variant, res, { minutes, seconds, inModel = true } = {}) => {
+const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true } = {}) => {
   const { rtp, note = '' } = typeof res === 'number' ? { rtp: res } : res;
   const min = minutes ?? GAME_MINUTES[key];
   const sec = seconds ?? REAL_SECONDS[key];
@@ -511,7 +572,7 @@ const add = (key, variant, res, { minutes, seconds, inModel = true } = {}) => {
     obiettivo: target != null ? `${(target * 100).toFixed(0)}%` : 'fuori modello',
     'RTP P0': `${(rtp * 100).toFixed(1)}%${off ? ' ⚠️' : ''}`,
     'netto/min gioco': min ? `${(((rtp - 1) / min) * 100).toFixed(2)}%` : '—',
-    ...Object.fromEntries(PROFILES.slice(1).map((p) => [`RTP ${p.id}`, `${(rtp * p.mult * 100).toFixed(0)}%`])),
+    ...Object.fromEntries(PROFILES.slice(1).map((p) => [`RTP ${p.id}`, `${(rtp * (bonus ? p.mult : 1) * 100).toFixed(0)}%`])),
     note,
   });
 };
@@ -529,6 +590,7 @@ add('briscolaFast', 'lampo 16', briscolaRtp(true));
 // Giochi di abilità: l'obiettivo vale per il giocatore "medio"; novizio e bravo sono di riferimento.
 for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
+for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false });
 for (const c of [1.5, 2, 5, 20]) add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—' });
 // Gratta e Vinci IP (1 al giorno) resta fuori dal modello: impatto limitato.
 add('scratch', 'IP 100 €, 1 al giorno', scratchRtp(100), { minutes: 15, seconds: 8, inModel: false });
@@ -541,8 +603,8 @@ console.log(
     'obiettivo = RTP_MODEL.base + RTP_MODEL.perMinute × minuti (src/game/GameBalance.js). ⚠️ = scarto oltre ±3 punti.',
     'netto/min gioco = (RTP − 100%) diviso i minuti: quanto della puntata guadagni (o perdi) in media per minuto.',
     `Profili (vincite nei minigiochi): ${PROFILES.map((p) => `${p.id} = ×${p.mult.toFixed(2)} (${p.label}, bonus pieno ×${p.effort.toFixed(2)})`).join('; ')}.`,
-    'Balilla e Freccette: bot novizio / medio / bravo, obiettivo sul medio. Aviator: incasso sempre allo stesso moltiplicatore.',
-    'Esclusi: Mercoldì ×1,25, talenti del Patron (×1,2 e critico ×2), pity del giocatore, giochi Switch/PS5 e Poker.',
+    'Balilla, Freccette e Poker: bot novizio / medio / bravo, obiettivo sul medio. Aviator: incasso sempre allo stesso moltiplicatore.',
+    'Esclusi: Mercoldì ×1,25, talenti del Patron (×1,2 e critico ×2), pity del giocatore, giochi Switch/PS5.',
   ].join('\n')
 );
 if (outOfRange > 0) {

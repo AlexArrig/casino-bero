@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.8.1`
+- **Versione attuale:** `v5.9.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -59,7 +59,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.8.1) + script build/deploy
+├── package.json                  # Versione corrente (5.9.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── tools/
@@ -119,7 +119,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
         ├── ShopModal.js          # Negozio del Berò (perk sempre sopra, rimozione acquistati, prezzi moltiplicativi)
         ├── BarGamesModal.js      # Plinko multi-patata/raffica, Briscola con carte reali, Mines, Corsa, Dadi, Balilla, Freccette
         ├── CasinoGamesModal.js   # Roulette (probabilità reali + pity) & Blackjack (debuff Friggitora)
-        ├── PokerModal.js         # BeròStars Texas Hold'em 6-Max (+10m/mano)
+        ├── PokerModal.js         # BeròStars Texas Hold'em 6-Max (+8m/mano, tavoli scalati sulle puntate)
         ├── SlotModal.js          # Slot Friggitora 3 puntate
         ├── ConsoleGameModal.js   # Switch, PS5, Steam Deck (Aviator fino a x50 con aeroplanino)
         ├── JuveMatchModal.js     # Partita Juventus con scommesse 1X2/risultato esatto + inno Champions
@@ -168,7 +168,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 
 ## 5. Meccaniche Chiave & Economia
 
-- **Bilanciamento Minigiochi (`v5.7.0`):** tempi e quote stanno solo in `src/game/GameBalance.js`. Modello: `RTP = 0,98 + 0,01 × minuti di gioco` (giochi rapidi circa pari, giochi lunghi più redditizi). Nei minigiochi (console Switch/PS5/Steam Deck incluse, `v5.8.1`) i bonus vincita di Prestigio/Ascensione/Patti valgono un quinto (max +30%) tramite `gameState.getMinigameWinMultiplier()`. Balilla, Freccette (bot novizio/medio/bravo sulla fisica vera di `FoosballAndDartsEngines.js`, obiettivo sul medio) e Aviator (`aviatorCrashPoint`, `v5.8.0`) sono nello stesso modello. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
+- **Bilanciamento Minigiochi (`v5.7.0`):** tempi e quote stanno solo in `src/game/GameBalance.js`. Modello: `RTP = 0,98 + 0,01 × minuti di gioco` (giochi rapidi circa pari, giochi lunghi più redditizi). Nei minigiochi (console Switch/PS5/Steam Deck incluse, `v5.8.1`) i bonus vincita di Prestigio/Ascensione/Patti valgono un quinto (max +30%) tramite `gameState.getMinigameWinMultiplier()`. Balilla, Freccette (bot novizio/medio/bravo sulla fisica vera di `FoosballAndDartsEngines.js`, obiettivo sul medio) e Aviator (`aviatorCrashPoint`, `v5.8.0`) sono nello stesso modello; il Poker (`v5.9.0`) usa tavoli da `pokerTables(getGameBetPresets())`, piatti laterali veri in `PokerEngine` e bot tarati con `POKER_RULES.botTightnessShift` (obiettivo: guadagno a mano del giocatore medio = (targetRtp − 1) × puntata del tavolo, nessun moltiplicatore sulle vincite). Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
 - **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
 - **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).
 - **Ascensione del Patron (Prestigio 10+):** Resetta le stelle Prestigio per salire di Grado (`🔱 I, II, III...`), assegna `🪙 Punti Patron` per l'Albero Talenti permanente (9 abilità in 3 rami), sblocca Patti del Polpo opzionali, Temi 3D Casa (`classic`, `gold_marble`, `cyber_versilia`), Stele Olografica 3D, vernici Jeep 24K/Diamante e 4 Mega-Acquisti (1M–10M €).

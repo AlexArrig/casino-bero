@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.8.1';
+export const APP_VERSION = '5.9.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.9.0',
+    title: '♠️ BeròStars Poker ribilanciato: tavoli che crescono con te e piatti laterali veri!',
+    tag: 'ATTUALE',
+    changes: [
+      '♠️ I tre tavoli ora seguono le tue puntate (Amici, Serra e VIP Friggitora crescono con Prestigio e Ascensione): buy-in pari a 2 puntate e 20 bui grandi di stack.',
+      '⏱️ Ogni mano costa +8m invece di +10m.',
+      '🃏 Gli avversari vedono le puntate un po’ più alla leggera: chi gioca con giudizio ora porta a casa un guadagno costante, chi vede sempre tutto continua a perdere.',
+      '🛠️ All-in con piatti laterali veri: chi va all-in con meno fiches vince al massimo quanto ha coperto, il resto va a chi ha la mano migliore tra gli altri.',
+      '🛠️ I bot che restano a secco si ricaricano in proporzione al tavolo (prima al massimo 600 €).',
+    ],
+  },
+  {
     version: '5.8.1',
     title: '🎮 Fix puntate su Nintendo Switch e PS5',
-    tag: 'ATTUALE',
     changes: [
       '🛠️ Switch e PS5: la puntata scelta ora è quella addebitata davvero e la vincita è calcolata su quella (prima oltre i 100 € ne veniva scalata solo una parte), senza più il tetto di vincita a 420 €.',
       '⭐ Anche sui giochi di Switch e PS5 i bonus vincita di Prestigio, Ascensione e Patti valgono un quinto, come negli altri minigiochi.',

@@ -32,6 +32,7 @@ export const GAME_MINUTES = {
   foosball: 10, // partita a 3 gol: ~30 s reali
   darts: 6, // 3 freccette: ~10-15 s reali
   aviator: 5, // un volo: ~5-8 s reali
+  poker: 8, // una mano: ~15-20 s reali
 };
 
 // -----------------------------------------------------------------------------
@@ -174,6 +175,34 @@ export function aviatorCrashPoint(random = Math.random) {
 // Velocità di salita del moltiplicatore (x al secondo): 1x → 2x in ~4,5 s, poi accelera.
 export function aviatorClimbSpeed(mult) {
   return 0.14 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.26;
+}
+
+// -----------------------------------------------------------------------------
+// BeròStars Poker — tavoli legati alle 3 puntate unificate
+// -----------------------------------------------------------------------------
+// Buy-in = puntata × buyInPerStake, bui grande = buy-in / bigBlindsPerBuyIn.
+// Il Poker non applica moltiplicatori alle vincite: si vincono le fiches dei bot.
+// Obiettivo per il giocatore "medio": guadagno a mano = (targetRtp(minuti) − 1) ×
+// puntata del tavolo. Si regola con la "larghezza" dei bot nel vedere le puntate.
+export const POKER_RULES = {
+  buyInPerStake: 2,
+  bigBlindsPerBuyIn: 20,
+  botTightnessShift: -0.08,
+  botRefillMaxBuyIns: 1.3,
+};
+const POKER_TABLE_NAMES = [
+  { id: 'amici', name: 'Tavolo Amici' },
+  { id: 'serra', name: 'Tavolo della Serra' },
+  { id: 'vip', name: 'Tavolo VIP Friggitora' },
+];
+
+export function pokerTables(stakes) {
+  return POKER_TABLE_NAMES.map((t, i) => {
+    const stake = Math.max(10, Math.round(stakes[i] ?? stakes[stakes.length - 1] ?? 50));
+    const buyIn = stake * POKER_RULES.buyInPerStake;
+    const bb = Math.max(2, Math.round(buyIn / POKER_RULES.bigBlindsPerBuyIn));
+    return { ...t, stake, buyIn, bb, sb: Math.max(1, Math.floor(bb / 2)) };
+  });
 }
 
 export function briscolaMinutes(mode) {
