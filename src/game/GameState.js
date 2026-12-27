@@ -1,3 +1,4 @@
+import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
   GAME_MINUTES,
   IP_SCRATCH,
@@ -71,7 +72,6 @@ import {
   getIsoWeekSeed,
   getMonthlyCalendarEvent,
   getPrestigeTierByStars,
-  LIFE_CHAPTERS,
   NPC_PROFILES,
   RECIPE_MILESTONES,
 } from './ExpansionCatalog.js';
@@ -472,7 +472,84 @@ export class GameState {
 
     const saved = this._loadLocalSave();
     this._applySaveObject(saved, false);
+    this._installStoryHooks();
     this._saveLocal();
+  }
+
+  /**
+   * Storia a Atti: conta le azioni riuscite ({ ok: true }) senza toccare ogni metodo.
+   * I contatori stanno in storyStats e si azzerano a ogni Prestigio.
+   */
+  _installStoryHooks() {
+    const hooks = {
+      useMaffucciCardForFuel: 'maffucci',
+      useMaffucciCardForJeepRate: 'maffucci',
+      payBill: 'bill',
+      visitQ8Coffee: 'ipVisit',
+      claimScratchCardPrize: 'freeScratch',
+      openCardPack: 'pack',
+      watchDailyTg: 'tg',
+      buyPolpoCoin: 'coinBuy',
+      sellPolpoCoin: 'coinSell',
+      playPolpoInvitational: 'invitational',
+      doCheckDiscord: 'discord',
+      doNerdAtPc: 'nerd',
+      playRocketLeague: 'rl',
+      doWowRaid: 'wow',
+      doScrollInstagram: 'insta',
+      placeWeekendSchedina: 'schedina',
+      claimWeeklyChallenge: 'weekly',
+      buyJeepTuning: 'tuning',
+      buyJeepPremiumPaint: 'paint',
+      washJeepToday: 'wash',
+      buyOrEquipAvatarItem: 'equip',
+      attendFriendBirthday: 'birthday',
+      tryDodgeFriendBirthday: 'birthday',
+    };
+    for (const [method, key] of Object.entries(hooks)) {
+      const orig = this[method];
+      if (typeof orig !== 'function') continue;
+      this[method] = (...args) => {
+        const res = orig.apply(this, args);
+        if (res && res.ok === true) {
+          this.trackStory(key);
+          if (method === 'sellPolpoCoin' && (res.profit || 0) > 0) this.trackStory('coinProfit');
+        }
+        return res;
+      };
+    }
+  }
+
+  trackStory(key, amount = 1) {
+    if (!key) return;
+    if (!this.storyStats || typeof this.storyStats !== 'object') this.storyStats = { plays: {} };
+    this.storyStats[key] = (Number(this.storyStats[key]) || 0) + amount;
+  }
+
+  getStoryStat(key) {
+    return Number(this.storyStats?.[key]) || 0;
+  }
+
+  /** Partite di questo giro a un gioco col rank (Plinko: lanci, Poker: mani). */
+  getStoryPlays(game) {
+    return Number(this.storyStats?.plays?.[game]) || 0;
+  }
+
+  /** Atto della storia del giro corrente (Prestigio 0–9, versione Patron in Ascensione). */
+  getStoryInfo() {
+    return getStoryChapters(this.prestigeStars || 0, this.ascensionLevel || 0);
+  }
+
+  /**
+   * Funzioni sbloccate dai capitoli dell'Atto I (Gratta e Vinci d’Oro = cap2, Sala VIP = cap3,
+   * Polpo Invitational = cap4): dopo il primo Prestigio restano sempre aperte.
+   */
+  hasStoryUnlock(chapterId) {
+    return (
+      (this.prestigeStars || 0) >= 1 ||
+      (this.ascensionLevel || 0) >= 1 ||
+      (this.claimedChapters || []).includes(chapterId)
+    );
   }
 
   get chips() {
@@ -672,6 +749,19 @@ export class GameState {
       saved?.ledger && typeof saved.ledger === 'object'
         ? JSON.parse(JSON.stringify(saved.ledger))
         : {};
+    // Storia a Atti (v5.12.0): contatori del giro. I salvataggi della vecchia storia
+    // ripartono dall'inizio dell'Atto del loro Prestigio (l'Atto I resta compatibile).
+    const storyFresh = { dishesAtStart: this.discoveredDishes.length, plays: {} };
+    if (saved?.storyVersion === STORY_VERSION && saved?.storyStats && typeof saved.storyStats === 'object') {
+      this.storyStats = JSON.parse(JSON.stringify(saved.storyStats));
+      if (!this.storyStats.plays || typeof this.storyStats.plays !== 'object') this.storyStats.plays = {};
+    } else {
+      this.storyStats = storyFresh;
+      if (saved && ((this.prestigeStars || 0) > 0 || (this.ascensionLevel || 0) > 0)) {
+        this.claimedChapters = ['cap1'];
+      }
+    }
+
     // Rank per gioco: partite giocate a ogni gioco (pesate, vedi GameBalance). Chi non le
     // ha ancora le recupera dalle giocate dell'Estratto Conto.
     this.gameRankXp = {};
@@ -814,6 +904,8 @@ export class GameState {
       personalRecords: this.personalRecords,
       ledger: this.ledger,
       gameRankXp: this.gameRankXp,
+      storyVersion: STORY_VERSION,
+      storyStats: this.storyStats,
       netWorthHistory: this.netWorthHistory,
     };
   }
@@ -1727,6 +1819,9 @@ export class GameState {
     if (!this.gameRankXp || typeof this.gameRankXp !== 'object') this.gameRankXp = {};
     const before = this.getGameRank(key);
     this.gameRankXp[key] = (this.gameRankXp[key] || 0) + plays * (RANK_XP_BOOST[key] || 1);
+    if (!this.storyStats) this.storyStats = { plays: {} };
+    if (!this.storyStats.plays) this.storyStats.plays = {};
+    this.storyStats.plays[key] = (this.storyStats.plays[key] || 0) + 1;
     const after = this.getGameRank(key);
     if (after > before) {
       const meta = RANKED_GAMES.find((g) => g.key === key);
@@ -1930,6 +2025,8 @@ export class GameState {
       activeVipTitle: this.activeVipTitle,
       personalRecords: { ...this.personalRecords },
       gameRankXp: { ...(this.gameRankXp || {}) },
+      storyVersion: STORY_VERSION,
+      storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
@@ -2059,8 +2156,9 @@ export class GameState {
   // === CAPITOLI DI VITA & PRESTIGIO ===
 
   getChapterStatuses() {
-    return LIFE_CHAPTERS.map((ch, idx) => {
-      const prevClaimed = idx === 0 || this.claimedChapters.includes(LIFE_CHAPTERS[idx - 1].id);
+    const { chapters } = this.getStoryInfo();
+    return chapters.map((ch, idx) => {
+      const prevClaimed = idx === 0 || this.claimedChapters.includes(chapters[idx - 1].id);
       const reqs = ch.reqs.map((r) => ({
         label: typeof r.label === 'function' ? r.label(this) : r.label,
         progress: typeof r.progress === 'function' ? r.progress(this) : '',
@@ -2070,6 +2168,7 @@ export class GameState {
       const claimed = this.claimedChapters.includes(ch.id);
       return {
         ...ch,
+        rewardEuro: this.getScaledPrice(ch.rewardEuro || 0),
         reqs,
         allMet,
         claimed,
@@ -2235,7 +2334,8 @@ export class GameState {
     this._emit('confetti');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: st.rewardEuro });
-    for (const { item } of getAvatarRewardsForChapter(st.id)) {
+    const firstAct = (this.prestigeStars || 0) === 0 && (this.ascensionLevel || 0) === 0;
+    for (const { item } of firstAct ? getAvatarRewardsForChapter(st.id) : []) {
       this.notify(`👔 Nuovo stile sbloccato nell’Armadio: ${item.icon} ${item.name}!`, 'win');
     }
     this._emit('stateChange');
@@ -2249,7 +2349,7 @@ export class GameState {
 
   triggerPrestige() {
     if (!this.canPrestige()) {
-      return { ok: false, message: 'Completa prima il Capitolo 5 (Leggenda Assoluta del Berò)!' };
+      return { ok: false, message: 'Completa prima il Capitolo 5 dell’Atto in corso!' };
     }
     const nextStars = (this.prestigeStars || 0) + 1;
     const unlockedTier = getPrestigeTierByStars(nextStars);
@@ -2275,6 +2375,8 @@ export class GameState {
       activeVipTitle: this.activeVipTitle,
       personalRecords: { ...this.personalRecords },
       gameRankXp: { ...(this.gameRankXp || {}) },
+      storyVersion: STORY_VERSION,
+      storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
@@ -2583,7 +2685,7 @@ export class GameState {
   buyIpScratchTicket() {
     const check = this.canGoOutToVersilia();
     if (!check.ok) return { ok: false, message: check.reason };
-    if (!this.claimedChapters.includes('cap2')) {
+    if (!this.hasStoryUnlock('cap2')) {
       return { ok: false, message: 'Sblocca prima il Capitolo 2 (Re del Mercoldì) per il Gratta e Vinci VIP!' };
     }
     if (this.todayFlags.q8GoldScratchToday) {
@@ -2735,7 +2837,7 @@ export class GameState {
     const check = this.canGoOutToVersilia();
     if (!check.ok) return { ok: false, message: check.reason };
     if (!check.hasJeepReady) return { ok: false, message: 'In Sala VIP si entra solo arrivando in Jeep Avenger!' };
-    if (!this.claimedChapters.includes('cap3')) {
+    if (!this.hasStoryUnlock('cap3')) {
       return { ok: false, message: 'Sblocca prima il Capitolo 3 (Signore della Versilia) per la Sala VIP!' };
     }
     const curWeek = this.getWeekNumber();
@@ -2787,7 +2889,7 @@ export class GameState {
     const check = this.canGoOutToVersilia();
     if (!check.ok) return { ok: false, message: check.reason };
     if (!check.hasJeepReady) return { ok: false, message: 'Serve la Jeep Avenger attiva per la Sala VIP!' };
-    if (!this.claimedChapters.includes('cap3')) {
+    if (!this.hasStoryUnlock('cap3')) {
       return { ok: false, message: 'Sblocca prima il Capitolo 3 (Signore della Versilia)!' };
     }
     if (this.todayFlags.vipHighRollerToday) {
@@ -2830,7 +2932,7 @@ export class GameState {
   canPlayPolpoInvitational() {
     const curWeek = this.getWeekNumber();
     const isTourneyDay = this.calendarEvent?.id === 'polpo_invitational';
-    const hasCap4 = this.claimedChapters.includes('cap4');
+    const hasCap4 = this.hasStoryUnlock('cap4');
     return (isTourneyDay || hasCap4) && this.lastPolpoTourneyWeek !== curWeek && !this.isSleepyTime();
   }
 
@@ -5779,6 +5881,7 @@ export class GameState {
       const allWon = MEAL_SLOTS.every((s) => this.mealProgress[s.id].won);
       if (allWon && !this.tripleteClaimed) {
         this.tripleteClaimed = true;
+        this.trackStory('triplete');
         const baseTriplete = Math.round(100 * this.getPrestigeEconomyMultiplier());
         if (this.hasPatronTalent('legendary_triplete')) {
           tripleteBonus = baseTriplete * 3;

@@ -362,6 +362,7 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     radioModal?.open();
+    gameState.trackStory('radio');
   };
 
   const openWardrobe = (tab = 'shirt') => {
@@ -472,6 +473,7 @@ async function bootstrap() {
       }
       const sched = gameState.getWeekendSchedinaData();
       openTvHub(sched.canResolveNow ? 'schedina' : 'tg');
+      gameState.trackStory('tv');
     },
     onTalkMom: () => {
       if (blockIfJuveLive()) return;
@@ -915,6 +917,7 @@ async function bootstrap() {
       return;
     }
     lobbyClient?.sendEmote(em.id);
+    gameState.trackStory('emote');
     if (em.id === 'cheer' || em.id === 'dance') sound.playWin();
     else if (em.id === 'monty') sound.playLoss();
     else sound.playWhatsApp();

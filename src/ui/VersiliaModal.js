@@ -72,8 +72,8 @@ export class VersiliaModal {
     const travel = gs.canGoOutToVersilia();
     const marikaProg = gs.getNpcProgress('marika');
     const polpoProg = gs.getNpcProgress('polpo');
-    const cap2 = gs.claimedChapters.includes('cap2');
-    const cap3 = gs.claimedChapters.includes('cap3');
+    const cap2 = gs.hasStoryUnlock('cap2');
+    const cap3 = gs.hasStoryUnlock('cap3');
     const curWeek = gs.getWeekNumber();
     const vipWheelReady = gs.lastVipWheelWeek !== curWeek;
     const tourneyReady = gs.canPlayPolpoInvitational();

@@ -613,7 +613,7 @@ export class HUD {
           <span>⭐ PRESTIGIO ${quest.nextPrestige} PRONTO!</span>
           ${showKey ? '<kbd class="todo-hud-key">C</kbd>' : ''}
         </div>
-        <div class="quest-hud-sub">${nt ? `${nt.icon} ${nt.title}` : 'Hai completato il Capitolo 5!'}</div>
+        <div class="quest-hud-sub">${nt ? `${nt.icon} ${nt.title}` : 'Hai completato l’Atto!'}</div>
         <div class="quest-hud-list">
           <div class="quest-hud-req done">🌟 +${quest.nextPrestige * 10}% permanente su tutto</div>
           ${
@@ -649,7 +649,7 @@ export class HUD {
 
     panel.innerHTML = `
       <div class="quest-hud-head">
-        <span>📜 Cap.${ch.num} · ${ch.icon} ${ch.name}</span>
+        <span>📜 Atto ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][(gameState.getStoryInfo?.().act.act || 1) - 1]} · Cap.${ch.num} · ${ch.icon} ${ch.name}</span>
         ${showKey ? '<kbd class="todo-hud-key">C</kbd>' : ''}
       </div>
       <div class="quest-hud-list">${reqsHtml}</div>

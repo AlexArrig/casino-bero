@@ -10,12 +10,16 @@ import {
   toRoman,
 } from '../game/AscensionCatalog.js';
 import { DISH_CATALOG } from '../game/data/menuCatalog.js';
+import { STORY_ACTS } from '../game/StoryCatalog.js';
 import {
   getNextCalendarHighlight,
   getPrestigeTierByStars,
   NPC_PROFILES,
   PRESTIGE_TIERS,
 } from '../game/ExpansionCatalog.js';
+
+const ROMAN_ACTS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const toRomanAct = (n) => ROMAN_ACTS[n - 1] || String(n);
 
 export class ProgressionModal {
   /**
@@ -88,6 +92,7 @@ export class ProgressionModal {
                   <span class="shop-icon">${ch.icon}</span>
                   <div>
                     <div class="shop-item-title">Cap.${ch.num} — ${ch.name} ${ch.rewardEuro > 0 ? `<span class="shop-bonus">+${ch.rewardEuro.toLocaleString('it-IT')} €</span>` : ''}</div>
+                    ${ch.story ? `<div class="shop-item-desc story-line">${ch.story}</div>` : ''}
                     <div class="shop-item-desc">${ch.unlockText}</div>
                   </div>
                 </div>
@@ -104,6 +109,20 @@ export class ProgressionModal {
           `;
         })
         .join('');
+
+      const story = gs.getStoryInfo();
+      const storyHeaderHtml = `
+        <div class="story-act-header">
+          <div class="story-act-kicker">📖 Atto ${toRomanAct(story.act.act)}${story.patron ? ` · 🔱 Versione Patron (obiettivi ×${story.scale.toFixed(2)})` : ''}</div>
+          <div class="story-act-title">${story.act.icon} ${story.act.name}</div>
+          <div class="story-act-intro">${story.act.intro}</div>
+        </div>
+      `;
+      const curAct = story.act.act;
+      const actsRoadmapHtml = STORY_ACTS.map((a) => {
+        const state = a.act < curAct ? 'done' : a.act === curAct ? 'current' : 'locked';
+        return `<div class="story-act-chip ${state}">${state === 'done' ? '✅' : state === 'current' ? '▶️' : '🔒'} ${toRomanAct(a.act)} · ${state === 'locked' ? '???' : `${a.icon} ${a.name}`}</div>`;
+      }).join('');
 
       const nextPrestigeNum = (gs.prestigeStars || 0) + 1;
       const nextTier = getPrestigeTierByStars(nextPrestigeNum);
@@ -186,7 +205,10 @@ export class ProgressionModal {
         </div>
         ${ascReadyBanner}
         ${prestigeBlock}
+        ${storyHeaderHtml}
         <div class="shop-list">${chHtml}</div>
+        <div class="shop-section-title" style="margin-top:6px">📖 La Storia del Berò — 10 Atti</div>
+        <div class="story-acts-roadmap">${actsRoadmapHtml}</div>
         <div class="shop-section-title" style="margin-top:6px">🌟 Percorso Prestigio — Le 5 Stelle del Berò</div>
         <div class="prestige-roadmap">${roadmapHtml}</div>
       `;

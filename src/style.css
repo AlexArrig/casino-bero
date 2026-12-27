@@ -6081,3 +6081,52 @@ body.mobile-ui .touch-btn-jump {
   opacity: 0.8;
   font-size: 0.92em;
 }
+
+/* Storia a Atti (v5.12.0) */
+.story-act-header {
+  margin: 8px 0 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(244, 196, 78, 0.14));
+  border: 1px solid rgba(244, 196, 78, 0.4);
+}
+.story-act-kicker {
+  font-size: 0.78em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.story-act-title {
+  font-size: 1.25em;
+  font-weight: 800;
+  margin: 2px 0 6px;
+}
+.story-act-intro,
+.story-line {
+  font-style: italic;
+  opacity: 0.9;
+}
+.story-acts-roadmap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.story-act-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.8em;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.story-act-chip.done {
+  border-color: rgba(46, 213, 115, 0.5);
+}
+.story-act-chip.current {
+  border-color: #f4c44e;
+  background: rgba(244, 196, 78, 0.16);
+  font-weight: 700;
+}
+.story-act-chip.locked {
+  opacity: 0.55;
+}
