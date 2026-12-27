@@ -14,3 +14,6 @@ Thumbs.db
 # Cartella di appoggio per le nuove canzoni (vedi tools/pubblica-canzoni.ps1)
 canzoni-nuove/*.mp3
 canzoni-nuove/*.MP3
+
+# Impostazioni locali di Claude Code
+.claude/

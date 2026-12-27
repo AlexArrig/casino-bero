@@ -158,11 +158,11 @@ function renderNametagTexture(canvas, data, emoteBubble = '') {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.font = '800 40px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '800 40px "Segoe UI", system-ui, sans-serif, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"';
   ctx.fillStyle = data.ascension > 0 ? '#9ef5ff' : '#fff5d6';
   ctx.fillText(nameLine.slice(0, 28), w / 2, h * 0.36);
 
-  ctx.font = '700 28px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '700 28px "Segoe UI", system-ui, sans-serif, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"';
   ctx.fillStyle = hasBubble ? '#7bed9f' : data.activity ? '#ffd54f' : '#d7d1e8';
   ctx.fillText(subLine.slice(0, 34), w / 2, h * 0.7);
 }

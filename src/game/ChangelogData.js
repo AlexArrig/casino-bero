@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.15.0';
+export const APP_VERSION = '5.15.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.15.1',
+    title: '🔧 Ritocchi a chat e Slot',
+    tag: 'ATTUALE',
+    changes: [
+      '💬 Le emoji nei fumetti sopra gli avatar ora si vedono bene invece del quadratino.',
+      '🎰 La slot fisica in Sala Giochi gira anche quando giochi alla Slot Avanzata.',
+      '🏅 La tabella premi della Slot mostra le quote col bonus del rank, come negli altri giochi.',
+    ],
+  },
+  {
     version: '5.15.0',
     title: '💬 Chat della Casa: scrivi a chi è online!',
-    tag: 'ATTUALE',
     changes: [
       '💬 Nuova chat in tempo reale con tutti quelli che sono in Casa: premi Invio per scrivere, Invio per mandare, Esc per chiudere (su mobile c’è il bottone 💬 Chat).',
       '🗨️ Il messaggio compare in un fumetto sopra la testa di chi scrive, così vedi subito chi sta parlando.',

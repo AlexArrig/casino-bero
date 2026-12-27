@@ -384,11 +384,14 @@ export class SlotModal {
           ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} €` : 'a vuoto'}</div>` : ''}
         </div>`;
     }).join('');
+    // Quote col rank (e Mercoldì) già dentro, come negli altri giochi.
+    const winMult = this.gameState.getGameWinMultiplier('slots');
+    const q = (base) => Math.round(base * winMult * 100) / 100;
     const pays = this._advanced
-      ? SLOT_SYMBOLS.map((x) => `<span class="slot-pay-chip">${x.label}×3 = <strong>${SLOT_ADVANCED.linePays[x.id]}x</strong></span>`).join('') +
-        `<span class="slot-pay-chip">2 uguali a sinistra = <strong>${SLOT_ADVANCED.pairMult}x</strong></span><span class="slot-pay-chip">quote per linea (puntata ÷ 5)</span>`
-      : SLOT_SYMBOLS.map((x) => `<span class="slot-pay-chip">${x.label}×3 = <strong>${x.payout3}x</strong></span>`).join('') +
-        `<span class="slot-pay-chip">Coppia = <strong>${SLOT_RULES.pairMult}x</strong></span>`;
+      ? SLOT_SYMBOLS.map((x) => `<span class="slot-pay-chip">${x.label}×3 = <strong>${q(SLOT_ADVANCED.linePays[x.id])}x</strong></span>`).join('') +
+        `<span class="slot-pay-chip">2 uguali a sinistra = <strong>${q(SLOT_ADVANCED.pairMult)}x</strong></span><span class="slot-pay-chip">quote per linea (puntata ÷ 5)</span>`
+      : SLOT_SYMBOLS.map((x) => `<span class="slot-pay-chip">${x.label}×3 = <strong>${q(x.payout3)}x</strong></span>`).join('') +
+        `<span class="slot-pay-chip">Coppia = <strong>${q(SLOT_RULES.pairMult)}x</strong></span>`;
     return `
       <div class="${n > 1 ? 'slot-multi-grid' : ''}">${machines}</div>
       <div class="slot-paytable">${pays}</div>
@@ -426,7 +429,11 @@ export class SlotModal {
       return;
     }
     const first = res.results[0];
-    if (!res.advanced && first?.reels) this.machine?.triggerVisualSpin(first.reels, first.outcome !== 'loss');
+    // La slot fisica in Sala Giochi gira anche in modalità Avanzata (mostra la fila centrale).
+    const visualReels = res.advanced
+      ? first?.grid?.map((reel) => Math.max(0, SLOT_SYMBOLS.findIndex((x) => x.id === reel[1].id)))
+      : first?.reels;
+    if (visualReels) this.machine?.triggerVisualSpin(visualReels, first.payout > 0);
     this._spinning = true;
     this._spinningCount = res.results.length;
     this._pendingBatch = res;
