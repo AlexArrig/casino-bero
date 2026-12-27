@@ -411,11 +411,6 @@ export class LifestyleModal {
           this.render();
           return;
         }
-        if (action === 'buy-gourmet') {
-          this.gameState.buyGourmetForToday(btn.dataset.id);
-          this.render();
-          return;
-        }
         if (action === 'book-vac') {
           const res = this.gameState.bookVacation(btn.dataset.id);
           if (res.ok) {

@@ -6695,3 +6695,117 @@ body.mobile-ui .chat-log {
   opacity: 0.9;
   font-weight: 500;
 }
+
+/* Negozio del Berò a schede (v5.20.0) */
+.shop-tabs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 8px 10px;
+  gap: 5px;
+}
+.shop-tabs .meal-tab {
+  position: relative;
+  justify-content: center;
+  padding: 8px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.shop-tab-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2ed573;
+  box-shadow: 0 0 6px rgba(46, 213, 115, 0.8);
+}
+.shop-row {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.shop-row .shop-icon {
+  font-size: 21px;
+}
+.shop-row .shop-row-desc {
+  display: none;
+}
+.shop-row.open .shop-row-desc {
+  display: block;
+}
+.shop-row.too-expensive {
+  opacity: 0.62;
+}
+.shop-row .shop-buy-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+.shop-missing {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.shop-row-btns {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.shop-row-btns .shop-buy-btn {
+  padding: 8px 9px;
+  font-size: 12px;
+}
+.shop-reco {
+  padding: 8px 10px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  background: rgba(250, 204, 21, 0.06);
+}
+.shop-reco .shop-section-title {
+  margin-top: 0;
+}
+.shop-owned-toggle {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(46, 213, 115, 0.45);
+  background: rgba(46, 213, 115, 0.06);
+  color: #a7f3c4;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.shop-owned-box.open .shop-owned-toggle {
+  margin-bottom: 8px;
+}
+.shop-empty {
+  padding: 14px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.shop-tabs .meal-tab {
+  gap: 4px;
+}
+@media (max-width: 520px) {
+  .shop-tabs {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .shop-tabs .meal-tab {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 9.5px;
+    padding: 5px 1px;
+    letter-spacing: -0.2px;
+  }
+  .shop-tabs .shop-tab-icon {
+    font-size: 15px;
+  }
+  .shop-row-btns {
+    flex-direction: column;
+  }
+}

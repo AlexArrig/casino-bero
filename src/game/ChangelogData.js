@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.19.0';
+export const APP_VERSION = '5.20.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.20.0',
+    title: '🛋️ Negozio del Berò rifatto a schede',
+    tag: 'ATTUALE',
+    changes: [
+      '🗂️ Cinque schede al posto della lista infinita: 🧪 Consumabili, ⭐ Perk, 🚙 Veicoli, 🏠 Camera e 👑 Endgame. Un pallino verde dice dove c’è qualcosa che puoi comprare, la ⭐ dove c’è un oggetto che serve per il capitolo.',
+      '💡 In cima ci sono fino a 3 consigli: l’oggetto della missione, la rata della Jeep se sei indietro e il miglior bonus che puoi permetterti.',
+      '📏 Ogni oggetto sta su una riga sola: tocca la riga per leggere la descrizione. Quelli troppo cari dicono quanto ti manca.',
+      '✓ Gli oggetti già comprati stanno chiusi in fondo a ogni scheda, sotto "Già tuoi".',
+      '🧹 Tolta la Spesa Gourmet della Friggitora e il pulsante "Torna al Menù".',
+    ],
+  },
+  {
     version: '5.19.0',
     title: '⭐ Le missioni ti dicono dove andare',
-    tag: 'ATTUALE',
     changes: [
       '👉 Nel Quest Log, sotto ogni requisito del capitolo, c’è il percorso per farlo (es. "📱 Luoghi › IP da Marika › Caffè da Marika").',
       '⭐ Le app, le cartelle e i pulsanti che fanno avanzare il capitolo hanno un bordo giallo e una stella in alto a destra: telefono, cartella Luoghi, IP da Marika, il pulsante giusto dentro la schermata.',

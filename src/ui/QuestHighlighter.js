@@ -17,8 +17,8 @@ export function installQuestHighlighter(root, gameState) {
   const apply = () => {
     pending = false;
     const targets = gameState.getQuestTargets();
-    root.querySelectorAll('[data-app], [data-folder-apps], [data-action], [data-tab]').forEach((el) => {
-      const on = targets.size > 0 && tokensOf(el).some((t) => targets.has(t));
+    root.querySelectorAll('[data-app], [data-folder-apps], [data-action], [data-tab], [data-quest-on]').forEach((el) => {
+      const on = el.dataset.questOn === '1' || (targets.size > 0 && tokensOf(el).some((t) => targets.has(t)));
       if (el.classList.contains('quest-hint') !== on) el.classList.toggle('quest-hint', on);
     });
   };

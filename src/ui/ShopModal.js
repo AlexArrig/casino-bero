@@ -11,8 +11,20 @@ import {
   TROPHIES,
   WARDROBE_ITEM,
 } from '../game/ShopCatalog.js';
-import { ENDGAME_UPGRADES, GOURMET_TIERS } from '../game/MoneySinkCatalog.js';
+import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
 import { RADIO_ITEM } from '../game/RadioCatalog.js';
+
+// Negozio del Berò a schede (v5.20.0): ogni oggetto è una riga compatta, i comprati stanno
+// chiusi in fondo e in cima ci sono al massimo 3 consigli.
+const SHOP_TABS = [
+  { id: 'consumables', icon: '🧪', label: 'Consumabili' },
+  { id: 'perks', icon: '⭐', label: 'Perk' },
+  { id: 'vehicles', icon: '🚙', label: 'Veicoli' },
+  { id: 'room', icon: '🏠', label: 'Camera' },
+  { id: 'endgame', icon: '👑', label: 'Endgame' },
+];
+
+const euro = (v) => `${Math.round(v).toLocaleString('it-IT')} €`;
 
 export class ShopModal {
   /**
@@ -27,6 +39,8 @@ export class ShopModal {
 
     this.root = null;
     this.isOpen = false;
+    this.tab = 'consumables';
+    this._ownedOpen = new Set();
   }
 
   init() {
@@ -38,8 +52,10 @@ export class ShopModal {
     this.container.appendChild(this.root);
   }
 
-  open() {
+  open(tab = 'consumables') {
     this.isOpen = true;
+    this.tab = SHOP_TABS.some((t) => t.id === tab) ? tab : 'consumables';
+    this._ownedOpen.clear();
     this.root.classList.remove('hidden');
     this.render(false);
   }
@@ -49,6 +65,204 @@ export class ShopModal {
     this.isOpen = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
+  }
+
+  /**
+   * Tutti gli oggetti del Negozio. Ogni voce:
+   * { key, tab, icon, name, bonus, desc, price, owned, action, id, ratio, buttons?, note?, locked?, ownedAction? }
+   */
+  _items() {
+    const gs = this.gameState;
+    const tech = (p) => gs.getTechPrice(p);
+    const scaled = (p) => gs.getScaledPrice(p);
+    const discount = (base, price) => (price < scaled(base) ? ' · -30%!' : '');
+    const items = [];
+
+    for (const pu of POWERUPS) {
+      items.push({
+        key: `pu-${pu.id}`, tab: 'consumables', icon: pu.icon, name: pu.name,
+        bonus: `In tasca: ${gs.inventory[pu.id] || 0}`, desc: pu.description,
+        price: scaled(pu.price), owned: false, action: 'buy-pu', id: pu.id, consumable: true,
+      });
+    }
+
+    const perks = [
+      [GAMBLING_PITY_PERK, gs.hasPityPerk, 'buy-pity', scaled(GAMBLING_PITY_PERK.price), 'Gioco più clemente', 0],
+      [CYCLIST_STANCE_POWERUP, gs.hasCyclistStance, 'buy-cyclist', tech(CYCLIST_STANCE_POWERUP.price), '+15% Rocket League', 15],
+      [SPEED_SHOES_POWERUP, gs.hasSpeedShoes, 'buy-speed-shoes', tech(SPEED_SHOES_POWERUP.price), '+45% Velocità', 0],
+      [RADIO_ITEM, gs.hasRadio, 'buy-radio', tech(RADIO_ITEM.price), `+${RADIO_ITEM.bonusPct}% · Musica`, RADIO_ITEM.bonusPct],
+      [AC_HEATER_POWERUP, gs.hasAcHeater, 'buy-ac-heater', tech(AC_HEATER_POWERUP.price), `+${AC_HEATER_POWERUP.bonusPct}% (No Cap!)`, AC_HEATER_POWERUP.bonusPct],
+      [WARDROBE_ITEM, gs.hasWardrobe, 'buy-wardrobe', tech(WARDROBE_ITEM.price), 'Avatar 3D', 0],
+    ];
+    for (const [it, owned, action, price, bonus, pct] of perks) {
+      items.push({
+        key: action, tab: 'perks', icon: it.icon, name: it.name, bonus, desc: it.description, price, owned: Boolean(owned), action,
+        ratio: pct / Math.max(1, price),
+        ownedAction: action === 'buy-wardrobe' ? { action: 'open-wardrobe', label: 'Apri 👔' } : null,
+      });
+    }
+
+    // Veicoli
+    items.push({
+      key: 'scooter', tab: 'vehicles', icon: LIBERTY_150S.icon, name: LIBERTY_150S.name,
+      bonus: `+${LIBERTY_150S.bonusPct}% · +${LIBERTY_150S.workBonusEuro}€ serra`, desc: LIBERTY_150S.description,
+      price: scaled(LIBERTY_150S.price), owned: Boolean(gs.scooterOwned), action: 'buy-scooter',
+      ratio: LIBERTY_150S.bonusPct / Math.max(1, scaled(LIBERTY_150S.price)),
+    });
+    const jeepCash = scaled(JEEP_AVENGER.cashPrice);
+    const jeepDebt = gs.jeep.owned && gs.jeep.financed ? gs.getJeepRemainingDebt() : 0;
+    items.push({
+      key: 'jeep', tab: 'vehicles', icon: '🚙', name: JEEP_AVENGER.name,
+      bonus: `+${JEEP_AVENGER.bonusPct}% · +${JEEP_AVENGER.workBonusEuro}€ serra`, desc: JEEP_AVENGER.description,
+      price: jeepCash, owned: gs.jeep.owned && jeepDebt <= 0, action: 'jeep-cash',
+      ratio: JEEP_AVENGER.bonusPct / Math.max(1, jeepCash),
+      buttons: gs.jeep.owned
+        ? null
+        : [
+            { action: 'jeep-cash', label: `💵 ${euro(jeepCash)}`, price: jeepCash },
+            {
+              action: 'jeep-finance',
+              label: `📄 Rate ${euro(scaled(JEEP_AVENGER.dailyRate))}/g`,
+              price: 0,
+              cls: 'finance',
+            },
+          ],
+      financing: jeepDebt > 0,
+    });
+
+    // Camera
+    for (const c of CONSOLES) {
+      const price = tech(c.price);
+      items.push({
+        key: `console-${c.id}`, tab: 'room', icon: c.icon, name: c.name, bonus: `+${c.bonusPct}%${discount(c.price, price)}`,
+        desc: c.description, price, owned: gs.hasConsole(c.id), action: 'buy-console', id: c.id, ratio: c.bonusPct / Math.max(1, price),
+      });
+    }
+    for (const u of ROOM_UPGRADES) {
+      const price = tech(u.price);
+      items.push({
+        key: `upgrade-${u.id}`, tab: 'room', icon: u.icon, name: u.name, bonus: `+${u.bonusPct}%${discount(u.price, price)}`,
+        desc: u.description, price, owned: gs.hasRoomUpgrade(u.id), action: 'buy-upgrade', id: u.id, ratio: u.bonusPct / Math.max(1, price),
+      });
+    }
+    for (const t of TROPHIES) {
+      const price = scaled(t.price);
+      items.push({
+        key: `trophy-${t.id}`, tab: 'room', icon: t.icon, name: t.name, bonus: `+${t.bonusPct}%`,
+        desc: t.description, price, owned: gs.hasTrophy(t.id), action: 'buy-trophy', id: t.id, ratio: t.bonusPct / Math.max(1, price),
+      });
+    }
+
+    // Endgame
+    for (const e of ENDGAME_UPGRADES) {
+      const price = e.room3d ? tech(e.price) : scaled(e.price);
+      items.push({
+        key: `endgame-${e.id}`, tab: 'endgame', icon: e.icon, name: e.name, bonus: `+${e.bonusPct}%${discount(e.price, price)}`,
+        desc: e.description, price, owned: gs.hasEndgameUpgrade(e.id), action: 'buy-endgame', id: e.id, ratio: e.bonusPct / Math.max(1, price),
+      });
+    }
+    if (gs.hasAscension?.(1)) {
+      for (const t of gs.getPatronTrialStatuses()) {
+        items.push({
+          key: `patron-${t.item.id}`, tab: 'endgame', icon: t.item.icon, name: t.item.name, bonus: `+${t.item.bonusPct}%`,
+          desc: t.item.description, price: t.price, owned: t.done, action: 'buy-patron-mega', id: t.item.id,
+          locked: !t.allMet,
+          note: t.allMet ? `${t.icon} ${t.name} pronta!` : `🔒 Completa prima ${t.icon} ${t.name} (Carriera › Capitoli › 🔱 Ascensione)`,
+        });
+      }
+    }
+    return items;
+  }
+
+  /** Al massimo 3 consigli: missione in corso, rata della Jeep, miglior bonus che puoi permetterti. */
+  _recommended(items, questTargets) {
+    const gs = this.gameState;
+    const out = [];
+    const add = (it) => {
+      if (it && !out.includes(it) && out.length < 3) out.push(it);
+    };
+    for (const it of items) {
+      if (it.owned || it.consumable || it.locked) continue;
+      const acts = it.buttons ? it.buttons.map((b) => b.action) : [it.action];
+      if (acts.some((a) => questTargets.has(`act:${a}`))) add(it);
+    }
+    const jeep = items.find((it) => it.key === 'jeep');
+    if (jeep?.financing && (gs.jeep.missedPayments > 0 || questTargets.has('act:jeep-pay-all'))) add(jeep);
+    const best = items
+      .filter((it) => !it.owned && !it.consumable && !it.locked && !it.financing && it.ratio > 0 && gs.money >= it.price)
+      .sort((a, b) => b.ratio - a.ratio)[0];
+    add(best);
+    return out;
+  }
+
+  _buyButtonHtml(b, money, extraCls = '') {
+    const missing = Math.max(0, (b.price || 0) - money);
+    const disabled = b.locked || missing > 0;
+    return `
+      <button type="button" class="shop-buy-btn ${b.cls || ''} ${extraCls}" data-action="${b.action}" ${b.id ? `data-id="${b.id}"` : ''} ${disabled ? 'disabled' : ''}>
+        ${b.label}${!b.locked && missing > 0 ? `<small class="shop-missing">mancano ${euro(missing)}</small>` : ''}
+      </button>`;
+  }
+
+  _rowHtml(it) {
+    const money = this.gameState.money;
+    const tooExpensive = !it.owned && !it.buttons && (it.locked || money < it.price);
+    let right;
+    if (it.owned) {
+      right = it.ownedAction
+        ? `<button type="button" class="shop-buy-btn play" data-action="${it.ownedAction.action}">${it.ownedAction.label}</button>`
+        : '<span class="shop-badge-owned">TUO ✓</span>';
+    } else if (it.buttons) {
+      right = `<div class="shop-row-btns">${it.buttons.map((b) => this._buyButtonHtml(b, money)).join('')}</div>`;
+    } else {
+      right = this._buyButtonHtml({ action: it.action, id: it.id, price: it.price, label: euro(it.price), locked: it.locked }, money);
+    }
+    return `
+      <div class="shop-item shop-row ${it.owned ? 'unlocked' : ''} ${tooExpensive ? 'too-expensive' : ''}" data-row="${it.key}">
+        <div class="shop-item-left">
+          <span class="shop-icon">${it.icon}</span>
+          <div>
+            <div class="shop-item-title">${it.name} <span class="shop-bonus">${it.bonus}</span></div>
+            ${it.note ? `<div class="shop-item-desc">${it.note}</div>` : ''}
+            <div class="shop-item-desc shop-row-desc">${it.desc}</div>
+          </div>
+        </div>
+        ${right}
+      </div>`;
+  }
+
+  /** Jeep a rate: scheda con avanzamento e pagamenti (scheda Veicoli). */
+  _jeepFinanceHtml() {
+    const gs = this.gameState;
+    const money = gs.money;
+    const remaining = gs.getJeepRemainingDebt();
+    const pctPaid = Math.min(100, Math.round((gs.jeep.paidAmount / gs.jeep.totalCost) * 100));
+    const rate = Math.min(gs.jeep.dailyRate, remaining);
+    return `
+      <div class="jeep-card owned">
+        <div class="jeep-head">
+          <span class="shop-icon">🚙</span>
+          <div>
+            <div class="shop-item-title">Jeep Avenger · rate in corso${gs.isJeepAtMechanic() ? ` <span class="shop-owned">🔧 Meccanico ${gs.jeep.mechanicDaysLeft}g</span>` : ''}</div>
+            <div class="shop-item-desc">
+              Pagati <strong>${euro(gs.jeep.paidAmount)}</strong> / ${euro(gs.jeep.totalCost)} (${pctPaid}%) · Residuo: <strong>${euro(remaining)}</strong>
+              ${gs.jeep.missedPayments > 0 ? ` · ⚠️ Rate saltate: ${gs.jeep.missedPayments}` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pctPaid}%"></div></div>
+        <div class="jeep-actions">
+          ${this._buyButtonHtml({ action: 'jeep-pay-one', price: rate, label: `Paga 1 rata (${euro(rate)})` }, money)}
+          ${this._buyButtonHtml({ action: 'jeep-pay-all', price: remaining, label: `Estingui (${euro(remaining)})`, cls: 'trophy' }, money)}
+        </div>
+        ${
+          gs.hasMaffucciCard()
+            ? `<button type="button" class="shop-buy-btn maffucci" style="width:100%;margin-top:8px" data-action="jeep-pay-maffucci" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>
+                💳 ${gs.canUseMaffucciCard() ? 'Carta del Maffucci: paga le rate a 0 € (occhio al Babbo!)' : 'Carta del Maffucci: aspetta ancora qualche giorno'}
+              </button>`
+            : ''
+        }
+      </div>`;
   }
 
   render(preserveScroll = false) {
@@ -62,401 +276,76 @@ export class ShopModal {
     const passivePct = gs.getPassiveBonusPct();
     const econMult = gs.getPrestigeEconomyMultiplier();
     const econMultLabel = Number.isInteger(econMult) ? `×${econMult}` : `×${econMult.toFixed(1)}`;
-    const pityPrice = gs.getScaledPrice(GAMBLING_PITY_PERK.price);
-    const cyclistPrice = gs.getTechPrice(CYCLIST_STANCE_POWERUP.price);
-    const speedPrice = gs.getTechPrice(SPEED_SHOES_POWERUP.price);
-    const radioPrice = gs.getTechPrice(RADIO_ITEM.price);
-    const acPrice = gs.getTechPrice(AC_HEATER_POWERUP.price);
-    const wardrobePrice = gs.getTechPrice(WARDROBE_ITEM.price);
-    const jeepCashPrice = gs.getScaledPrice(JEEP_AVENGER.cashPrice);
-    const jeepFinanceTotal = gs.getScaledPrice(JEEP_AVENGER.financeTotal);
-    const jeepDailyRate = gs.getScaledPrice(JEEP_AVENGER.dailyRate);
-    const scooterPrice = gs.getScaledPrice(LIBERTY_150S.price);
     const minMealStake = gs.getMealBetPresets()[0];
     const allowanceThreshold = Math.max(20, Math.round(minMealStake * 0.4));
+    const questTargets = gs.getQuestTargets?.() || new Set();
 
-    // === 1. PERK CASINÒ & POWER-UP (SEMPRE IN CIMA! I perk già acquistati vengono nascosti) ===
-    const permanentPerksHtml = [
-      !gs.hasPityPerk
-        ? `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${GAMBLING_PITY_PERK.icon}</span>
-              <div>
-                <div class="shop-item-title">${GAMBLING_PITY_PERK.name}</div>
-                <div class="shop-item-desc">${GAMBLING_PITY_PERK.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-pity" ${money >= pityPrice ? '' : 'disabled'}>${pityPrice.toLocaleString('it-IT')} €</button>
-          </div>
-        `
-        : '',
-      !gs.hasCyclistStance
-        ? `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${CYCLIST_STANCE_POWERUP.icon}</span>
-              <div>
-                <div class="shop-item-title">${CYCLIST_STANCE_POWERUP.name} <span class="shop-bonus">+15% Rocket League</span></div>
-                <div class="shop-item-desc">${CYCLIST_STANCE_POWERUP.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-cyclist" ${money >= cyclistPrice ? '' : 'disabled'}>${cyclistPrice.toLocaleString('it-IT')} €</button>
-          </div>
-        `
-        : '',
-      !gs.hasSpeedShoes
-        ? `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${SPEED_SHOES_POWERUP.icon}</span>
-              <div>
-                <div class="shop-item-title">${SPEED_SHOES_POWERUP.name} <span class="shop-bonus">+45% Velocità</span></div>
-                <div class="shop-item-desc">${SPEED_SHOES_POWERUP.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-speed-shoes" ${money >= speedPrice ? '' : 'disabled'}>${speedPrice.toLocaleString('it-IT')} €</button>
-          </div>
-        `
-        : '',
-      !gs.hasRadio
-        ? `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${RADIO_ITEM.icon}</span>
-              <div>
-                <div class="shop-item-title">${RADIO_ITEM.name} <span class="shop-bonus">+${RADIO_ITEM.bonusPct}% · Musica & MP3</span></div>
-                <div class="shop-item-desc">${RADIO_ITEM.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-radio" ${money >= radioPrice ? '' : 'disabled'}>${radioPrice.toLocaleString('it-IT')} €</button>
-          </div>
-        `
-        : '',
-      !gs.hasAcHeater
-        ? `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${AC_HEATER_POWERUP.icon}</span>
-              <div>
-                <div class="shop-item-title">${AC_HEATER_POWERUP.name} <span class="shop-bonus">+${AC_HEATER_POWERUP.bonusPct}% Camera (No Cap!)</span></div>
-                <div class="shop-item-desc">${AC_HEATER_POWERUP.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-ac-heater" ${money >= acPrice ? '' : 'disabled'}>${acPrice.toLocaleString('it-IT')} €</button>
-          </div>
-        `
-        : '',
-    ]
-      .filter(Boolean)
-      .join('');
+    const items = this._items();
+    const recommended = this._recommended(items, questTargets);
+    const inTab = items.filter((it) => it.tab === this.tab);
+    const toBuy = inTab.filter((it) => !it.owned && !it.financing);
+    const owned = inTab.filter((it) => it.owned);
+    const isQuest = (it) => {
+      const acts = it.buttons ? it.buttons.map((b) => b.action) : [it.action];
+      return !it.owned && acts.some((a) => questTargets.has(`act:${a}`));
+    };
 
-    const powerupsHtml = POWERUPS.map((pu) => {
-      const owned = gs.inventory[pu.id] || 0;
-      const price = gs.getScaledPrice(pu.price);
-      const canBuy = money >= price;
+    const tabsHtml = SHOP_TABS.map((t) => {
+      const list = items.filter((it) => it.tab === t.id);
+      const quest = list.some(isQuest) || (t.id === 'vehicles' && ['act:jeep-pay-all', 'act:jeep-pay-one'].some((a) => questTargets.has(a)));
+      const canBuy = list.some((it) => !it.owned && !it.consumable && !it.locked && !it.financing && money >= it.price);
       return `
-        <div class="shop-item">
-          <div class="shop-item-left">
-            <span class="shop-icon">${pu.icon}</span>
-            <div>
-              <div class="shop-item-title">${pu.name} <span class="shop-owned">In tasca: ${owned}</span></div>
-              <div class="shop-item-desc">${pu.description}</div>
-            </div>
-          </div>
-          <button type="button" class="shop-buy-btn" data-action="buy-pu" data-id="${pu.id}" ${canBuy ? '' : 'disabled'}>
-            ${price.toLocaleString('it-IT')} €
-          </button>
-        </div>
-      `;
+        <button type="button" class="meal-tab ${this.tab === t.id ? 'active' : ''}" data-action="shop-tab" data-shop-tab="${t.id}" ${quest && this.tab !== t.id ? 'data-quest-on="1"' : ''}>
+          <span class="shop-tab-icon">${t.icon}</span><span class="shop-tab-label">${t.label}</span>${canBuy ? '<span class="shop-tab-dot" aria-label="Qualcosa da comprare"></span>' : ''}
+        </button>`;
     }).join('');
 
-    // === 2. CONCESSIONARIA & VEICOLI (mostra solo veicoli non ancora pagati al 100%) ===
-    let jeepHtml = '';
-    if (!gs.jeep.owned) {
-      jeepHtml = `
-        <div class="jeep-card">
-          <div class="jeep-head">
-            <span class="shop-icon">🚙</span>
-            <div>
-              <div class="shop-item-title">${JEEP_AVENGER.name} <span class="shop-bonus">+${JEEP_AVENGER.bonusPct}% · +${JEEP_AVENGER.workBonusEuro}€ serra</span></div>
-              <div class="shop-item-desc">${JEEP_AVENGER.description}</div>
-            </div>
-          </div>
-          <div class="jeep-actions">
-            <button type="button" class="shop-buy-btn" data-action="jeep-cash" ${money >= jeepCashPrice ? '' : 'disabled'}>
-              💵 Cash: ${jeepCashPrice.toLocaleString('it-IT')} €
-            </button>
-            <button type="button" class="shop-buy-btn finance" data-action="jeep-finance">
-              📄 A Rate: ${jeepFinanceTotal.toLocaleString('it-IT')} € (${jeepDailyRate.toLocaleString('it-IT')} €/g)
-            </button>
-          </div>
-        </div>
-      `;
-    } else if (gs.jeep.financed && gs.getJeepRemainingDebt() > 0) {
-      const remaining = gs.getJeepRemainingDebt();
-      const pctPaid = Math.min(100, Math.round((gs.jeep.paidAmount / gs.jeep.totalCost) * 100));
-      jeepHtml = `
-        <div class="jeep-card owned">
-          <div class="jeep-head">
-            <span class="shop-icon">🚙</span>
-            <div>
-              <div class="shop-item-title">Jeep Avenger (Finanziamento in corso)${gs.isJeepAtMechanic() ? ` <span class="shop-owned">🔧 Meccanico ${gs.jeep.mechanicDaysLeft}g</span>` : ''}</div>
-              <div class="shop-item-desc">
-                Pagati <strong>${gs.jeep.paidAmount.toLocaleString('it-IT')} €</strong> / ${gs.jeep.totalCost.toLocaleString('it-IT')} € (${pctPaid}%) · Residuo: <strong>${remaining.toLocaleString('it-IT')} €</strong>
-                ${gs.jeep.missedPayments > 0 ? ` · ⚠️ Rate saltate: ${gs.jeep.missedPayments}` : ''}
-                ${gs.isJeepAtMechanic() ? ` · 🔧 Dal meccanico (${gs.jeep.mechanicDaysLeft}g)` : ''}
-              </div>
-            </div>
-          </div>
-          <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pctPaid}%"></div></div>
-          <div class="jeep-actions">
-            <button type="button" class="shop-buy-btn" data-action="jeep-pay-one" ${money >= Math.min(gs.jeep.dailyRate, remaining) ? '' : 'disabled'}>
-              Paga 1 rata (${Math.min(gs.jeep.dailyRate, remaining).toLocaleString('it-IT')} €)
-            </button>
-            <button type="button" class="shop-buy-btn trophy" data-action="jeep-pay-all" ${money >= remaining ? '' : 'disabled'}>
-              Estingui (${remaining.toLocaleString('it-IT')} €)
-            </button>
-          </div>
-          ${
-            gs.hasMaffucciCard()
-              ? `<button type="button" class="shop-buy-btn maffucci" style="width:100%;margin-top:8px" data-action="jeep-pay-maffucci" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>
-                  💳 ${gs.canUseMaffucciCard() ? 'Carta del Maffucci: Paga rate a 0 € (Occhio al Babbo!)' : 'Carta del Maffucci — aspetta ancora qualche giorno'}
-                </button>`
-              : ''
-          }
-        </div>
-      `;
-    }
-
-    const scooterHtml = !gs.scooterOwned
+    const jeepItem = items.find((it) => it.key === 'jeep');
+    const bodyList = toBuy.length
+      ? `<div class="shop-list">${toBuy.map((it) => this._rowHtml(it)).join('')}</div>`
+      : this.tab === 'vehicles' && jeepItem?.financing
+        ? ''
+        : `<div class="shop-empty">✨ Hai già tutto in questa scheda!</div>`;
+    const ownedHtml = owned.length
       ? `
-        <div class="shop-item">
-          <div class="shop-item-left">
-            <span class="shop-icon">${LIBERTY_150S.icon}</span>
-            <div>
-              <div class="shop-item-title">${LIBERTY_150S.name} <span class="shop-bonus">+${LIBERTY_150S.bonusPct}% · +${LIBERTY_150S.workBonusEuro}€ serra</span></div>
-              <div class="shop-item-desc">${LIBERTY_150S.description}</div>
-            </div>
-          </div>
-          <button type="button" class="shop-buy-btn trophy" data-action="buy-scooter" ${money >= scooterPrice ? '' : 'disabled'}>${scooterPrice.toLocaleString('it-IT')} €</button>
-        </div>
-      `
-      : '';
-
-    const vehiclesSectionHtml =
-      jeepHtml || scooterHtml
-        ? `
-          <div class="shop-section-title">🚙 Concessionaria & Veicoli del Berò</div>
-          ${jeepHtml}
-          ${scooterHtml ? `<div class="shop-list">${scooterHtml}</div>` : ''}
-        `
-        : '';
-
-    // === 3. CONSOLE NON ANCORA ACQUISTATE ===
-    const consolesHtml = CONSOLES.filter((c) => !gs.hasConsole(c.id))
-      .map((c) => {
-        const scaledBase = gs.getScaledPrice(c.price);
-        const price = gs.getTechPrice(c.price);
-        const canBuy = money >= price;
-        return `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${c.icon}</span>
-              <div>
-                <div class="shop-item-title">${c.name} <span class="shop-bonus">+${c.bonusPct}%${price < scaledBase ? ' · -30%!' : ''}</span></div>
-                <div class="shop-item-desc">${c.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn" data-action="buy-console" data-id="${c.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    const consolesSectionHtml = consolesHtml
-      ? `
-        <div class="shop-section-title">🎮 Console & Mini-Giochi (visibili in 3D in Camera!)</div>
-        <div class="shop-list">${consolesHtml}</div>
-      `
-      : '';
-
-    // === 4. UPGRADE CAMERA 3D NON ANCORA ACQUISTATI ===
-    const upgradesHtml = ROOM_UPGRADES.filter((u) => !gs.hasRoomUpgrade(u.id))
-      .map((u) => {
-        const scaledBase = gs.getScaledPrice(u.price);
-        const price = gs.getTechPrice(u.price);
-        const canBuy = money >= price;
-        return `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${u.icon}</span>
-              <div>
-                <div class="shop-item-title">${u.name} <span class="shop-bonus">+${u.bonusPct}%${price < scaledBase ? ' · -30%!' : ''}</span></div>
-                <div class="shop-item-desc">${u.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn" data-action="buy-upgrade" data-id="${u.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    const upgradesSectionHtml = upgradesHtml
-      ? `
-        <div class="shop-section-title">🛋️ Upgrade Camera dei Sogni (visibili in 3D!)</div>
-        <div class="shop-list">${upgradesHtml}</div>
-      `
-      : '';
-
-    // === 5. PREMI & TROFEI NON ANCORA ACQUISTATI ===
-    const trophiesHtml = TROPHIES.filter((t) => !gs.hasTrophy(t.id))
-      .map((trophy) => {
-        const price = gs.getScaledPrice(trophy.price);
-        const canBuy = money >= price;
-        return `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${trophy.icon}</span>
-              <div>
-                <div class="shop-item-title">${trophy.name} <span class="shop-bonus">+${trophy.bonusPct}%</span></div>
-                <div class="shop-item-desc">${trophy.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-trophy" data-id="${trophy.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    const trophiesSectionHtml = trophiesHtml
-      ? `
-        <div class="shop-section-title">🏆 Premi & Trofei del Berò</div>
-        <div class="shop-list">${trophiesHtml}</div>
-      `
-      : '';
-
-    // === 6. MEGA-ACQUISTI ENDGAME NON ANCORA ACQUISTATI ===
-    const endgameHtml = ENDGAME_UPGRADES.filter((item) => !gs.hasEndgameUpgrade(item.id))
-      .map((item) => {
-        const scaledBase = gs.getScaledPrice(item.price);
-        const price = item.room3d ? gs.getTechPrice(item.price) : scaledBase;
-        const canBuy = money >= price;
-        return `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${item.icon}</span>
-              <div>
-                <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%${price < scaledBase ? ' · -30%!' : ''}</span></div>
-                <div class="shop-item-desc">${item.description}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn trophy" data-action="buy-endgame" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    const endgameSectionHtml = endgameHtml
-      ? `
-        <div class="shop-section-title">👑 Mega-Acquisti Endgame (Visibili in 3D!)</div>
-        <div class="shop-list">${endgameHtml}</div>
-      `
-      : '';
-
-    // === 7. MEGA-ACQUISTI DEL PATRON (MILIONARI — SBLOCCATI DA ASCENSIONE 🔱 I+) ===
-    const patronMegaHtml = gs.hasAscension?.(1)
-      ? gs
-          .getPatronTrialStatuses()
-          .filter((t) => !t.done)
-          .map((t) => {
-            const item = { ...t.item, price: t.price };
-            const canBuy = t.allMet && money >= item.price;
-            return `
-              <div class="shop-item">
-                <div class="shop-item-left">
-                  <span class="shop-icon">${item.icon}</span>
-                  <div>
-                    <div class="shop-item-title">${item.name} <span class="shop-bonus">+${item.bonusPct}%</span></div>
-                    <div class="shop-item-desc">${item.description}</div>
-                    <div class="shop-item-desc">${t.allMet ? `${t.icon} ${t.name} pronta!` : `🔒 Completa prima ${t.icon} ${t.name} (Carriera → 🔱 Ascensione)`}</div>
-                  </div>
-                </div>
-                <button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${item.price.toLocaleString('it-IT')} €</button>
-              </div>
-            `;
-          })
-          .join('')
-      : '';
-
-    const patronMegaSectionHtml = patronMegaHtml
-      ? `
-        <div class="shop-section-title">🔱 Mega-Acquisti del Patron (Prove del Patron)</div>
-        <div class="shop-list">${patronMegaHtml}</div>
-      `
+        <div class="shop-owned-box ${this._ownedOpen.has(this.tab) ? 'open' : ''}">
+          <button type="button" class="shop-owned-toggle" data-action="toggle-owned">✓ Già tuoi (${owned.length}) ${this._ownedOpen.has(this.tab) ? '▾' : '▸'}</button>
+          ${this._ownedOpen.has(this.tab) ? `<div class="shop-list">${owned.map((it) => this._rowHtml(it)).join('')}</div>` : ''}
+        </div>`
       : '';
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet shop-sheet">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Il Sogno di Vita del Berò</div>
-            <h2 class="modal-title">🛋️ Negozio & Concessionaria</h2>
+            <h2 class="modal-title">🛋️ Negozio del Berò</h2>
             <div class="modal-sub">
-              Saldo: <strong>${money.toLocaleString('it-IT')} €</strong> · Bonus totale: <strong>+${passivePct}%</strong> <span style="opacity:0.78">(cap ${gs.getMaxPassiveBonusPct()}%)</span>${econMult > 1 ? ` · <span style="color:#fde047">⭐ Prezzi ${econMultLabel}</span>` : ''}
+              Saldo: <strong>${euro(money)}</strong> · Bonus totale: <strong>+${passivePct}%</strong> <span style="opacity:0.78">(cap ${gs.getMaxPassiveBonusPct()}%)</span>${econMult > 1 ? ` · <span style="color:#fde047">⭐ Prezzi ${econMultLabel}</span>` : ''}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
         </div>
 
+        <div class="meal-tabs shop-tabs">${tabsHtml}</div>
+
         <div class="modal-body">
           ${
             money < allowanceThreshold
-              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Chiedi la Paghetta della Mamma (+${minMealStake.toLocaleString('it-IT')} €)</button>`
+              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Chiedi la Paghetta della Mamma (+${euro(minMealStake)})</button>`
               : ''
           }
-
           ${
-            gs.hasWardrobe
-              ? `<div class="shop-item unlocked" style="margin-bottom:10px">
-                  <div class="shop-item-left">
-                    <span class="shop-icon">👔</span>
-                    <div>
-                      <div class="shop-item-title">Armadio & Stile Avatar 3D <span class="shop-owned">SBLOCCATO ✓</span></div>
-                      <div class="shop-item-desc">Cambia outfit, cappelli, occhiali, capelli (anche Pelato!), aure 3D e pet sulla spalla!</div>
-                    </div>
-                  </div>
-                  <button type="button" class="shop-buy-btn play" data-action="open-wardrobe">Apri 👔</button>
+            recommended.length
+              ? `<div class="shop-reco">
+                  <div class="shop-section-title">💡 Consigliati per te</div>
+                  <div class="shop-list">${recommended.map((it) => (it.financing ? this._jeepFinanceHtml() : this._rowHtml(it))).join('')}</div>
                 </div>`
-              : `<div class="shop-item" style="margin-bottom:10px">
-                  <div class="shop-item-left">
-                    <span class="shop-icon">${WARDROBE_ITEM.icon}</span>
-                    <div>
-                      <div class="shop-item-title">${WARDROBE_ITEM.name} <span class="shop-bonus">3D IN CAMERA</span></div>
-                      <div class="shop-item-desc">${WARDROBE_ITEM.description}</div>
-                    </div>
-                  </div>
-                  <button type="button" class="shop-buy-btn trophy" data-action="buy-wardrobe" ${money >= wardrobePrice ? '' : 'disabled'}>
-                    ${wardrobePrice.toLocaleString('it-IT')} €
-                  </button>
-                </div>`
+              : ''
           }
-
-          ${this._gourmetSectionHtml()}
-
-          <div class="shop-section-title">🍀 Perk Casinò & Power-Up</div>
-          <div class="shop-list">${permanentPerksHtml}${powerupsHtml}</div>
-
-          ${vehiclesSectionHtml}
-          ${consolesSectionHtml}
-          ${upgradesSectionHtml}
-          ${trophiesSectionHtml}
-          ${endgameSectionHtml}
-          ${patronMegaSectionHtml}
-
-          <button type="button" class="btn-primary" data-action="open-menu">
-            🍝 Torna al Menù del Giorno
-          </button>
+          ${this.tab === 'vehicles' && jeepItem?.financing && !recommended.includes(jeepItem) ? this._jeepFinanceHtml() : ''}
+          ${bodyList}
+          ${ownedHtml}
         </div>
       </div>
     `;
@@ -465,172 +354,69 @@ export class ShopModal {
 
     if (preserveScroll) {
       const nextBody = this.root.querySelector('.modal-body');
-      if (nextBody) {
-        nextBody.scrollTop = savedScrollTop;
-      }
+      if (nextBody) nextBody.scrollTop = savedScrollTop;
     }
   }
 
-  /** Spesa Gourmet della Friggitora (spostata qui dalle Spese, v5.18.0). */
-  _gourmetSectionHtml() {
-    const gs = this.gameState;
-    const items = GOURMET_TIERS.map((g) => {
-      const active = gs.todayFlags.gourmetTier === g.id;
-      const overridden = gs.todayFlags.gourmetTier === 'stellato' && g.id === 'evo';
-      const price = gs.getScaledPrice(g.price);
-      const canBuy = !active && !overridden && gs.money >= price;
-      return `
-        <div class="shop-item ${active ? 'unlocked' : ''}">
-          <div class="shop-item-left">
-            <span class="shop-icon">${g.icon}</span>
-            <div>
-              <div class="shop-item-title">${g.name} <span class="shop-bonus">×${g.bonusMult} oggi</span></div>
-              <div class="shop-item-desc">${g.description}</div>
-            </div>
-          </div>
-          ${
-            active
-              ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
-              : `<button type="button" class="shop-buy-btn" data-action="buy-gourmet" data-id="${g.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
-          }
-        </div>
-      `;
-    }).join('');
-    return `
-      <div class="shop-section-title">🍳 Spesa Gourmet per la Friggitora (Oggi)</div>
-      <div class="shop-list">${items}</div>
-    `;
-  }
-
   _bindEvents() {
+    // Toccando la riga (non il pulsante) si apre la descrizione lunga.
+    this.root.querySelectorAll('.shop-row').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        row.classList.toggle('open');
+      });
+    });
+
     this.root.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
+        const gs = this.gameState;
+        const buy = (fn) => {
+          fn();
+          this.render(true);
+        };
 
-        if (action === 'close') {
-          this.close();
-          return;
-        }
-        if (action === 'buy-gourmet') {
-          this.gameState.buyGourmetForToday(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'jeep-cash') {
-          this.gameState.buyJeepCash();
-          this.render(true);
-          return;
-        }
-        if (action === 'jeep-finance') {
-          this.gameState.buyJeepFinanced();
-          this.render(true);
-          return;
-        }
-        if (action === 'jeep-pay-one') {
-          this.gameState.payJeepInstallmentNow(false);
-          this.render(true);
-          return;
-        }
-        if (action === 'jeep-pay-all') {
-          this.gameState.payJeepInstallmentNow(true);
-          this.render(true);
-          return;
-        }
-        if (action === 'jeep-pay-maffucci') {
-          this.gameState.useMaffucciCardForJeepRate();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-scooter') {
-          this.gameState.buyScooter();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-pity') {
-          this.gameState.buyPityPerk();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-cyclist') {
-          this.gameState.buyCyclistStance();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-speed-shoes') {
-          this.gameState.buySpeedShoes();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-radio') {
-          const res = this.gameState.buyRadio();
-          if (res.ok) {
-            this.callbacks.onRadioBought?.();
-          }
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-ac-heater') {
-          this.gameState.buyAcHeater();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-console') {
-          this.gameState.buyConsole(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-upgrade') {
-          this.gameState.buyRoomUpgrade(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'play-console') {
-          const consoleId = btn.dataset.id;
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onPlayConsole?.(consoleId);
-          return;
-        }
-        if (action === 'buy-pu') {
-          this.gameState.buyPowerUp(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-trophy') {
-          this.gameState.buyTrophy(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-endgame') {
-          this.gameState.buyEndgameUpgrade(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-patron-mega') {
-          this.gameState.buyPatronMegaItem(btn.dataset.id);
-          this.render(true);
-          return;
-        }
-        if (action === 'allowance') {
-          this.gameState.refillEmergencyChips();
-          this.render(true);
-          return;
-        }
-        if (action === 'buy-wardrobe') {
-          this.gameState.buyWardrobe();
-          this.render(true);
-          return;
-        }
-        if (action === 'open-wardrobe') {
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onOpenWardrobe?.();
-          return;
-        }
-        if (action === 'open-menu') {
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onOpenMenu?.();
+        switch (action) {
+          case 'close':
+            this.close();
+            return;
+          case 'shop-tab':
+            this.tab = btn.dataset.shopTab;
+            this.render(false);
+            return;
+          case 'toggle-owned':
+            if (this._ownedOpen.has(this.tab)) this._ownedOpen.delete(this.tab);
+            else this._ownedOpen.add(this.tab);
+            this.render(true);
+            return;
+          case 'jeep-cash': return buy(() => gs.buyJeepCash());
+          case 'jeep-finance': return buy(() => gs.buyJeepFinanced());
+          case 'jeep-pay-one': return buy(() => gs.payJeepInstallmentNow(false));
+          case 'jeep-pay-all': return buy(() => gs.payJeepInstallmentNow(true));
+          case 'jeep-pay-maffucci': return buy(() => gs.useMaffucciCardForJeepRate());
+          case 'buy-scooter': return buy(() => gs.buyScooter());
+          case 'buy-pity': return buy(() => gs.buyPityPerk());
+          case 'buy-cyclist': return buy(() => gs.buyCyclistStance());
+          case 'buy-speed-shoes': return buy(() => gs.buySpeedShoes());
+          case 'buy-radio':
+            return buy(() => {
+              if (gs.buyRadio().ok) this.callbacks.onRadioBought?.();
+            });
+          case 'buy-ac-heater': return buy(() => gs.buyAcHeater());
+          case 'buy-console': return buy(() => gs.buyConsole(btn.dataset.id));
+          case 'buy-upgrade': return buy(() => gs.buyRoomUpgrade(btn.dataset.id));
+          case 'buy-pu': return buy(() => gs.buyPowerUp(btn.dataset.id));
+          case 'buy-trophy': return buy(() => gs.buyTrophy(btn.dataset.id));
+          case 'buy-endgame': return buy(() => gs.buyEndgameUpgrade(btn.dataset.id));
+          case 'buy-patron-mega': return buy(() => gs.buyPatronMegaItem(btn.dataset.id));
+          case 'allowance': return buy(() => gs.refillEmergencyChips());
+          case 'buy-wardrobe': return buy(() => gs.buyWardrobe());
+          case 'open-wardrobe':
+            this.isOpen = false;
+            this.root.classList.add('hidden');
+            this.callbacks.onOpenWardrobe?.();
+            return;
+          default:
         }
       });
     });
