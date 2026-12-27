@@ -5,7 +5,7 @@ export const RADIO_ITEM = {
   price: 450,
   bonusPct: 3,
   description:
-    'Radio 3D in Camera + App Radio sullo Smartphone: 5 hit ufficiali del Berò con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
+    'Radio 3D in Camera + App Radio sullo Smartphone: 6 hit ufficiali del Berò con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
 };
 
 export const DEFAULT_RADIO_STATION_ID = 'retro30';
@@ -61,6 +61,15 @@ export const RADIO_STATIONS = [
     name: 'Posizione da combattente',
     subtitle: 'Spicchiurito SSL Rocket League · Hit Fissa',
     src: './audio/posizione-da-combattente.mp3',
+  },
+  {
+    id: 'pec_del_peccato',
+    category: 'tracks',
+    type: 'track',
+    icon: '📩',
+    name: 'PEC del peccato',
+    subtitle: 'Preventivo certificato & listino VIP · Hit Fissa',
+    src: './audio/pec-del-peccato.mp3',
   },
 
   // === 2. STAZIONI RADIO ONLINE PUBBLICHE (LIVE STREAM HTTPS) ===

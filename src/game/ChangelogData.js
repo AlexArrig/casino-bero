@@ -1,10 +1,17 @@
-export const APP_VERSION = '4.3.1';
+export const APP_VERSION = '4.3.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.3.2',
+    title: '📩 Nuova Hit Fissa nella Radio: "PEC del peccato"!',
+    tag: 'ATTUALE',
+    changes: [
+      '📩 Aggiunta la 6ª hit ufficiale fissa alla Playlist della Radio Hi-Fi del Berò: "PEC del peccato" (con ricevuta di avvenuta consegna)!',
+    ],
+  },
+  {
     version: '4.3.1',
     title: '⛽ Amore e Ottani — Versione Ufficiale IP di Bicchio!',
-    tag: 'ATTUALE',
     changes: [
       '⛽ Aggiornato il brano "Amore e Ottani" nella Radio Hi-Fi del Berò con la nuova versione ufficiale dedicata all’IP di Bicchio!',
     ],
