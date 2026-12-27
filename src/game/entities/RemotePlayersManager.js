@@ -22,6 +22,7 @@ const HAIR_COLOR_MAP = {
   blonde: 0xd4a338,
   silver: 0xcbd5e1,
   neon: 0x22d3ee,
+  super_gold: 0xfde047,
 };
 
 function hashString(str) {
@@ -90,6 +91,30 @@ function createIbizaShirtTexture() {
     ctx.fillStyle = colors[i % colors.length];
     ctx.beginPath();
     ctx.arc(((i * 37) % 112) + 8, ((i * 53) % 112) + 8, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createGiaguaroShirtTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 18; i += 1) {
+    const x = ((i * 31) % 112) + 8;
+    const y = ((i * 47) % 112) + 8;
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
     ctx.fill();
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -175,6 +200,7 @@ export class RemotePlayersManager {
 
     this._sharedJuveTex = null;
     this._sharedIbizaTex = null;
+    this._sharedGiaguaroTex = null;
   }
 
   _getJuveTex() {
@@ -185,6 +211,11 @@ export class RemotePlayersManager {
   _getIbizaTex() {
     if (!this._sharedIbizaTex) this._sharedIbizaTex = createIbizaShirtTexture();
     return this._sharedIbizaTex;
+  }
+
+  _getGiaguaroTex() {
+    if (!this._sharedGiaguaroTex) this._sharedGiaguaroTex = createGiaguaroShirtTexture();
+    return this._sharedGiaguaroTex;
   }
 
   setVisibilityMode(mode) {
@@ -276,7 +307,12 @@ export class RemotePlayersManager {
     this.root.remove(av.group);
     av.tagTexture?.dispose();
     // Stacca le texture condivise prima del dispose
-    if (av.shirtMat && (av.shirtMat.map === this._sharedJuveTex || av.shirtMat.map === this._sharedIbizaTex)) {
+    if (
+      av.shirtMat &&
+      (av.shirtMat.map === this._sharedJuveTex ||
+        av.shirtMat.map === this._sharedIbizaTex ||
+        av.shirtMat.map === this._sharedGiaguaroTex)
+    ) {
       av.shirtMat.map = null;
     }
     disposeObject3D(av.group);
@@ -336,8 +372,16 @@ export class RemotePlayersManager {
           ? HAIR_COLOR_MAP[cfg.hr]
           : HAIR_PALETTE[(hash >>> 3) % HAIR_PALETTE.length];
       av.hairMat.color.setHex(hairHex);
-      av.hairMat.emissive.setHex(cfg.hr === 'neon' ? 0x06b6d4 : 0x000000);
-      av.hairMat.emissiveIntensity = cfg.hr === 'neon' ? 0.55 : 0;
+      if (cfg.hr === 'neon') {
+        av.hairMat.emissive.setHex(0x06b6d4);
+        av.hairMat.emissiveIntensity = 0.55;
+      } else if (cfg.hr === 'super_gold') {
+        av.hairMat.emissive.setHex(0xf59e0b);
+        av.hairMat.emissiveIntensity = 0.72;
+      } else {
+        av.hairMat.emissive.setHex(0x000000);
+        av.hairMat.emissiveIntensity = 0;
+      }
     }
 
     // 2. OUTFIT / FELPA
@@ -401,6 +445,55 @@ export class RemotePlayersManager {
       lapelR.position.x = 0.11;
       lapelR.rotation.z = 0.15;
       av.shirtDecorSlot.add(tie, lapelL, lapelR);
+    } else if (cfg.s === 'giaguaro_suit') {
+      av.shirtMat.color.setHex(0xffffff);
+      av.shirtMat.map = this._getGiaguaroTex();
+    } else if (cfg.s === 'chef_coat') {
+      av.shirtMat.color.setHex(0xf8fafc);
+      const btnMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, metalness: 0.88, roughness: 0.2 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7 });
+      const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.31), scarfMat);
+      scarf.position.y = 0.26;
+      av.shirtDecorSlot.add(scarf);
+      for (const yOff of [0.1, -0.04, -0.18]) {
+        for (const xOff of [-0.07, 0.07]) {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), btnMat);
+          btn.position.set(xOff, yOff, 0.152);
+          av.shirtDecorSlot.add(btn);
+        }
+      }
+    } else if (cfg.s === 'spettri_armor') {
+      av.shirtMat.color.setHex(0x3b0764);
+      av.shirtMat.metalness = 0.55;
+      av.shirtMat.roughness = 0.32;
+      const runeMat = new THREE.MeshStandardMaterial({
+        color: 0xc084fc,
+        emissive: 0x9333ea,
+        emissiveIntensity: 1.25,
+      });
+      const chestRune = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), runeMat);
+      chestRune.position.set(0, 0.08, 0.16);
+      const pauldronL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.34), runeMat);
+      pauldronL.position.set(-0.27, 0.27, 0);
+      const pauldronR = pauldronL.clone();
+      pauldronR.position.x = 0.27;
+      av.shirtDecorSlot.add(chestRune, pauldronL, pauldronR);
+    } else if (cfg.s === 'prestige3_tux') {
+      av.shirtMat.color.setHex(0x7f1d1d);
+      av.shirtMat.roughness = 0.45;
+      const goldTrim = new THREE.MeshStandardMaterial({
+        color: 0xffd54f,
+        emissive: 0x8a5800,
+        emissiveIntensity: 0.35,
+        metalness: 0.9,
+        roughness: 0.2,
+      });
+      const sash = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.62, 0.31), goldTrim);
+      sash.rotation.z = -0.35;
+      const medal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 10), goldTrim);
+      medal.rotation.x = Math.PI / 2;
+      medal.position.set(0.12, 0.14, 0.158);
+      av.shirtDecorSlot.add(sash, medal);
     } else if (cfg.s === 'patron_diamond') {
       av.shirtMat.color.setHex(0x0ea5e9);
       av.shirtMat.emissive.setHex(0x0284c7);
@@ -501,6 +594,42 @@ export class RemotePlayersManager {
         crown.add(spike, gem);
       }
       av.hatSlot.add(crown);
+    } else if (effectiveHat === 'bucket_versilia') {
+      const bucketMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.72, flatShading: true });
+      const bandMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 });
+      const crownB = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.17, 12), bucketMat);
+      crownB.position.y = 0.25;
+      const bandB = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.045, 12), bandMat);
+      bandB.position.y = 0.19;
+      const brimB = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.31, 0.06, 12), bucketMat);
+      brimB.position.y = 0.15;
+      av.hatSlot.add(crownB, bandB, brimB);
+    } else if (effectiveHat === 'night_owl_hood') {
+      const hoodMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.75, flatShading: true });
+      const glowEye = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      const hoodTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.42), hoodMat);
+      hoodTop.position.y = 0.22;
+      const earL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 4), hoodMat);
+      earL.position.set(-0.15, 0.35, 0.05);
+      const earR = earL.clone();
+      earR.position.x = 0.15;
+      const oEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), glowEye);
+      oEyeL.position.set(-0.08, 0.22, 0.215);
+      const oEyeR = oEyeL.clone();
+      oEyeR.position.x = 0.08;
+      av.hatSlot.add(hoodTop, earL, earR, oEyeL, oEyeR);
+    } else if (effectiveHat === 'ssl_tiara') {
+      const whiteMetal = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe2e8f0, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.2 });
+      const sslGem = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xc026d3, emissiveIntensity: 1.5 });
+      const centerGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), sslGem);
+      centerGem.position.set(0, 0.31, 0.17);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.04), whiteMetal);
+      wingL.position.set(-0.14, 0.33, 0.14);
+      wingL.rotation.z = 0.35;
+      const wingR = wingL.clone();
+      wingR.position.x = 0.14;
+      wingR.rotation.z = -0.35;
+      av.hatSlot.add(centerGem, wingL, wingR);
     } else if (effectiveHat === 'patron_halo') {
       const haloMat = new THREE.MeshStandardMaterial({
         color: 0x38e8ff,
@@ -528,6 +657,40 @@ export class RemotePlayersManager {
       const lensR = lensL.clone();
       lensR.position.x = 0.085;
       av.glassesSlot.add(bridge, lensL, lensR);
+    } else if (cfg.g === 'jeep_aviator') {
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.22 });
+      const lensMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.12 });
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.035), frameMat);
+      bridge.position.set(0, 0.045, 0.195);
+      const lL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.025, 8), lensMat);
+      lL.rotation.x = Math.PI / 2;
+      lL.position.set(-0.085, 0.01, 0.198);
+      const lR = lL.clone();
+      lR.position.x = 0.085;
+      av.glassesSlot.add(bridge, lL, lR);
+    } else if (cfg.g === 'maffucci_monocle') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.012, 6, 16), goldMat);
+      ring.position.set(0.085, 0.02, 0.198);
+      const lens = new THREE.Mesh(
+        new THREE.CircleGeometry(0.055, 14),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.35 })
+      );
+      lens.position.set(0.085, 0.02, 0.197);
+      const chain = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.18, 0.012), goldMat);
+      chain.position.set(0.145, -0.07, 0.192);
+      av.glassesSlot.add(ring, lens, chain);
+    } else if (cfg.g === 'asc2_cyber') {
+      const v1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.075, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 1.5, transparent: true, opacity: 0.9 })
+      );
+      v1.position.set(0, 0.03, 0.195);
+      const v2 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.025, 0.065),
+        new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x06b6d4, emissiveIntensity: 1.7 })
+      );
+      v2.position.set(0, -0.015, 0.2);
+      av.glassesSlot.add(v1, v2);
     } else if (cfg.g === 'cyber_visor') {
       const visorMat = new THREE.MeshStandardMaterial({
         color: 0x38e8ff,
@@ -586,6 +749,49 @@ export class RemotePlayersManager {
           coin.position.set(Math.cos(a) * 0.52, 0.16, Math.sin(a) * 0.52);
           spinGrp.add(coin);
         }
+      } else if (effectiveAura === 'triplete_aura') {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.36, 0.52, 24),
+          new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        spinGrp.add(ring);
+        for (let i = 0; i < 3; i += 1) {
+          const a = (i / 3) * Math.PI * 2;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), goldMat);
+          star.position.set(Math.cos(a) * 0.5, 0.2, Math.sin(a) * 0.5);
+          spinGrp.add(star);
+        }
+      } else if (effectiveAura === 'mercoldi_aura') {
+        const outer = new THREE.Mesh(
+          new THREE.RingGeometry(0.38, 0.54, 24),
+          new THREE.MeshBasicMaterial({ color: 0xc084fc, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+        );
+        outer.rotation.x = -Math.PI / 2;
+        const inner = new THREE.Mesh(
+          new THREE.RingGeometry(0.24, 0.32, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffd54f, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        );
+        inner.rotation.x = -Math.PI / 2;
+        inner.position.y = 0.01;
+        spinGrp.add(outer, inner);
+      } else if (effectiveAura === 'master_chef_aura') {
+        const rgbMat = new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+        });
+        av.rgbMaterials.push(rgbMat);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.56, 28), rgbMat);
+        ring.rotation.x = -Math.PI / 2;
+        spinGrp.add(ring);
+        for (let i = 0; i < 8; i += 1) {
+          const a = (i / 8) * Math.PI * 2;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), goldMat);
+          star.position.set(Math.cos(a) * 0.54, 0.18 + (i % 2) * 0.14, Math.sin(a) * 0.54);
+          spinGrp.add(star);
+        }
       } else if (effectiveAura === 'patron_aura') {
         const outer = new THREE.Mesh(
           new THREE.RingGeometry(0.38, 0.54, 24),
@@ -639,6 +845,36 @@ export class RemotePlayersManager {
         oil.position.y = 0.022;
         petGrp.add(panBody, handle, oil);
         petGrp.rotation.x = 0.35;
+      } else if (cfg.p === 'mini_jeep') {
+        const sandMat = new THREE.MeshStandardMaterial({ color: 0xc5b6a3, roughness: 0.35, metalness: 0.25, flatShading: true });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x161820, roughness: 0.4, flatShading: true });
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.28), sandMat);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.15), roofMat);
+        cabin.position.set(0, 0.07, -0.02);
+        const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.02), lightMat);
+        hlL.position.set(-0.055, 0.01, 0.145);
+        const hlR = hlL.clone();
+        hlR.position.x = 0.055;
+        petGrp.add(body, cabin, hlL, hlR);
+        for (const [wx, wz] of [[-0.095, 0.08], [0.095, 0.08], [-0.095, -0.08], [0.095, -0.08]]) {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.028, 8), roofMat);
+          wh.rotation.z = Math.PI / 2;
+          wh.position.set(wx, -0.04, wz);
+          petGrp.add(wh);
+        }
+      } else if (cfg.p === 'patron_crystal') {
+        const cMat = new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0x38e8ff, emissiveIntensity: 0.9, metalness: 0.85, roughness: 0.12 });
+        const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), cMat);
+        crys.scale.set(0.8, 1.45, 0.8);
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.014, 6, 16), goldMat);
+        r1.rotation.x = Math.PI / 3;
+        const r2 = new THREE.Mesh(
+          new THREE.TorusGeometry(0.19, 0.012, 6, 16),
+          new THREE.MeshBasicMaterial({ color: 0x38e8ff })
+        );
+        r2.rotation.y = Math.PI / 3;
+        petGrp.add(crys, r1, r2);
       } else if (cfg.p === 'mini_ball') {
         const ball = new THREE.Mesh(
           new THREE.IcosahedronGeometry(0.12, 1),
@@ -1003,8 +1239,10 @@ export class RemotePlayersManager {
     }
     this._sharedJuveTex?.dispose();
     this._sharedIbizaTex?.dispose();
+    this._sharedGiaguaroTex?.dispose();
     this._sharedJuveTex = null;
     this._sharedIbizaTex = null;
+    this._sharedGiaguaroTex = null;
     this.scene.remove(this.root);
     disposeObject3D(this.root);
   }

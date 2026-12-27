@@ -1,10 +1,22 @@
-export const APP_VERSION = '5.5.0';
+export const APP_VERSION = '5.6.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.6.0',
+    title: '🏆 16 Nuove Personalizzazioni 3D Sbloccabili via Missioni, Obiettivi, Prestigio & Ascensione!',
+    tag: 'ATTUALE',
+    changes: [
+      '👕 4 Nuovi Outfit Esclusivi: ⚔️ Armatura degli Spettri (Raid WoW), 🐆 Giacca del Giaguaro (10 Mosse del Giaguaro), 👨‍🍳 Giacca da Chef Stellato (40 Piatti Ricettario) e 🔇 Giacca Intoccabile P3 (Prestigio 3)!',
+      '🎩 3 Nuovi Cappelli Esclusivi: 🪣 Cappello Pescatore VIP (Capitolo 2), 🦉 Cappuccio Gufo delle 05:00 (Nottata) e 🚀 Diadema Supersonic Legend (SSL su Rocket League)!',
+      '🕶️ 3 Nuovi Occhiali Esclusivi: 🚙 Aviator da Jeep Avenger (possiedi Jeep), 🧐 Monocolo del Maffucci (Prestigio 1) e ⚡ Visiera Cyber-Versilia II (Ascensione II)!',
+      '✨ 3 Nuove Aure 3D Esclusive: 🏆 Aura del Triplete (Triplete Friggitora), 🎺 Aura Imperiale del Mercoldì (Prestigio 4) e 🌟 Aura dei 150 Piatti (Ricettario 100%)!',
+      '🐙 2 Nuovi Pet 3D & 1 Capigliatura Leggendaria: 🚙 Mini-Jeep Avenger 3D sulla spalla (Capitolo 4), 💎 Cristallo del Patron II (Ascensione II) e ⚡ Ciuffo Super Oro (Prestigio 10 / Ascensione I+)!',
+      '🔔 Notifica automatica nell’HUD ogni volta che un capitolo o obiettivo sblocca un nuovo stile + contatore collezione X/Y nell’Armadio!',
+    ],
+  },
+  {
     version: '5.5.0',
     title: '🕺 MULTIPLAYER FASE 3 (Emote 3D, Coriandoli Live & Scheda Amici) + Armadio 3D in Camera & Pelato!',
-    tag: 'ATTUALE',
     changes: [
       '👔 Armadio & Specchio del Berò ora acquistabile nel Negozio del Berò (4.500 € base, già da Prestigio 0): una volta comprato compare come mobile 3D interattivo con specchio sulla parete Nord-Est della Camera del Berò! Nessun oggetto estetico gratis all’inizio: tutto va comprato o sbloccato.',
       '🧑‍🦲 Aggiunta la nuova acconciatura "Pelato (Testa Lucida)" con riflesso lucido 3D!',

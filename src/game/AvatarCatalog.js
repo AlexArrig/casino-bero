@@ -65,12 +65,54 @@ export const AVATAR_ITEMS = {
       color: '#14131c',
       desc: 'Smoking nero con risvolti dorati da high-roller del Casinò Berò!',
     },
+    // --- SBLOCCABILI CON OBIETTIVI / MISSIONI / PRESTIGIO / ASCENSIONE ---
+    {
+      id: 'spettri_armor',
+      name: 'Armatura degli Spettri',
+      icon: '⚔️',
+      price: 0,
+      reqAchievement: 'wow_spettri',
+      unlockLabel: '🏆 Obiettivo: Veterano degli Spettri (1 Raid WoW)',
+      color: '#6d28d9',
+      desc: 'Corazza runica viola della gilda GLI SPETTRI!',
+    },
+    {
+      id: 'giaguaro_suit',
+      name: 'Giacca del Giaguaro',
+      icon: '🐆',
+      price: 0,
+      reqAchievement: 'giaguaro_10',
+      unlockLabel: '🏆 Obiettivo: Giaguaro Leggendario (10 Mosse)',
+      color: '#d97706',
+      desc: 'Giacca maculata nero-oro per chi non sente mai la sveglia!',
+    },
+    {
+      id: 'chef_coat',
+      name: 'Giacca da Chef Stellato',
+      icon: '👨‍🍳',
+      price: 0,
+      reqAchievement: 'recipes_40',
+      unlockLabel: '🏆 Obiettivo: 40 Piatti nel Ricettario',
+      color: '#f8fafc',
+      desc: 'Divisa bianca a doppio petto con bottoni d’oro della Friggitora!',
+    },
+    {
+      id: 'prestige3_tux',
+      name: 'Giacca Intoccabile P3',
+      icon: '🔇',
+      price: 0,
+      minPrestige: 3,
+      unlockLabel: '⭐ Prestigio 3 (Intoccabile della Serra)',
+      color: '#881337',
+      desc: 'Velluto bordeaux e oro imperiale riservato ai Prestigio 3+!',
+    },
     {
       id: 'patron_diamond',
       name: 'Armatura del Patron',
       icon: '🔱',
       price: 0,
       minAscension: 1,
+      unlockLabel: '🔱 Ascensione I (Patron di Camaiore)',
       color: '#0ea5e9',
       desc: 'Esclusivo Ascensione 🔱 I+: completo olografico ciano e oro 24K!',
     },
@@ -116,12 +158,44 @@ export const AVATAR_ITEMS = {
       color: '#ffffff',
       desc: 'Toque bianco altissimo benedetto dall’olio bollente!',
     },
+    // --- SBLOCCABILI ---
+    {
+      id: 'bucket_versilia',
+      name: 'Cappello Pescatore VIP',
+      icon: '🪣',
+      price: 0,
+      reqChapter: 'cap2',
+      unlockLabel: '📜 Missione: Completa Capitolo 2',
+      color: '#f59e0b',
+      desc: 'Cappello pescatore oro-mare da vero Re del Mercoldì!',
+    },
+    {
+      id: 'night_owl_hood',
+      name: 'Cappuccio Gufo delle 05:00',
+      icon: '🦉',
+      price: 0,
+      reqAchievement: 'all_nighter',
+      unlockLabel: '🏆 Obiettivo: Gufo delle 05:00 (Fai Nottata)',
+      color: '#312e81',
+      desc: 'Cappuccio notturno blu-indaco con occhi dorati luminosi!',
+    },
+    {
+      id: 'ssl_tiara',
+      name: 'Diadema Supersonic Legend',
+      icon: '🚀',
+      price: 0,
+      reqAchievement: 'rl_ssl',
+      unlockLabel: '🏆 Obiettivo: Raggiungi SSL su Rocket League',
+      color: '#e879f9',
+      desc: 'Emblema Supersonic Legend bianco-viola fluttuante sulla fronte!',
+    },
     {
       id: 'royal_crown',
       name: 'Corona Reale d’Oro',
       icon: '👑',
       price: 0,
       minPrestige: 5,
+      unlockLabel: '⭐ Prestigio 5 (Leggenda della Versilia)',
       color: '#ffd54f',
       desc: 'Esclusiva Prestigio ⭐5+: corona d’oro massiccio con gemme!',
     },
@@ -131,6 +205,7 @@ export const AVATAR_ITEMS = {
       icon: '😇',
       price: 0,
       minAscension: 1,
+      unlockLabel: '🔱 Ascensione I (Patron di Camaiore)',
       color: '#38e8ff',
       desc: 'Esclusiva Ascensione 🔱 I+: aureola olografica rotante sopra la testa!',
     },
@@ -168,6 +243,37 @@ export const AVATAR_ITEMS = {
       color: '#38e8ff',
       desc: 'Visiera futuristica luminosa stile Cyber-Versilia!',
     },
+    // --- SBLOCCABILI ---
+    {
+      id: 'jeep_aviator',
+      name: 'Aviator da Jeep Avenger',
+      icon: '🚙',
+      price: 0,
+      reqAchievement: 'jeep_owner',
+      unlockLabel: '🏆 Obiettivo: Acquista la Jeep Avenger',
+      color: '#d97706',
+      desc: 'Occhiali a goccia specchiati bronzo-sabbia da vero proprietario di Jeep!',
+    },
+    {
+      id: 'maffucci_monocle',
+      name: 'Monocolo del Maffucci',
+      icon: '🧐',
+      price: 0,
+      minPrestige: 1,
+      unlockLabel: '⭐ Prestigio 1 (L’Erede del Maffucci)',
+      color: '#fbbf24',
+      desc: 'Monocolo d’oro con catenella da vero signore con la Carta del Maffucci!',
+    },
+    {
+      id: 'asc2_cyber',
+      name: 'Visiera Cyber-Versilia II',
+      icon: '⚡',
+      price: 0,
+      minAscension: 2,
+      unlockLabel: '🔱 Ascensione II (Imperatore della Versilia)',
+      color: '#f472b6',
+      desc: 'Doppia visiera olografica magenta & ciano per gli Ascesi di Grado II!',
+    },
   ],
 
   aura: [
@@ -202,12 +308,44 @@ export const AVATAR_ITEMS = {
       color: '#ffd54f',
       desc: 'Monete d’oro 3D che orbitano continuamente ai tuoi piedi!',
     },
+    // --- SBLOCCABILI ---
+    {
+      id: 'triplete_aura',
+      name: 'Aura del Triplete',
+      icon: '🏆',
+      price: 0,
+      reqAchievement: 'triplete_first',
+      unlockLabel: '🏆 Obiettivo: Triplete della Friggitora',
+      color: '#22c55e',
+      desc: 'Anello smeraldo & oro con 3 stelle orbitanti per chi ha fatto Triplete!',
+    },
+    {
+      id: 'mercoldi_aura',
+      name: 'Aura Imperiale del Mercoldì',
+      icon: '🎺',
+      price: 0,
+      minPrestige: 4,
+      unlockLabel: '⭐ Prestigio 4 (Imperatore del Mercoldì)',
+      color: '#c084fc',
+      desc: 'Doppio cerchio porpora-oro dedicato ai sovrani del Mercoldì!',
+    },
+    {
+      id: 'master_chef_aura',
+      name: 'Aura dei 150 Piatti',
+      icon: '🌟',
+      price: 0,
+      reqAchievement: 'recipes_all',
+      unlockLabel: '🏆 Obiettivo: Ricettario 100% (150/150 Piatti)',
+      color: '#fde047',
+      desc: 'Sigillo leggendario oro-arcobaleno per chi ha scoperto tutti i 150 piatti!',
+    },
     {
       id: 'patron_aura',
       name: 'Sigillo del Patron',
       icon: '🔱',
       price: 0,
       minAscension: 1,
+      unlockLabel: '🔱 Ascensione I (Patron di Camaiore)',
       color: '#38e8ff',
       desc: 'Esclusiva Ascensione 🔱 I+: doppio sigillo olografico rotante!',
     },
@@ -245,14 +383,36 @@ export const AVATAR_ITEMS = {
       color: '#a855f7',
       desc: 'Un polpetto animato viola-oro che ti segue ovunque in stanza!',
     },
+    // --- SBLOCCABILI ---
+    {
+      id: 'mini_jeep',
+      name: 'Mini-Jeep Avenger 3D',
+      icon: '🚙',
+      price: 0,
+      reqChapter: 'cap4',
+      unlockLabel: '📜 Missione: Completa Capitolo 4',
+      color: '#c5b6a3',
+      desc: 'Miniatura 3D color Sabbia della Jeep Avenger che vola sulla tua spalla!',
+    },
     {
       id: 'golden_polpo',
       name: 'Polpo d’Oro 24K',
       icon: '🌟',
       price: 0,
       minPrestige: 2,
+      unlockLabel: '⭐ Prestigio 2 (Socio del Polpo)',
       color: '#ffd54f',
       desc: 'Esclusivo Prestigio ⭐2+: Mini-Polpo in oro massiccio 24 carati!',
+    },
+    {
+      id: 'patron_crystal',
+      name: 'Cristallo del Patron II',
+      icon: '💎',
+      price: 0,
+      minAscension: 2,
+      unlockLabel: '🔱 Ascensione II (Imperatore della Versilia)',
+      color: '#38e8ff',
+      desc: 'Cristallo olografico con anelli orbitanti per gli Ascesi di Grado II!',
     },
   ],
 
@@ -264,6 +424,17 @@ export const AVATAR_ITEMS = {
     { id: 'blonde', name: 'Biondo Oro', icon: '💛', price: 350, color: '#d4a338', desc: 'Colpi di sole da spiaggia.' },
     { id: 'silver', name: 'Platino VIP', icon: '🤍', price: 650, color: '#cbd5e1', desc: 'Look argentato da veterano.' },
     { id: 'neon', name: 'Ciano Cyber', icon: '🩵', price: 950, color: '#22d3ee', desc: 'Tinta neon da gamer estremo.' },
+    // --- SBLOCCABILE ---
+    {
+      id: 'super_gold',
+      name: 'Ciuffo Super Oro',
+      icon: '⚡',
+      price: 0,
+      minPrestige: 10,
+      unlockLabel: '⭐ Prestigio 10 (o Ascensione 🔱 I+)',
+      color: '#fde047',
+      desc: 'Capigliatura dorata luminosa da leggenda assoluta di Prestigio 10+!',
+    },
   ],
 };
 
@@ -296,6 +467,26 @@ export function getAvatarItem(slot, itemId) {
 
 export function avatarKey(slot, itemId) {
   return `${slot}:${itemId}`;
+}
+
+export function getAvatarRewardsForAchievement(achievementId) {
+  const out = [];
+  for (const [slot, list] of Object.entries(AVATAR_ITEMS)) {
+    for (const item of list) {
+      if (item.reqAchievement === achievementId) out.push({ slot, item });
+    }
+  }
+  return out;
+}
+
+export function getAvatarRewardsForChapter(chapterId) {
+  const out = [];
+  for (const [slot, list] of Object.entries(AVATAR_ITEMS)) {
+    for (const item of list) {
+      if (item.reqChapter === chapterId) out.push({ slot, item });
+    }
+  }
+  return out;
 }
 
 export function sanitizeAvatarPayload(raw) {

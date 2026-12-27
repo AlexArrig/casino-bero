@@ -69,9 +69,12 @@ import {
   toRoman,
 } from './AscensionCatalog.js';
 import {
+  AVATAR_ITEMS,
   avatarKey,
   DEFAULT_AVATAR_EQUIPPED,
   getAvatarItem,
+  getAvatarRewardsForAchievement,
+  getAvatarRewardsForChapter,
   sanitizeAvatarPayload,
 } from './AvatarCatalog.js';
 
@@ -910,17 +913,47 @@ export class GameState {
     return { ok: true, cost };
   }
 
+  getAvatarItemLockReason(item) {
+    if (!item) return 'Oggetto non trovato';
+    if (item.reqAchievement && !(this.achievements || []).includes(item.reqAchievement)) {
+      return item.unlockLabel || 'Obiettivo non ancora sbloccato';
+    }
+    if (
+      item.reqChapter &&
+      !(this.claimedChapters || []).includes(item.reqChapter) &&
+      (this.prestigeStars || 0) < 1 &&
+      (this.ascensionLevel || 0) < 1
+    ) {
+      return item.unlockLabel || 'Capitolo non ancora completato';
+    }
+    if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
+      return item.unlockLabel || `Richiede Prestigio ⭐${item.minPrestige}`;
+    }
+    if (item.minAscension && (this.ascensionLevel || 0) < item.minAscension) {
+      return item.unlockLabel || `Richiede Ascensione 🔱 ${toRoman(item.minAscension)}`;
+    }
+    return null;
+  }
+
   isAvatarItemUnlocked(slot, itemOrId) {
     const item = typeof itemOrId === 'string' ? getAvatarItem(slot, itemOrId) : itemOrId;
     if (!item) return false;
-    if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
-      return false;
-    }
-    if (item.minAscension && (this.ascensionLevel || 0) < item.minAscension) {
-      return false;
-    }
+    if (this.getAvatarItemLockReason(item)) return false;
     if ((item.price || 0) <= 0) return true;
     return this.avatarOwned.includes(avatarKey(slot, item.id));
+  }
+
+  getAvatarCollectionStats() {
+    let unlocked = 0;
+    let total = 0;
+    for (const [slot, list] of Object.entries(AVATAR_ITEMS)) {
+      for (const item of list) {
+        if (item.id === 'auto' || item.id === 'none') continue;
+        total += 1;
+        if (this.isAvatarItemUnlocked(slot, item)) unlocked += 1;
+      }
+    }
+    return { unlocked, total };
   }
 
   buyOrEquipAvatarItem(slot, itemId) {
@@ -930,11 +963,9 @@ export class GameState {
     const item = getAvatarItem(slot, itemId);
     if (!item) return { ok: false, message: 'Oggetto stile non trovato.' };
 
-    if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
-      return { ok: false, message: `Richiede Prestigio ⭐${item.minPrestige} (o Ascensione)!` };
-    }
-    if (item.minAscension && (this.ascensionLevel || 0) < item.minAscension) {
-      return { ok: false, message: `Richiede Ascensione 🔱 ${toRoman(item.minAscension)}!` };
+    const lockReason = this.getAvatarItemLockReason(item);
+    if (lockReason) {
+      return { ok: false, message: `🔒 Bloccato: ${lockReason}` };
     }
 
     const key = avatarKey(slot, item.id);
@@ -2118,6 +2149,9 @@ export class GameState {
     this._emit('confetti');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: st.rewardEuro });
+    for (const { item } of getAvatarRewardsForChapter(st.id)) {
+      this.notify(`👔 Nuovo stile sbloccato nell’Armadio: ${item.icon} ${item.name}!`, 'win');
+    }
     this._emit('stateChange');
     this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${st.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
     return { ok: true, chapter: st };
@@ -4102,6 +4136,9 @@ export class GameState {
           this.totalWon += meta.reward;
           this._emit('achievementUnlocked', meta);
           this._emit('confetti');
+          for (const { item } of getAvatarRewardsForAchievement(meta.id)) {
+            this.notify(`👔 Nuovo stile sbloccato nell’Armadio: ${item.icon} ${item.name}!`, 'win');
+          }
         }
         unlockedAny = true;
       }

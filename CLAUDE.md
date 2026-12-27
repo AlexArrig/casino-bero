@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.5.0`
+- **Versione attuale:** `v5.6.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -59,7 +59,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.5.0) + script build/deploy
+├── package.json                  # Versione corrente (5.6.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── worker/
@@ -182,7 +182,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 
 ### ✅ Fase 2 — Completata (`v5.4.0` + `v5.5.0`)
 - **Armadio 3D in Camera (`v5.5.0`):** acquistabile dal Negozio del Berò (`4.500 €` base già da Prestigio 0, `hasWardrobe` conservato tra Prestigio/Ascensione), appare sulla parete Nord-Est `(3.05, 0, 6.82)` come mobile 3D interattivo con specchio. Nessun oggetto estetico gratis all'inizio (tutti gli outfit e le acconciature, inclusa **`bald` Pelato Testa Lucida**, vanno acquistati o sbloccati).
-- **Catalogo & Sync 3D:** `AvatarCatalog.js` (8 outfit, 7 cappelli, 4 occhiali, 5 aure 3D, 5 pet sulla spalla, 7 stili capelli) + `gameState.avatarOwned` / `avatarEquipped` sincronizzati live via `LobbyClient` → `LobbyRoom` → `RemotePlayersManager`.
+- **Catalogo & Sync 3D (`v5.6.0`):** `AvatarCatalog.js` con 47 oggetti totali tra acquistabili e **16 premi esclusivi sbloccabili solo giocando** (Capitoli 2/4, Obiettivi `wow_spettri`, `giaguaro_10`, `recipes_40`, `recipes_all`, `all_nighter`, `rl_ssl`, `jeep_owner`, `triplete_first`, Prestigio ⭐1/2/3/4/5/10 e Ascensione 🔱 I/II) + `gameState.avatarOwned` / `avatarEquipped` sincronizzati live via `LobbyClient` → `LobbyRoom` → `RemotePlayersManager`.
 
 ### ✅ Fase 3 — Completata (`v5.5.0`)
 - **Emote 3D (tasti `1–5` + bottone HUD `😄 Emote`):** `wave` (👋 Saluta), `cheer` (🎉 Esulta), `monty` (😤 Il Monty), `giaguaro` (🐆 Giaguaro), `dance` (🕺 Balletto) con animazioni 3D dedicate su braccia/gambe/testa/corpo e fumetto live sopra la testa.

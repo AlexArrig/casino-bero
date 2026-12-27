@@ -17,6 +17,7 @@ const HAIR_HEX = {
   blonde: '#d4a338',
   silver: '#cbd5e1',
   neon: '#22d3ee',
+  super_gold: '#fde047',
 };
 
 export class WardrobeModal {
@@ -124,6 +125,43 @@ export class WardrobeModal {
           ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (effAura === 'triplete_aura') {
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 46, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 3; i += 1) {
+          const a = t * 2.2 + (i / 3) * Math.PI * 2;
+          ctx.fillStyle = '#ffd54f';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * 46, footY - 4 + Math.sin(a) * 11, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (effAura === 'mercoldi_aura') {
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 47, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 34, 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (effAura === 'master_chef_aura') {
+        ctx.strokeStyle = `hsl(${(t * 110) % 360}, 95%, 62%)`;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 48, 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 6; i += 1) {
+          const a = t * 2.6 + (i / 6) * Math.PI * 2;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * 48, footY - 5 + Math.sin(a) * 12, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (effAura === 'patron_aura') {
         ctx.strokeStyle = '#38e8ff';
         ctx.lineWidth = 5;
@@ -187,6 +225,42 @@ export class WardrobeModal {
         ctx.arc(torsoX + 8 + ((i * 15) % 34), torsoY + 10 + ((i * 17) % 34), 4, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (av.s === 'giaguaro_suit') {
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+      for (let i = 0; i < 9; i += 1) {
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.arc(torsoX + 7 + ((i * 13) % 34), torsoY + 8 + ((i * 17) % 36), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (av.s === 'chef_coat') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(torsoX + 10, torsoY, 28, 7);
+      ctx.fillStyle = '#ffd54f';
+      for (const yOff of [14, 26, 38]) {
+        ctx.fillRect(cx - 8, torsoY + yOff, 4, 4);
+        ctx.fillRect(cx + 4, torsoY + yOff, 4, 4);
+      }
+    } else if (av.s === 'spettri_armor') {
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+      ctx.fillStyle = '#c084fc';
+      ctx.fillRect(torsoX - 4, torsoY, 15, 9);
+      ctx.fillRect(torsoX + torsoW - 11, torsoY, 15, 9);
+      ctx.beginPath();
+      ctx.arc(cx, torsoY + 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (av.s === 'prestige3_tux') {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+      ctx.fillStyle = '#ffd54f';
+      ctx.fillRect(torsoX + 4, torsoY + 8, 8, 36);
+      ctx.beginPath();
+      ctx.arc(cx + 12, torsoY + 16, 5, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.fillStyle = av.s === 'gaming_rgb' ? '#1b1938' : shirtBase;
       ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
@@ -239,6 +313,26 @@ export class WardrobeModal {
       ctx.fillStyle = '#090b10';
       ctx.fillRect(cx - 14, headY + 13, 11, 8);
       ctx.fillRect(cx + 3, headY + 13, 11, 8);
+    } else if (av.g === 'jeep_aviator') {
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(cx - 16, headY + 12, 32, 2.5);
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(cx - 8, headY + 17, 6, 0, Math.PI * 2);
+      ctx.arc(cx + 8, headY + 17, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (av.g === 'maffucci_monocle') {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx + 8, headY + 16, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillRect(cx + 14, headY + 18, 2, 16);
+    } else if (av.g === 'asc2_cyber') {
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.9)';
+      ctx.fillRect(cx - 18, headY + 11, 36, 7);
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillRect(cx - 19, headY + 18, 38, 3);
     } else if (av.g === 'cyber_visor') {
       ctx.fillStyle = 'rgba(56, 232, 255, 0.9)';
       ctx.fillRect(cx - 17, headY + 12, 34, 9);
@@ -292,6 +386,28 @@ export class WardrobeModal {
       ctx.lineTo(cx + 14, headY - 2);
       ctx.closePath();
       ctx.fill();
+    } else if (effHat === 'bucket_versilia') {
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(headX - 1, headY - 12, 36, 14);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(headX - 1, headY - 3, 36, 4);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(headX - 8, headY + 1, 50, 5);
+    } else if (effHat === 'night_owl_hood') {
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(headX - 3, headY - 12, 40, 18);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx - 7, headY - 3, 3.5, 0, Math.PI * 2);
+      ctx.arc(cx + 7, headY - 3, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (effHat === 'ssl_tiara') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(cx - 18, headY - 11, 36, 6);
+      ctx.fillStyle = '#e879f9';
+      ctx.beginPath();
+      ctx.arc(cx, headY - 10, 6, 0, Math.PI * 2);
+      ctx.fill();
     } else if (effHat === 'patron_halo') {
       ctx.strokeStyle = '#38e8ff';
       ctx.lineWidth = 4;
@@ -325,6 +441,27 @@ export class WardrobeModal {
         ctx.beginPath();
         ctx.arc(px, py, 7, 0, Math.PI * 2);
         ctx.fill();
+      } else if (av.p === 'mini_jeep') {
+        ctx.fillStyle = '#c5b6a3';
+        ctx.fillRect(px - 14, py - 5, 28, 12);
+        ctx.fillStyle = '#161820';
+        ctx.fillRect(px - 9, py - 12, 18, 8);
+        ctx.fillRect(px - 12, py + 6, 7, 5);
+        ctx.fillRect(px + 5, py + 6, 7, 5);
+      } else if (av.p === 'patron_crystal') {
+        ctx.fillStyle = '#38e8ff';
+        ctx.beginPath();
+        ctx.moveTo(px, py - 14);
+        ctx.lineTo(px + 9, py);
+        ctx.lineTo(px, py + 14);
+        ctx.lineTo(px - 9, py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 14, 5, 0.3, 0, Math.PI * 2);
+        ctx.stroke();
       } else if (av.p === 'mini_ball') {
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
@@ -386,6 +523,7 @@ export class WardrobeModal {
     }
 
     const items = AVATAR_ITEMS[this.activeTab] || [];
+    const colStats = gs.getAvatarCollectionStats();
 
     const tabsHtml = AVATAR_SLOTS.map(
       (slot) => `
@@ -398,12 +536,12 @@ export class WardrobeModal {
     const itemsHtml = items
       .map((item) => {
         const isEquipped = eq[this.activeTab] === item.id;
+        const lockReason = gs.getAvatarItemLockReason(item);
         const unlocked = gs.isAvatarItemUnlocked(this.activeTab, item);
         const price = gs.getScaledPrice(item.price || 0);
-        const lockedPrestige =
-          item.minPrestige && (gs.prestigeStars || 0) < item.minPrestige && (gs.ascensionLevel || 0) < 1;
-        const lockedAscension = item.minAscension && (gs.ascensionLevel || 0) < item.minAscension;
-        const lockedSpecial = Boolean(lockedPrestige || lockedAscension);
+        const isRewardItem = Boolean(
+          item.reqAchievement || item.reqChapter || item.minPrestige || item.minAscension
+        );
         const canAfford = gs.money >= price;
 
         let badge = '';
@@ -412,18 +550,23 @@ export class WardrobeModal {
         if (isEquipped) {
           badge = '<span class="shop-owned">INDOSSATO ✓</span>';
           btnHtml = `<button type="button" class="shop-buy-btn" disabled>Attivo ✓</button>`;
-        } else if (lockedSpecial) {
-          const reqTxt = lockedAscension
-            ? `🔒 Asc. 🔱 ${toRoman(item.minAscension)}`
-            : `🔒 Prestigio ⭐${item.minPrestige}`;
-          badge = `<span class="shop-bonus">${reqTxt}</span>`;
-          btnHtml = `<button type="button" class="shop-buy-btn" disabled>${reqTxt}</button>`;
+        } else if (lockReason) {
+          badge = `<span class="shop-bonus">🔒 PREMIO</span>`;
+          btnHtml = `<button type="button" class="shop-buy-btn" disabled>Bloccato</button>`;
         } else if (unlocked) {
-          badge = item.price > 0 ? '<span class="shop-owned">POSSEDUTO</span>' : '<span class="shop-bonus">BASE</span>';
+          badge = isRewardItem
+            ? '<span class="shop-owned">PREMIO SBLOCCATO ✓</span>'
+            : item.price > 0
+              ? '<span class="shop-owned">POSSEDUTO</span>'
+              : '<span class="shop-bonus">BASE</span>';
           btnHtml = `<button type="button" class="shop-buy-btn play" data-equip="${item.id}">Indossa</button>`;
         } else {
           btnHtml = `<button type="button" class="shop-buy-btn trophy" data-equip="${item.id}" ${canAfford ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`;
         }
+
+        const unlockLine = lockReason
+          ? `<div class="shop-item-desc" style="color:#fde047;margin-top:3px">🔒 ${escapeHtml(lockReason)}</div>`
+          : '';
 
         return `
           <div class="shop-item ${isEquipped ? 'unlocked' : ''}">
@@ -432,6 +575,7 @@ export class WardrobeModal {
               <div>
                 <div class="shop-item-title">${escapeHtml(item.name)} ${badge}</div>
                 <div class="shop-item-desc">${escapeHtml(item.desc)}</div>
+                ${unlockLine}
               </div>
             </div>
             ${btnHtml}
@@ -447,7 +591,7 @@ export class WardrobeModal {
             <div class="modal-kicker">Stanza Condivisa · Personalizzazione 3D Live</div>
             <h2 class="modal-title">👔 Armadio & Stile del Berò</h2>
             <div class="modal-sub">
-              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Gli oggetti restano per sempre anche tra Prestigio e Ascensione!
+              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Sbloccati: <strong>${colStats.unlocked}/${colStats.total}</strong> · Si conservano tra Prestigio e Ascensione!
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
