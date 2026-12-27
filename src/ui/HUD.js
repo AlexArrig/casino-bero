@@ -71,6 +71,9 @@ export class HUD {
             <button type="button" class="hud-quick-btn emote hidden" data-ref="emoteToggleBtn" aria-label="Emote 3D">
               😄 Emote
             </button>
+            <button type="button" class="hud-quick-btn chat hidden" data-ref="chatToggleBtn" aria-label="Chat della stanza">
+              💬 Chat
+            </button>
             <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
             <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
               🌙 Dormi
@@ -87,7 +90,7 @@ export class HUD {
                 `<button type="button" class="emote-btn" data-emote="${em.id}" title="${em.name} (Tasto ${em.key})"><span>${em.icon}</span><small>${em.name}</small></button>`
             ).join('')}
           </div>
-          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · E Interagisci · 1-5 Emote · P Telefono · Esc Pausa</div>
+          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · E Interagisci · 1-5 Emote · Invio Chat · P Telefono · Esc Pausa</div>
           <div class="gta-radar-wrap hidden" data-ref="radarWrap">
             <canvas width="128" height="128" class="gta-radar-canvas" data-ref="radarCanvas"></canvas>
             <div class="gta-radar-n">N</div>
@@ -170,6 +173,11 @@ export class HUD {
       this._elements.emoteBar?.classList.toggle('hidden', !this._emoteBarOpen);
     };
     this._elements.emoteToggleBtn?.addEventListener('click', this._onEmoteToggleClick);
+    this._onChatToggleClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onOpenChat?.();
+    };
+    this._elements.chatToggleBtn?.addEventListener('click', this._onChatToggleClick);
 
     this._onEmoteBarClick = (event) => {
       const btn = event.target.closest('[data-emote]');
@@ -327,6 +335,7 @@ export class HUD {
     if (this._elements.emoteToggleBtn) {
       const showEmote = this._onlineEnabled && this._lastGameState?.mode === GameMode.PLAYING;
       this._elements.emoteToggleBtn.classList.toggle('hidden', !showEmote);
+      this._elements.chatToggleBtn?.classList.toggle('hidden', !showEmote);
     }
   }
 
@@ -895,6 +904,7 @@ export class HUD {
     if (this._elements.emoteToggleBtn) {
       const showEmote = isPlaying && Boolean(this._onlineEnabled);
       this._elements.emoteToggleBtn.classList.toggle('hidden', !showEmote);
+      this._elements.chatToggleBtn?.classList.toggle('hidden', !showEmote);
     }
     if (!isPlaying && this._elements.emoteBar) {
       this._emoteBarOpen = false;

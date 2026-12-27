@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.14.1';
+export const APP_VERSION = '5.15.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.15.0',
+    title: '💬 Chat della Casa: scrivi a chi è online!',
+    tag: 'ATTUALE',
+    changes: [
+      '💬 Nuova chat in tempo reale con tutti quelli che sono in Casa: premi Invio per scrivere, Invio per mandare, Esc per chiudere (su mobile c’è il bottone 💬 Chat).',
+      '🗨️ Il messaggio compare in un fumetto sopra la testa di chi scrive, così vedi subito chi sta parlando.',
+      '🕒 Entrando vedi gli ultimi messaggi delle ultime 6 ore; da chiusa la chat mostra i messaggi nuovi per qualche secondo e poi sparisce.',
+      '🛡️ Messaggi fino a 140 caratteri, niente spam a raffica e insulti discriminatori coperti con gli asterischi.',
+      '🔒 Con la Modalità Solo la chat è spenta; mentre scrivi il Berò sta fermo e il gioco non va in pausa.',
+    ],
+  },
+  {
     version: '5.14.1',
     title: '🎵 Nuove canzoni nella Radio del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Nuova canzone nella Radio del Berò: “Le Donne Son Tutte Puttane”.',
       '🎵 Nuova canzone nella Radio del Berò: “Ragazze Disoneste”.',

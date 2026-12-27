@@ -6216,3 +6216,131 @@ body.mobile-ui .touch-btn-jump {
   border-color: #4ade80;
   box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
 }
+
+/* ============================================================
+   Chat della stanza hub (v5.15.0)
+   ============================================================ */
+.chat-panel {
+  position: fixed;
+  left: 14px;
+  bottom: 18px;
+  width: min(420px, calc(100vw - 28px));
+  z-index: 40;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.chat-panel.hidden {
+  display: none;
+}
+.chat-log {
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  scrollbar-width: thin;
+}
+.chat-line {
+  display: none;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(10, 8, 18, 0.72);
+  color: #f2ecdf;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.chat-line.fresh,
+.chat-panel.open .chat-line {
+  display: block;
+}
+.chat-line.mine {
+  background: rgba(46, 213, 115, 0.18);
+}
+.chat-line.system {
+  color: #ffd54f;
+  font-style: italic;
+}
+.chat-line small {
+  opacity: 0.7;
+}
+.chat-time {
+  opacity: 0.55;
+  font-size: 0.85em;
+}
+.chat-panel.open {
+  pointer-events: auto;
+}
+.chat-log:empty {
+  display: none;
+}
+.chat-panel.open .chat-log {
+  background: rgba(10, 8, 18, 0.55);
+  border: 1px solid rgba(244, 196, 78, 0.35);
+  border-radius: 12px;
+  padding: 6px;
+  max-height: 240px;
+}
+.chat-form {
+  display: flex;
+  gap: 6px;
+}
+.chat-form.hidden,
+.chat-hint.hidden {
+  display: none;
+}
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-soft, #d4a246);
+  background: rgba(14, 12, 24, 0.92);
+  color: #fff;
+  font: inherit;
+  outline: none;
+}
+.chat-input:focus {
+  border-color: #ffd54f;
+  box-shadow: 0 0 0 2px rgba(255, 213, 79, 0.25);
+}
+.chat-send,
+.chat-close {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-soft, #d4a246);
+  background: linear-gradient(180deg, #f4c44e, #d79a22);
+  color: #1b1206;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.chat-close {
+  padding: 0 12px;
+  background: rgba(14, 12, 24, 0.92);
+  color: #f2ecdf;
+}
+.chat-hint {
+  font-size: 11.5px;
+  color: rgba(242, 236, 223, 0.7);
+  padding-left: 6px;
+}
+/* Mobile: sopra il joystick, più stretta */
+body.mobile-ui .chat-panel {
+  bottom: 190px;
+  width: min(340px, calc(100vw - 24px));
+  font-size: 12.5px;
+}
+body.mobile-ui .chat-panel.open {
+  bottom: 12px;
+}
+body.mobile-ui .chat-log {
+  max-height: 120px;
+}

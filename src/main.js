@@ -46,6 +46,7 @@ import { WardrobeModal } from './ui/WardrobeModal.js';
 import { PlayerInspectModal } from './ui/PlayerInspectModal.js';
 import { getEmoteById } from './game/AvatarCatalog.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
+import { ChatPanel } from './ui/ChatPanel.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -499,6 +500,9 @@ async function bootstrap() {
   player.init();
 
   let lobbyClient = null;
+  let chatPanel = null;
+  const refreshChatAvailability = () =>
+    chatPanel?.setEnabled(settingsManager.settings.multiplayerMode !== 'off' && Boolean(lobbyClient?.isConnected()));
   const remotePlayers = new RemotePlayersManager(engine.scene, world, {
     onInspectPlayer: (target) => openInspectPlayer(target),
     onWavePlayer: (target) => {
@@ -533,6 +537,7 @@ async function bootstrap() {
     const mpEnabled = cfg.multiplayerMode !== 'off';
     lobbyClient?.setEnabled(mpEnabled);
     hud?.setOnlineCount(lobbyClient?.getOnlineCount() || 0, mpEnabled);
+    refreshChatAvailability();
   });
 
   workModal = new WorkMiniGameModal(modalContainer, gameState, {
@@ -843,6 +848,7 @@ async function bootstrap() {
       },
       onOpenPhone: () => openPhone('home'),
       onTriggerEmote: (emoteId) => triggerLocalEmote(emoteId),
+      onOpenChat: () => openChat(),
       onSleep: handleBedInteraction,
       onOpenAuth: openAuth,
       onWatchJuve: openJuveMatch,
@@ -908,7 +914,42 @@ async function bootstrap() {
   });
   lobbyClient.on('connectionChange', ({ count }) => {
     hud.setOnlineCount(count, settingsManager.settings.multiplayerMode !== 'off');
+    refreshChatAvailability();
   });
+
+  // Chat della stanza hub (v5.15.0): Invio per scrivere, il server rimanda a tutti i presenti.
+  chatPanel = new ChatPanel(document.body, {
+    onSend: (text) => Boolean(lobbyClient?.sendChat(text)),
+    onOpenChange: (open) => {
+      if (open) {
+        input.resetInputs();
+        if (!input.isTouchDevice) input.exitPointerLock();
+      } else if (gameState.mode === GameMode.PLAYING && !input.isTouchDevice) {
+        input.requestPointerLock();
+      }
+    },
+  });
+  chatPanel.init();
+  chatPanel.setVisible(gameState.mode === GameMode.PLAYING);
+  lobbyClient.on('chatHistory', (list) => chatPanel.setHistory(list));
+  lobbyClient.on('chat', (msg) => {
+    chatPanel.addMessage(msg);
+    if (!msg.isMine) remotePlayers.showChatBubble(msg.fromId, msg.text);
+  });
+  lobbyClient.on('chatError', ({ reason }) => {
+    if (reason === 'slow') chatPanel.addSystem('⏳ Piano piano: aspetta un attimo prima di scrivere ancora.');
+  });
+  const openChat = () => {
+    if (settingsManager.settings.multiplayerMode === 'off') {
+      gameState.notify('🔒 Attiva la Stanza Condivisa nel Telefono per usare la chat!', 'info');
+      return;
+    }
+    if (!lobbyClient?.isConnected()) {
+      gameState.notify('📡 Chat non ancora connessa: riprova tra qualche secondo.', 'info');
+      return;
+    }
+    chatPanel.open();
+  };
   const triggerLocalEmote = (emoteId) => {
     const em = getEmoteById(emoteId);
     if (!em) return;
@@ -1102,6 +1143,7 @@ async function bootstrap() {
 
   gameState.on('modeChange', ({ mode }) => {
     hud.setMode(mode);
+    chatPanel?.setVisible(mode === GameMode.PLAYING);
     if (touchControls) {
       touchControls.setVisible(mode === GameMode.PLAYING);
     }
@@ -1147,7 +1189,8 @@ async function bootstrap() {
       }
     } else {
       hud.setPointerLockHint(false);
-      if (gameState.mode === GameMode.PLAYING) {
+      // Scrivendo in chat il puntatore si libera, ma il gioco non va in pausa.
+      if (gameState.mode === GameMode.PLAYING && !chatPanel?.isOpen) {
         gameState.setMode(GameMode.PAUSED);
       }
     }
@@ -1303,6 +1346,7 @@ async function bootstrap() {
       else if (event.code === 'Digit3') triggerLocalEmote('monty');
       else if (event.code === 'Digit4') triggerLocalEmote('giaguaro');
       else if (event.code === 'Digit5') triggerLocalEmote('dance');
+      else if (event.code === 'Enter' || event.code === 'NumpadEnter') openChat();
     }
   };
   window.addEventListener('keydown', onGlobalKeyDown);

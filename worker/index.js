@@ -311,6 +311,30 @@ function sanitizeAvatar(raw) {
   };
 }
 
+// Chat della stanza hub: messaggi corti, limiti anti-spam e storico breve.
+const CHAT_MAX_LEN = 140;
+const CHAT_HISTORY = 30;
+const CHAT_HISTORY_TTL_MS = 6 * 60 * 60 * 1000; // al rientro si vedono solo i messaggi delle ultime 6 ore
+const CHAT_MIN_GAP_MS = 1200;
+const CHAT_BURST = { count: 5, windowMs: 15000 };
+// Insulti razziali e discriminatori: coperti con asterischi.
+const CHAT_BLOCKLIST = ['negro', 'negri', 'frocio', 'froci', 'ricchione', 'nigger', 'nigga', 'faggot', 'zingaro di merda', 'terrone di merda'];
+
+function sanitizeChatText(val) {
+  if (typeof val !== 'string') return '';
+  let text = val
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CHAT_MAX_LEN);
+  for (const word of CHAT_BLOCKLIST) {
+    // Solo parole intere: "Negroni" resta "Negroni".
+    const re = new RegExp(`\\b${word.replace(/ /g, '\\s+')}\\b`, 'gi');
+    text = text.replace(re, (m) => '*'.repeat(m.length));
+  }
+  return text;
+}
+
 export class LobbyRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -356,6 +380,52 @@ export class LobbyRoom extends DurableObject {
       achievementsCount: att.achievementsCount || 0,
       avatar: att.avatar || sanitizeAvatar(null),
     };
+  }
+
+  async _chatHistory() {
+    try {
+      const list = (await this.ctx.storage.get('chat')) || [];
+      const since = Date.now() - CHAT_HISTORY_TTL_MS;
+      return Array.isArray(list) ? list.filter((m) => m && m.ts >= since) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async _handleChat(ws, att, data) {
+    const text = sanitizeChatText(data.text);
+    if (!text) return;
+    const now = Date.now();
+    const times = (Array.isArray(att.chatTimes) ? att.chatTimes : []).filter((t) => now - t < CHAT_BURST.windowMs);
+    const last = times[times.length - 1] || 0;
+    if (now - last < CHAT_MIN_GAP_MS || times.length >= CHAT_BURST.count) {
+      try {
+        ws.send(JSON.stringify({ type: 'chat_error', reason: 'slow' }));
+      } catch {
+        // ignora
+      }
+      return;
+    }
+    times.push(now);
+    att.chatTimes = times;
+    this._setAttachment(ws, att);
+    const msg = {
+      id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      fromId: att.id,
+      name: att.username,
+      guest: Boolean(att.guest),
+      text,
+      ts: now,
+    };
+    // Anche il mittente riceve il messaggio: così vede il testo come lo vedono gli altri.
+    this._broadcast({ type: 'chat', msg });
+    try {
+      const history = await this._chatHistory();
+      history.push(msg);
+      await this.ctx.storage.put('chat', history.slice(-CHAT_HISTORY));
+    } catch {
+      // lo storico è un di più: la chat dal vivo funziona comunque
+    }
   }
 
   _broadcast(payload, excludeWs = null) {
@@ -458,6 +528,7 @@ export class LobbyRoom extends DurableObject {
           selfId: playerId,
           username,
           players: existingPlayers,
+          chat: await this._chatHistory(),
         })
       );
     } catch {
@@ -490,6 +561,11 @@ export class LobbyRoom extends DurableObject {
       } catch {
         // ignora
       }
+      return;
+    }
+
+    if (data.type === 'chat') {
+      await this._handleChat(ws, att, data);
       return;
     }
 

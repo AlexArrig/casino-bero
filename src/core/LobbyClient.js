@@ -1,5 +1,9 @@
 const GUEST_KEY = 'casino_bero_lobby_guest_v1';
 
+function isChatMessage(m) {
+  return Boolean(m && typeof m === 'object' && typeof m.text === 'string' && m.text && typeof m.name === 'string');
+}
+
 function getOrCreateGuestCode() {
   try {
     const existing = window.sessionStorage?.getItem(GUEST_KEY);
@@ -179,6 +183,17 @@ export class LobbyClient {
       }
       this._emit('playersChange', { players: this.remotePlayers, count: this.getOnlineCount() });
       this._emit('connectionChange', { connected: true, count: this.getOnlineCount() });
+      this._emit('chatHistory', Array.isArray(msg.chat) ? msg.chat.filter(isChatMessage) : []);
+      return;
+    }
+
+    if (msg.type === 'chat' && isChatMessage(msg.msg)) {
+      this._emit('chat', { ...msg.msg, isMine: msg.msg.fromId === this.selfId });
+      return;
+    }
+
+    if (msg.type === 'chat_error') {
+      this._emit('chatError', { reason: String(msg.reason || '') });
       return;
     }
 
@@ -301,6 +316,22 @@ export class LobbyClient {
     } catch {
       // ignora
     }
+  }
+
+  /** Messaggio nella chat della stanza (max 140 caratteri: il server ripulisce e rimanda a tutti). */
+  sendChat(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (!clean || !this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'chat', text: clean }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  isConnected() {
+    return Boolean(this.enabled && this._ws && this._ws.readyState === WebSocket.OPEN);
   }
 
   sendWave(targetId = '') {

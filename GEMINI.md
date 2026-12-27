@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.14.1`
+- **Versione attuale:** `v5.15.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.14.1) + script build/deploy
+├── package.json                  # Versione corrente (5.15.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -140,6 +140,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
         ├── SocialModal.js        # Classifica (Saldo/Prestigio/Ascensione/Settimana), Sfide, Bacheca, Record
         ├── RadioModal.js         # Player Radio (Soundtrack Casinò Berò + replay/skip/shuffle + stazioni online)
         ├── WardrobeModal.js      # Armadio & Stile Avatar 3D (bloccato fino all'acquisto, anteprima animata, Pelato)
+        ├── ChatPanel.js          # Chat della stanza hub (Invio/💬, storico 6h, fumetti sopra gli avatar)
         ├── PlayerInspectModal.js # Scheda live profilo amici (saldo, playtime, Jeep, Saluta & Giro al Bar 🍻)
         ├── ScratchCardModal.js   # Grattino giornaliero gratuito
         ├── CardsModal.js         # Bustine & Album carte collezionabili
@@ -207,3 +208,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Emote 3D (tasti `1–5` + bottone HUD `😄 Emote`):** `wave` (👋 Saluta), `cheer` (🎉 Esulta), `monty` (😤 Il Monty), `giaguaro` (🐆 Giaguaro), `dance` (🕺 Balletto) con animazioni 3D dedicate su braccia/gambe/testa/corpo e fumetto live sopra la testa.
 - **Coriandoli Live:** broadcast automatico `{ type: 'celebrate' }` su obiettivi sbloccati e vincite/colpacci — esplodono coriandoli 3D direttamente sopra l'avatar dell'amico in stanza!
 - **Scheda Ispezione Amici (`PlayerInspectModal.js`):** puntando un amico `[E]` / Click si apre il profilo live (saldo, giorno, playtime, Jeep, obiettivi, stile) con azioni live: `👋 Saluta`, `🍻 Offri un Giro al Bar` (`toast_round` con coriandoli in sala) e `🎉 Esulta`.
+
+### ✅ Fase 4 — Chat della Casa (`v5.15.0`)
+- **Server (`LobbyRoom`):** messaggio `{ type: 'chat', text }` → `sanitizeChatText` (caratteri di controllo/bidi rimossi, max 140, `CHAT_BLOCKLIST` a parole intere coperta con asterischi), anti-spam per socket (`CHAT_MIN_GAP_MS` 1,2 s + max 5 in 15 s → `chat_error` `slow`), broadcast a tutti mittente incluso, storico ultimi 30 in `ctx.storage` (chiave `chat`) inviato nel `welcome` se più recente di 6 ore.
+- **Client:** `LobbyClient.sendChat` / eventi `chat`, `chatHistory`, `chatError`; `src/ui/ChatPanel.js` (Invio apre, Esc chiude, i tasti nell'input non arrivano a InputManager; aprendo si rilascia il puntatore senza mandare in pausa); fumetto 💬 sopra il nametag con `RemotePlayersManager.showChatBubble`. Spenta con `multiplayerMode: 'off'` o lobby non connessa.

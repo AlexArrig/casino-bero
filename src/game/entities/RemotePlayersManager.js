@@ -281,7 +281,11 @@ export class RemotePlayersManager {
     av.data = normalized;
 
     if (tagChanged) {
-      renderNametagTexture(av.tagCanvas, normalized, av.emoteTimer > 0 ? av.emoteBubble : '');
+      renderNametagTexture(
+        av.tagCanvas,
+        normalized,
+        av.emoteTimer > 0 ? av.emoteBubble : av.chatTimer > 0 ? av.chatBubble : ''
+      );
       av.tagTexture.needsUpdate = true;
     }
     if (cosmeticsChanged) {
@@ -332,6 +336,20 @@ export class RemotePlayersManager {
     renderNametagTexture(av.tagCanvas, av.data, av.emoteBubble);
     av.tagTexture.needsUpdate = true;
     return av.group.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+  }
+
+  /** Fumetto della chat sopra il nametag (non tocca le animazioni). */
+  showChatBubble(playerId, text) {
+    const av = this._avatars.get(playerId);
+    if (!av) return;
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    av.chatBubble = `💬 ${clean.length > 31 ? `${clean.slice(0, 30)}…` : clean}`;
+    av.chatTimer = 6;
+    if (!(av.emoteTimer > 0)) {
+      renderNametagTexture(av.tagCanvas, av.data, av.chatBubble);
+      av.tagTexture.needsUpdate = true;
+    }
   }
 
   getAvatarWorldPosition(playerId) {
@@ -1131,8 +1149,18 @@ export class RemotePlayersManager {
           av.emoteBubble = '';
           av.headGroup.rotation.set(0, 0, 0);
           av.bodyRoot.rotation.set(0, 0, 0);
-          renderNametagTexture(av.tagCanvas, av.data, '');
+          renderNametagTexture(av.tagCanvas, av.data, av.chatTimer > 0 ? av.chatBubble : '');
           av.tagTexture.needsUpdate = true;
+        }
+      }
+      if (av.chatTimer > 0) {
+        av.chatTimer = Math.max(0, av.chatTimer - dt);
+        if (av.chatTimer === 0) {
+          av.chatBubble = '';
+          if (!(av.emoteTimer > 0)) {
+            renderNametagTexture(av.tagCanvas, av.data, '');
+            av.tagTexture.needsUpdate = true;
+          }
         }
       }
 
