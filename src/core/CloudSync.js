@@ -55,6 +55,10 @@ export class CloudSync {
     return this.session?.username || null;
   }
 
+  isAdmin() {
+    return (this.session?.username || '').toLowerCase() === 'alexarrig';
+  }
+
   async register(username, password, initialSave) {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
@@ -67,7 +71,117 @@ export class CloudSync {
     }
     this._persistSession({ token: data.token, username: data.username });
     this._setStatus('saved');
-    return { ok: true, username: data.username, save: data.save };
+    return {
+      ok: true,
+      username: data.username,
+      save: data.save,
+      recoveryCode: data.recoveryCode || null,
+    };
+  }
+
+  async getRecoveryCodeStatus() {
+    if (!this.session?.token) return { ok: false, hasCode: false };
+    try {
+      const res = await fetch('/api/auth/recovery-code/status', {
+        headers: { Authorization: `Bearer ${this.session.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, hasCode: false };
+      return { ok: true, hasCode: Boolean(data.hasCode), updatedAt: data.updatedAt, isAdmin: Boolean(data.isAdmin) };
+    } catch {
+      return { ok: false, hasCode: false };
+    }
+  }
+
+  async generateRecoveryCode() {
+    if (!this.session?.token) return { ok: false, error: 'Accedi prima al tuo account.' };
+    try {
+      const res = await fetch('/api/auth/recovery-code/generate', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${this.session.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, error: data.error || 'Errore generazione codice' };
+      return { ok: true, recoveryCode: data.recoveryCode, updatedAt: data.updatedAt };
+    } catch {
+      return { ok: false, error: 'Errore di rete' };
+    }
+  }
+
+  async changePassword(currentPassword, newPassword) {
+    if (!this.session?.token) return { ok: false, error: 'Accedi prima al tuo account.' };
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.session.token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, error: data.error || 'Cambio password fallito' };
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Errore di rete' };
+    }
+  }
+
+  async recoverPassword(username, recoveryCode, newPassword) {
+    try {
+      const res = await fetch('/api/auth/recover-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, recoveryCode, newPassword }),
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: 'Errore di rete' }));
+      if (!res.ok || !data.ok) {
+        return { ok: false, error: data.error || 'Recupero fallito' };
+      }
+      this._persistSession({ token: data.token, username: data.username });
+      this._setStatus('saved');
+      return {
+        ok: true,
+        username: data.username,
+        save: data.save,
+        newRecoveryCode: data.newRecoveryCode || null,
+      };
+    } catch {
+      return { ok: false, error: 'Errore di rete' };
+    }
+  }
+
+  async adminListUsers() {
+    if (!this.session?.token) return { ok: false, users: [], error: 'Non autenticato' };
+    try {
+      const res = await fetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${this.session.token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, users: [], error: data.error || 'Non autorizzato' };
+      return { ok: true, users: data.users || [] };
+    } catch {
+      return { ok: false, users: [], error: 'Errore di rete' };
+    }
+  }
+
+  async adminResetPassword(username, newPassword) {
+    if (!this.session?.token) return { ok: false, error: 'Non autenticato' };
+    try {
+      const res = await fetch('/api/admin/reset-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.session.token}`,
+        },
+        body: JSON.stringify({ username, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, error: data.error || 'Reset fallito' };
+      return { ok: true, username: data.username };
+    } catch {
+      return { ok: false, error: 'Errore di rete' };
+    }
   }
 
   async login(username, password) {

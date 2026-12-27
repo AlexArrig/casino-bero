@@ -1,10 +1,20 @@
-export const APP_VERSION = '5.0.0';
+export const APP_VERSION = '5.1.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.1.0',
+    title: '🔑 Codice di Recupero Personale, Cambio Password & Pannello Admin!',
+    tag: 'ATTUALE',
+    changes: [
+      '🔑 Codice di Recupero Personale (BERO-XXXX-XXXX-XXXX) per ogni account: generabile e rigenerabile dalla scheda Account → Sicurezza (e mostrato automaticamente alla registrazione), salvato con hash PBKDF2 sicuro!',
+      '🆘 Nuova scheda "Recupera" al login: se dimentichi la password puoi reimpostarla da solo usando username + codice di recupero, mantenendo intatto tutto il salvataggio cloud!',
+      '🔒 Aggiunto cambio password autonomo dalla scheda Account → Sicurezza.',
+      '🛡️ Pannello Admin riservato a @AlexArrig (verifica server su sessione autenticata) per consultare gli utenti registrati e resettare password temporanee in un clic senza perdere i salvataggi.',
+    ],
+  },
+  {
     version: '5.0.0',
     title: '🔱 ASCENSIONE DEL PATRON (Prestigio 10+): Albero Talenti, Temi 3D, Patti & Mega-Acquisti!',
-    tag: 'ATTUALE',
     changes: [
       '🔱 Nuova ASCENSIONE DEL PATRON sbloccabile da chiunque sia a Prestigio 10+: azzera le stelle Prestigio per salire di Grado (🔱 I Patron di Camaiore, 🔱 II Imperatore della Versilia, 🔱 III...) con economia base ×10/×40/×150, +50% bonus & cap permanente per Grado e 🪙 Punti Patron!',
       '🌳 Albero Talenti Permanente "Il Codice del Berò" (9 abilità in 3 rami che non si resettano mai): Doppio Palato (2 piatti per pasto), Chef Stellato (+5% dalle verdure & più Pizza a sorpresa), Triplete Leggendario (×3 +25% morale), Colpo del Patron (critico ×2!), Assicurazione High-Roller (rimborso 50% 1/giorno), Mano Calda VIP (Blackjack 3x +20% casinò), Socio IP & Polpo (rendita mattutina), Tempo Dilatato (-50% minuti) ed Esenzione Totale (bollette a 0 €)!',

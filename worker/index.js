@@ -4,8 +4,65 @@ import { RECORD_GAME_IDS } from '../src/game/RecordsCatalog.js';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni
 const MAX_BODY_BYTES = 64 * 1024;
 const PBKDF2_ITERATIONS = 100000;
+const ADMIN_USERNAME_LOWER = 'alexarrig';
+const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let recordsTableReady = false;
 let ascensionColReady = false;
+let recoveryTableReady = false;
+
+function isAdminUser(user) {
+  return Boolean(user?.username && user.username.toLowerCase() === ADMIN_USERNAME_LOWER);
+}
+
+function normalizeRecoveryCode(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function generateRecoveryCode() {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  let chars = '';
+  for (let i = 0; i < 12; i += 1) {
+    chars += RECOVERY_ALPHABET[bytes[i] % RECOVERY_ALPHABET.length];
+  }
+  return `BERO-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+}
+
+async function ensureRecoveryTable(db) {
+  if (recoveryTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS recovery_codes (
+        user_id TEXT PRIMARY KEY,
+        code_hash TEXT NOT NULL,
+        code_salt TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`
+    )
+    .run();
+  recoveryTableReady = true;
+}
+
+async function storeNewRecoveryCode(db, userId, now) {
+  await ensureRecoveryTable(db);
+  const plainCode = generateRecoveryCode();
+  const normalized = normalizeRecoveryCode(plainCode);
+  const codeSalt = generateRandomHex(16);
+  const codeHash = await hashPassword(normalized, codeSalt);
+  await db
+    .prepare(
+      `INSERT INTO recovery_codes (user_id, code_hash, code_salt, updated_at)
+       VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT(user_id) DO UPDATE SET
+         code_hash = excluded.code_hash,
+         code_salt = excluded.code_salt,
+         updated_at = excluded.updated_at`
+    )
+    .bind(userId, codeHash, codeSalt, now)
+    .run();
+  return plainCode;
+}
 
 async function ensureAscensionColumn(db) {
   if (ascensionColReady) return;
@@ -265,7 +322,7 @@ export default {
         }
 
         const existing = await db
-          .prepare('SELECT id FROM users WHERE username = ?1')
+          .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?1)')
           .bind(username)
           .first();
         if (existing) {
@@ -284,6 +341,8 @@ export default {
           .bind(userId, username, passwordHash, salt, now)
           .run();
 
+        const recoveryCode = await storeNewRecoveryCode(db, userId, now);
+
         let savedState = null;
         if (parsed.data.initialSave && typeof parsed.data.initialSave === 'object') {
           savedState = parsed.data.initialSave;
@@ -300,7 +359,7 @@ export default {
           .bind(token, userId, now + SESSION_TTL_MS)
           .run();
 
-        return jsonResponse({ ok: true, token, username, save: savedState }, 201);
+        return jsonResponse({ ok: true, token, username, save: savedState, recoveryCode }, 201);
       }
 
       // POST /api/auth/login
@@ -315,7 +374,7 @@ export default {
         }
 
         const user = await db
-          .prepare('SELECT id, username, password_hash, salt FROM users WHERE username = ?1')
+          .prepare('SELECT id, username, password_hash, salt FROM users WHERE LOWER(username) = LOWER(?1)')
           .bind(username)
           .first();
 
@@ -369,6 +428,230 @@ export default {
           await db.prepare('DELETE FROM sessions WHERE token = ?1').bind(user.token).run();
         }
         return jsonResponse({ ok: true });
+      }
+
+      // GET /api/auth/recovery-code/status
+      if (pathname === '/api/auth/recovery-code/status' && request.method === 'GET') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        }
+        await ensureRecoveryTable(db);
+        const row = await db
+          .prepare('SELECT updated_at FROM recovery_codes WHERE user_id = ?1')
+          .bind(user.id)
+          .first();
+        return jsonResponse({
+          ok: true,
+          hasCode: Boolean(row),
+          updatedAt: row?.updated_at ?? null,
+          isAdmin: isAdminUser(user),
+        });
+      }
+
+      // POST /api/auth/recovery-code/generate
+      if (pathname === '/api/auth/recovery-code/generate' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        }
+        const now = Date.now();
+        const recoveryCode = await storeNewRecoveryCode(db, user.id, now);
+        return jsonResponse({ ok: true, recoveryCode, updatedAt: now });
+      }
+
+      // POST /api/auth/change-password
+      if (pathname === '/api/auth/change-password' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) {
+          return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        }
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const currentPassword = validatePassword(parsed.data.currentPassword);
+        const newPassword = validatePassword(parsed.data.newPassword);
+        if (!currentPassword || !newPassword) {
+          return jsonResponse(
+            { ok: false, error: 'Inserisci password attuale e nuova password (min. 4 caratteri).' },
+            400
+          );
+        }
+
+        const userRow = await db
+          .prepare('SELECT password_hash, salt FROM users WHERE id = ?1')
+          .bind(user.id)
+          .first();
+        if (!userRow) return jsonResponse({ ok: false, error: 'Utente non trovato' }, 404);
+
+        const candidateHash = await hashPassword(currentPassword, userRow.salt);
+        if (!constantTimeEqual(hexToBytes(candidateHash), hexToBytes(userRow.password_hash))) {
+          return jsonResponse({ ok: false, error: 'La password attuale non è corretta.' }, 401);
+        }
+
+        const newSalt = generateRandomHex(16);
+        const newHash = await hashPassword(newPassword, newSalt);
+        await db
+          .prepare('UPDATE users SET password_hash = ?1, salt = ?2 WHERE id = ?3')
+          .bind(newHash, newSalt, user.id)
+          .run();
+
+        return jsonResponse({ ok: true });
+      }
+
+      // POST /api/auth/recover-password (Reset password autonomo con Codice di Recupero personale!)
+      if (pathname === '/api/auth/recover-password' && request.method === 'POST') {
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const username = validateUsername(parsed.data.username);
+        const newPassword = validatePassword(parsed.data.newPassword);
+        const normCode = normalizeRecoveryCode(parsed.data.recoveryCode);
+        if (!username || !newPassword || normCode.length < 10) {
+          return jsonResponse(
+            { ok: false, error: 'Inserisci username, codice di recupero valido (BERO-...) e nuova password (min. 4 caratteri).' },
+            400
+          );
+        }
+
+        await ensureRecoveryTable(db);
+        const userRow = await db
+          .prepare('SELECT id, username FROM users WHERE LOWER(username) = LOWER(?1)')
+          .bind(username)
+          .first();
+        if (!userRow) {
+          return jsonResponse({ ok: false, error: 'Username o codice di recupero non validi.' }, 401);
+        }
+
+        const codeRow = await db
+          .prepare('SELECT code_hash, code_salt FROM recovery_codes WHERE user_id = ?1')
+          .bind(userRow.id)
+          .first();
+        if (!codeRow) {
+          return jsonResponse(
+            { ok: false, error: 'Questo account non ha un codice di recupero: chiedi un reset all’admin @AlexArrig!' },
+            401
+          );
+        }
+
+        const candidateCodeHash = await hashPassword(normCode, codeRow.code_salt);
+        if (!constantTimeEqual(hexToBytes(candidateCodeHash), hexToBytes(codeRow.code_hash))) {
+          return jsonResponse({ ok: false, error: 'Username o codice di recupero non validi.' }, 401);
+        }
+
+        const now = Date.now();
+        const newSalt = generateRandomHex(16);
+        const newHash = await hashPassword(newPassword, newSalt);
+        await db
+          .prepare('UPDATE users SET password_hash = ?1, salt = ?2 WHERE id = ?3')
+          .bind(newHash, newSalt, userRow.id)
+          .run();
+        // Ruota subito il codice di recupero (monouso) e rigenera un nuovo codice fresco!
+        const newRecoveryCode = await storeNewRecoveryCode(db, userRow.id, now);
+        // Invalida vecchie sessioni e crea sessione nuova così entra subito
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(userRow.id).run();
+        const token = generateRandomHex(32);
+        await db
+          .prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?1, ?2, ?3)')
+          .bind(token, userRow.id, now + SESSION_TTL_MS)
+          .run();
+
+        const saveRow = await db
+          .prepare('SELECT save_json FROM saves WHERE user_id = ?1')
+          .bind(userRow.id)
+          .first();
+        let save = null;
+        if (saveRow?.save_json) {
+          try {
+            save = JSON.parse(saveRow.save_json);
+          } catch {
+            save = null;
+          }
+        }
+
+        return jsonResponse({
+          ok: true,
+          token,
+          username: userRow.username,
+          save,
+          newRecoveryCode,
+        });
+      }
+
+      // GET /api/admin/users (Riservato esclusivamente a @AlexArrig!)
+      if (pathname === '/api/admin/users' && request.method === 'GET') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Non autenticato' }, 401);
+        if (!isAdminUser(user)) {
+          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin @AlexArrig.' }, 403);
+        }
+        await ensureAscensionColumn(db);
+        await ensureRecoveryTable(db);
+        const { results } = await db
+          .prepare(
+            `SELECT u.username, u.created_at,
+                    COALESCE(l.money, 0) AS money,
+                    COALESCE(l.prestige_stars, 0) AS prestige_stars,
+                    COALESCE(l.ascension_level, 0) AS ascension_level,
+                    CASE WHEN r.user_id IS NOT NULL THEN 1 ELSE 0 END AS has_recovery
+             FROM users u
+             LEFT JOIN leaderboard l ON l.user_id = u.id
+             LEFT JOIN recovery_codes r ON r.user_id = u.id
+             ORDER BY COALESCE(l.money, 0) DESC, u.created_at DESC
+             LIMIT 100`
+          )
+          .all();
+
+        return jsonResponse({
+          ok: true,
+          users: (results || []).map((r) => ({
+            username: r.username,
+            createdAt: r.created_at,
+            money: r.money || 0,
+            prestigeStars: r.prestige_stars || 0,
+            ascensionLevel: r.ascension_level || 0,
+            hasRecovery: Boolean(r.has_recovery),
+          })),
+        });
+      }
+
+      // POST /api/admin/reset-password (Riservato esclusivamente a @AlexArrig!)
+      if (pathname === '/api/admin/reset-password' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Non autenticato' }, 401);
+        if (!isAdminUser(user)) {
+          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin @AlexArrig.' }, 403);
+        }
+
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+
+        const targetUsername = validateUsername(parsed.data.username);
+        const newPassword = validatePassword(parsed.data.newPassword);
+        if (!targetUsername || !newPassword) {
+          return jsonResponse(
+            { ok: false, error: 'Inserisci uno username valido e una nuova password (min. 4 caratteri).' },
+            400
+          );
+        }
+
+        const target = await db
+          .prepare('SELECT id, username FROM users WHERE LOWER(username) = LOWER(?1)')
+          .bind(targetUsername)
+          .first();
+        if (!target) {
+          return jsonResponse({ ok: false, error: `Utente @${targetUsername} non trovato.` }, 404);
+        }
+
+        const newSalt = generateRandomHex(16);
+        const newHash = await hashPassword(newPassword, newSalt);
+        await db
+          .prepare('UPDATE users SET password_hash = ?1, salt = ?2 WHERE id = ?3')
+          .bind(newHash, newSalt, target.id)
+          .run();
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?1').bind(target.id).run();
+
+        return jsonResponse({ ok: true, username: target.username });
       }
 
       // GET /api/save
