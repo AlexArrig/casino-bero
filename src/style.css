@@ -5908,3 +5908,14 @@ body.mobile-ui .touch-btn-jump {
   padding: 8px 13px;
   font-size: 11.5px;
 }
+
+/* === SHARED HUB MULTIPLAYER ONLINE BADGE === */
+.hud-pill.online-badge {
+  background: rgba(16, 42, 34, 0.88);
+  border: 1px solid rgba(46, 213, 115, 0.55);
+  color: #8af7b5;
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}

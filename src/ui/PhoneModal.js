@@ -596,6 +596,18 @@ export class PhoneModal {
             </div>
 
             <div class="settings-box">
+              <div class="shop-item-title">👥 Stanza Condivisa (Multiplayer Hub)</div>
+              <div class="shop-item-desc" style="margin-bottom:8px">
+                Vedi gli altri amici online camminare in casa in tempo reale (ognuno mantiene il proprio saldo, giorno e menù).
+              </div>
+              <div class="stake-row">
+                <button type="button" class="stake-btn ${cfg.multiplayerMode === 'all' ? 'active' : ''}" data-action="mp-mode" data-val="all">👥 Ovunque</button>
+                <button type="button" class="stake-btn ${cfg.multiplayerMode === 'common' ? 'active' : ''}" data-action="mp-mode" data-val="common">🏠 Aree Comuni</button>
+                <button type="button" class="stake-btn ${cfg.multiplayerMode === 'off' ? 'active' : ''}" data-action="mp-mode" data-val="off">🔒 Solo</button>
+              </div>
+            </div>
+
+            <div class="settings-box">
               <div class="shop-item-title">⚡ Qualità Grafica 3D</div>
               <div class="shop-item-desc" style="margin-bottom:8px">
                 "Risparmio Batteria" disattiva ombre dinamiche e abbassa la risoluzione per 60 FPS fissi su ogni telefono.
@@ -734,6 +746,14 @@ export class PhoneModal {
       this.confirmReset = false;
       this.root.classList.add('hidden');
       this.callbacks.onResetProgress?.();
+    });
+
+    this.root.querySelectorAll('[data-action="mp-mode"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.settingsManager.setMultiplayerMode(btn.dataset.val);
+        this.sound.playClick();
+        this.render();
+      });
     });
 
     this.root.querySelectorAll('[data-action="quality"]').forEach((btn) => {

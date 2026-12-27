@@ -66,6 +66,7 @@ export class HUD {
 
         <div class="hud-right">
           <div class="hud-right-row">
+            <div class="hud-pill online-badge hidden" data-ref="onlineBadge">🟢 1 online</div>
             <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
             <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
               🌙 Dormi
@@ -282,7 +283,22 @@ export class HUD {
     this._elements.staminaFill.classList.toggle('exhausted', Boolean(exhausted));
   }
 
-  updateRadar(playerPos, camForward, gameState, dadPos = null) {
+  setOnlineCount(count, enabled = true) {
+    const el = this._elements.onlineBadge;
+    if (!el) return;
+    this._onlineCount = count;
+    this._onlineEnabled = Boolean(enabled);
+    const show =
+      this._onlineEnabled &&
+      count > 0 &&
+      this._lastGameState?.mode === GameMode.PLAYING;
+    el.classList.toggle('hidden', !show);
+    if (show) {
+      el.textContent = count === 1 ? '🟢 Online (1)' : `👥 ${count} in Casa`;
+    }
+  }
+
+  updateRadar(playerPos, camForward, gameState, dadPos = null, remotePlayers = []) {
     if (!this._radarEnabled || !this._radarCtx || gameState.mode !== GameMode.PLAYING) return;
     const ctx = this._radarCtx;
     const size = 128;
@@ -377,6 +393,13 @@ export class HUD {
     // Babbo 3D in inseguimento!
     if (dadPos) {
       drawDot(dadPos.x, dadPos.z, '#ff8c24', 4.4);
+    }
+
+    // Amici online nella Stanza Condivisa!
+    if (Array.isArray(remotePlayers) && remotePlayers.length > 0) {
+      for (const rp of remotePlayers) {
+        drawDot(rp.x, rp.z, rp.ascension > 0 ? '#38e8ff' : '#2ed573', 4.0);
+      }
     }
 
     // Freccia centrale del giocatore (punta sempre verso l'alto)
@@ -831,6 +854,11 @@ export class HUD {
 
     if (this._elements.radarWrap) {
       this._elements.radarWrap.classList.toggle('hidden', !(isPlaying && this._radarEnabled));
+    }
+
+    if (this._elements.onlineBadge) {
+      const showOnline = isPlaying && Boolean(this._onlineEnabled) && (this._onlineCount || 0) > 0;
+      this._elements.onlineBadge.classList.toggle('hidden', !showOnline);
     }
 
     if (!isPlaying && this._elements.staminaWrap) {

@@ -1,0 +1,186 @@
+# Casinò Berò — Contesto, Architettura e Regole del Progetto
+
+> **Sincronizzazione modelli:** `GEMINI.md` e `CLAUDE.md` devono restare **sempre identici e sincronizzati** ad ogni modifica architetturale o di versione, così l'utente può passare liberamente tra modelli Gemini e Claude senza perdere contesto.
+
+---
+
+## 1. Panoramica & Infrastruttura Live
+
+- **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
+- **Versione attuale:** `v5.3.0`
+- **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
+- **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
+- **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
+- **Stack:**
+  - **Frontend:** Vanilla JS (ES Modules) + **Three.js** (`^0.188.0`) + **Vite 8** (`@cloudflare/vite-plugin`), UI/HUD HTML+CSS leggero sopra `<canvas>`.
+  - **Backend / Edge:** **Cloudflare Workers + Static Assets** configurato tramite `cloudflare.config.ts` (`cf/config`, CLI ufficiale `cf` v1.4.0 — NON usare Wrangler per deploy/build).
+  - **Database:** **Cloudflare D1** (`casino-bero-db`, ID `ede0bd1a-e9c5-4bff-b3f1-0c96f49a96b9`, binding `env.DB`).
+  - **Multiplayer Real-Time:** **Cloudflare Durable Object** `LobbyRoom` (storage `sqlite`, WebSocket Hibernation API, binding `env.LOBBY` + export `LobbyRoom` in `worker/index.js`).
+
+### Comandi Essenziali (Windows PowerShell 5.1)
+> **Nota shell Windows:** usare `;` e `$LASTEXITCODE` (mai `&&` / `||` in PowerShell 5.1), usare `npm.cmd` e `.\node_modules\.bin\cf.cmd`.
+
+```powershell
+# Build produzione (SSR Worker + Client Static Assets in .cloudflare/output/v1/)
+npm.cmd run build
+
+# Deploy produzione su Cloudflare Workers (dopo npm.cmd run build)
+.\node_modules\.bin\cf.cmd deploy --prebuilt
+
+# Verifica live dopo ogni deploy
+node -e "(async () => { console.log(await (await fetch('https://casino-bero.alexarrig.workers.dev/api/version')).json()); })()"
+```
+
+---
+
+## 2. Regole Inderogabili (Persona, Copy, Qualità)
+
+1. **Lingua:** Rispondere sempre in **italiano**, in modo conciso e pratico.
+2. **Niente `@` davanti agli username:** Mai aggiungere la chiocciola `@` davanti ai nomi utente in nessuna UI, classifica, notifica o API (es. `AlexArrig`, mai `@AlexArrig`).
+3. **Italiano corretto:** Usare sempre **`del Berò`** (`Camera del Berò`, `Negozio del Berò`, `TV del Berò`, `Garage del Berò`, `Letto del Berò`), mai `di Berò`.
+4. **Termini vietati nel copy del gioco:**
+   - MAI citare `"38"` / `"38 anni"`, `"anti-lavoro"`, `"zero CV"`.
+   - MAI inserire contenuti discriminatori o insulti razziali.
+   - Il benzinaio di Marika è sempre **`IP`** (mai `Q8` nei testi mostrati all'utente).
+5. **Niente spoiler né percentuali di probabilità in UI:**
+   - Non mostrare percentuali di probabilità/chance o contatori di pity nelle schermate di gioco (moltiplicatori, quote piatti e percentuali nel Changelog vanno invece tenuti).
+   - **Indizi dei piatti (`menuCatalog.js`):** gli indizi WhatsApp/Discord devono **aiutare** (cottura, mare/terra, dolce/salato, profumo, stile) **senza mai nominare il piatto preciso né gli ingredienti diretti**.
+6. **Versioning & Deploy Discipline:**
+   - Ogni modifica deployata aggiorna sia `package.json` (`"version"`) che `src/game/ChangelogData.js` (`APP_VERSION` + nuova voce in `CHANGELOG_ENTRIES`).
+   - Eseguire sempre `npm.cmd run build` + test/verifiche Node prima di fare commit (`Conventional Commits`) e deploy.
+   - Non committare mai `node_modules/` o `dist/`.
+   - Dopo il deploy, verificare sempre `/api/version` live e il bundle JS caricato in produzione.
+
+---
+
+## 3. Mappa Completa del Repository
+
+```text
+/
+├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
+├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
+├── package.json                  # Versione corrente (5.3.0) + script build/deploy
+├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
+├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
+├── worker/
+│   └── index.js                  # API Worker (Auth PBKDF2, Recovery Codes, Admin AlexArrig, Cloud Save,
+│                                 # Leaderboard, Weekly Seed, Wall, Custom Dishes, Records, Version)
+│                                 # + export class LobbyRoom extends DurableObject (WebSocket Hub)
+└── src/
+    ├── main.js                   # Bootstrap, game loop, wiring modali, LobbyClient & RemotePlayersManager
+    ├── style.css                 # Stili completi HUD, modali, mobile compact HUD, PokerStars, online badge
+    ├── core/
+    │   ├── Engine.js             # Renderer Three.js, ACESFilmic, resize, deterministic dt loop
+    │   ├── InputManager.js       # Keyboard/Mouse PointerLock + Touch look/move/jump
+    │   ├── GamepadController.js  # Supporto controller (Xbox/PS/Standard Gamepad API + rumble)
+    │   ├── SettingsManager.js    # Scale UI separata Desktop/Mobile, qualità grafica, radar, multiplayerMode
+    │   ├── SoundManager.js       # SFX WebAudio, musica anni '30 (slider volume), Radio MP3 + stazioni online
+    │   ├── CloudSync.js          # Auth, cloud save debounced, leaderboard, records, recovery codes, admin API
+    │   ├── LobbyClient.js        # Client WebSocket verso /api/lobby/ws con reconnect esponenziale e 10Hz sync
+    │   └── VersionWatcher.js     # Polling /api/version con avviso aggiornamento (mai dentro minigiochi/modali)
+    ├── game/
+    │   ├── GameState.js          # Stato globale completo, salvataggio v6, playtimeSeconds, Prestigio, Ascensione,
+    │   │                         # economia moltiplicativa, eventi giornalieri, Juve, compleanni, Monty, Maffucci
+    │   ├── World.js              # Mondo 3D a 4 stanze + luci ciclo giorno/notte + Temi Casa Ascensione + Babbo 3D
+    │   ├── DailyMenuSystem.js    # Generatore menù giornaliero (alta prob. piatti non scoperti, vongole dom., pizza)
+    │   ├── ShopCatalog.js        # Power-up, Console, Jeep Avenger (sabbia base), Liberty 150S, Condizionatore 32°C
+    │   ├── MoneySinkCatalog.js   # Carte collezionabili, PolpoCoin, Vacanze, Vernici/Tuning Jeep, Statua d'Oro
+    │   ├── ExpansionCatalog.js   # Capitoli Carriera 1-5, Tier Prestigio, Ricettario milestone, NPC, Schedina
+    │   ├── AscensionCatalog.js   # Ascensione Patron (P10+): Gradi, 9 Talenti permanenti, 3 Patti, Temi 3D, Mega-Item
+    │   ├── AchievementsCatalog.js# Catalogo obiettivi con popup stile Steam in basso a destra
+    │   ├── RecordsCatalog.js     # ID e metadati Hall of Fame / Record del Gruppo per gioco
+    │   ├── RadioCatalog.js       # Soundtrack Casinò Berò (MP3 in public/) + stazioni radio online
+    │   ├── ChangelogData.js      # APP_VERSION + storico completo changelog
+    │   ├── data/
+    │   │   ├── menuCatalog.js    # 150 piatti (55 Pranzo, 40 Merenda, 55 Cena) + 20 spazzatura + indizi anti-spoiler
+    │   │   └── juveSquad2026.js  # Rosa Juventus 2026/27 di Luciano Spalletti + soprannomi social
+    │   ├── utils/
+    │   │   └── BannerTextureBuilder.js # Generatore texture 3D HD stile casinò Art-Deco per tutti i banner
+    │   └── entities/
+    │       ├── Player.js             # Controller FPS, stamina, salto, raycaster con check visibilità gerarchica
+    │       ├── RemotePlayersManager.js # Avatar 3D low-poly animati, nametag live, corona P5, aura Ascensione, wave
+    │       ├── BeroBedroom.js        # Camera del Berò, PC 4 schermi, TV, Radio, AC 32°C, Vetrina Trofei + tooltip
+    │       ├── BedroomScreensRenderer.js # Schermi 2D->3D dinamici (F1/MotoGP/Film/Juve LIVE, RL/WoW/Zelda/CoD, Discord)
+    │       ├── BettingStation.js     # Tavoli Pranzo/Merenda/Cena, Divano Negozio allineato a Est, cabinati Sala Giochi
+    │       ├── KitchenCharacters.js  # La Friggitora, Tabellone Classifica 3D Live, tavoli Roulette/Blackjack/Poker
+    │       ├── SlotMachine.js        # Slot Friggitora 3D con marquee HD
+    │       └── JeepAvengerBuilder.js # Modello 3D dettagliato Jeep Avenger + vernici + tuning
+    └── ui/
+        ├── HUD.js                # HUD, Radar 2D (4 stanze + amici online), Quest Log, Da Fare, Steam Achievements
+        ├── PhoneModal.js         # Smartphone (Playtime live in cima, App, Impostazioni, Stanza Condivisa, Estratto Conto)
+        ├── AuthModal.js          # Login/Registrazione, Recupero Password via Codice, Cambio Password, Admin AlexArrig
+        ├── PcModal.js            # PC (Rocket League, Nerda, Raid WoW, PEC, Discord, Console, AC 32°C)
+        ├── MorningModal.js       # Routine mattutina (Lavoro, Ferie, Mossa del Giaguaro, Instagram, Donnine)
+        ├── BettingModal.js       # Scommesse menù (3 puntate moltiplicative, Doppio Palato, animazione verdure)
+        ├── ShopModal.js          # Negozio del Berò (perk sempre sopra, rimozione acquistati, prezzi moltiplicativi)
+        ├── BarGamesModal.js      # Plinko multi-patata/raffica, Briscola con carte reali, Mines, Corsa, Dadi, Balilla, Freccette
+        ├── CasinoGamesModal.js   # Roulette (probabilità reali + pity) & Blackjack (debuff Friggitora)
+        ├── PokerModal.js         # BeròStars Texas Hold'em 6-Max (+10m/mano)
+        ├── SlotModal.js          # Slot Friggitora 3 puntate
+        ├── ConsoleGameModal.js   # Switch, PS5, Steam Deck (Aviator fino a x50 con aeroplanino)
+        ├── JuveMatchModal.js     # Partita Juventus con scommesse 1X2/risultato esatto + inno Champions
+        ├── TvHubModal.js         # TG Versilia (insider PolpoCoin) + Schedina Weekend
+        ├── ProgressionModal.js   # Capitoli, Ricettario (150 piatti), Prestigio, Ascensione Patron (Talenti/Patti/Temi)
+        ├── LifestyleModal.js     # PolpoCoin (Vendi 25/50/100%), Bollette (Carta del Maffucci), Vacanze, Titoli VIP
+        ├── VersiliaModal.js      # IP da Marika, Gratta e Vinci veri IP, Meccanico Jeep, Ruota VIP
+        ├── GarageModal.js        # Jeep Avenger (vernici + tuning) & Liberty 150S
+        ├── SocialModal.js        # Classifica (Saldo/Prestigio/Ascensione/Settimana), Sfide, Bacheca, Record
+        ├── RadioModal.js         # Player Radio (Soundtrack Casinò Berò + replay/skip/shuffle + stazioni online)
+        ├── ScratchCardModal.js   # Grattino giornaliero gratuito
+        ├── CardsModal.js         # Bustine & Album carte collezionabili
+        ├── BirthdayModal.js      # Evento compleanno amico (ogni 2-3 settimane)
+        ├── DaySummaryModal.js    # Riepilogo giorno + Nottata (+3h fino alle 05:00)
+        ├── WorkMiniGameModal.js  # Minigioco lavoro in serra / chiamata capo
+        ├── ChangelogModal.js     # Modale Novità & Changelog
+        ├── TouchControls.js      # Controlli touch mobile (joystick, salta, corri, interagisci)
+        └── GameRecordsHelper.js  # Helper UI per scheda Record su ogni minigioco
+```
+
+---
+
+## 4. Layout Spaziale 3D (Coordinate Mondo)
+
+- **Sala Giochi (Ovest, estesa fin dietro la Camera):** `x ∈ [-26.5, -8.5]`, `z ∈ [-9.5, +14.5]`
+  - Entrata + Tabellone Classifica Casinò 3D Live: `(-9.0, 0, 4.4)`
+  - Parete Nord (`z ≈ -7.2`): Roulette, Blackjack, BeròStars Poker
+  - Parete Ovest (`x = -24.8`, guardano `+X`): Slot Friggitora (`z = -4`), Corsa Mezzi (`z = 0`), Calcio Balilla (`z = 4`), Padella Bomba (`z = 8`), Plinko Patate (`z = 12`)
+  - Parete Sud (`z = 12.8`, guardano `-Z`): Freccette (`x = -20.8`), Briscola (`x = -16.0`), Dadi (`x = -11.2`)
+- **Cucina (Centro):** `x ∈ [-8.5, +11.5]`, `z ∈ [-9.5, +6.5]`
+  - La Friggitora & fornelli: `(-5.6, 0, -7.6)`
+  - Tavoli Pranzo `(-4.0, -2.6)`, Merenda `(0, -3.2)`, Cena `(4.0, -2.6)`
+  - Divano **Negozio del Berò**: `(10.65, 0, 3.0)`, `rotationY = -Math.PI / 2` (schienale a filo muro Est/Garage, tavolino verso la Cucina)
+- **Camera del Berò (Sud):** `x ∈ [-5.5, +5.5]`, `z ∈ [+6.5, +14.5]`
+  - PC Gaming (4 monitor, 4° verticale a `x = -1.36` locale): parete Est `(4.5, 0, 10.6)`
+  - Letto del Berò: `(-3.8, 0, 11.4)` + checkpoint fuga Babbo/INPS `(-1.95, 0, 10.6)`
+  - TV del Berò + Radio + Condizionatore 32°C: parete Nord-Ovest `(-3.55, y, 6.72)`
+  - Espositore Trofei & Statue (auto-sbloccato con >=1 trofeo/statua, tooltip individuali su tutti i trofei): `(-4.95, 0, 13.52)`
+  - Stele Olografica del Patron (Ascensione I+): `(3.25, 0, 13.75)`
+- **Garage (Est):** `x ∈ [+11.5, +19.2]`, `z ∈ [-5.8, +1.2]` (Jeep Avenger + Liberty 150S)
+
+---
+
+## 5. Meccaniche Chiave & Economia
+
+- **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
+- **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).
+- **Ascensione del Patron (Prestigio 10+):** Resetta le stelle Prestigio per salire di Grado (`🔱 I, II, III...`), assegna `🪙 Punti Patron` per l'Albero Talenti permanente (9 abilità in 3 rami), sblocca Patti del Polpo opzionali, Temi 3D Casa (`classic`, `gold_marble`, `cyber_versilia`), Stele Olografica 3D, vernici Jeep 24K/Diamante e 4 Mega-Acquisti (1M–10M €).
+- **Account, Sicurezza & Admin:** Auth D1 con password PBKDF2-SHA256, **Codice di Recupero personale** (`BERO-XXXX-XXXX-XXXX`, hash PBKDF2, monouso con rotazione automatica), cambio password autonomo e **Pannello Admin server-verified riservato esclusivamente a `AlexArrig`** (`/api/admin/users`, `/api/admin/reset-password`).
+- **Playtime Tracker:** `gameState.playtimeSeconds` tracciato nel loop attivo, salvato in locale/cloud, conservato tra Prestigio e Ascensione e mostrato in diretta in cima allo Smartphone (`PhoneModal.js`).
+
+---
+
+## 6. Multiplayer "Shared Hub" — Stato & Roadmap
+
+### ✅ Fase 1 — Completata (`v5.3.0`)
+- **Backend:** `LobbyRoom` Durable Object (`storage: 'sqlite'`, WebSocket Hibernation API) esposto su `/api/lobby/ws` e `/api/lobby/online`, autenticazione tramite session token D1 (con fallback ospite non spoofabile), deduplicazione tab doppie, broadcast 10 Hz di posizione/yaw/stato/attività e `wave`.
+- **Client:** `LobbyClient.js` + `RemotePlayersManager.js` (avatar 3D low-poly animati con colori deterministici, corona P5+, aura Ascensione 🔱 I+, nametag HD con attività live, saluto `[E]`/`👋`, puntini live sul radar 2D, badge `👥 in Casa` sull'HUD).
+- **Privacy / Controllo:** Impostazione in Telefono (`settingsManager.settings.multiplayerMode`): `all` (Ovunque), `common` (Solo Aree Comuni, nasconde chi è in Camera), `off` (Modalità Solo).
+
+### 🔜 Fase 2 — Personalizzazione Avatar & Armadio (Prossima)
+- Creare `AvatarCatalog.js` + stato persistito `gameState.avatarConfig` (`shirtId`, `hatId`, `glassesId`, `auraId`, `petId`) e includerlo nel payload `state` di `LobbyClient` / `LobbyRoom`.
+- Aggiungere **Armadio & Stile** nello Shop/Telefono con cappelli (Cuffie RGB, Occhiali tamarri, Cappello Chef, Caschetto Serra, Corona P5, Aureola Patron), outfit (Maglia Bianconera #10, Felpa RGB, Camicia Ibiza, Completo Oro VIP) e **Mini-Polpo Pet 3D** fluttuante sulla spalla.
+
+### 🔜 Fase 3 — Emote, Coriandoli Live & Ispezione Amici
+- Ruota Emote rapida (tasti `1–4` / bottone touch): 👋 Saluta, 🎉 Esulta, 😤 Sbuffa/Monty, 🐆 Mossa del Giaguaro, 🕺 Balletto con animazione 3D + nuvoletta visibile a tutti.
+- Broadcast eventi di festa (`{ type: 'celebrate', kind: 'jackpot'|'achievement', label }`) per far partire i coriandoli 3D addosso all'amico in diretta.
+- Scheda profilo rapido puntando un amico (saldo, Prestigio, Ascensione, playtime, Jeep, "Offri un giro al bar").

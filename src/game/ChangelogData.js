@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.2.1';
+export const APP_VERSION = '5.3.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.3.0',
+    title: '👥 STANZA CONDIVISA MULTIPLAYER (Fase 1): Avatar 3D, Nametag Live & Saluti in Tempo Reale!',
+    tag: 'ATTUALE',
+    changes: [
+      '👥 Stanza Condivisa Live (Cloudflare Durable Objects + WebSocket): vedi gli altri amici online camminare nella tua stessa casa in 3D in tempo reale, mentre ciascuno mantiene i propri soldi, giorno, menù e scommesse!',
+      '🧍 Avatar 3D low-poly animati (camminata, corsa, salto, corona d’oro per Prestigio ⭐5+ e aura luminosa Patron per Ascensione 🔱 I+) con nametag fluttuante e attività in diretta sopra la testa (es. 🎰 Alla Slot, ♠️ Al Poker, 💻 Al PC, ⚽ Guarda la Juve)!',
+      '👋 Punta un amico e premi [E] / Click per salutarlo dal vivo con animazione mano alzata e notifica istantanea!',
+      '📡 Radar 2D aggiornato con puntini live degli amici in casa + badge "👥 in Casa" nell’HUD.',
+      '⚙️ Nuova opzione in Telefono → Impostazioni → Stanza Condivisa: scegli se vedere gli amici Ovunque, solo nelle Aree Comuni o giocare in modalità Solo (offline).',
+    ],
+  },
+  {
     version: '5.2.1',
     title: '🕵️ Indizi Piatti Riscritti: Aiutano Davvero Senza Spoilerare il Piatto Esatto!',
-    tag: 'ATTUALE',
     changes: [
       '🕵️ Riscritti tutti gli indizi WhatsApp e Discord dei 150 piatti (e spazzatura): ora suggeriscono cottura, profumo, terra/mare o stile senza mai nominare il piatto preciso né gli ingredienti diretti!',
       '🏷️ Resi meno spoilerosi anche alcuni tag di categoria usati negli indizi Discord.',

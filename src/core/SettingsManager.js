@@ -30,6 +30,7 @@ export class SettingsManager {
       uiScaleCustomized: false,
       mobileCompactHud: true,
       showRadar: true,
+      multiplayerMode: 'all', // 'all' | 'common' | 'off'
     };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -60,6 +61,9 @@ export class SettingsManager {
         mobileCompactHud:
           typeof parsed?.mobileCompactHud === 'boolean' ? parsed.mobileCompactHud : true,
         showRadar: typeof parsed?.showRadar === 'boolean' ? parsed.showRadar : true,
+        multiplayerMode: ['all', 'common', 'off'].includes(parsed?.multiplayerMode)
+          ? parsed.multiplayerMode
+          : 'all',
       };
     } catch {
       return defaults;
@@ -124,6 +128,12 @@ export class SettingsManager {
 
   setShowRadar(enabled) {
     this.settings.showRadar = Boolean(enabled);
+    this._save();
+    this._emit();
+  }
+
+  setMultiplayerMode(mode) {
+    this.settings.multiplayerMode = ['all', 'common', 'off'].includes(mode) ? mode : 'all';
     this._save();
     this._emit();
   }

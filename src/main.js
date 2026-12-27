@@ -8,11 +8,13 @@ import { SoundManager } from './core/SoundManager.js';
 import { SettingsManager } from './core/SettingsManager.js';
 import { VersionWatcher } from './core/VersionWatcher.js';
 import { GamepadController } from './core/GamepadController.js';
+import { LobbyClient } from './core/LobbyClient.js';
 import { registerCustomDishes } from './game/DailyMenuSystem.js';
 import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
+import { RemotePlayersManager } from './game/entities/RemotePlayersManager.js';
 import { HUD } from './ui/HUD.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { BettingModal } from './ui/BettingModal.js';
@@ -462,6 +464,17 @@ async function bootstrap() {
   player = new Player(engine.camera, input, world);
   player.init();
 
+  let lobbyClient = null;
+  const remotePlayers = new RemotePlayersManager(engine.scene, world, {
+    onWavePlayer: (target) => {
+      if (!target?.id) return;
+      lobbyClient?.sendWave(target.id);
+      sound.playWhatsApp();
+      gameState.notify(`👋 Hai salutato ${target.username}!`, 'win');
+    },
+  });
+  remotePlayers.setVisibilityMode(settingsManager.settings.multiplayerMode);
+
   const touchControls = input.isTouchDevice ? new TouchControls(touchContainer, input) : null;
   if (touchControls) {
     touchControls.init();
@@ -481,6 +494,10 @@ async function bootstrap() {
     );
     hud?.setRadarEnabled(cfg.showRadar);
     hud?.setMobileCompactHud?.(cfg.mobileCompactHud);
+    remotePlayers.setVisibilityMode(cfg.multiplayerMode);
+    const mpEnabled = cfg.multiplayerMode !== 'off';
+    lobbyClient?.setEnabled(mpEnabled);
+    hud?.setOnlineCount(lobbyClient?.getOnlineCount() || 0, mpEnabled);
   });
 
   workModal = new WorkMiniGameModal(modalContainer, gameState, {
@@ -792,9 +809,73 @@ async function bootstrap() {
   hud.setMode(gameState.mode);
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
+  let lastCloudUsername = cloudSync.getUsername() || '';
   cloudSync.onStatusChange((payload) => {
     hud.setCloudStatus(payload);
+    const nextUser = payload?.session?.username || '';
+    if (nextUser !== lastCloudUsername) {
+      lastCloudUsername = nextUser;
+      lobbyClient?.reconnectForAuth();
+    }
   });
+
+  // Shared Hub Multiplayer (Fase 1): stanza condivisa in tempo reale via Durable Object WebSocket
+  lobbyClient = new LobbyClient(cloudSync);
+  lobbyClient.on('playersChange', ({ players, count }) => {
+    remotePlayers.syncPlayerList(players);
+    hud.setOnlineCount(count, settingsManager.settings.multiplayerMode !== 'off');
+  });
+  lobbyClient.on('playerUpdate', (p) => {
+    remotePlayers.upsertPlayer(p);
+  });
+  lobbyClient.on('playerJoin', (p) => {
+    remotePlayers.upsertPlayer(p);
+    if (settingsManager.settings.multiplayerMode !== 'off' && gameState.mode === GameMode.PLAYING) {
+      gameState.notify(`👥 ${p.username} è entrato in Casinò Berò!`, 'info');
+    }
+  });
+  lobbyClient.on('playerLeave', ({ id }) => {
+    remotePlayers.removePlayer(id);
+  });
+  lobbyClient.on('connectionChange', ({ count }) => {
+    hud.setOnlineCount(count, settingsManager.settings.multiplayerMode !== 'off');
+  });
+  lobbyClient.on('wave', ({ fromId, fromName, isForMe }) => {
+    remotePlayers.triggerWave(fromId);
+    if (isForMe && settingsManager.settings.multiplayerMode !== 'off') {
+      sound.playWhatsApp();
+      gameState.notify(`👋 ${fromName} ti sta salutando!`, 'win');
+    }
+  });
+  lobbyClient.setEnabled(settingsManager.settings.multiplayerMode !== 'off');
+  if (settingsManager.settings.multiplayerMode !== 'off') {
+    lobbyClient.connect();
+  }
+
+  const getLocalActivityLabel = () => {
+    if (gameState.mode === GameMode.PAUSED) return '⏸️ In Pausa';
+    if (gameState.mode === GameMode.MENU) return '🏠 Menu Iniziale';
+    if (bettingModal.isOpen) return '🍝 Scommette sul Menù';
+    if (shopModal.isOpen) return '🛋️ Al Negozio';
+    if (pcModal.isOpen) return '💻 Al PC Gaming';
+    if (pokerModal.isOpen) return '♠️ Al Poker';
+    if (casinoGamesModal.isOpen) return '🎡 Al Casinò';
+    if (slotModal.isOpen) return '🎰 Alla Slot';
+    if (barGamesModal.isOpen) return '🕹️ In Sala Giochi';
+    if (consoleGameModal.isOpen) return '🎮 Alla Console';
+    if (juveModal.isOpen) return '⚽ Guarda la Juve';
+    if (tvHubModal.isOpen) return '📺 Alla TV';
+    if (garageModal.isOpen) return '🚙 Nel Garage';
+    if (versiliaModal.isOpen) return '⛽ In Versilia';
+    if (phoneModal.isOpen) return '📱 Al Telefono';
+    if (morningModal.isOpen || workModal.isOpen) return '☀️ Routine Mattina';
+    if (daySummaryModal.isOpen) return '🌙 Va a Dormire';
+    if (progressionModal.isOpen) return '🏆 Carriera & Trofei';
+    if (lifestyleModal.isOpen) return '🐙 PolpoCoin & Spese';
+    if (radioModal.isOpen) return '📻 Alla Radio';
+    if (socialModal.isOpen) return '🏅 Classifica';
+    return '';
+  };
 
   // Carica piatti custom dagli amici salvati su D1 + top classifica per il Tabellone 3D in Sala Giochi
   bindRecordsCloudSync(cloudSync);
@@ -1119,11 +1200,36 @@ async function bootstrap() {
     }
     world.update(dt, gameState, player.position);
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
+    remotePlayers.update(dt);
+
+    if (lobbyClient?.connected) {
+      const mv = input.getMoveVector();
+      lobbyClient.sendState({
+        x: player.position.x,
+        y: player.position.y,
+        z: player.position.z,
+        yaw: player.yaw,
+        moving: isPlaying && (mv.x !== 0 || mv.z !== 0),
+        sprinting: Boolean(player.isActuallySprinting),
+        grounded: Boolean(player.isGrounded),
+        activity: getLocalActivityLabel(),
+        prestige: gameState.prestigeStars || 0,
+        ascension: gameState.ascensionLevel || 0,
+        vipTitle: gameState.getActiveVipTitleLabel?.() || '',
+        dayNumber: gameState.dayNumber || 1,
+      });
+    }
 
     if (isPlaying) {
       engine.camera.getWorldDirection(waypointForward);
       hud.setStamina(player.stamina, player.staminaExhausted);
-      hud.updateRadar(player.position, waypointForward, gameState, world.getDadPosition());
+      hud.updateRadar(
+        player.position,
+        waypointForward,
+        gameState,
+        world.getDadPosition(),
+        remotePlayers.getRadarPlayers()
+      );
       const juveLive = gameState.isJuventusMatchActive();
       if (
         !juveLive &&
@@ -1219,6 +1325,7 @@ async function bootstrap() {
           else if (target.stationType === 'poker') btnLabel = 'POKER';
           else if (target.stationType === 'garage') btnLabel = 'GARAGE';
           else if (target.stationType === 'trophy') btnLabel = '🏆 TROFEO';
+          else if (target.stationType === 'player') btnLabel = '👋 SALUTA';
           else if (target.stationType?.startsWith('bar_')) btnLabel = '🕹️ GIOCA';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = '🎰 SLOT';
@@ -1327,6 +1434,8 @@ async function bootstrap() {
       // ignora
     }
     if (updateReloadTimer) clearInterval(updateReloadTimer);
+    lobbyClient?.dispose();
+    remotePlayers.dispose();
     versionWatcher.dispose();
     gamepad?.dispose();
     window.removeEventListener('keydown', onGlobalKeyDown);

@@ -1,3 +1,4 @@
+import { DurableObject } from 'cloudflare:workers';
 import { APP_VERSION } from '../src/game/ChangelogData.js';
 import { RECORD_GAME_IDS } from '../src/game/RecordsCatalog.js';
 
@@ -252,10 +253,8 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
   }
 }
 
-async function getAuthenticatedUser(request, db) {
-  const auth = request.headers.get('authorization') || '';
-  if (!auth.startsWith('Bearer ')) return null;
-  const token = auth.slice(7).trim();
+async function getAuthenticatedUserByToken(rawToken, db) {
+  const token = typeof rawToken === 'string' ? rawToken.trim() : '';
   if (!token || token.length > 128) return null;
 
   const now = Date.now();
@@ -278,8 +277,258 @@ async function getAuthenticatedUser(request, db) {
   return { id: row.id, username: row.username, token };
 }
 
+async function getAuthenticatedUser(request, db) {
+  const auth = request.headers.get('authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  return getAuthenticatedUserByToken(auth.slice(7), db);
+}
+
+function clampNum(val, min, max, fallback = 0) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizeShortText(val, maxLen = 32) {
+  if (typeof val !== 'string') return '';
+  return val.replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLen);
+}
+
+export class LobbyRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+  }
+
+  _getAttachment(ws) {
+    try {
+      return ws.deserializeAttachment() || null;
+    } catch {
+      return null;
+    }
+  }
+
+  _setAttachment(ws, data) {
+    try {
+      ws.serializeAttachment(data);
+    } catch {
+      // ignora
+    }
+  }
+
+  _publicPlayer(att) {
+    if (!att) return null;
+    return {
+      id: att.id,
+      username: att.username,
+      guest: Boolean(att.guest),
+      x: att.x,
+      y: att.y,
+      z: att.z,
+      yaw: att.yaw,
+      moving: Boolean(att.moving),
+      sprinting: Boolean(att.sprinting),
+      grounded: att.grounded !== false,
+      activity: att.activity || '',
+      prestige: att.prestige || 0,
+      ascension: att.ascension || 0,
+      vipTitle: att.vipTitle || '',
+      dayNumber: att.dayNumber || 1,
+    };
+  }
+
+  _broadcast(payload, excludeWs = null) {
+    const raw = JSON.stringify(payload);
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === excludeWs) continue;
+      try {
+        sock.send(raw);
+      } catch {
+        try {
+          sock.close(1011, 'Send failed');
+        } catch {
+          // ignora
+        }
+      }
+    }
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+
+    if (url.pathname === '/status') {
+      const list = [];
+      for (const sock of this.ctx.getWebSockets()) {
+        const att = this._getAttachment(sock);
+        if (att) list.push(this._publicPlayer(att));
+      }
+      return jsonResponse({ ok: true, count: list.length, players: list });
+    }
+
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      return new Response('Expected WebSocket upgrade', { status: 426 });
+    }
+
+    const activeSockets = this.ctx.getWebSockets();
+    if (activeSockets.length >= 64) {
+      return new Response('Lobby piena', { status: 503 });
+    }
+
+    const playerId = sanitizeShortText(request.headers.get('X-Lobby-Player-Id') || crypto.randomUUID(), 64);
+    const username = sanitizeShortText(request.headers.get('X-Lobby-Username') || 'Ospite', 24) || 'Ospite';
+    const isGuest = request.headers.get('X-Lobby-Guest') === '1';
+
+    // Se lo stesso utente autenticato apre una seconda scheda, sostituisci la vecchia connessione
+    for (const sock of activeSockets) {
+      const existing = this._getAttachment(sock);
+      if (existing && existing.id === playerId) {
+        try {
+          sock.close(1000, 'Replaced by new session');
+        } catch {
+          // ignora
+        }
+        this._broadcast({ type: 'leave', id: playerId }, sock);
+      }
+    }
+
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
+    const initialState = {
+      id: playerId,
+      username,
+      guest: isGuest,
+      x: -0.3,
+      y: 0,
+      z: 12.2,
+      yaw: -0.18,
+      moving: false,
+      sprinting: false,
+      grounded: true,
+      activity: '',
+      prestige: 0,
+      ascension: 0,
+      vipTitle: '',
+      dayNumber: 1,
+      lastSeen: Date.now(),
+    };
+
+    this.ctx.acceptWebSocket(server);
+    this._setAttachment(server, initialState);
+
+    const existingPlayers = [];
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === server) continue;
+      const att = this._getAttachment(sock);
+      if (att && att.id !== playerId) {
+        existingPlayers.push(this._publicPlayer(att));
+      }
+    }
+
+    try {
+      server.send(
+        JSON.stringify({
+          type: 'welcome',
+          selfId: playerId,
+          username,
+          players: existingPlayers,
+        })
+      );
+    } catch {
+      // ignora
+    }
+
+    this._broadcast({ type: 'join', player: this._publicPlayer(initialState) }, server);
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(ws, message) {
+    if (typeof message !== 'string' || message.length > 1024) return;
+    let data;
+    try {
+      data = JSON.parse(message);
+    } catch {
+      return;
+    }
+    if (!data || typeof data !== 'object') return;
+
+    const att = this._getAttachment(ws);
+    if (!att) return;
+
+    if (data.type === 'ping') {
+      att.lastSeen = Date.now();
+      this._setAttachment(ws, att);
+      try {
+        ws.send(JSON.stringify({ type: 'pong', t: Date.now() }));
+      } catch {
+        // ignora
+      }
+      return;
+    }
+
+    if (data.type === 'wave') {
+      const targetId = sanitizeShortText(data.targetId || '', 64);
+      this._broadcast(
+        {
+          type: 'wave',
+          fromId: att.id,
+          fromName: att.username,
+          targetId,
+        },
+        ws
+      );
+      return;
+    }
+
+    if (data.type === 'state') {
+      const next = {
+        ...att,
+        x: Math.round(clampNum(data.x, -28, 21, att.x) * 100) / 100,
+        y: Math.round(clampNum(data.y, 0, 5, att.y) * 100) / 100,
+        z: Math.round(clampNum(data.z, -11, 16, att.z) * 100) / 100,
+        yaw: Math.round(clampNum(data.yaw, -100, 100, att.yaw) * 1000) / 1000,
+        moving: Boolean(data.moving),
+        sprinting: Boolean(data.sprinting),
+        grounded: data.grounded !== false,
+        activity: sanitizeShortText(data.activity, 32),
+        prestige: Math.max(0, Math.min(999, Math.round(Number(data.prestige) || 0))),
+        ascension: Math.max(0, Math.min(99, Math.round(Number(data.ascension) || 0))),
+        vipTitle: sanitizeShortText(data.vipTitle, 32),
+        dayNumber: Math.max(1, Math.min(99999, Math.round(Number(data.dayNumber) || 1))),
+        lastSeen: Date.now(),
+      };
+      this._setAttachment(ws, next);
+      this._broadcast({ type: 'u', player: this._publicPlayer(next) }, ws);
+    }
+  }
+
+  async webSocketClose(ws) {
+    const att = this._getAttachment(ws);
+    try {
+      ws.close();
+    } catch {
+      // ignora
+    }
+    if (att?.id) {
+      this._broadcast({ type: 'leave', id: att.id }, ws);
+    }
+  }
+
+  async webSocketError(ws) {
+    const att = this._getAttachment(ws);
+    try {
+      ws.close(1011, 'Socket error');
+    } catch {
+      // ignora
+    }
+    if (att?.id) {
+      this._broadcast({ type: 'leave', id: att.id }, ws);
+    }
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -293,6 +542,63 @@ export default {
     // GET /api/version (Controllo leggero nuova versione per i player online)
     if (pathname === '/api/version' && request.method === 'GET') {
       return jsonResponse({ ok: true, version: APP_VERSION });
+    }
+
+    // Shared Hub Multiplayer (Durable Object WebSocket)
+    if (pathname === '/api/lobby/ws' || pathname === '/api/lobby/online') {
+      const lobbyNs = env.LOBBY || ctx?.exports?.LobbyRoom;
+      if (!lobbyNs) {
+        return jsonResponse({ ok: false, error: 'Lobby multiplayer non attiva' }, 503);
+      }
+      const roomName = (url.searchParams.get('room') || 'main')
+        .replace(/[^a-zA-Z0-9_-]/g, '')
+        .slice(0, 24) || 'main';
+      const stub = lobbyNs.getByName(roomName);
+
+      if (pathname === '/api/lobby/online') {
+        return stub.fetch('https://lobby/status');
+      }
+
+      if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+        return new Response('WebSocket Upgrade required', { status: 426 });
+      }
+
+      let playerId = '';
+      let username = '';
+      let isGuest = true;
+      const tokenParam = url.searchParams.get('token') || '';
+      if (tokenParam && env.DB) {
+        try {
+          const authUser = await getAuthenticatedUserByToken(tokenParam, env.DB);
+          if (authUser) {
+            playerId = `u_${authUser.id}`;
+            username = authUser.username;
+            isGuest = false;
+          }
+        } catch {
+          // fallback ospite
+        }
+      }
+      if (!playerId) {
+        const guestCode = sanitizeShortText(url.searchParams.get('guest') || '', 12)
+          .replace(/[^a-zA-Z0-9]/g, '')
+          .slice(0, 6)
+          .toUpperCase() || crypto.randomUUID().slice(0, 4).toUpperCase();
+        playerId = `g_${guestCode}`;
+        username = `Ospite-${guestCode.slice(0, 4)}`;
+        isGuest = true;
+      }
+
+      const headers = new Headers(request.headers);
+      headers.set('X-Lobby-Player-Id', playerId);
+      headers.set('X-Lobby-Username', username);
+      headers.set('X-Lobby-Guest', isGuest ? '1' : '0');
+
+      const forwarded = new Request('https://lobby/ws', {
+        method: request.method,
+        headers,
+      });
+      return stub.fetch(forwarded);
     }
 
     const db = env.DB;
