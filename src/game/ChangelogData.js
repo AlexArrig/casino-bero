@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.28.0';
+export const APP_VERSION = '5.28.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.28.1',
+    title: '🧾 Bolletta ENEL sempre in arrivo',
+    tag: 'ATTUALE',
+    changes: [
+      '🐞 La Bolletta ENEL della missione non arrivava a chi aveva ancora un bollo Jeep in sospeso senza avere più la Jeep (invisibile in Bollette). Quel bollo ora viene tolto.',
+      '🧾 Il controllo della missione bolletta si fa ogni giorno, all’avvio del gioco, dopo il caricamento dal cloud e al rientro dalle Vacanze da Sogno.',
+    ],
+  },
+  {
     version: '5.28.0',
     title: '⏭️ Skip al posto del Gioca',
-    tag: 'ATTUALE',
     changes: [
       '⏭️ Roulette e Slot: durante il giro lo Skip compare esattamente al posto del pulsante per giocare. Clic, Skip, clic: senza muovere il mouse.',
       '📐 Le schede dei giochi non cambiano più misura tra un giro e l’altro: il pulsante per giocare resta sempre nello stesso punto, anche quando compare il risultato.',

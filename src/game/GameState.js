@@ -860,6 +860,12 @@ export class GameState {
       this._emit('unlocksChanged');
       this._emit('stateChange');
     }
+    // Bollo Jeep rimasto senza Jeep (venduta, Prestigio): non si vede in Bollette e bloccava
+    // la Bolletta ENEL della missione. Lo togliamo.
+    if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
+    // Controllo missione bolletta anche all'avvio e dopo un salvataggio dal cloud.
+    if (emitEvents) this._ensureQuestBill();
+    else if (typeof setTimeout === 'function') setTimeout(() => this._ensureQuestBill(), 2500);
   }
 
   resetProgress() {
@@ -3778,7 +3784,10 @@ export class GameState {
    * il doppio di una Bolletta Gaming normale. Mai con l'Esenzione Totale (missione già fatta).
    */
   _ensureQuestBill() {
-    if (this.hasPatronTalent('tax_exempt') || this.getTotalBillsDue() > 0) return false;
+    if (this.hasPatronTalent('tax_exempt')) return false;
+    // Solo bollette che si possono pagare davvero da 📱 Bollette.
+    const payable = (this.bills.gamingDue || 0) + (this.bills.inpsFineDue || 0) + (this.bills.scamDue || 0) + (this.jeep?.owned ? this.bills.jeepDue || 0 : 0);
+    if (payable > 0) return false;
     const quest = this.getNextChapterQuest();
     if (quest.type !== 'chapter' || !quest.reqs.some((r) => r.key === 'story_bill' && !r.done)) return false;
     const amount = this.getWeeklyGamingBill() * 2;
@@ -4033,6 +4042,7 @@ export class GameState {
       `${vac.icon} Che spettacolo ${vac.name}! Rientri al Giorno ${this.dayNumber}${isNew ? ` · ${vac.souvenir} sbloccata!` : '!'}`,
       'win'
     );
+    this._ensureQuestBill();
     this._checkAchievements();
     return { ok: true, vacation: vac, isNew };
   }
