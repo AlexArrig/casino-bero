@@ -455,6 +455,34 @@ export class ProgressionModal {
         `;
       }).join('');
 
+      const trialsHtml = gs.getPatronTrialStatuses().map((t) => {
+        const canBuy = curAsc >= 1 && !t.done && t.allMet && gs.money >= t.price;
+        const reqsHtml = t.reqs
+          .map((r) => `<div class="ch-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}</div>`)
+          .join('');
+        return `
+          <div class="shop-item trial-item ${t.done ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${t.icon}</span>
+              <div>
+                <div class="shop-item-title">${t.name} → ${t.item.icon} ${t.item.name}</div>
+                <div class="shop-item-desc story-line">${t.story}</div>
+                <div class="shop-item-desc">🎁 <strong>${t.perk}</strong> · +${t.item.bonusPct}% · +1 🪙</div>
+                <div class="ch-req-list">${reqsHtml}<div class="ch-req ${t.done ? 'done' : ''}">${t.done ? '✅' : '⬜'} Compra ${t.item.name} (${t.price.toLocaleString('it-IT')} €)</div></div>
+              </div>
+            </div>
+            ${
+              t.done
+                ? `<span class="shop-badge-owned">COMPLETATA ✓</span>`
+                : curAsc < 1
+                  ? `<span class="ach-locked">🔒 🔱 I</span>`
+                  : `<button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${t.itemId}" ${canBuy ? '' : 'disabled'}>${t.allMet ? `${t.price.toLocaleString('it-IT')} €` : '🔒 Prova in corso'}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+      const trialsDoneCount = gs.getPatronTrialStatuses().filter((t) => t.done).length;
+
       const megaHtml = PATRON_MEGA_ITEMS.map((item) => {
         const owned = gs.hasPatronPurchase(item.id);
         const canBuy = curAsc >= 1 && !owned && gs.money >= item.price;
@@ -508,9 +536,9 @@ export class ProgressionModal {
             `
             : `
               <div class="morning-subcard">
-                🎯 <strong>Progresso verso l’Ascensione:</strong> Prestigio <strong>${gs.prestigeStars || 0} / ${ASCENSION_MIN_PRESTIGE}</strong> (${progPct}%)
+                🎯 <strong>Progresso verso l’Ascensione:</strong> Prestigio <strong>${gs.prestigeStars || 0} / ${ASCENSION_MIN_PRESTIGE}</strong> (${progPct}%)${curAsc >= 1 ? ` · Prove del Patron <strong>${trialsDoneCount}/4</strong>` : ''}
                 <div class="jeep-progress" style="margin-top:6px"><div class="jeep-progress-bar" style="width:${progPct}%"></div></div>
-                <small>Chiunque raggiunga <strong>Prestigio ${ASCENSION_MIN_PRESTIGE}+</strong> può attivare l’Ascensione del Patron!</small>
+                <small>${curAsc >= 1 ? `Per il grado ${toRoman(nextAsc)} servono <strong>Prestigio ${ASCENSION_MIN_PRESTIGE}</strong> e <strong>tutte e 4 le Prove del Patron</strong>!` : `Chiunque raggiunga <strong>Prestigio ${ASCENSION_MIN_PRESTIGE}+</strong> può attivare l’Ascensione del Patron!`}</small>
               </div>
             `
         }
@@ -521,8 +549,14 @@ export class ProgressionModal {
         <div class="shop-section-title" style="margin-top:10px">🏛️ Temi Estetici 3D della Casa</div>
         <div class="shop-list">${themesHtml}</div>
 
-        <div class="shop-section-title" style="margin-top:10px">🛥️ Mega-Acquisti del Patron (Milionari)</div>
-        <div class="shop-list">${megaHtml}</div>
+        ${
+          curAsc >= 1
+            ? `<div class="shop-section-title" style="margin-top:10px">⚔️ Prove del Patron — Grado ${toRoman(curAsc)} (${trialsDoneCount}/4)</div>
+               <div class="morning-subcard"><small>Ogni Prova si completa comprando il suo Mega-Acquisto, che resta tuo per tutta l’Ascensione. Servono tutte e 4 per ascendere al grado successivo.</small></div>
+               <div class="shop-list">${trialsHtml}</div>`
+            : `<div class="shop-section-title" style="margin-top:10px">🛥️ Mega-Acquisti del Patron</div>
+               <div class="shop-list">${megaHtml}</div>`
+        }
       `;
     }
 

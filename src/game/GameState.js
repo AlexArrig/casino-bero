@@ -1,3 +1,4 @@
+import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
   GAME_MINUTES,
@@ -505,6 +506,7 @@ export class GameState {
       buyOrEquipAvatarItem: 'equip',
       attendFriendBirthday: 'birthday',
       tryDodgeFriendBirthday: 'birthday',
+      bookVacation: 'vacation',
     };
     for (const [method, key] of Object.entries(hooks)) {
       const orig = this[method];
@@ -524,6 +526,28 @@ export class GameState {
     if (!key) return;
     if (!this.storyStats || typeof this.storyStats !== 'object') this.storyStats = { plays: {} };
     this.storyStats[key] = (Number(this.storyStats[key]) || 0) + amount;
+    // Prove del Patron: gli stessi contatori, ma su tutta l'Ascensione.
+    if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
+    this.ascStats[key] = (Number(this.ascStats[key]) || 0) + amount;
+  }
+
+  getAscStat(key) {
+    return Number(this.ascStats?.[key]) || 0;
+  }
+
+  /** Prove del Patron del grado in corso (solo da Ascensione I in su). */
+  getPatronTrialStatuses() {
+    return PATRON_TRIALS.map((t) => {
+      const reqs = t.reqs.map((r) => ({ label: r.label(this), progress: r.progress(this), done: Boolean(r.check(this)) }));
+      const done = this.hasPatronPurchase(t.itemId);
+      const allMet = reqs.every((r) => r.done);
+      return { ...t, reqs, done, allMet, price: this.getScaledPrice(t.basePrice), item: getPatronMegaItemById(t.itemId) };
+    });
+  }
+
+  /** Giorni minimi della storia: le Chiavi della Versilia li riducono del 30%. */
+  getStoryDaysMultiplier() {
+    return this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
   }
 
   getStoryStat(key) {
@@ -751,6 +775,7 @@ export class GameState {
         : {};
     // Storia a Atti (v5.12.0): contatori del giro. I salvataggi della vecchia storia
     // ripartono dall'inizio dell'Atto del loro Prestigio (l'Atto I resta compatibile).
+    this.ascStats = saved?.ascStats && typeof saved.ascStats === 'object' ? { ...saved.ascStats } : {};
     const storyFresh = { dishesAtStart: this.discoveredDishes.length, plays: {} };
     if (saved?.storyVersion === STORY_VERSION && saved?.storyStats && typeof saved.storyStats === 'object') {
       this.storyStats = JSON.parse(JSON.stringify(saved.storyStats));
@@ -906,6 +931,7 @@ export class GameState {
       gameRankXp: this.gameRankXp,
       storyVersion: STORY_VERSION,
       storyStats: this.storyStats,
+      ascStats: this.ascStats,
       netWorthHistory: this.netWorthHistory,
     };
   }
@@ -1367,6 +1393,7 @@ export class GameState {
     const opp = this.juveMatch.opponent;
     this.todayFlags.juveWatched = true;
     this.juveMatchesWatched += 1;
+    this.trackStory('juve');
     if (this.weekly) this.weekly.specialEvents += 1;
     this.markGameplayAction();
     this.recordActivityCategory('tv');
@@ -1418,20 +1445,21 @@ export class GameState {
     const mercMult = this.getMercoldiMultiplier();
     const effortMult = this.getEffortMultiplier();
     const acMult = this.getBedroomAcMultiplier();
+    const juveShareMult = this.hasPatronPurchase('juve_shares') ? 2 : 1;
 
     if (mode === '1x2' && betStake > 0) {
       betOdds = JUVE_1X2_ODDS[pick1x2] || 2.1;
       betLabel = pick1x2 === '1' ? '1 (Vittoria Juve)' : pick1x2 === 'X' ? 'X (Pareggio)' : `2 (Vittoria ${opp})`;
       betWon = actual1x2 === pick1x2;
       if (betWon) {
-        payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult);
+        payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult * juveShareMult);
       }
     } else if (mode === 'exact' && betStake > 0) {
       betOdds = getJuveExactScoreOdds(exactJuve, exactOpp);
       betLabel = `Risultato Esatto ${exactJuve}-${exactOpp}`;
       betWon = juveGoals === exactJuve && oppGoals === exactOpp;
       if (betWon) {
-        payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult);
+        payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult * juveShareMult);
       }
     }
 
@@ -1862,7 +1890,13 @@ export class GameState {
   }
 
   canAscend() {
-    return (this.prestigeStars || 0) >= ASCENSION_MIN_PRESTIGE;
+    return (this.prestigeStars || 0) >= ASCENSION_MIN_PRESTIGE && this.arePatronTrialsDone();
+  }
+
+  /** Dal grado I in su servono tutte le Prove del Patron per salire di nuovo. */
+  arePatronTrialsDone() {
+    if ((this.ascensionLevel || 0) < 1) return true;
+    return PATRON_TRIALS.every((t) => this.hasPatronPurchase(t.itemId));
   }
 
   getAscensionLabel() {
@@ -1965,19 +1999,32 @@ export class GameState {
     const item = getPatronMegaItemById(itemId);
     if (!item) return { ok: false, message: 'Oggetto non trovato.' };
     if (this.hasPatronPurchase(itemId)) return { ok: false, message: 'Già acquistato!' };
-    if (!this.canAfford(item.price)) {
-      this.notify(`Servono ${item.price.toLocaleString('it-IT')} € per ${item.name}!`, 'error');
+    const trial = getPatronTrialByItem(itemId);
+    const trialSt = trial && this.getPatronTrialStatuses().find((t) => t.id === trial.id);
+    if (trialSt && !trialSt.allMet) {
+      this.notify(`${trial.icon} Completa prima ${trial.name}!`, 'error');
+      return { ok: false, message: 'Prova del Patron non completata.' };
+    }
+    const price = trialSt ? trialSt.price : item.price;
+    if (!this.canAfford(price)) {
+      this.notify(`Servono ${price.toLocaleString('it-IT')} € per ${item.name}!`, 'error');
       return { ok: false, message: 'Fondi insufficienti.' };
     }
-    this.money -= item.price;
+    this.money -= price;
     this.patronPurchases.push(itemId);
+    this.patronPoints = (this.patronPoints || 0) + 1;
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -item.price });
+    this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('unlocksChanged');
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
-    this.notify(`${item.icon} ${item.name} ACQUISTATO! (+${item.bonusPct}% permanente!)`, 'win');
+    this.notify(
+      trial
+        ? `${trial.icon} ${trial.name} COMPLETATA! ${item.icon} ${item.name} è tuo · +1 🪙 Punto Patron · ${trial.perk}`
+        : `${item.icon} ${item.name} ACQUISTATO! (+${item.bonusPct}% permanente!)`,
+      'win'
+    );
     this._checkAchievements();
     return { ok: true };
   }
@@ -2011,6 +2058,7 @@ export class GameState {
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
+      ascStats: {},
       prestigeStars: 0,
       money: startCash,
       hasSpeedShoes: true,
@@ -2168,7 +2216,7 @@ export class GameState {
       const claimed = this.claimedChapters.includes(ch.id);
       return {
         ...ch,
-        rewardEuro: this.getScaledPrice(ch.rewardEuro || 0),
+        rewardEuro: this.getScaledPrice(ch.rewardEuro || 0) * (this.hasPatronPurchase('versilia_keys') ? 2 : 1),
         reqs,
         allMet,
         claimed,
@@ -2362,6 +2410,7 @@ export class GameState {
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
+      ascStats: { ...(this.ascStats || {}) },
       money: Math.round((nextStars >= 3 ? 1500 : INITIAL_MONEY) * ascEcon),
       hasSpeedShoes: nextStars >= 3 || this.hasAscension(1),
       hasRadio: Boolean(this.hasRadio),
@@ -2385,6 +2434,13 @@ export class GameState {
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
     this._applySaveObject(kept, true);
+    // Yacht di Viareggio (Prova del Mare): si riparte col Liberty e la Jeep già pagata.
+    if (this.hasPatronPurchase('viareggio_yacht')) {
+      this.scooterOwned = true;
+      this.jeep = { ...createDefaultJeepState(), owned: true, financed: false, paidAmount: 0, totalCost: 0, dailyRate: 0 };
+      this._saveLocal();
+      this._emit('unlocksChanged');
+    }
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     const tierTxt = unlockedTier
@@ -2568,7 +2624,11 @@ export class GameState {
     activeTicket.won = allHit;
     if (allHit) {
       const payout = Math.round(
-        activeTicket.stake * activeTicket.totalOdds * this.getEffortMultiplier() * this.getBedroomAcMultiplier()
+        activeTicket.stake *
+          activeTicket.totalOdds *
+          this.getEffortMultiplier() *
+          this.getBedroomAcMultiplier() *
+          (this.hasPatronPurchase('juve_shares') ? 2 : 1)
       );
       activeTicket.payout = payout;
       this.money += payout;
@@ -5851,6 +5911,7 @@ export class GameState {
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
         rawPayout += 50;
       }
+      if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
       const boosted = this.applyPatronWinBoost(rawPayout, { isCasinoGame: false });
       const payout = boosted.amount;
       if (this.isMercoldi()) {
@@ -5868,6 +5929,7 @@ export class GameState {
       );
       this._recordIsoWeekProfit(payout);
       this.totalMealWins += 1;
+      this.trackStory('mealWin');
       this.addNpcXp('friggitora', 18);
       if (picked.id === 'merenda-q8-marika') this.addNpcXp('marika', 28);
       if (this.weekly) this.weekly.mealsWon += 1;

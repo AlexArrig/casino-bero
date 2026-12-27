@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.12.0`
+- **Versione attuale:** `v5.13.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -59,7 +59,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.12.0) + script build/deploy
+├── package.json                  # Versione corrente (5.13.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── tools/
@@ -91,6 +91,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── ExpansionCatalog.js   # Tier Prestigio, Ricettario milestone, NPC, Schedina (LIFE_CHAPTERS storico)
 │   ├── StoryCatalog.js       # Storia a Atti: 10 Atti (Prestigio 0–9) × 5 capitoli, versione Patron in Ascensione
     │   ├── AscensionCatalog.js   # Ascensione Patron (P10+): Gradi, 9 Talenti permanenti, 3 Patti, Temi 3D, Mega-Item
+│   ├── PatronTrialsCatalog.js# Prove del Patron: 4 Prove per grado, ognuna chiusa dal suo Mega-Acquisto
     │   ├── AvatarCatalog.js      # Catalogo Armadio 3D: Outfit, Cappelli, Occhiali, Aure, Pet 3D & Capelli
     │   ├── AchievementsCatalog.js# Catalogo obiettivi con popup stile Steam in basso a destra
     │   ├── RecordsCatalog.js     # ID e metadati Hall of Fame / Record del Gruppo per gioco
@@ -174,6 +175,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Bilanciamento Minigiochi (`v5.7.0`):** tempi e quote stanno solo in `src/game/GameBalance.js`. Modello: `RTP = 0,98 + 0,01 × minuti di gioco` (giochi rapidi circa pari, giochi lunghi più redditizi). Nei minigiochi (console Switch/PS5/Steam Deck incluse, `v5.8.1`) i bonus vincita di Prestigio/Ascensione/Patti valgono un quinto (max +30%) tramite `gameState.getMinigameWinMultiplier()`. Balilla, Freccette (bot novizio/medio/bravo sulla fisica vera di `FoosballAndDartsEngines.js`, obiettivo sul medio) e Aviator (`aviatorCrashPoint`, `v5.8.0`) sono nello stesso modello; il Poker (`v5.9.0`) usa tavoli da `pokerTables(getGameBetPresets())`, piatti laterali veri in `PokerEngine` e bot tarati con `POKER_RULES.botTightnessShift` (obiettivo: guadagno a mano del giocatore medio = (targetRtp − 1) × puntata del tavolo, nessun moltiplicatore sulle vincite). Dalla `v5.10.0` anche Gratta e Vinci d’Oro IP, Ruota VIP e Tavolo High-Roller (`IP_SCRATCH`, `VIP_WHEEL`, `VIP_HIGH_ROLLER`) hanno costi scalati con `getScaledPrice` e premi come multipli del costo.
 - **Rank per gioco (`v5.11.0`):** `RANK_RULES` in `GameBalance.js`. `gameState.gameRankXp` (partite per gioco, pesate con `rankPlayWeight` — Briscola classica 2 — conservate tra Prestigio/Ascensione, recuperate dalle `plays` del `ledger` per i vecchi salvataggi) cresce da `recordLedger` (Poker: una per mano; Plinko: una per lancio, raffica da 5/10 inclusa); soglie in `RANK_PLAYS_FOR_RANK2` × (rank − 1)^1,6. Rank 1 = ritorno 99%, rank 5 = `targetRtp`, poi lineare; rank massimo 10 + 2 per Ascensione; `RANK_XP_BOOST` ×1,5 sui giochi meno giocati. Vincite con `gameState.getGameWinMultiplier(gioco, modo)` (Mercoldì × `rankWinMultiplier`, il bonus di progressione vale solo sulla parte del rank); Poker via `pokerBotShift(rank)`. Riquadro UI in `src/ui/GameRankBadge.js`. Switch/PS5 restano senza rank.
 - **Storia a Atti (`v5.12.0`):** `StoryCatalog.js` → `gameState.getStoryInfo()` / `getChapterStatuses()` (id `cap1..cap5` per ogni Atto, Cap.1 = scena d'apertura). Requisiti di azioni del giro: `storyStats` (azzerato a ogni Prestigio) riempito da `_installStoryHooks()` (metodi che restituiscono `{ ok: true }`), `trackStory()` (TV, Radio, Emote, Triplete) e `storyStats.plays` (partite per gioco da `addGameRankXp`); giorni minimi per Atto; `storyScale(ascensione)` per la versione Patron. `hasStoryUnlock('cap2'|'cap3'|'cap4')` sostituisce i vecchi blocchi (sempre aperti da Prestigio 1). Migrazione con `storyVersion`.
+- **Prove del Patron (`v5.13.0`):** `PatronTrialsCatalog.js` → `gameState.getPatronTrialStatuses()`. Contatori su tutta l'Ascensione in `ascStats` (riempiti da `trackStory`, conservati tra Prestigi, azzerati ad Ascensione). `buyPatronMegaItem` richiede la Prova completata, costa `getScaledPrice(basePrice)` e dà +1 🪙. `canAscend()` = Prestigio 10 + `arePatronTrialsDone()` (da grado I). Vantaggi: Yacht (Liberty + Jeep pagata a ogni Prestigio), Michelin (piatti ×1,25), Juve (Juve e Schedina ×2), Chiavi (`getStoryDaysMultiplier` 0,7 + premi capitoli ×2).
 - **Aviator fisso (`v5.11.0`):** cabinato 3D in Camera `(-5.0, 0, 8.6)` → `gameState.recordAviatorRound` senza limite giornaliero; lo Steam Deck apre lo stesso gioco. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
 - **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
 - **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).

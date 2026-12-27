@@ -74,8 +74,16 @@ const plays = (game, label, base, opts) => counter(`plays_${game}`, label, base,
 const WEEKLY = { scaled: false };
 /** Azioni contate dalla storia (vedi STORY_HOOKS in GameState). */
 const story = (key, label, base, opts) => counter(`story_${key}`, label, base, (gs) => gs.getStoryStat(key), opts);
-const days = (base) =>
-  counter('days', 'Vivi almeno {n} giorni in questo giro', base, (gs) => gs.dayNumber || 1, { scaled: false });
+// Le Chiavi della Versilia (Prova del Patron) riducono i giorni del 30%.
+const days = (base) => {
+  const target = (gs) => Math.max(1, Math.ceil(base * (gs.getStoryDaysMultiplier?.() ?? 1)));
+  return {
+    key: 'days',
+    label: (gs) => `Vivi almeno ${target(gs)} giorni in questo giro`,
+    progress: (gs) => `${Math.min(target(gs), gs.dayNumber || 1)}/${target(gs)}`,
+    check: (gs) => (gs.dayNumber || 1) >= target(gs),
+  };
+};
 const npc = (id, name, lv) =>
   counter(`npc_${id}`, `Porta ${name} al Lv.{n}`, lv, (gs) => gs.getNpcLevel(id), { scaled: false });
 const mealWins = (base) =>

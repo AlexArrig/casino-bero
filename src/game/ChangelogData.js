@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.12.0';
+export const APP_VERSION = '5.13.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.13.0',
+    title: '⚔️ Le Prove del Patron: l’Ascensione si guadagna!',
+    tag: 'ATTUALE',
+    changes: [
+      '⚔️ In ogni grado di Ascensione ci sono 4 Prove del Patron: Mare, Cucina, Stadium e Versilia. Ognuna chiede di arrivare a un Prestigio e di fare cose lungo tutta l’Ascensione (vacanze, piatti, Triplete, Juve, Schedina, Rank).',
+      '🛥️ L’ultimo passo di ogni Prova è il suo Mega-Acquisto, con prezzo proporzionato all’economia: niente più Yacht che costa come un caffè.',
+      '🎁 I Mega-Acquisti hanno vantaggi veri: lo Yacht fa ripartire ogni Prestigio col Liberty e la Jeep già pagata, il Ristorante Stellato paga i piatti ×1,25, la Quota della Juve raddoppia Juve e Schedina, le Chiavi della Versilia tolgono il 30% dei giorni agli Atti e raddoppiano i premi dei capitoli.',
+      '🪙 Ogni Prova completata dà +1 Punto Patron.',
+      '🔱 Dal grado I in su, per ascendere servono il Prestigio 10 e tutte e 4 le Prove.',
+    ],
+  },
+  {
     version: '5.12.0',
     title: '📖 La Storia del Berò: 10 Atti, uno per ogni Prestigio!',
-    tag: 'ATTUALE',
     changes: [
       '📖 I Capitoli diventano una storia vera: ogni Prestigio è un Atto diverso con la sua scena d’apertura e 4 capitoli nuovi (Il Divano, La Carta del Maffucci, Il Socio del Polpo, La Serra, Mercoldì, La Versilia, Lo Stile del Berò, Il Banco, La Famiglia, La Soglia).',
       '🧭 Gli obiettivi ti portano in ogni angolo del gioco: serra, PC, Discord, IP da Marika, PolpoCoin, Poker, Juve e Schedina, Jeep, Sala VIP, Armadio, Radio e tutti i minigiochi.',

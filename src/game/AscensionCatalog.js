@@ -207,7 +207,7 @@ export const PATRON_MEGA_ITEMS = [
     name: 'Yacht attraccato a Viareggio',
     price: 1000000,
     bonusPct: 20,
-    description: 'Panfilo di lusso al porto di Viareggio: +20% permanente nella run e trofeo d’Ascensione!',
+    description: 'Panfilo di lusso al porto di Viareggio: +20% nell’Ascensione e ogni Prestigio riparte con Liberty e Jeep già pagata!',
   },
   {
     id: 'friggitora_michelin',
@@ -215,7 +215,7 @@ export const PATRON_MEGA_ITEMS = [
     name: 'Ristorante Stellato "Da La Friggitora"',
     price: 2500000,
     bonusPct: 25,
-    description: '3 Stelle Michelin a Camaiore per finocchini e patate novelle: +25% permanente!',
+    description: '3 Stelle Michelin a Camaiore per finocchini e patate novelle: +25% e vincite sui piatti ×1,25!',
   },
   {
     id: 'juve_shares',
@@ -223,7 +223,7 @@ export const PATRON_MEGA_ITEMS = [
     name: 'Quota Societaria della Juventus',
     price: 5000000,
     bonusPct: 30,
-    description: 'Posto fisso in tribuna autorità allo Stadium accanto alla dirigenza: +30% permanente!',
+    description: 'Posto fisso in tribuna autorità allo Stadium: +30% e scommesse Juve e Schedina pagate il doppio!',
   },
   {
     id: 'versilia_keys',
@@ -231,7 +231,7 @@ export const PATRON_MEGA_ITEMS = [
     name: 'Chiavi della Versilia',
     price: 10000000,
     bonusPct: 40,
-    description: 'Il traguardo assoluto da multimilionario del Berò: +40% permanente & leggenda eterna!',
+    description: 'Il traguardo assoluto del Berò: +40%, Atti della storia con il 30% di giorni in meno e premi dei capitoli ×2!',
   },
 ];
 
