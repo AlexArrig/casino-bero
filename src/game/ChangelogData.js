@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.16.0';
+export const APP_VERSION = '5.17.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.17.0',
+    title: '📱 Smartphone in ordine: app nelle cartelle',
+    tag: 'ATTUALE',
+    changes: [
+      '📱 La home del telefono passa da 21 app a 9 riquadri: in alto Menù, Gratta e Dormi, sotto 6 cartelle.',
+      '🗂️ Cartelle: 🎰 Giochi (Roulette, Blackjack, Poker, PC & Console), 🛍️ Negozi (Negozio, Stile, Garage, Versilia), 💶 Soldi (PolpoCoin, Spese & VIP, Estratto), 📺 Svago (TV, Radio, Carte), 🌟 Carriera (Capitoli, Amici & Sfide, Piatti), ⚙️ Sistema (Cloud, Opzioni).',
+      '🔔 Gli avvisi importanti (GRATIS, PAGA!, SFIDA!, PREMIO!, TORNEO!) si vedono anche sulla cartella.',
+      '🃏 Nuova app Blackjack nella cartella Giochi: senza il vecchio selettore dalla Roulette non ci si arrivava più.',
+      '↩️ Il tasto indietro dalle app interne riporta alla cartella da cui sei entrato.',
+    ],
+  },
+  {
     version: '5.16.0',
     title: '📐 Giochi tutti in una schermata',
-    tag: 'ATTUALE',
     changes: [
       '🎮 In tutti i giochi il pulsante per giocare è in cima: puntata, scelte e via, senza scorrere.',
       '📐 Anche con la UI al massimo il gioco e il risultato stanno sempre nella schermata: se serve, la scheda si rimpicciolisce da sola.',

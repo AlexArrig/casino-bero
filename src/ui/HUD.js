@@ -36,7 +36,7 @@ export class HUD {
       ? `
           <div class="control-item"><strong>Joystick SX</strong>Esplora Camera, Cucina & Garage</div>
           <div class="control-item"><strong>Trascina DX</strong>Guardati intorno</div>
-          <div class="control-item"><strong>📱 Telefono</strong>Menù, Shop, Gratta, Amici, Opzioni</div>
+          <div class="control-item"><strong>📱 Telefono</strong>Menù, Gratta, Giochi, Negozi, Soldi, Opzioni</div>
           <div class="control-item"><strong>Pausa (⏸)</strong>Menu e pausa</div>
         `
       : `

@@ -60,6 +60,17 @@ function escapeHtml(text) {
 
 const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '🍰', '🍲', '🍤'];
 
+// Home dello Smartphone (v5.17.0): tre app rapide e il resto in cartelle.
+const PHONE_QUICK_APPS = ['menu', 'scratch', 'sleep'];
+const PHONE_FOLDERS = [
+  { id: 'games', icon: '🎰', label: 'Giochi', hint: 'Roulette, 21, Poker, PC', apps: ['casino', 'blackjack', 'poker', 'pc'] },
+  { id: 'shops', icon: '🛍️', label: 'Negozi', hint: 'Negozio, Stile, Garage', apps: ['shop', 'wardrobe', 'garage', 'versilia'] },
+  { id: 'money', icon: '💶', label: 'Soldi', hint: 'PolpoCoin, Spese, Estratto', apps: ['polpo', 'bills', 'ledger'] },
+  { id: 'fun', icon: '📺', label: 'Svago', hint: 'TV, Radio, Carte', apps: ['tv', 'radio', 'cards'] },
+  { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Amici, Piatti', apps: ['career', 'social', 'dishes'] },
+  { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud & Opzioni', apps: ['auth', 'settings'] },
+];
+
 export class PhoneModal {
   /**
    * @param {HTMLElement} container
@@ -99,6 +110,7 @@ export class PhoneModal {
 
   open(view = 'home') {
     this.view = view;
+    this._folder = null;
     this.dishMsg = '';
     this.dishError = '';
     this.confirmReset = false;
@@ -136,13 +148,15 @@ export class PhoneModal {
     const billsDue = gs.getTotalBillsDue();
     const cardsUnique = gs.getUniqueCardsCount();
 
+    const mealSummary = MEAL_SLOTS.map((slot) => {
+      const mp = gs.mealProgress[slot.id];
+      if (mp?.skippedByWork) return '🚜';
+      if (!mp?.resolved) return slot.icon;
+      return mp.won ? '✅' : mp.refunded ? '↺' : '❌';
+    }).join(' ');
+
     if (this.view === 'home') {
-      const mealSummary = MEAL_SLOTS.map((slot) => {
-        const mp = gs.mealProgress[slot.id];
-        if (mp?.skippedByWork) return '🚜';
-        if (!mp?.resolved) return slot.icon;
-        return mp.won ? '✅' : mp.refunded ? '↺' : '❌';
-      }).join(' ');
+      this._folder = null;
 
       this.root.innerHTML = `
         <div class="modal-sheet phone-sheet">
@@ -171,139 +185,32 @@ export class PhoneModal {
                   </div>`
                 : ''
             }
-            <div class="phone-grid">
-              <button type="button" class="phone-app" data-app="menu">
-                <span class="phone-app-icon">🍝</span>
-                <strong>Menù</strong>
-                <small>${mealSummary}</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="shop">
-                <span class="phone-app-icon">🛋️</span>
-                <strong>Negozio</strong>
-                <small>Jeep & Upgrade</small>
-              </button>
-
-              <button type="button" class="phone-app ${gs.hasWardrobe ? '' : 'has-badge'}" data-app="wardrobe">
-                ${gs.hasWardrobe ? '' : '<span class="app-badge">SHOP</span>'}
-                <span class="phone-app-icon">👔</span>
-                <strong>Stile</strong>
-                <small>${gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio'}</small>
-              </button>
-
-              <button type="button" class="phone-app ${scratchFree ? 'has-badge' : ''}" data-app="scratch">
-                ${scratchFree ? '<span class="app-badge">GRATIS</span>' : ''}
-                <span class="phone-app-icon">🎟️</span>
-                <strong>Gratta</strong>
-                <small>${scratchFree ? '1 oggi!' : 'Usato ✓'}</small>
-              </button>
-
-              <button type="button" class="phone-app ${gs.hasClaimableWeeklyChallenge() ? 'has-badge' : ''}" data-app="social">
-                ${gs.hasClaimableWeeklyChallenge() ? '<span class="app-badge">SFIDA!</span>' : ''}
-                <span class="phone-app-icon">🏆</span>
-                <strong>Amici/Sfide</strong>
-                <small>Classifica & Sfide</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="dishes">
-                <span class="phone-app-icon">➕</span>
-                <strong>Piatti</strong>
-                <small>Proponi Menù</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="pc">
-                <span class="phone-app-icon">🎮</span>
-                <strong>Console</strong>
-                <small>PC & Mini-Giochi</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="poker">
-                <span class="phone-app-icon">♠️</span>
-                <strong>Poker 6x</strong>
-                <small>Il Polpo & Mamma</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="casino">
-                <span class="phone-app-icon">🎡</span>
-                <strong>Casinò</strong>
-                <small>Roulette & 21</small>
-              </button>
-
-              <button type="button" class="phone-app ${gs.hasClaimableChapter() || gs.hasClaimableRecipeMilestone() ? 'has-badge' : ''}" data-app="career">
-                ${gs.hasClaimableChapter() || gs.hasClaimableRecipeMilestone() ? '<span class="app-badge">PREMIO!</span>' : ''}
-                <span class="phone-app-icon">🌟</span>
-                <strong>Carriera</strong>
-                <small>Cap.${gs.getCurrentChapter().num} · NPC · Ricette</small>
-              </button>
-
-              <button type="button" class="phone-app ${gs.canPlayPolpoInvitational() ? 'has-badge' : ''}" data-app="versilia">
-                ${gs.canPlayPolpoInvitational() ? '<span class="app-badge">TORNEO!</span>' : ''}
-                <span class="phone-app-icon">🗺️</span>
-                <strong>Versilia</strong>
-                <small>IP · Officina · VIP</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="tv">
-                <span class="phone-app-icon">📺</span>
-                <strong>TV & TG</strong>
-                <small>PolpoCoin & Schedina</small>
-              </button>
-
-              <button type="button" class="phone-app ${gs.hasRadio ? '' : 'has-badge'}" data-app="radio">
-                ${gs.hasRadio ? '' : '<span class="app-badge">NEW</span>'}
-                <span class="phone-app-icon">📻</span>
-                <strong>Radio</strong>
-                <small>${gs.hasRadio ? escapeHtml(this.sound.getRadioInfo().station?.name?.slice(0, 14) || 'Sintonizza') : 'MP3 & Live'}</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="garage">
-                <span class="phone-app-icon">🚙</span>
-                <strong>Garage</strong>
-                <small>${gs.isJeepAtMechanic() ? `🔧 Officina ${gs.jeep.mechanicDaysLeft}g` : gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger'}</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="cards">
-                <span class="phone-app-icon">🃏</span>
-                <strong>Carte</strong>
-                <small>Album ${cardsUnique}/16</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="polpo">
-                <span class="phone-app-icon">🐙</span>
-                <strong>PolpoCoin</strong>
-                <small>${gs.polpo.price} €</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="ledger">
-                <span class="phone-app-icon">📊</span>
-                <strong>Estratto</strong>
-                <small>Grafico & P/L</small>
-              </button>
-
-              <button type="button" class="phone-app ${billsDue > 0 ? 'has-badge' : ''}" data-app="bills">
-                ${billsDue > 0 ? '<span class="app-badge warn">PAGA!</span>' : ''}
-                <span class="phone-app-icon">🧾</span>
-                <strong>Spese/VIP</strong>
-                <small>${billsDue > 0 ? `${billsDue} €` : 'Gourmet & Vac.'}</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="auth">
-                <span class="phone-app-icon">☁️</span>
-                <strong>Cloud</strong>
-                <small>${username ? escapeHtml(username) : 'Accedi'}</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="settings">
-                <span class="phone-app-icon">⚙️</span>
-                <strong>Opzioni</strong>
-                <small>UI, Audio & Reset</small>
-              </button>
-
-              <button type="button" class="phone-app" data-app="sleep">
-                <span class="phone-app-icon">🌙</span>
-                <strong>Dormi</strong>
-                <small>Vai a G${gs.dayNumber + 1}</small>
-              </button>
+            ${this._homeGridHtml(mealSummary, { username, scratchFree, billsDue, cardsUnique })}
+          </div>
+        </div>
+      `;
+    } else if (this.view.startsWith('folder:')) {
+      const folder = PHONE_FOLDERS.find((f) => `folder:${f.id}` === this.view) || PHONE_FOLDERS[0];
+      this._folder = folder.id;
+      const apps = this._appsRegistry(mealSummary, { username, scratchFree, billsDue, cardsUnique });
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="phone-statusbar">
+            <span>📶 5G · ${gs.clockText}</span>
+            <span>⏱️ ${gs.getFormattedPlaytime()}</span>
+            <span>G${gs.dayNumber} · 🔋94%</span>
+          </div>
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Smartphone del Berò · Cartella</div>
+              <h2 class="modal-title">${folder.icon} ${folder.label}</h2>
+              <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+            </div>
+            <button type="button" class="modal-close" data-action="back">←</button>
+          </div>
+          <div class="modal-body">
+            <div class="phone-grid phone-folder-grid">
+              ${folder.apps.map((id) => this._appTileHtml(apps[id])).join('')}
             </div>
           </div>
         </div>
@@ -665,13 +572,87 @@ export class PhoneModal {
     this._bindEvents();
   }
 
+  /** Tutte le app del telefono: icona, nome, riga sotto e badge (calcolati dallo stato). */
+  _appsRegistry(mealSummary, { username, scratchFree, billsDue, cardsUnique }) {
+    const gs = this.gameState;
+    const radioName = gs.hasRadio ? this.sound.getRadioInfo().station?.name?.slice(0, 14) || 'Sintonizza' : 'MP3 & Live';
+    const chapterPrize = gs.hasClaimableChapter() || gs.hasClaimableRecipeMilestone();
+    return {
+      menu: { id: 'menu', icon: '🍝', label: 'Menù', sub: mealSummary },
+      scratch: { id: 'scratch', icon: '🎟️', label: 'Gratta', sub: scratchFree ? '1 oggi!' : 'Usato ✓', badge: scratchFree ? 'GRATIS' : '' },
+      sleep: { id: 'sleep', icon: '🌙', label: 'Dormi', sub: `Vai a G${gs.dayNumber + 1}` },
+      casino: { id: 'casino', icon: '🎡', label: 'Roulette', sub: 'Rosso, Nero, Verde' },
+      blackjack: { id: 'blackjack', icon: '🃏', label: 'Blackjack', sub: 'Sfida la Friggitora' },
+      poker: { id: 'poker', icon: '♠️', label: 'Poker', sub: 'BeròStars 6-Max' },
+      pc: { id: 'pc', icon: '🎮', label: 'PC & Console', sub: 'Giochi, Discord, PEC' },
+      shop: { id: 'shop', icon: '🛋️', label: 'Negozio', sub: 'Jeep & Upgrade' },
+      wardrobe: { id: 'wardrobe', icon: '👔', label: 'Stile', sub: gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio', badge: gs.hasWardrobe ? '' : 'SHOP', soft: true },
+      garage: { id: 'garage', icon: '🚙', label: 'Garage', sub: gs.isJeepAtMechanic() ? `🔧 Officina ${gs.jeep.mechanicDaysLeft}g` : gs.jeep.owned ? 'Tuning 3D' : 'Jeep Avenger' },
+      versilia: { id: 'versilia', icon: '🗺️', label: 'Versilia', sub: 'IP · Officina · VIP', badge: gs.canPlayPolpoInvitational() ? 'TORNEO!' : '' },
+      polpo: { id: 'polpo', icon: '🐙', label: 'PolpoCoin', sub: `${gs.polpo.price} €` },
+      bills: { id: 'bills', icon: '🧾', label: 'Spese & VIP', sub: billsDue > 0 ? `${billsDue} €` : 'Gourmet & Vacanze', badge: billsDue > 0 ? 'PAGA!' : '', warn: billsDue > 0 },
+      ledger: { id: 'ledger', icon: '📊', label: 'Estratto', sub: 'Grafico & P/L' },
+      tv: { id: 'tv', icon: '📺', label: 'TV & TG', sub: 'PolpoCoin & Schedina' },
+      radio: { id: 'radio', icon: '📻', label: 'Radio', sub: escapeHtml(radioName), badge: gs.hasRadio ? '' : 'NEW', soft: true },
+      cards: { id: 'cards', icon: '🃏', label: 'Carte', sub: `Album ${cardsUnique}/16` },
+      career: { id: 'career', icon: '🌟', label: 'Carriera', sub: `Cap.${gs.getCurrentChapter().num} · NPC · Ricette`, badge: chapterPrize ? 'PREMIO!' : '' },
+      social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },
+      dishes: { id: 'dishes', icon: '➕', label: 'Piatti', sub: 'Proponi Menù' },
+      auth: { id: 'auth', icon: '☁️', label: 'Cloud', sub: username ? escapeHtml(username) : 'Accedi' },
+      settings: { id: 'settings', icon: '⚙️', label: 'Opzioni', sub: 'UI, Audio & Reset' },
+    };
+  }
+
+  _appTileHtml(app) {
+    if (!app) return '';
+    return `
+      <button type="button" class="phone-app ${app.badge ? 'has-badge' : ''}" data-app="${app.id}">
+        ${app.badge ? `<span class="app-badge ${app.warn ? 'warn' : ''}">${app.badge}</span>` : ''}
+        <span class="phone-app-icon">${app.icon}</span>
+        <strong>${app.label}</strong>
+        <small>${app.sub}</small>
+      </button>`;
+  }
+
+  /** Home: tre app rapide in alto e il resto raccolto in cartelle. */
+  _homeGridHtml(mealSummary, info) {
+    const apps = this._appsRegistry(mealSummary, info);
+    const folderTile = (f) => {
+      const inside = f.apps.map((id) => apps[id]).filter(Boolean);
+      // Sulle cartelle solo gli avvisi che chiedono di fare qualcosa (non SHOP/NEW).
+      const badged = inside.find((a) => a.badge && !a.soft);
+      return `
+        <button type="button" class="phone-app phone-folder ${badged ? 'has-badge' : ''}" data-folder="${f.id}">
+          ${badged ? `<span class="app-badge ${badged.warn ? 'warn' : ''}">${badged.badge}</span>` : ''}
+          <span class="phone-folder-icons">${inside.map((a) => `<span>${a.icon}</span>`).join('')}</span>
+          <strong>${f.icon} ${f.label}</strong>
+          <small>${badged ? `${badged.label}: ${badged.sub}` : f.hint}</small>
+        </button>`;
+    };
+    return `
+      <div class="phone-grid phone-quick-row">
+        ${PHONE_QUICK_APPS.map((id) => this._appTileHtml(apps[id])).join('')}
+      </div>
+      <div class="phone-grid">
+        ${PHONE_FOLDERS.map(folderTile).join('')}
+      </div>
+    `;
+  }
+
   _bindEvents() {
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
     this.root.querySelector('[data-action="back"]')?.addEventListener('click', () => {
-      this.view = 'home';
+      // Dalle app interne si torna alla cartella da cui si è entrati, dalla cartella alla home.
+      this.view = !this.view.startsWith('folder:') && this._folder ? `folder:${this._folder}` : 'home';
       this.confirmReset = false;
       this.render();
     });
+    this.root.querySelectorAll('[data-folder]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        this.view = `folder:${btn.dataset.folder}`;
+        this.render();
+      })
+    );
 
     this.root.querySelectorAll('[data-app]').forEach((btn) => {
       btn.addEventListener('click', () => {

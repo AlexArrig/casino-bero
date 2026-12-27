@@ -784,6 +784,7 @@ async function bootstrap() {
       else if (app === 'pc') openStation('pc');
       else if (app === 'poker') openPoker();
       else if (app === 'casino') openCasinoGame('roulette');
+      else if (app === 'blackjack') openCasinoGame('blackjack');
       else if (app === 'garage') openGarage();
       else if (app === 'cards') openCards('packs');
       else if (app === 'polpo') openLifestyle('polpo');

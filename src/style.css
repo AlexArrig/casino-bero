@@ -6616,3 +6616,26 @@ body.mobile-ui .chat-log {
     font-size: 12px;
   }
 }
+
+/* Smartphone a cartelle (v5.17.0) */
+.phone-quick-row {
+  margin-bottom: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.phone-folder {
+  background: linear-gradient(160deg, rgba(244, 196, 78, 0.12), rgba(124, 58, 237, 0.1));
+  border-color: rgba(244, 196, 78, 0.3);
+}
+.phone-folder-icons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px 4px;
+  font-size: 15px;
+  line-height: 1.15;
+  min-height: 34px;
+  align-content: center;
+}
+.phone-folder-grid .phone-app {
+  padding: 16px 6px;
+}
