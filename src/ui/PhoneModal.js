@@ -184,11 +184,11 @@ export class PhoneModal {
                 <small>Jeep & Upgrade</small>
               </button>
 
-              <button type="button" class="phone-app has-badge" data-app="wardrobe">
-                <span class="app-badge">3D</span>
+              <button type="button" class="phone-app ${gs.hasWardrobe ? '' : 'has-badge'}" data-app="wardrobe">
+                ${gs.hasWardrobe ? '' : '<span class="app-badge">SHOP</span>'}
                 <span class="phone-app-icon">👔</span>
                 <strong>Stile</strong>
-                <small>Avatar & Pet 3D</small>
+                <small>${gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio'}</small>
               </button>
 
               <button type="button" class="phone-app ${scratchFree ? 'has-badge' : ''}" data-app="scratch">

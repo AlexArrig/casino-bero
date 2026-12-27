@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { toRoman } from '../AscensionCatalog.js';
-import { sanitizeAvatarPayload } from '../AvatarCatalog.js';
+import { getEmoteById, sanitizeAvatarPayload } from '../AvatarCatalog.js';
 
 const SHIRT_PALETTE = [
   0x3b82f6, // Blu gaming
@@ -97,7 +97,7 @@ function createIbizaShirtTexture() {
   return tex;
 }
 
-function renderNametagTexture(canvas, data, waveActive = false) {
+function renderNametagTexture(canvas, data, emoteBubble = '') {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
@@ -108,8 +108,9 @@ function renderNametagTexture(canvas, data, waveActive = false) {
   if (data.prestige > 0) badges.push(`⭐${data.prestige}`);
   const badgeStr = badges.length > 0 ? ` · ${badges.join(' ')}` : '';
   const nameLine = `${data.username}${badgeStr}`;
-  const subLine = waveActive
-    ? '👋 Ti sta salutando!'
+  const hasBubble = Boolean(emoteBubble);
+  const subLine = hasBubble
+    ? emoteBubble
     : data.activity
       ? data.activity
       : data.vipTitle
@@ -120,7 +121,7 @@ function renderNametagTexture(canvas, data, waveActive = false) {
   ctx.fillStyle = data.ascension > 0 ? 'rgba(18, 12, 34, 0.88)' : 'rgba(14, 14, 24, 0.84)';
   ctx.fill();
   ctx.lineWidth = 5;
-  ctx.strokeStyle = waveActive
+  ctx.strokeStyle = hasBubble
     ? '#2ed573'
     : data.ascension > 0
       ? '#38e8ff'
@@ -137,8 +138,8 @@ function renderNametagTexture(canvas, data, waveActive = false) {
   ctx.fillText(nameLine.slice(0, 28), w / 2, h * 0.36);
 
   ctx.font = '700 28px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = waveActive ? '#7bed9f' : data.activity ? '#ffd54f' : '#d7d1e8';
-  ctx.fillText(subLine.slice(0, 32), w / 2, h * 0.7);
+  ctx.fillStyle = hasBubble ? '#7bed9f' : data.activity ? '#ffd54f' : '#d7d1e8';
+  ctx.fillText(subLine.slice(0, 34), w / 2, h * 0.7);
 }
 
 function clearGroupChildren(grp) {
@@ -249,7 +250,7 @@ export class RemotePlayersManager {
     av.data = normalized;
 
     if (tagChanged) {
-      renderNametagTexture(av.tagCanvas, normalized, av.waveTimer > 0);
+      renderNametagTexture(av.tagCanvas, normalized, av.emoteTimer > 0 ? av.emoteBubble : '');
       av.tagTexture.needsUpdate = true;
     }
     if (cosmeticsChanged) {
@@ -282,11 +283,25 @@ export class RemotePlayersManager {
   }
 
   triggerWave(playerId) {
+    this.triggerEmote(playerId, 'wave', '👋 Ti sta salutando!');
+  }
+
+  triggerEmote(playerId, emoteId = 'wave', customBubble = '') {
     const av = this._avatars.get(playerId);
-    if (!av) return;
-    av.waveTimer = 2.8;
-    renderNametagTexture(av.tagCanvas, av.data, true);
+    if (!av) return null;
+    const meta = getEmoteById(emoteId);
+    av.emoteId = meta ? meta.id : 'wave';
+    av.emoteTimer = 3.4;
+    av.emoteBubble = customBubble || meta?.bubble || '👋 Ciao raga!';
+    renderNametagTexture(av.tagCanvas, av.data, av.emoteBubble);
     av.tagTexture.needsUpdate = true;
+    return av.group.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+  }
+
+  getAvatarWorldPosition(playerId) {
+    const av = this._avatars.get(playerId);
+    if (!av || !av.group.visible) return null;
+    return av.group.position.clone().add(new THREE.Vector3(0, 1.85, 0));
   }
 
   _syncAvatarVisibility(av) {
@@ -310,14 +325,20 @@ export class RemotePlayersManager {
     av.auraSpinGroup = null;
     av.petObj = null;
 
-    // 1. CAPELLI
-    const hairHex =
-      cfg.hr !== 'auto' && HAIR_COLOR_MAP[cfg.hr]
-        ? HAIR_COLOR_MAP[cfg.hr]
-        : HAIR_PALETTE[(hash >>> 3) % HAIR_PALETTE.length];
-    av.hairMat.color.setHex(hairHex);
-    av.hairMat.emissive.setHex(cfg.hr === 'neon' ? 0x06b6d4 : 0x000000);
-    av.hairMat.emissiveIntensity = cfg.hr === 'neon' ? 0.55 : 0;
+    // 1. CAPELLI (o Pelato con testa lucida!)
+    const isBald = cfg.hr === 'bald';
+    if (av.hairTop) av.hairTop.visible = !isBald;
+    if (av.hairBack) av.hairBack.visible = !isBald;
+    if (av.baldShine) av.baldShine.visible = isBald;
+    if (!isBald) {
+      const hairHex =
+        cfg.hr !== 'auto' && HAIR_COLOR_MAP[cfg.hr]
+          ? HAIR_COLOR_MAP[cfg.hr]
+          : HAIR_PALETTE[(hash >>> 3) % HAIR_PALETTE.length];
+      av.hairMat.color.setHex(hairHex);
+      av.hairMat.emissive.setHex(cfg.hr === 'neon' ? 0x06b6d4 : 0x000000);
+      av.hairMat.emissiveIntensity = cfg.hr === 'neon' ? 0.55 : 0;
+    }
 
     // 2. OUTFIT / FELPA
     clearGroupChildren(av.shirtDecorSlot);
@@ -717,11 +738,18 @@ export class RemotePlayersManager {
     hairTop.position.y = 0.16;
     const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.1), hairMat);
     hairBack.position.set(0, 0.04, -0.16);
+    const baldShine = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })
+    );
+    baldShine.scale.set(1.4, 0.25, 0.9);
+    baldShine.position.set(-0.06, 0.185, 0.08);
+    baldShine.visible = false;
     const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.03), eyeMat);
     eyeL.position.set(-0.08, 0.02, 0.185);
     const eyeR = eyeL.clone();
     eyeR.position.x = 0.08;
-    headGroup.add(head, hairTop, hairBack, eyeL, eyeR);
+    headGroup.add(head, hairTop, hairBack, baldShine, eyeL, eyeR);
 
     const hatSlot = new THREE.Group();
     const glassesSlot = new THREE.Group();
@@ -770,6 +798,9 @@ export class RemotePlayersManager {
       leftArm,
       rightArm,
       headGroup,
+      hairTop,
+      hairBack,
+      baldShine,
       shirtMat,
       hairMat,
       shirtDecorSlot,
@@ -790,7 +821,9 @@ export class RemotePlayersManager {
       sprinting: Boolean(data.sprinting),
       grounded: data.grounded !== false,
       animPhase: Math.random() * Math.PI * 2,
-      waveTimer: 0,
+      emoteId: null,
+      emoteTimer: 0,
+      emoteBubble: '',
     };
 
     this._applyCosmetics(avatarRef);
@@ -804,11 +837,15 @@ export class RemotePlayersManager {
         const aBadge = d.ascension > 0 ? ` · 🔱 ${toRoman(d.ascension)}` : '';
         const act = d.activity ? ` · ${d.activity}` : '';
         return isTouch
-          ? `👤 ${d.username}${pBadge}${aBadge} · Saluta 👋`
-          : `👤 ${d.username}${pBadge}${aBadge}${act} · [E] Saluta 👋`;
+          ? `👤 ${d.username}${pBadge}${aBadge} · Profilo & Saluta`
+          : `👤 ${d.username}${pBadge}${aBadge}${act} · [E] Profilo & Saluta 👋`;
       },
       interact: () => {
-        this.callbacks.onWavePlayer?.(avatarRef.data);
+        if (typeof this.callbacks.onInspectPlayer === 'function') {
+          this.callbacks.onInspectPlayer(avatarRef.data);
+        } else {
+          this.callbacks.onWavePlayer?.(avatarRef.data);
+        }
       },
     };
 
@@ -851,48 +888,97 @@ export class RemotePlayersManager {
       const moveSpeed = Math.hypot(av.group.position.x - prevX, av.group.position.z - prevZ) / Math.max(dt, 0.001);
       const isMovingNow = av.moving || moveSpeed > 0.35;
 
-      if (av.waveTimer > 0) {
-        av.waveTimer = Math.max(0, av.waveTimer - dt);
-        if (av.waveTimer === 0) {
-          renderNametagTexture(av.tagCanvas, av.data, false);
+      if (av.emoteTimer > 0) {
+        av.emoteTimer = Math.max(0, av.emoteTimer - dt);
+        if (av.emoteTimer === 0) {
+          av.emoteId = null;
+          av.emoteBubble = '';
+          av.headGroup.rotation.set(0, 0, 0);
+          av.bodyRoot.rotation.set(0, 0, 0);
+          renderNametagTexture(av.tagCanvas, av.data, '');
           av.tagTexture.needsUpdate = true;
         }
       }
+
+      const activeEmote = av.emoteTimer > 0 ? av.emoteId : null;
 
       if (isMovingNow && av.grounded) {
         av.animPhase += dt * (av.sprinting ? 13 : 8.5);
         const swing = Math.sin(av.animPhase) * (av.sprinting ? 0.72 : 0.48);
         av.leftLeg.rotation.x = swing;
         av.rightLeg.rotation.x = -swing;
-        av.leftArm.rotation.x = -swing * 0.85;
-        if (av.waveTimer <= 0) {
+        if (!activeEmote) {
+          av.leftArm.rotation.x = -swing * 0.85;
+          av.leftArm.rotation.z = 0;
           av.rightArm.rotation.x = swing * 0.85;
           av.rightArm.rotation.z = 0;
+          av.bodyRoot.position.y = Math.abs(Math.sin(av.animPhase)) * 0.05;
         }
-        av.bodyRoot.position.y = Math.abs(Math.sin(av.animPhase)) * 0.05;
       } else if (!av.grounded) {
         av.leftLeg.rotation.x = 0.35;
         av.rightLeg.rotation.x = -0.25;
-        av.leftArm.rotation.x = -0.5;
-        if (av.waveTimer <= 0) {
+        if (!activeEmote) {
+          av.leftArm.rotation.x = -0.5;
+          av.leftArm.rotation.z = 0;
           av.rightArm.rotation.x = -0.5;
           av.rightArm.rotation.z = 0;
+          av.bodyRoot.position.y = 0;
         }
-        av.bodyRoot.position.y = 0;
       } else {
         av.leftLeg.rotation.x *= 0.82;
         av.rightLeg.rotation.x *= 0.82;
-        av.leftArm.rotation.x *= 0.82;
-        if (av.waveTimer <= 0) {
+        if (!activeEmote) {
+          av.leftArm.rotation.x *= 0.82;
+          av.leftArm.rotation.z *= 0.82;
           av.rightArm.rotation.x *= 0.82;
           av.rightArm.rotation.z *= 0.82;
+          av.bodyRoot.position.y = Math.sin(this._time * 2.2 + av.animPhase) * 0.015;
         }
-        av.bodyRoot.position.y = Math.sin(this._time * 2.2 + av.animPhase) * 0.015;
       }
 
-      if (av.waveTimer > 0) {
+      // Animazioni 3D dedicati per ciascuna delle 5 Emote!
+      if (activeEmote === 'wave') {
         av.rightArm.rotation.x = -2.45;
-        av.rightArm.rotation.z = 0.35 + Math.sin(this._time * 16) * 0.32;
+        av.rightArm.rotation.z = 0.35 + Math.sin(this._time * 16) * 0.34;
+        av.headGroup.rotation.set(0, 0, 0);
+        av.bodyRoot.rotation.set(0, 0, 0);
+      } else if (activeEmote === 'cheer') {
+        av.leftArm.rotation.x = -2.85;
+        av.rightArm.rotation.x = -2.85;
+        av.leftArm.rotation.z = -0.22 + Math.sin(this._time * 14) * 0.14;
+        av.rightArm.rotation.z = 0.22 - Math.sin(this._time * 14) * 0.14;
+        av.bodyRoot.position.y = Math.abs(Math.sin(this._time * 9)) * 0.22;
+        av.bodyRoot.rotation.set(0, 0, 0);
+      } else if (activeEmote === 'monty') {
+        av.headGroup.rotation.y = Math.sin(this._time * 18) * 0.38;
+        av.leftArm.rotation.x = -1.1;
+        av.rightArm.rotation.x = -1.1;
+        av.leftArm.rotation.z = 0.45;
+        av.rightArm.rotation.z = -0.45;
+        av.bodyRoot.position.y = 0;
+      } else if (activeEmote === 'giaguaro') {
+        av.bodyRoot.rotation.x = 0.28;
+        av.bodyRoot.position.y = -0.1 + Math.abs(Math.sin(this._time * 6)) * 0.06;
+        av.leftArm.rotation.x = -1.35 + Math.sin(this._time * 10) * 0.25;
+        av.rightArm.rotation.x = -1.35 - Math.sin(this._time * 10) * 0.25;
+        av.leftArm.rotation.z = 0.15;
+        av.rightArm.rotation.z = -0.15;
+      } else if (activeEmote === 'dance') {
+        const beat = this._time * 11;
+        av.bodyRoot.position.y = Math.abs(Math.sin(beat)) * 0.14;
+        av.bodyRoot.rotation.z = Math.sin(beat * 0.5) * 0.12;
+        av.leftArm.rotation.x = -1.8 + Math.sin(beat) * 0.7;
+        av.rightArm.rotation.x = -1.8 - Math.sin(beat) * 0.7;
+        av.leftArm.rotation.z = -0.35;
+        av.rightArm.rotation.z = 0.35;
+        if (!isMovingNow) {
+          av.leftLeg.rotation.x = Math.sin(beat) * 0.35;
+          av.rightLeg.rotation.x = -Math.sin(beat) * 0.35;
+        }
+      } else {
+        av.headGroup.rotation.y *= 0.8;
+        av.bodyRoot.rotation.x *= 0.8;
+        av.bodyRoot.rotation.z *= 0.8;
       }
 
       if (av.auraSpinGroup) {

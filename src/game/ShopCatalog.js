@@ -119,6 +119,15 @@ export const AC_HEATER_POWERUP = {
     'Climatizzatore Inverter 3D in Camera del Berò! Tienilo acceso 24/7 per 32°C fissi e +10% ADDIZIONALE (oltre il cap del 75%!) su tutto ciò che fai in Camera: PC, Rocket League, Raid WoW, Console, Juventus e Schedina TV!',
 };
 
+export const WARDROBE_ITEM = {
+  id: 'wardrobe_3d',
+  name: 'Armadio & Specchio del Berò',
+  icon: '👔',
+  price: 4500,
+  description:
+    'Armadio 3D con specchio in Camera del Berò! Sblocca la personalizzazione completa del tuo avatar multiplayer: outfit, cappelli, occhiali, acconciature (incluso Pelato!), aure 3D e pet fluttuanti sulla spalla.',
+};
+
 export const ROCKET_LEAGUE_RANKS = [
   { id: 'g1', name: 'Gold I', icon: '🥇', color: '#f4c430', winPay: 35 },
   { id: 'g2', name: 'Gold II', icon: '🥇', color: '#f4c430', winPay: 38 },

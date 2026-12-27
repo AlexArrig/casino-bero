@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.4.0';
+export const APP_VERSION = '5.5.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.5.0',
+    title: '🕺 MULTIPLAYER FASE 3 (Emote 3D, Coriandoli Live & Scheda Amici) + Armadio 3D in Camera & Pelato!',
+    tag: 'ATTUALE',
+    changes: [
+      '👔 Armadio & Specchio del Berò ora acquistabile nel Negozio del Berò (4.500 € base, già da Prestigio 0): una volta comprato compare come mobile 3D interattivo con specchio sulla parete Nord-Est della Camera del Berò! Nessun oggetto estetico gratis all’inizio: tutto va comprato o sbloccato.',
+      '🧑‍🦲 Aggiunta la nuova acconciatura "Pelato (Testa Lucida)" con riflesso lucido 3D!',
+      '🕺 Barra & Tasti Rapidi Emote 3D (tasti 1–5 su PC o bottone 😄 Emote in HUD): 👋 Saluta, 🎉 Esulta, 😤 Il Monty, 🐆 Mossa del Giaguaro e 🕺 Balletto — con animazioni 3D dedicate e fumetto visibile in diretta a tutti gli amici!',
+      '🎊 Coriandoli 3D Live: quando un amico in stanza fa un colpaccio o sblocca un obiettivo, esplodono i coriandoli 3D direttamente sopra il suo avatar con notifica in sala!',
+      '👤 Scheda Ispezione Amici Live: punta un amico e premi [E] / Click per vedere il suo saldo, giorno, tempo di gioco, Jeep, obiettivi e stile — e puoi salutarlo 👋, esultare 🎉 o offrirgli un Giro al Bar 🍻 con coriandoli per tutti!',
+    ],
+  },
+  {
     version: '5.4.0',
     title: '👔 ARMADIO & STILE AVATAR 3D (Multiplayer Fase 2): Outfit, Cappelli, Occhiali, Aure & Mini-Polpo Pet!',
-    tag: 'ATTUALE',
     changes: [
       '👔 Nuovo "Armadio & Stile del Berò" accessibile dall’App 👔 Stile nello Smartphone e dal Negozio del Berò, con anteprima animata del tuo personaggio!',
       '👕 8 Outfit 3D: Tuta da Divano, Gilet da Serra riflettente, Maglia Bianconera #10, Camicia Hawaiana Ibiza, Felpa Gaming RGB animata, Completo VIP Oro & Nero e Armatura del Patron (Ascensione 🔱 I+)!',

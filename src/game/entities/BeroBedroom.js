@@ -1570,6 +1570,98 @@ export class BeroBedroom {
       mesh.userData.interactable = sslInteractable;
       this.interactableMeshes.push(mesh);
     }
+
+    // 7. Armadio & Specchio del Berò 3D (Parete Nord-Est vuota: 3.05, 0, 6.82 — guarda +Z in Camera!)
+    // Zero sovrapposizioni: porta finisce a x = 1.77, mini-frigo a (4.5, 8.2), PC desk a z >= 9.15.
+    const wardrobe = new THREE.Group();
+    wardrobe.position.set(3.05, 0, 6.82);
+
+    const wWoodMat = new THREE.MeshStandardMaterial({
+      color: 0x2c1a2e,
+      roughness: 0.45,
+      metalness: 0.18,
+      flatShading: true,
+    });
+    const wTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xf4c44e,
+      emissive: 0x7c4a00,
+      emissiveIntensity: 0.35,
+      metalness: 0.88,
+      roughness: 0.2,
+    });
+    const wMirrorMat = new THREE.MeshStandardMaterial({
+      color: 0xdbeafe,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.28,
+      metalness: 0.92,
+      roughness: 0.08,
+    });
+
+    const wBody = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.24, 0.52), wWoodMat);
+    wBody.position.y = 1.12;
+    wBody.castShadow = true;
+    wBody.receiveShadow = true;
+    const wCrown = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 0.6), wWoodMat);
+    wCrown.position.y = 2.29;
+    const wTrimTop = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.04, 0.56), wTrimMat);
+    wTrimTop.position.y = 2.22;
+    const wDoorSeam = new THREE.Mesh(
+      new THREE.BoxGeometry(0.025, 2.08, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x120a18 })
+    );
+    wDoorSeam.position.set(0, 1.12, 0.265);
+
+    const wMirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.74, 0.03), wTrimMat);
+    wMirrorFrame.position.set(-0.34, 1.16, 0.265);
+    const wMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 1.66), wMirrorMat);
+    wMirror.position.set(-0.34, 1.16, 0.283);
+
+    const wHandleL = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8), wTrimMat);
+    wHandleL.position.set(-0.07, 1.12, 0.29);
+    const wHandleR = wHandleL.clone();
+    wHandleR.position.x = 0.07;
+
+    const wPlaqueTex = createDoorSignTexture('👔 ARMADIO DEL BERÒ', 'OUTFIT · CAPPELLI · PET 3D', '#f4c44e');
+    const wPlaque = new THREE.Mesh(
+      new THREE.BoxGeometry(1.36, 0.28, 0.05),
+      new THREE.MeshStandardMaterial({
+        map: wPlaqueTex,
+        emissive: 0xffffff,
+        emissiveMap: wPlaqueTex,
+        emissiveIntensity: 0.45,
+      })
+    );
+    wPlaque.position.set(0, 2.5, 0.22);
+
+    wardrobe.add(wBody, wCrown, wTrimTop, wDoorSeam, wMirrorFrame, wMirror, wHandleL, wHandleR, wPlaque);
+    wardrobe.visible = false;
+    this.group.add(wardrobe);
+    this._wardrobeGroup = wardrobe;
+
+    const wardrobeInteractable = {
+      stationType: 'wardrobe',
+      name: 'Armadio del Berò',
+      getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) {
+          return '⚫⚪ Gioca la Juventus, corri alla TV!';
+        }
+        return isTouch
+          ? '👔 Armadio del Berò · Cambia Look 3D'
+          : '[E] o [Click] 👔 Apri Armadio & Specchio del Berò (Stile Avatar 3D)';
+      },
+      interact: () => this.callbacks.onOpenWardrobe?.(),
+    };
+    for (const mesh of [wBody, wMirrorFrame, wMirror, wPlaque]) {
+      mesh.userData.interactable = wardrobeInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
+    this.colliders.push({
+      minX: 2.28,
+      maxX: 3.82,
+      minZ: 6.52,
+      maxZ: 7.16,
+    });
   }
 
   _buildPrestigeTrophies() {
@@ -1991,6 +2083,9 @@ export class BeroBedroom {
     }
     if (this._radioGroup) {
       this._radioGroup.visible = Boolean(gameState.hasRadio);
+    }
+    if (this._wardrobeGroup) {
+      this._wardrobeGroup.visible = Boolean(gameState.hasWardrobe);
     }
     if (this._acGroup) {
       this._acGroup.visible = Boolean(gameState.hasAcHeater);

@@ -9,6 +9,7 @@ import {
   ROOM_UPGRADES,
   SPEED_SHOES_POWERUP,
   TROPHIES,
+  WARDROBE_ITEM,
 } from '../game/ShopCatalog.js';
 import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
 import { PATRON_MEGA_ITEMS } from '../game/AscensionCatalog.js';
@@ -67,6 +68,7 @@ export class ShopModal {
     const speedPrice = gs.getTechPrice(SPEED_SHOES_POWERUP.price);
     const radioPrice = gs.getTechPrice(RADIO_ITEM.price);
     const acPrice = gs.getTechPrice(AC_HEATER_POWERUP.price);
+    const wardrobePrice = gs.getTechPrice(WARDROBE_ITEM.price);
     const jeepCashPrice = gs.getScaledPrice(JEEP_AVENGER.cashPrice);
     const jeepFinanceTotal = gs.getScaledPrice(JEEP_AVENGER.financeTotal);
     const jeepDailyRate = gs.getScaledPrice(JEEP_AVENGER.dailyRate);
@@ -411,16 +413,31 @@ export class ShopModal {
               : ''
           }
 
-          <div class="shop-item unlocked" style="margin-bottom:10px">
-            <div class="shop-item-left">
-              <span class="shop-icon">👔</span>
-              <div>
-                <div class="shop-item-title">Armadio & Stile Avatar 3D <span class="shop-bonus">MULTIPLAYER</span></div>
-                <div class="shop-item-desc">Outfit, Cappelli, Occhiali, Aure 3D e Mini-Polpo Pet visibili in diretta a tutti gli amici!</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn play" data-action="open-wardrobe">Apri 👔</button>
-          </div>
+          ${
+            gs.hasWardrobe
+              ? `<div class="shop-item unlocked" style="margin-bottom:10px">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">👔</span>
+                    <div>
+                      <div class="shop-item-title">Armadio & Stile Avatar 3D <span class="shop-owned">SBLOCCATO ✓</span></div>
+                      <div class="shop-item-desc">Cambia outfit, cappelli, occhiali, capelli (anche Pelato!), aure 3D e pet sulla spalla!</div>
+                    </div>
+                  </div>
+                  <button type="button" class="shop-buy-btn play" data-action="open-wardrobe">Apri 👔</button>
+                </div>`
+              : `<div class="shop-item" style="margin-bottom:10px">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">${WARDROBE_ITEM.icon}</span>
+                    <div>
+                      <div class="shop-item-title">${WARDROBE_ITEM.name} <span class="shop-bonus">3D IN CAMERA</span></div>
+                      <div class="shop-item-desc">${WARDROBE_ITEM.description}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="shop-buy-btn trophy" data-action="buy-wardrobe" ${money >= wardrobePrice ? '' : 'disabled'}>
+                    ${wardrobePrice.toLocaleString('it-IT')} €
+                  </button>
+                </div>`
+          }
 
           <div class="shop-section-title">🍀 Perk Casinò & Power-Up</div>
           <div class="shop-list">${permanentPerksHtml}${powerupsHtml}</div>
@@ -555,6 +572,11 @@ export class ShopModal {
         }
         if (action === 'allowance') {
           this.gameState.refillEmergencyChips();
+          this.render(true);
+          return;
+        }
+        if (action === 'buy-wardrobe') {
+          this.gameState.buyWardrobe();
           this.render(true);
           return;
         }

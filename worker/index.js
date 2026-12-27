@@ -350,6 +350,10 @@ export class LobbyRoom extends DurableObject {
       ascension: att.ascension || 0,
       vipTitle: att.vipTitle || '',
       dayNumber: att.dayNumber || 1,
+      money: att.money || 0,
+      playtimeSeconds: att.playtimeSeconds || 0,
+      hasJeep: Boolean(att.hasJeep),
+      achievementsCount: att.achievementsCount || 0,
       avatar: att.avatar || sanitizeAvatar(null),
     };
   }
@@ -427,6 +431,10 @@ export class LobbyRoom extends DurableObject {
       ascension: 0,
       vipTitle: '',
       dayNumber: 1,
+      money: 0,
+      playtimeSeconds: 0,
+      hasJeep: false,
+      achievementsCount: 0,
       avatar: sanitizeAvatar(null),
       lastSeen: Date.now(),
     };
@@ -499,6 +507,53 @@ export class LobbyRoom extends DurableObject {
       return;
     }
 
+    if (data.type === 'emote') {
+      const emoteId = sanitizeShortText(data.emoteId || '', 20).replace(/[^a-z0-9_-]/gi, '');
+      if (!emoteId) return;
+      this._broadcast(
+        {
+          type: 'emote',
+          fromId: att.id,
+          fromName: att.username,
+          emoteId,
+        },
+        ws
+      );
+      return;
+    }
+
+    if (data.type === 'celebrate') {
+      const kind = sanitizeShortText(data.kind || 'win', 20).replace(/[^a-z0-9_-]/gi, '') || 'win';
+      const label = sanitizeShortText(data.label || '', 56);
+      this._broadcast(
+        {
+          type: 'celebrate',
+          fromId: att.id,
+          fromName: att.username,
+          kind,
+          label,
+        },
+        ws
+      );
+      return;
+    }
+
+    if (data.type === 'toast_round') {
+      const targetId = sanitizeShortText(data.targetId || '', 64);
+      const targetName = sanitizeShortText(data.targetName || 'Amico', 24);
+      this._broadcast(
+        {
+          type: 'toast_round',
+          fromId: att.id,
+          fromName: att.username,
+          targetId,
+          targetName,
+        },
+        ws
+      );
+      return;
+    }
+
     if (data.type === 'state') {
       const next = {
         ...att,
@@ -514,6 +569,10 @@ export class LobbyRoom extends DurableObject {
         ascension: Math.max(0, Math.min(99, Math.round(Number(data.ascension) || 0))),
         vipTitle: sanitizeShortText(data.vipTitle, 32),
         dayNumber: Math.max(1, Math.min(99999, Math.round(Number(data.dayNumber) || 1))),
+        money: Math.max(0, Math.min(1000000000, Math.round(Number(data.money) || 0))),
+        playtimeSeconds: Math.max(0, Math.min(100000000, Math.round(Number(data.playtimeSeconds) || 0))),
+        hasJeep: Boolean(data.hasJeep),
+        achievementsCount: Math.max(0, Math.min(500, Math.round(Number(data.achievementsCount) || 0))),
         avatar: data.avatar ? sanitizeAvatar(data.avatar) : att.avatar || sanitizeAvatar(null),
         lastSeen: Date.now(),
       };

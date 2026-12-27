@@ -511,6 +511,7 @@ export class World {
       onSleep: () => this.callbacks.onSleep?.(),
       onWatchTv: () => this.callbacks.onWatchTv?.(),
       onOpenRadio: () => this.callbacks.onOpenRadio?.(),
+      onOpenWardrobe: () => this.callbacks.onOpenWardrobe?.(),
       onToggleAcHeater: () => this.callbacks.onToggleAcHeater?.(),
     });
     this._bedroom.init();

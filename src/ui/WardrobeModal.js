@@ -1,5 +1,6 @@
 import { AVATAR_ITEMS, AVATAR_SLOTS, getAvatarItem } from '../game/AvatarCatalog.js';
 import { toRoman } from '../game/AscensionCatalog.js';
+import { WARDROBE_ITEM } from '../game/ShopCatalog.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -212,13 +213,21 @@ export class WardrobeModal {
       }
     }
 
-    // Testa + Capelli + Occhi
+    // Testa + Capelli (o Pelato lucido!) + Occhi
     const headX = cx - 17;
     const headY = 44 + bob;
     ctx.fillStyle = '#f4c29f';
     ctx.fillRect(headX, headY, 34, 34);
-    ctx.fillStyle = HAIR_HEX[av.hr] || '#4b2f21';
-    ctx.fillRect(headX - 2, headY - 4, 38, 12);
+    if (av.hr === 'bald') {
+      // Riflesso testa lucida pelata!
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+      ctx.beginPath();
+      ctx.ellipse(cx - 6, headY + 6, 7, 3, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = HAIR_HEX[av.hr] || '#4b2f21';
+      ctx.fillRect(headX - 2, headY - 4, 38, 12);
+    }
     ctx.fillStyle = '#11131a';
     ctx.fillRect(cx - 9, headY + 14, 5, 5);
     ctx.fillRect(cx + 4, headY + 14, 5, 5);
@@ -337,6 +346,45 @@ export class WardrobeModal {
     const gs = this.gameState;
     const eq = gs.avatarEquipped || {};
     const username = this.cloudSync?.getUsername() || 'Ospite';
+
+    if (!gs.hasWardrobe) {
+      const wPrice = gs.getTechPrice(WARDROBE_ITEM.price);
+      const canBuy = gs.money >= wPrice;
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Camera del Berò · Stile Avatar 3D</div>
+              <h2 class="modal-title">🔒 Armadio non ancora acquistato</h2>
+              <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+            </div>
+            <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="morning-subcard">
+              ${WARDROBE_ITEM.icon} <strong>${WARDROBE_ITEM.name}</strong><br/>
+              ${WARDROBE_ITEM.description}
+            </div>
+            <div class="result-actions">
+              <button type="button" class="btn-primary" data-action="buy-wardrobe-here" ${canBuy ? '' : 'disabled'}>
+                👔 Compra Armadio (${wPrice.toLocaleString('it-IT')} €)
+              </button>
+              <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
+            </div>
+          </div>
+        </div>
+      `;
+      this.root.querySelectorAll('[data-action="close"]').forEach((b) =>
+        b.addEventListener('click', () => this.close())
+      );
+      this.root.querySelector('[data-action="buy-wardrobe-here"]')?.addEventListener('click', () => {
+        const res = this.gameState.buyWardrobe();
+        if (!res.ok && res.message) this.gameState.notify(res.message, 'error');
+        this.render(false);
+      });
+      return;
+    }
+
     const items = AVATAR_ITEMS[this.activeTab] || [];
 
     const tabsHtml = AVATAR_SLOTS.map(
@@ -371,7 +419,7 @@ export class WardrobeModal {
           badge = `<span class="shop-bonus">${reqTxt}</span>`;
           btnHtml = `<button type="button" class="shop-buy-btn" disabled>${reqTxt}</button>`;
         } else if (unlocked) {
-          badge = item.price > 0 ? '<span class="shop-owned">POSSEDUTO</span>' : '<span class="shop-bonus">GRATIS</span>';
+          badge = item.price > 0 ? '<span class="shop-owned">POSSEDUTO</span>' : '<span class="shop-bonus">BASE</span>';
           btnHtml = `<button type="button" class="shop-buy-btn play" data-equip="${item.id}">Indossa</button>`;
         } else {
           btnHtml = `<button type="button" class="shop-buy-btn trophy" data-equip="${item.id}" ${canAfford ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`;

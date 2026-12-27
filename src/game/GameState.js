@@ -22,6 +22,7 @@ import {
   LIBERTY_150S,
   ROCKET_LEAGUE_RANKS,
   SPEED_SHOES_POWERUP,
+  WARDROBE_ITEM,
 } from './ShopCatalog.js';
 import { RADIO_ITEM } from './RadioCatalog.js';
 import {
@@ -506,6 +507,7 @@ export class GameState {
     this.hasCyclistStance = Boolean(saved?.hasCyclistStance);
     this.hasSpeedShoes = Boolean(saved?.hasSpeedShoes);
     this.hasRadio = Boolean(saved?.hasRadio);
+    this.hasWardrobe = Boolean(saved?.hasWardrobe);
     this.hasAcHeater = Boolean(saved?.hasAcHeater);
     this.acHeaterOn = Boolean(saved?.hasAcHeater && saved?.acHeaterOn);
     this.vacationDays = Math.max(
@@ -733,6 +735,7 @@ export class GameState {
       hasCyclistStance: this.hasCyclistStance,
       hasSpeedShoes: this.hasSpeedShoes,
       hasRadio: this.hasRadio,
+      hasWardrobe: this.hasWardrobe,
       hasAcHeater: this.hasAcHeater,
       acHeaterOn: this.acHeaterOn,
       vacationDays: this.vacationDays,
@@ -870,6 +873,43 @@ export class GameState {
     return `${secs}s`;
   }
 
+  buyWardrobe() {
+    if (this.hasWardrobe) {
+      return { ok: false, message: 'Hai già l’Armadio del Berò in Camera!' };
+    }
+    const price = this.getTechPrice(WARDROBE_ITEM.price);
+    if (this.money < price) {
+      return { ok: false, message: `Ti servono ${price.toLocaleString('it-IT')} € per comprare l’Armadio del Berò!` };
+    }
+    this.money -= price;
+    this.hasWardrobe = true;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      '👔 ARMADIO DEL BERÒ installato in Camera! Ora puoi personalizzare il tuo avatar 3D dall’Armadio o dal Telefono!',
+      'win'
+    );
+    return { ok: true };
+  }
+
+  offerBarRoundToFriend(friendUsername) {
+    const cost = this.getScaledPrice(50);
+    if (this.money < cost) {
+      return { ok: false, message: `Ti servono ${cost.toLocaleString('it-IT')} € per offrire un giro al bar!` };
+    }
+    this.money -= cost;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -cost });
+    this._emit('sound', 'win');
+    this._emit('stateChange');
+    this.notify(`🍻 Hai offerto un giro al bar a ${friendUsername} (-${cost.toLocaleString('it-IT')} €)!`, 'win');
+    return { ok: true, cost };
+  }
+
   isAvatarItemUnlocked(slot, itemOrId) {
     const item = typeof itemOrId === 'string' ? getAvatarItem(slot, itemOrId) : itemOrId;
     if (!item) return false;
@@ -884,6 +924,9 @@ export class GameState {
   }
 
   buyOrEquipAvatarItem(slot, itemId) {
+    if (!this.hasWardrobe) {
+      return { ok: false, message: 'Compra prima l’Armadio & Specchio del Berò nel Negozio!' };
+    }
     const item = getAvatarItem(slot, itemId);
     if (!item) return { ok: false, message: 'Oggetto stile non trovato.' };
 
@@ -1761,6 +1804,7 @@ export class GameState {
       money: startCash,
       hasSpeedShoes: true,
       hasRadio: Boolean(this.hasRadio),
+      hasWardrobe: Boolean(this.hasWardrobe),
       maffucciCardLastUsedDay: 0,
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [],
@@ -2101,6 +2145,7 @@ export class GameState {
       money: Math.round((nextStars >= 3 ? 1500 : INITIAL_MONEY) * ascEcon),
       hasSpeedShoes: nextStars >= 3 || this.hasAscension(1),
       hasRadio: Boolean(this.hasRadio),
+      hasWardrobe: Boolean(this.hasWardrobe),
       maffucciCardLastUsedDay: 0,
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [],

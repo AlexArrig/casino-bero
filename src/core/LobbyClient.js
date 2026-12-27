@@ -211,6 +211,36 @@ export class LobbyClient {
         targetId: msg.targetId || '',
         isForMe: Boolean(msg.targetId && msg.targetId === this.selfId),
       });
+      return;
+    }
+
+    if (msg.type === 'emote' && msg.fromId && msg.fromId !== this.selfId) {
+      this._emit('emote', {
+        fromId: msg.fromId,
+        fromName: msg.fromName || 'Amico',
+        emoteId: msg.emoteId || 'wave',
+      });
+      return;
+    }
+
+    if (msg.type === 'celebrate' && msg.fromId && msg.fromId !== this.selfId) {
+      this._emit('celebrate', {
+        fromId: msg.fromId,
+        fromName: msg.fromName || 'Amico',
+        kind: msg.kind || 'win',
+        label: msg.label || '',
+      });
+      return;
+    }
+
+    if (msg.type === 'toast_round' && msg.fromId && msg.fromId !== this.selfId) {
+      this._emit('toastRound', {
+        fromId: msg.fromId,
+        fromName: msg.fromName || 'Amico',
+        targetId: msg.targetId || '',
+        targetName: msg.targetName || 'Amico',
+        isForMe: Boolean(msg.targetId && msg.targetId === this.selfId),
+      });
     }
   }
 
@@ -225,7 +255,8 @@ export class LobbyClient {
     const ryaw = Math.round((state.yaw || 0) * 50) / 50;
     const av = state.avatar || {};
     const avSig = `${av.s || 'auto'}.${av.h || 'none'}.${av.g || 'none'}.${av.a || 'none'}.${av.p || 'none'}.${av.hr || 'auto'}`;
-    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${avSig}`;
+    const moneyBucket = Math.round((state.money || 0) / 10) * 10;
+    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${moneyBucket}|${state.hasJeep ? 1 : 0}|${state.achievementsCount || 0}|${avSig}`;
     const posSig = `${rx},${ry},${rz},${ryaw},${state.moving ? 1 : 0},${state.sprinting ? 1 : 0},${state.grounded === false ? 0 : 1}`;
     const fullSig = `${posSig}|${metaSig}`;
 
@@ -253,6 +284,10 @@ export class LobbyClient {
           ascension: state.ascension || 0,
           vipTitle: state.vipTitle || '',
           dayNumber: state.dayNumber || 1,
+          money: Math.round(state.money || 0),
+          playtimeSeconds: Math.floor(state.playtimeSeconds || 0),
+          hasJeep: Boolean(state.hasJeep),
+          achievementsCount: Math.round(state.achievementsCount || 0),
           avatar: {
             s: av.s || 'auto',
             h: av.h || 'none',
@@ -272,6 +307,36 @@ export class LobbyClient {
     if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
     try {
       this._ws.send(JSON.stringify({ type: 'wave', targetId: targetId || '' }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  sendEmote(emoteId) {
+    if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'emote', emoteId: String(emoteId || 'wave') }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  sendCelebrate(kind = 'win', label = '') {
+    if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'celebrate', kind, label: String(label || '').slice(0, 56) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  sendToastRound(targetId = '', targetName = '') {
+    if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'toast_round', targetId, targetName }));
       return true;
     } catch {
       return false;

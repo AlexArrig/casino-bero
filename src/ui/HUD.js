@@ -1,6 +1,7 @@
 import { GameMode } from '../game/GameState.js';
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
+import { EMOTE_LIST } from '../game/AvatarCatalog.js';
 import { hasUnseenVersion } from './ChangelogModal.js';
 
 export class HUD {
@@ -67,6 +68,9 @@ export class HUD {
         <div class="hud-right">
           <div class="hud-right-row">
             <div class="hud-pill online-badge hidden" data-ref="onlineBadge">🟢 1 online</div>
+            <button type="button" class="hud-quick-btn emote hidden" data-ref="emoteToggleBtn" aria-label="Emote 3D">
+              😄 Emote
+            </button>
             <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
             <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
               🌙 Dormi
@@ -77,7 +81,13 @@ export class HUD {
             </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
-          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · P Telefono · Esc Pausa</div>
+          <div class="emote-bar hidden" data-ref="emoteBar">
+            ${EMOTE_LIST.map(
+              (em) =>
+                `<button type="button" class="emote-btn" data-emote="${em.id}" title="${em.name} (Tasto ${em.key})"><span>${em.icon}</span><small>${em.name}</small></button>`
+            ).join('')}
+          </div>
+          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · E Interagisci · 1-5 Emote · P Telefono · Esc Pausa</div>
           <div class="gta-radar-wrap hidden" data-ref="radarWrap">
             <canvas width="128" height="128" class="gta-radar-canvas" data-ref="radarCanvas"></canvas>
             <div class="gta-radar-n">N</div>
@@ -152,6 +162,24 @@ export class HUD {
       this.callbacks.onOpenPhone?.();
     };
     this._elements.phoneBtn.addEventListener('click', this._onPhoneClick);
+
+    this._emoteBarOpen = false;
+    this._onEmoteToggleClick = (event) => {
+      event.stopPropagation();
+      this._emoteBarOpen = !this._emoteBarOpen;
+      this._elements.emoteBar?.classList.toggle('hidden', !this._emoteBarOpen);
+    };
+    this._elements.emoteToggleBtn?.addEventListener('click', this._onEmoteToggleClick);
+
+    this._onEmoteBarClick = (event) => {
+      const btn = event.target.closest('[data-emote]');
+      if (!btn) return;
+      event.stopPropagation();
+      this._emoteBarOpen = false;
+      this._elements.emoteBar?.classList.add('hidden');
+      this.callbacks.onTriggerEmote?.(btn.dataset.emote);
+    };
+    this._elements.emoteBar?.addEventListener('click', this._onEmoteBarClick);
 
     this._onQuickSleepClick = (event) => {
       event.stopPropagation();
@@ -295,6 +323,10 @@ export class HUD {
     el.classList.toggle('hidden', !show);
     if (show) {
       el.textContent = count === 1 ? '🟢 Online (1)' : `👥 ${count} in Casa`;
+    }
+    if (this._elements.emoteToggleBtn) {
+      const showEmote = this._onlineEnabled && this._lastGameState?.mode === GameMode.PLAYING;
+      this._elements.emoteToggleBtn.classList.toggle('hidden', !showEmote);
     }
   }
 
@@ -860,6 +892,14 @@ export class HUD {
       const showOnline = isPlaying && Boolean(this._onlineEnabled) && (this._onlineCount || 0) > 0;
       this._elements.onlineBadge.classList.toggle('hidden', !showOnline);
     }
+    if (this._elements.emoteToggleBtn) {
+      const showEmote = isPlaying && Boolean(this._onlineEnabled);
+      this._elements.emoteToggleBtn.classList.toggle('hidden', !showEmote);
+    }
+    if (!isPlaying && this._elements.emoteBar) {
+      this._emoteBarOpen = false;
+      this._elements.emoteBar.classList.add('hidden');
+    }
 
     if (!isPlaying && this._elements.staminaWrap) {
       this._elements.staminaWrap.classList.add('hidden');
@@ -1000,6 +1040,8 @@ export class HUD {
     this._elements.playBtn?.removeEventListener('click', this._onPlayClick);
     this._elements.pauseBtn?.removeEventListener('click', this._onPauseClick);
     this._elements.phoneBtn?.removeEventListener('click', this._onPhoneClick);
+    this._elements.emoteToggleBtn?.removeEventListener('click', this._onEmoteToggleClick);
+    this._elements.emoteBar?.removeEventListener('click', this._onEmoteBarClick);
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);
     this._elements.overlayAuthBtn?.removeEventListener('click', this._onCloudClick);
     this._elements.overlayChangelogBtn?.removeEventListener('click', this._onChangelogClick);

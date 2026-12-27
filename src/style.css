@@ -5975,3 +5975,78 @@ body.mobile-ui .touch-btn-jump {
   flex: 1 1 calc(33.33% - 6px);
   min-width: 92px;
 }
+
+/* === PHASE 3: EMOTE BAR & PLAYER INSPECT === */
+.hud-quick-btn.emote {
+  background: rgba(34, 20, 56, 0.9);
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  color: #cffafe;
+}
+
+.emote-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(14, 11, 26, 0.92);
+  border: 1px solid rgba(244, 196, 78, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+}
+
+.emote-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(36, 26, 58, 0.85);
+  color: #fff6db;
+  cursor: pointer;
+  font-size: 1.05rem;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.emote-btn small {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #d7d0ec;
+}
+
+.emote-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(74, 42, 118, 0.95);
+  border-color: rgba(244, 196, 78, 0.7);
+}
+
+.inspect-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.inspect-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.inspect-stat span {
+  font-size: 0.74rem;
+  color: rgba(235, 228, 248, 0.72);
+}
+
+.inspect-stat strong {
+  font-size: 0.98rem;
+  color: #ffe89e;
+}

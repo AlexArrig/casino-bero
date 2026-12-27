@@ -43,6 +43,8 @@ import { SlotModal } from './ui/SlotModal.js';
 import { BarGamesModal } from './ui/BarGamesModal.js';
 import { RadioModal } from './ui/RadioModal.js';
 import { WardrobeModal } from './ui/WardrobeModal.js';
+import { PlayerInspectModal } from './ui/PlayerInspectModal.js';
+import { getEmoteById } from './game/AvatarCatalog.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 
 const MOM_QUOTES = [
@@ -112,6 +114,7 @@ async function bootstrap() {
   let barGamesModal = null;
   let radioModal = null;
   let wardrobeModal = null;
+  let playerInspectModal = null;
 
   let returnToMorningAfterMiniGame = false;
   let modeBeforeAuth = GameMode.MENU;
@@ -163,6 +166,7 @@ async function bootstrap() {
       barGamesModal,
       radioModal,
       wardrobeModal,
+      playerInspectModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -369,6 +373,15 @@ async function bootstrap() {
     wardrobeModal?.open(tab);
   };
 
+  const openInspectPlayer = (playerData) => {
+    if (!playerData || blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    playerInspectModal?.open(playerData);
+  };
+
   const openProgression = (tab = 'chapters') => {
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
@@ -446,6 +459,7 @@ async function bootstrap() {
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
     onOpenRadio: openRadio,
+    onOpenWardrobe: () => openWardrobe('shirt'),
     onToggleAcHeater: () => {
       if (blockIfJuveLive()) return;
       gameState.toggleAcHeater();
@@ -483,6 +497,7 @@ async function bootstrap() {
 
   let lobbyClient = null;
   const remotePlayers = new RemotePlayersManager(engine.scene, world, {
+    onInspectPlayer: (target) => openInspectPlayer(target),
     onWavePlayer: (target) => {
       if (!target?.id) return;
       lobbyClient?.sendWave(target.id);
@@ -697,6 +712,32 @@ async function bootstrap() {
   });
   wardrobeModal.init();
 
+  playerInspectModal = new PlayerInspectModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onWave: (target) => {
+      if (!target?.id) return;
+      lobbyClient?.sendWave(target.id);
+      sound.playWhatsApp();
+      gameState.notify(`👋 Hai salutato ${target.username}!`, 'win');
+    },
+    onToastRound: (target) => {
+      if (!target?.id) return;
+      const res = gameState.offerBarRoundToFriend(target.username);
+      if (!res.ok) {
+        gameState.notify(res.message, 'error');
+        return;
+      }
+      lobbyClient?.sendToastRound(target.id, target.username);
+      const pos = remotePlayers.getAvatarWorldPosition(target.id);
+      if (pos) world.spawnConfetti(pos);
+      remotePlayers.triggerEmote(target.id, 'cheer', '🍻 Giro al Bar!');
+    },
+    onCheer: () => {
+      triggerLocalEmote('cheer');
+    },
+  });
+  playerInspectModal.init();
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     isMobile: isMobileUi,
     onClose: () => resumeExploration(),
@@ -798,6 +839,7 @@ async function bootstrap() {
         }
       },
       onOpenPhone: () => openPhone('home'),
+      onTriggerEmote: (emoteId) => triggerLocalEmote(emoteId),
       onSleep: handleBedInteraction,
       onOpenAuth: openAuth,
       onWatchJuve: openJuveMatch,
@@ -864,11 +906,58 @@ async function bootstrap() {
   lobbyClient.on('connectionChange', ({ count }) => {
     hud.setOnlineCount(count, settingsManager.settings.multiplayerMode !== 'off');
   });
+  const triggerLocalEmote = (emoteId) => {
+    const em = getEmoteById(emoteId);
+    if (!em) return;
+    if (settingsManager.settings.multiplayerMode === 'off') {
+      gameState.notify('🔒 Attiva la Stanza Condivisa nel Telefono per usare le Emote live!', 'info');
+      return;
+    }
+    lobbyClient?.sendEmote(em.id);
+    if (em.id === 'cheer' || em.id === 'dance') sound.playWin();
+    else if (em.id === 'monty') sound.playLoss();
+    else sound.playWhatsApp();
+    gameState.notify(`${em.icon} Emote inviata: ${em.bubble}`, 'info');
+  };
+
   lobbyClient.on('wave', ({ fromId, fromName, isForMe }) => {
     remotePlayers.triggerWave(fromId);
     if (isForMe && settingsManager.settings.multiplayerMode !== 'off') {
       sound.playWhatsApp();
       gameState.notify(`👋 ${fromName} ti sta salutando!`, 'win');
+    }
+  });
+  lobbyClient.on('emote', ({ fromId, fromName, emoteId }) => {
+    const em = getEmoteById(emoteId);
+    remotePlayers.triggerEmote(fromId, emoteId, em?.bubble || '');
+    if (settingsManager.settings.multiplayerMode !== 'off' && em) {
+      gameState.notify(`${em.icon} ${fromName}: ${em.bubble}`, 'info');
+    }
+  });
+  lobbyClient.on('celebrate', ({ fromId, fromName, label }) => {
+    const pos = remotePlayers.triggerEmote(fromId, 'cheer', label || '🎉 Grande Vincita!');
+    if (pos) world.spawnConfetti(pos);
+    if (settingsManager.settings.multiplayerMode !== 'off') {
+      sound.playWin();
+      gameState.notify(`🎉 ${fromName}: ${label || 'Ha appena fatto un colpaccio!'}`, 'win');
+    }
+  });
+  lobbyClient.on('toastRound', ({ fromId, fromName, targetId, targetName, isForMe }) => {
+    const senderPos = remotePlayers.triggerEmote(fromId, 'cheer', '🍻 Giro al Bar!');
+    if (senderPos) world.spawnConfetti(senderPos);
+    if (targetId && targetId !== lobbyClient.selfId) {
+      const targetPos = remotePlayers.triggerEmote(targetId, 'cheer', '🍻 Grazie!');
+      if (targetPos) world.spawnConfetti(targetPos);
+    }
+    if (isForMe) {
+      engine.camera.getWorldDirection(confettiForward);
+      const burstPos = engine.camera.position.clone().addScaledVector(confettiForward, 2.0);
+      burstPos.y = Math.max(1.5, burstPos.y);
+      world.spawnConfetti(burstPos);
+      sound.playJackpot();
+      gameState.notify(`🍻 ${fromName} ti ha appena offerto un giro al bar!`, 'win');
+    } else if (settingsManager.settings.multiplayerMode !== 'off') {
+      gameState.notify(`🍻 ${fromName} ha offerto un giro al bar a ${targetName}!`, 'info');
     }
   });
   lobbyClient.setEnabled(settingsManager.settings.multiplayerMode !== 'off');
@@ -935,6 +1024,7 @@ async function bootstrap() {
     sound.playAchievementUnlock();
     hud.showSteamAchievement(meta);
     gamepad?.rumble(180, 0.45, 0.35);
+    lobbyClient?.sendCelebrate('achievement', `${meta.icon || '🏆'} ${meta.name}`);
   });
 
   gameState.on('sound', (name) => {
@@ -977,6 +1067,7 @@ async function bootstrap() {
   const waypointForward = new THREE.Vector3();
   const bedWaypointTarget = new THREE.Vector3(-1.95, 0, 10.6);
   const tvWaypointTarget = new THREE.Vector3(-3.55, 0, 8.15);
+  let lastCelebrateBroadcast = 0;
   gameState.on('confetti', () => {
     engine.camera.getWorldDirection(confettiForward);
     const burstPos = engine.camera.position
@@ -984,6 +1075,11 @@ async function bootstrap() {
       .addScaledVector(confettiForward, 2.2);
     burstPos.y = Math.max(1.5, burstPos.y);
     world.spawnConfetti(burstPos);
+    const now = performance.now();
+    if (now - lastCelebrateBroadcast > 4000) {
+      lastCelebrateBroadcast = now;
+      lobbyClient?.sendCelebrate('jackpot', '💰 Colpaccio al Casinò!');
+    }
   });
 
   gameState.on('inpsChange', ({ active, timeLeft }) => {
@@ -1116,6 +1212,7 @@ async function bootstrap() {
     else if (barGamesModal.isOpen) barGamesModal.close();
     else if (radioModal.isOpen) radioModal.close();
     else if (wardrobeModal.isOpen) wardrobeModal.close();
+    else if (playerInspectModal.isOpen) playerInspectModal.close();
     else if (phoneModal.isOpen) phoneModal.close();
     else if (bettingModal.isOpen) bettingModal.close();
     else if (shopModal.isOpen) shopModal.close();
@@ -1197,6 +1294,11 @@ async function bootstrap() {
       else if (event.code === 'KeyC') openProgression('chapters');
       else if (event.code === 'KeyV') openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
       else if (event.code === 'KeyT') openTvHub('tg');
+      else if (event.code === 'Digit1') triggerLocalEmote('wave');
+      else if (event.code === 'Digit2') triggerLocalEmote('cheer');
+      else if (event.code === 'Digit3') triggerLocalEmote('monty');
+      else if (event.code === 'Digit4') triggerLocalEmote('giaguaro');
+      else if (event.code === 'Digit5') triggerLocalEmote('dance');
     }
   };
   window.addEventListener('keydown', onGlobalKeyDown);
@@ -1243,6 +1345,10 @@ async function bootstrap() {
         ascension: gameState.ascensionLevel || 0,
         vipTitle: gameState.getActiveVipTitleLabel?.() || '',
         dayNumber: gameState.dayNumber || 1,
+        money: gameState.money || 0,
+        playtimeSeconds: gameState.playtimeSeconds || 0,
+        hasJeep: Boolean(gameState.jeep?.owned),
+        achievementsCount: Array.isArray(gameState.achievements) ? gameState.achievements.length : 0,
         avatar: gameState.getPublicAvatarPayload?.(),
       });
     }
@@ -1352,7 +1458,8 @@ async function bootstrap() {
           else if (target.stationType === 'poker') btnLabel = 'POKER';
           else if (target.stationType === 'garage') btnLabel = 'GARAGE';
           else if (target.stationType === 'trophy') btnLabel = '🏆 TROFEO';
-          else if (target.stationType === 'player') btnLabel = '👋 SALUTA';
+          else if (target.stationType === 'wardrobe') btnLabel = '👔 ARMADIO';
+          else if (target.stationType === 'player') btnLabel = '👤 PROFILO';
           else if (target.stationType?.startsWith('bar_')) btnLabel = '🕹️ GIOCA';
           else if (target.stationType) btnLabel = 'SCOMMETTI';
           else if (target.betAmount) btnLabel = '🎰 SLOT';
@@ -1482,6 +1589,7 @@ async function bootstrap() {
     barGamesModal.dispose();
     radioModal.dispose();
     wardrobeModal.dispose();
+    playerInspectModal.dispose();
     scratchModal.dispose();
     workModal.dispose();
     socialModal.dispose();

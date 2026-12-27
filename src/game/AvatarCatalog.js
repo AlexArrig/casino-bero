@@ -21,7 +21,7 @@ export const AVATAR_ITEMS = {
       id: 'divano',
       name: 'Tuta da Divano',
       icon: '🛋️',
-      price: 0,
+      price: 250,
       color: '#2563eb',
       desc: 'Comodità assoluta blu notte per sessioni infinite.',
     },
@@ -257,14 +257,27 @@ export const AVATAR_ITEMS = {
   ],
 
   hair: [
-    { id: 'auto', name: 'Automatico', icon: '🎲', price: 0, color: '#4b2f21', desc: 'Tono naturale automatico.' },
-    { id: 'dark', name: 'Nero Corvino', icon: '🖤', price: 0, color: '#16161d', desc: 'Classico nero intenso.' },
-    { id: 'brown', name: 'Castano', icon: '🤎', price: 0, color: '#4b2f21', desc: 'Castano caldo versiliese.' },
-    { id: 'blonde', name: 'Biondo Oro', icon: '💛', price: 0, color: '#d4a338', desc: 'Colpi di sole da spiaggia.' },
-    { id: 'silver', name: 'Platino VIP', icon: '🤍', price: 0, color: '#cbd5e1', desc: 'Look argentato da veterano.' },
-    { id: 'neon', name: 'Ciano Cyber', icon: '🩵', price: 0, color: '#22d3ee', desc: 'Tinta neon da gamer estremo.' },
+    { id: 'auto', name: 'Automatico (Default)', icon: '🎲', price: 0, color: '#4b2f21', desc: 'Stile base automatico.' },
+    { id: 'bald', name: 'Pelato (Testa Lucida)', icon: '🧑‍🦲', price: 300, color: '#f4c29f', desc: 'Aerodinamico, lucido a specchio e zero shampoo!' },
+    { id: 'dark', name: 'Nero Corvino', icon: '🖤', price: 250, color: '#16161d', desc: 'Classico nero intenso.' },
+    { id: 'brown', name: 'Castano', icon: '🤎', price: 250, color: '#4b2f21', desc: 'Castano caldo versiliese.' },
+    { id: 'blonde', name: 'Biondo Oro', icon: '💛', price: 350, color: '#d4a338', desc: 'Colpi di sole da spiaggia.' },
+    { id: 'silver', name: 'Platino VIP', icon: '🤍', price: 650, color: '#cbd5e1', desc: 'Look argentato da veterano.' },
+    { id: 'neon', name: 'Ciano Cyber', icon: '🩵', price: 950, color: '#22d3ee', desc: 'Tinta neon da gamer estremo.' },
   ],
 };
+
+export const EMOTE_LIST = [
+  { id: 'wave', key: '1', icon: '👋', name: 'Saluta', bubble: '👋 Ciao raga!' },
+  { id: 'cheer', key: '2', icon: '🎉', name: 'Esulta', bubble: '🎉 SIUUU! Grande!' },
+  { id: 'monty', key: '3', icon: '😤', name: 'Il Monty', bubble: '😤 Il Monty mi sta sulle palle!' },
+  { id: 'giaguaro', key: '4', icon: '🐆', name: 'Giaguaro', bubble: '🐆 Mossa del Giaguaro!' },
+  { id: 'dance', key: '5', icon: '🕺', name: 'Balletto', bubble: '🕺 Si balla in sala!' },
+];
+
+export function getEmoteById(id) {
+  return EMOTE_LIST.find((e) => e.id === id) || null;
+}
 
 export const DEFAULT_AVATAR_EQUIPPED = Object.freeze({
   shirt: 'auto',
