@@ -211,9 +211,9 @@ export class KitchenExtras {
   }
 
   _buildSocialBoard() {
-    // Bacheca Classifica Globale & Chat Amici (Nord-Est: 5.6, 0, -7.6)
+    // Bacheca Classifica Globale & Chat Amici nella Sala Giochi (Parete Nord: -11.8, 0, -8.2)
     const boardGroup = new THREE.Group();
-    boardGroup.position.set(5.6, 0, -7.6);
+    boardGroup.position.set(-11.8, 0, -8.2);
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x4e2718, roughness: 0.55, flatShading: true });
     for (const px of [-1.0, 1.0]) {
@@ -249,18 +249,18 @@ export class KitchenExtras {
     this.interactableMeshes.push(panel);
 
     this.colliders.push({
-      minX: 4.2,
-      maxX: 7.0,
-      minZ: -8.1,
-      maxZ: -7.1,
+      minX: -13.2,
+      maxX: -10.4,
+      minZ: -8.7,
+      maxZ: -7.7,
     });
   }
 
   _buildRouletteTable() {
-    // Tavolo Roulette della Friggitora (-4.4, 0, 2.8)
+    // Tavolo Roulette della Friggitora in Sala Giochi (-13.0, 0, -4.6)
     const g = new THREE.Group();
-    g.position.set(-4.4, 0, 2.8);
-    g.rotation.y = 0.25;
+    g.position.set(-13.0, 0, -4.6);
+    g.rotation.y = -0.25;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2417, roughness: 0.55, flatShading: true });
     const feltMat = new THREE.MeshStandardMaterial({ color: 0x116b43, roughness: 0.85, flatShading: true });
@@ -322,18 +322,18 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: -5.8,
-      maxX: -3.0,
-      minZ: 1.9,
-      maxZ: 3.7,
+      minX: -14.4,
+      maxX: -11.6,
+      minZ: -5.5,
+      maxZ: -3.7,
     });
   }
 
   _buildBlackjackTable() {
-    // Tavolo Blackjack del Divano (3.4, 0, 2.8)
+    // Tavolo Blackjack del Divano in Sala Giochi (-13.0, 0, 1.2)
     const g = new THREE.Group();
-    g.position.set(3.4, 0, 2.8);
-    g.rotation.y = -0.22;
+    g.position.set(-13.0, 0, 1.2);
+    g.rotation.y = -0.25;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2417, roughness: 0.55, flatShading: true });
     const feltMat = new THREE.MeshStandardMaterial({ color: 0x145e52, roughness: 0.85, flatShading: true });
@@ -383,18 +383,18 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: 2.0,
-      maxX: 4.8,
-      minZ: 1.4,
-      maxZ: 4.2,
+      minX: -14.4,
+      maxX: -11.6,
+      minZ: -0.2,
+      maxZ: 2.6,
     });
   }
 
   _buildPokerTable() {
-    // Tavolo Ovale Texas Hold'em 6-Max (8.6, 0, -6.4) con "Il Polpo" seduto!
+    // Tavolo Ovale Texas Hold'em 6-Max al centro della Sala Giochi (-18.2, 0, -1.5) con "Il Polpo" seduto!
     const g = new THREE.Group();
-    g.position.set(8.6, 0, -6.4);
-    g.rotation.y = -0.35;
+    g.position.set(-18.2, 0, -1.5);
+    g.rotation.y = 0.25;
 
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x3f1e12, roughness: 0.5, flatShading: true });
     const feltMat = new THREE.MeshStandardMaterial({ color: 0x0f5c43, roughness: 0.85, flatShading: true });
@@ -507,10 +507,10 @@ export class KitchenExtras {
     }
 
     this.colliders.push({
-      minX: 7.0,
-      maxX: 10.2,
-      minZ: -7.6,
-      maxZ: -5.2,
+      minX: -20.0,
+      maxX: -16.4,
+      minZ: -2.8,
+      maxZ: -0.2,
     });
   }
 

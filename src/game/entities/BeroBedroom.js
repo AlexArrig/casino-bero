@@ -1039,10 +1039,10 @@ export class BeroBedroom {
     lintel.position.set(0, 3.45, 6.5);
     this.group.add(lintel);
 
-    // Cartello lato Camera -> Cucina / Casinò
+    // Cartello lato Camera -> Cucina / Sala Giochi
     const toKitchenTex = createDoorSignTexture(
-      '🍳 CUCINA / CASINÒ →',
-      'SCOMMETTI SUL MENÙ DELLA FRIGGITORA',
+      '🍳 CUCINA / SALA GIOCHI →',
+      'MENÙ FRIGGITORA · SALA GIOCHI A SINISTRA',
       '#f4c44e'
     );
     const toKitchenSign = new THREE.Mesh(

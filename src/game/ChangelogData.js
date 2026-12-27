@@ -1,10 +1,20 @@
-export const APP_VERSION = '4.7.0';
+export const APP_VERSION = '4.8.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.8.0',
+    title: '🏛️ Nuova Stanza Dedicata "Sala Giochi" a Sinistra + Cucina Riordinata!',
+    tag: 'ATTUALE',
+    changes: [
+      '🍳 Cucina pulita e ordinata: al centro restano Pranzo, Merenda, Cena, La Friggitora ai fornelli, il Negozio a destra appena entri, i Trofei e il Garage a Est!',
+      '🕹️ Nuova stanza dedicata a sinistra: "Sala Giochi" separata da muro e grande arco dorato con insegne bidirezionali e pavimentazione dedicata!',
+      '♠️ Dentro la Sala Giochi ora trovi tutto in un unico posto ben distribuito: Classifica & Bacheca, Texas Hold’em (6 posti con Il Polpo), Roulette, Blackjack, Slot Friggitora e tutti i giochi del bar al muro (Corsa dei Mezzi, Calcio Balilla, Padella Bomba, Plinko Patate, Freccette, Briscola e Dadi)!',
+      '🚪 Aggiornati il cartello sopra la porta in Camera ("🍳 CUCINA / SALA GIOCHI →") e il Radar 2D a 4 stanze!',
+    ],
+  },
+  {
     version: '4.7.0',
     title: '📺 Schermi 3D Dinamici e Animati (TV Live, Gaming, Discord, YouTube & Del Piero #10)!',
-    tag: 'ATTUALE',
     changes: [
       '📺 TV di Berò (42" e OLED 85") animata in tempo reale: trasmette Formula 1 (Ferrari/McLaren/Red Bull con telemetria), MotoGP in piega al Mugello, scene da Film cinema 2.39:1 — e quando gioca la Juventus mostra la partita di calcio LIVE in campo con i colori reali della Juve e dell’avversaria!',
       '🖥️ Monitor Principale PC animato: alterna live gameplay di Rocket League (aerial & boost!), World of Warcraft (raid boss + barre gilda), The Legend of Zelda (Hyrule & cuoricini) e Call of Duty (tattico FPS con minimappa)!',
