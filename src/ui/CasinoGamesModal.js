@@ -1,9 +1,10 @@
+import { BLACKJACK_RULES as BJ, GAME_MINUTES, ROULETTE_MULTS, ROULETTE_PITY } from '../game/GameBalance.js';
 const TABLE_STAKE_KEY = 'casino_bero_table_stake_v1';
 
 // Ruota da 25 tasche fisiche reali (probabilità 100% fedeli alle tasche!):
 // - 6 tasche Primo (24%), 6 Secondo (24%), 6 Fritto (24%), 6 Al Forno (24%), 1 Sogno del Berò (4%)
 // - Puntate Esterne reali (48% -> 2.0x): Caldi (Primo+Fritto) e Classici (Secondo+Al Forno)!
-// - Puntate Singole (24% -> 3.8x) e Jackpot Zero (4% -> 18x)!
+// - Quote delle puntate in ../game/GameBalance.js (ROULETTE_MULTS)
 const ROULETTE_POCKET_TYPES = [
   { id: 'primo', label: '🍝 Primo', icon: '🍝', color: '#c92a2a' },
   { id: 'secondo', label: '🍗 Secondo', icon: '🍗', color: '#1b1d24' },
@@ -18,57 +19,50 @@ const ROULETTE_BETS = [
   {
     id: 'caldi',
     label: '🔴 Caldi (🍝+🍳)',
-    chanceLabel: '48%',
     color: '#c92a2a',
-    mult: 2.0,
+    mult: ROULETTE_MULTS.caldi,
     matches: (pid) => pid === 'primo' || pid === 'fritto',
   },
   {
     id: 'classici',
     label: '⚫ Classici (🍗+🧀)',
-    chanceLabel: '48%',
     color: '#1b1d24',
-    mult: 2.0,
+    mult: ROULETTE_MULTS.classici,
     matches: (pid) => pid === 'secondo' || pid === 'forno',
   },
   {
     id: 'primo',
     label: '🍝 Solo Primo',
-    chanceLabel: '24%',
     color: '#c92a2a',
-    mult: 3.8,
+    mult: ROULETTE_MULTS.primo,
     matches: (pid) => pid === 'primo',
   },
   {
     id: 'secondo',
     label: '🍗 Solo Secondo',
-    chanceLabel: '24%',
     color: '#1b1d24',
-    mult: 3.8,
+    mult: ROULETTE_MULTS.secondo,
     matches: (pid) => pid === 'secondo',
   },
   {
     id: 'fritto',
     label: '🍳 Solo Fritto',
-    chanceLabel: '24%',
     color: '#c26a0a',
-    mult: 3.8,
+    mult: ROULETTE_MULTS.fritto,
     matches: (pid) => pid === 'fritto',
   },
   {
     id: 'forno',
     label: '🧀 Solo Al Forno',
-    chanceLabel: '24%',
     color: '#1e4fa3',
-    mult: 3.8,
+    mult: ROULETTE_MULTS.forno,
     matches: (pid) => pid === 'forno',
   },
   {
     id: 'bero',
     label: '⭐ Sogno del Berò (Jackpot 0)',
-    chanceLabel: '4%',
     color: '#15803d',
-    mult: 18,
+    mult: ROULETTE_MULTS.bero,
     matches: (pid) => pid === 'bero',
   },
 ];
@@ -118,7 +112,7 @@ function drawCard(filterFn = null) {
 function drawPlayerHitCard(currentHand) {
   const score = scoreHand(currentHand);
   // Migliora le probabilità del giocatore: su punteggi rischiosi (12-16) aiuta spesso a non sballare
-  if (score >= 12 && score <= 16 && Math.random() < 0.24) {
+  if (score >= 12 && score <= 16 && Math.random() < BJ.playerHitHelp) {
     const maxSafe = 21 - score;
     return drawCard((r) => r.val <= maxSafe);
   }
@@ -128,7 +122,7 @@ function drawPlayerHitCard(currentHand) {
 function drawDealerHitCard(currentHand, friggitoraDebuff = false) {
   const score = scoreHand(currentHand);
   // Quando il banco rischia di sballare (12-17): leggero favore base (22%), fortissimo con Debuff Friggitora (58%)!
-  const bustBoostChance = friggitoraDebuff ? 0.58 : 0.22;
+  const bustBoostChance = friggitoraDebuff ? BJ.debuff.dealerBustBoost : BJ.dealerBustBoost;
   if (score >= 12 && score <= 17 && Math.random() < bustBoostChance) {
     const minBust = 22 - score;
     return drawCard((r) => r.val >= minBust && r.val <= 10);
@@ -378,7 +372,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +15m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -410,7 +404,7 @@ export class CasinoGamesModal {
                   ${
                     isSpinning
                       ? `<button type="button" class="btn-primary" disabled>⚪ La pallina sta girando...</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎡 Lancia la Pallina (⏱️ +15m)</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎡 Lancia la Pallina (⏱️ +${GAME_MINUTES.roulette}m)</button>`
                   }
                 </div>
               `
@@ -485,7 +479,7 @@ export class CasinoGamesModal {
   _startRouletteSpin(bet) {
     const gs = this.gameState;
     const betSpec = BET_BY_ID[this._pickedSector] || ROULETTE_BETS[0];
-    const pityActive = gs.shouldTriggerRoulettePity();
+    const pityActive = ROULETTE_PITY.bets.includes(betSpec.id) && gs.shouldTriggerRoulettePity();
 
     let targetPocketIdx = 0;
     if (pityActive) {
@@ -570,8 +564,7 @@ export class CasinoGamesModal {
 
     if (won) {
       const mercMult = gs.getMercoldiMultiplier();
-      const effortMult = gs.getEffortMultiplier();
-      const payout = Math.round(bet * betSpec.mult * mercMult * effortMult);
+      const payout = Math.round(bet * betSpec.mult * gs.getMinigameWinMultiplier());
       gs.addChips(payout);
       gs.recordLedger('roulette', { spent: bet, won: payout, play: true });
       gs.submitRecord('roulette', payout, `${betSpec.label} (${betSpec.mult}x)`);
@@ -584,7 +577,7 @@ export class CasinoGamesModal {
         won: true,
         landed,
         text: isJackpot
-          ? `COLPACCIO DA SOGNO DEL BERÒ (18x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
+          ? `COLPACCIO DA SOGNO DEL BERÒ (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Hai vinto +${payout.toLocaleString('it-IT')} €!`
           : `Preso con ${betSpec.label} (${betSpec.mult}x${mercMult > 1 ? ' × 1.25 Mercoldì!' : ''})! Incassi +${payout.toLocaleString('it-IT')} €!`,
       };
     } else {
@@ -597,7 +590,7 @@ export class CasinoGamesModal {
         text: 'Niente da fare stavolta, gira ancora!',
       };
     }
-    gs.advanceClock(15);
+    gs.advanceClock(GAME_MINUTES.roulette);
   }
 
   _startAnimationLoop() {
@@ -934,7 +927,7 @@ export class CasinoGamesModal {
           : '';
       bjBody = `
         <div class="morning-subcard">
-          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> · ogni mano fa passare <strong>⏱️ +15m</strong>.
+          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> · ogni mano fa passare <strong>⏱️ +${GAME_MINUTES.blackjack}m</strong>.
         </div>
         <div class="stake-section">
           <div class="stake-header">
@@ -946,7 +939,7 @@ export class CasinoGamesModal {
             ${allInFallbackHtml}
           </div>
           <button type="button" class="btn-primary" data-action="bj-deal" ${validStake > 0 ? '' : 'disabled'}>
-            🃏 Dai le Carte (⏱️ +15m)
+            🃏 Dai le Carte (⏱️ +${GAME_MINUTES.blackjack}m)
           </button>
         </div>
       `;
@@ -1004,7 +997,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +15m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.blackjack}m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -1056,14 +1049,14 @@ export class CasinoGamesModal {
         player = [drawCard(), drawCard()];
         // Leggero boost alle mani iniziali del giocatore (evita troppo spesso mani deboli 12-15)
         const pInit = scoreHand(player);
-        if (pInit >= 12 && pInit <= 15 && Math.random() < 0.28) {
+        if (pInit >= 12 && pInit <= 15 && Math.random() < BJ.playerInitBoost) {
           player[1] = drawCard((r) => r.val >= 9);
         }
         dealer = debuffActive
           ? [drawCard((r) => r.val >= 4 && r.val <= 6), drawCard((r) => r.val >= 7 && r.val <= 10)]
           : [drawCard(), drawCard()];
         // Evita che la Friggitora faccia troppo spesso 21 secco in faccia al giocatore
-        if (scoreHand(dealer) === 21 && Math.random() < 0.65) {
+        if (scoreHand(dealer) === 21 && Math.random() < BJ.dealerNaturalDodge) {
           dealer[1] = drawCard((r) => r.val <= 8);
         }
       }
@@ -1122,24 +1115,24 @@ export class CasinoGamesModal {
       gs.recordLedger('blackjack', { spent: bj.bet, won: hrRefund, play: true });
       gs.recordGamblingOutcome(false);
       gs.emitSound(hrRefund > 0 ? 'click' : 'loss');
-      gs.advanceClock(15);
+      gs.advanceClock(GAME_MINUTES.blackjack);
       return;
     }
 
     const friggitoraDebuff = Boolean(bj.debuffActive || gs.isFriggitoraDebuffedToday?.());
-    const dealerStandAt = friggitoraDebuff ? 18 : 17;
+    const dealerStandAt = friggitoraDebuff ? BJ.debuff.dealerStandAt : BJ.dealerStandAt;
     while (scoreHand(bj.dealer) < dealerStandAt) {
       bj.dealer.push(drawDealerHitCard(bj.dealer, friggitoraDebuff));
     }
     const dScore = scoreHand(bj.dealer);
 
     const mercMult = gs.getMercoldiMultiplier();
-    const effortMult = gs.getEffortMultiplier();
-    const bjNaturalMult = gs.hasPatronTalent?.('hot_hand') ? 3.0 : 2.5;
+    const winMult = gs.getMinigameWinMultiplier();
+    const bjNaturalMult = gs.hasPatronTalent?.('hot_hand') ? BJ.naturalMultHotHand : BJ.naturalMult;
     if (isNatural && dScore !== 21) {
       const boosted = gs.applyPatronWinBoost
-        ? gs.applyPatronWinBoost(Math.round(bj.bet * bjNaturalMult * mercMult * effortMult), { isCasinoGame: true })
-        : { amount: Math.round(bj.bet * bjNaturalMult * mercMult * effortMult), isCrit: false };
+        ? gs.applyPatronWinBoost(Math.round(bj.bet * bjNaturalMult * winMult), { isCasinoGame: true })
+        : { amount: Math.round(bj.bet * bjNaturalMult * winMult), isCrit: false };
       const payout = boosted.amount;
       gs.addChips(payout);
       gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
@@ -1153,8 +1146,8 @@ export class CasinoGamesModal {
       gs.emitConfetti();
     } else if (dScore > 21 || pScore > dScore) {
       const boosted = gs.applyPatronWinBoost
-        ? gs.applyPatronWinBoost(Math.round(bj.bet * 2 * mercMult * effortMult), { isCasinoGame: true })
-        : { amount: Math.round(bj.bet * 2 * mercMult * effortMult), isCrit: false };
+        ? gs.applyPatronWinBoost(Math.round(bj.bet * 2 * winMult), { isCasinoGame: true })
+        : { amount: Math.round(bj.bet * 2 * winMult), isCrit: false };
       const payout = boosted.amount;
       gs.addChips(payout);
       gs.recordLedger('blackjack', { spent: bj.bet, won: payout, play: true });
@@ -1185,7 +1178,7 @@ export class CasinoGamesModal {
       gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
     }
-    gs.advanceClock(15);
+    gs.advanceClock(GAME_MINUTES.blackjack);
   }
 
   _bindCommon() {

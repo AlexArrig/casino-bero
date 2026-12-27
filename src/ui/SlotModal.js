@@ -1,4 +1,4 @@
-import { SLOT_SYMBOLS } from '../game/GameState.js';
+import { GAME_MINUTES, SLOT_RULES, SLOT_SYMBOLS } from '../game/GameBalance.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
@@ -168,7 +168,7 @@ export class SlotModal {
                 this._lastResult.outcome === 'tris'
                   ? `🌟 TRIS! +${this._lastResult.payout.toLocaleString('it-IT')} €`
                   : this._lastResult.outcome === 'pair'
-                    ? `🎉 COPPIA (1.8x)! +${this._lastResult.payout.toLocaleString('it-IT')} €`
+                    ? `🎉 COPPIA (${SLOT_RULES.pairMult}x)! +${this._lastResult.payout.toLocaleString('it-IT')} €`
                     : '😅 GIRO A VUOTO'
               }
             </div>
@@ -185,9 +185,9 @@ export class SlotModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · ⏱️ +10m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
             <h2 class="modal-title">🎰 ${title}</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Coppia = <strong>1.8x</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Coppia = <strong>${SLOT_RULES.pairMult}x</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
@@ -210,7 +210,7 @@ export class SlotModal {
             </div>
             <div class="slot-paytable">
               ${paytableHtml}
-              <span class="slot-pay-chip">Coppia = <strong>1.8x</strong></span>
+              <span class="slot-pay-chip">Coppia = <strong>${SLOT_RULES.pairMult}x</strong></span>
             </div>
           </div>
 
@@ -239,7 +239,7 @@ export class SlotModal {
                   ${
                     this._spinning
                       ? `<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake.toLocaleString('it-IT')} € · ⏱️ +10m)</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots}m)</button>`
                   }
                 </div>
               `

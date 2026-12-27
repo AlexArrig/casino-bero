@@ -1,6 +1,18 @@
 import { BriscolaTableEngine } from './BriscolaRenderer.js';
 import { DartsBoardEngine, FoosballTableEngine } from './FoosballAndDartsEngines.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
+import {
+  BRISCOLA_MULTS,
+  DARTS_TIERS,
+  DICE_MULTS,
+  FOOSBALL_MULT,
+  GAME_MINUTES,
+  PLINKO_MODES,
+  PLINKO_ROWS,
+  RACE_ODDS,
+  briscolaMinutes,
+  computeMinesMultiplier,
+} from '../game/GameBalance.js';
 
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v2';
 
@@ -14,33 +26,7 @@ const GAME_TABS = [
   { id: 'darts', icon: '🎯', label: 'Freccette' },
 ];
 
-// === 1. MINES: Moltiplicatore progressivo (griglia 5x5 = 25 coperchi) ===
-function computeMinesMultiplier(bombs, safeHits) {
-  if (safeHits <= 0) return 1.0;
-  let prob = 1;
-  for (let i = 0; i < safeHits; i += 1) {
-    prob *= (25 - bombs - i) / (25 - i);
-  }
-  const raw = (0.99 / Math.max(0.001, prob));
-  return Math.min(35, Math.round(raw * 100) / 100);
-}
-
-// === 2. PLINKO: 8 file di pioli -> 9 tasche ===
-const PLINKO_ROWS = 8;
-const PLINKO_MODES = {
-  low: {
-    label: 'Tranquillo',
-    slots: [2.0, 1.3, 1.1, 0.7, 0.4, 0.7, 1.1, 1.3, 2.0],
-  },
-  med: {
-    label: 'Caldo',
-    slots: [5.0, 2.0, 1.2, 0.6, 0.25, 0.6, 1.2, 2.0, 5.0],
-  },
-  high: {
-    label: 'Follia',
-    slots: [10.0, 4.0, 1.5, 0.2, 0.1, 0.2, 1.5, 4.0, 10.0],
-  },
-};
+// === 1-2. PADELLA BOMBA & PLINKO: quote in ../game/GameBalance.js ===
 
 // === 3. BRISCOLA ITALIANA (40 carte reali o Lampo 16 carte) ===
 const BRISCOLA_SUITS = [
@@ -99,18 +85,18 @@ function doesSecondBeatFirst(first, second, briscolaSuit) {
 
 // === 4. CORSA DEI MEZZI IN VERSILIA ===
 const RACERS = [
-  { id: 'jeep', icon: '🚙', name: 'Jeep Avenger', mult: 2.2, baseSpeed: 1.06, weight: 40, color: '#facc15' },
-  { id: 'liberty', icon: '🛵', name: 'Liberty 150S', mult: 3.2, baseSpeed: 1.01, weight: 28, color: '#38bdf8' },
-  { id: 'muletto', icon: '🚜', name: 'Muletto Serra', mult: 5.0, baseSpeed: 0.96, weight: 19, color: '#f97316' },
-  { id: 'bici', icon: '🚲', name: 'Bici Ciclista', mult: 8.5, baseSpeed: 0.91, weight: 13, color: '#4ade80' },
+  { id: 'jeep', icon: '🚙', name: 'Jeep Avenger', ...RACE_ODDS.jeep, baseSpeed: 1.06, color: '#facc15' },
+  { id: 'liberty', icon: '🛵', name: 'Liberty 150S', ...RACE_ODDS.liberty, baseSpeed: 1.01, color: '#38bdf8' },
+  { id: 'muletto', icon: '🚜', name: 'Muletto Serra', ...RACE_ODDS.muletto, baseSpeed: 0.96, color: '#f97316' },
+  { id: 'bici', icon: '🚲', name: 'Bici Ciclista', ...RACE_ODDS.bici, baseSpeed: 0.91, color: '#4ade80' },
 ];
 
 // === 5. DADI DA BANCONE ===
 const DICE_BETS = [
-  { id: 'under7', label: '⬇️ Sotto 7 (2–6)', mult: 2.1, check: (a, b) => a + b < 7 },
-  { id: 'over7', label: '⬆️ Sopra 7 (8–12)', mult: 2.1, check: (a, b) => a + b > 7 },
-  { id: 'exact7', label: '🎯 Esatto 7', mult: 4.8, check: (a, b) => a + b === 7 },
-  { id: 'double', label: '👯 Coppia (Doppio)', mult: 5.2, check: (a, b) => a === b },
+  { id: 'under7', label: '⬇️ Sotto 7 (2–6)', mult: DICE_MULTS.under7, check: (a, b) => a + b < 7 },
+  { id: 'over7', label: '⬆️ Sopra 7 (8–12)', mult: DICE_MULTS.over7, check: (a, b) => a + b > 7 },
+  { id: 'exact7', label: '🎯 Esatto 7', mult: DICE_MULTS.exact7, check: (a, b) => a + b === 7 },
+  { id: 'double', label: '👯 Coppia (Doppio)', mult: DICE_MULTS.double, check: (a, b) => a === b },
 ];
 const DIE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
@@ -273,9 +259,26 @@ export class BarGamesModal {
     this.callbacks.onClose?.();
   }
 
+  _timeLabel() {
+    switch (this.gameType) {
+      case 'plinko':
+        return `⏱️ +${GAME_MINUTES.plinko}m/patata`;
+      case 'briscola':
+        return `⏱️ +${briscolaMinutes(this._briscola.mode)}m`;
+      case 'mines':
+      case 'race':
+      case 'dice':
+      case 'foosball':
+      case 'darts':
+        return `⏱️ +${GAME_MINUTES[this.gameType]}m`;
+      default:
+        return '';
+    }
+  }
+
   _payoutWin(rawAmount, isBig = false) {
     const gs = this.gameState;
-    const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
+    const mult = gs.getMinigameWinMultiplier();
     const boosted = gs.applyPatronWinBoost(Math.max(1, Math.round(rawAmount * mult)), {
       isCasinoGame: true,
     });
@@ -371,7 +374,7 @@ export class BarGamesModal {
       bodyHtml = this._buildDiceBody();
     }
 
-    const timeLabel = this.gameType === 'plinko' ? '⏱️ +2m/patata' : '⏱️ +10m';
+    const timeLabel = this._timeLabel();
     const mercBadge = gs.getMercoldiBadgeLabel ? gs.getMercoldiBadgeLabel() : (gs.isMercoldi() ? '🎺 MERCOLDÌ 1.25x!' : '');
 
     this._destroyBriscolaEngine();
@@ -515,7 +518,7 @@ export class BarGamesModal {
           : `
             ${this._stakeBarHtml(false)}
             <button type="button" class="btn-primary" data-action="mines-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-              🍳 Prepara le 25 Padelle (${this._validStake()} € · ⏱️ +10m)
+              🍳 Prepara le 25 Padelle (${this._validStake()} € · ⏱️ +${GAME_MINUTES.mines}m)
             </button>
           `
       }
@@ -556,7 +559,7 @@ export class BarGamesModal {
       gs.recordLedger('mines', { spent: m.bet, won: 0, play: true });
       gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
-      gs.advanceClock(10);
+      gs.advanceClock(GAME_MINUTES.mines);
       m.result = {
         won: false,
         title: '💥 PADELLA BRUCIATA!',
@@ -585,7 +588,7 @@ export class BarGamesModal {
     const payout = this._payoutWin(m.bet * mult, mult >= 3.0);
     gs.recordLedger('mines', { spent: m.bet, won: payout, play: true });
     gs.submitRecord('mines', payout, `${m.revealed.size} sicure (${mult.toFixed(2)}x)`);
-    gs.advanceClock(10);
+    gs.advanceClock(GAME_MINUTES.mines);
     m.result = {
       won: true,
       title: `🥔 INCASSATO +${payout.toLocaleString('it-IT')} € (${mult.toFixed(2)}x)!`,
@@ -780,7 +783,7 @@ export class BarGamesModal {
     const won = slotMult >= 1.0;
     let payout = 0;
     if (rawPayout >= 1) {
-      const mult = gs.getMercoldiMultiplier() * gs.getEffortMultiplier();
+      const mult = gs.getMinigameWinMultiplier();
       payout = Math.max(1, Math.round(rawPayout * mult));
       gs.addChips(payout);
     }
@@ -936,7 +939,7 @@ export class BarGamesModal {
       lastRow: -1,
     });
 
-    gs.advanceClock(2);
+    gs.advanceClock(GAME_MINUTES.plinko);
     this._syncPlinkoLiveDom();
     this._ensurePlinkoLoop();
   }
@@ -986,8 +989,8 @@ export class BarGamesModal {
           jitterX: (Math.random() - 0.5) * 0.2,
           lastRow: -1,
         });
-        // Costo tempo calmierato per le raffiche: max 10m totali
-        if (i < 5) this.gameState.advanceClock(2);
+        // Ogni patata della raffica costa il suo tempo pieno
+        this.gameState.advanceClock(GAME_MINUTES.plinko);
         this._syncPlinkoLiveDom();
         this._ensurePlinkoLoop();
       }, i * 90);
@@ -1061,8 +1064,8 @@ export class BarGamesModal {
         <div class="bar-info-row">
           <span>Mazzo:</span>
           <div class="stake-row" style="margin:0">
-            <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (2.5x)</button>
-            <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (2.2x)</button>
+            <button type="button" class="stake-btn ${isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="classic">🃏 40 Carte (${BRISCOLA_MULTS.classic}x · ⏱️ ${GAME_MINUTES.briscolaClassic}m)</button>
+            <button type="button" class="stake-btn ${!isClassic ? 'active' : ''}" data-action="brisc-mode" data-val="fast">⚡ Lampo 16 (${BRISCOLA_MULTS.fast}x · ⏱️ ${GAME_MINUTES.briscolaFast}m)</button>
           </div>
         </div>
         <div class="morning-subcard">
@@ -1072,7 +1075,7 @@ export class BarGamesModal {
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · ⏱️ +10m)
+          🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
         </button>
       `;
     }
@@ -1271,7 +1274,7 @@ export class BarGamesModal {
       if (b.playerHand.length === 0) {
         b.active = false;
         b.table = null;
-        const winMult = b.mode === 'fast' ? 2.2 : 2.5;
+        const winMult = b.mode === 'fast' ? BRISCOLA_MULTS.fast : BRISCOLA_MULTS.classic;
         if (b.playerPts > b.aiPts) {
           const payout = this._payoutWin(b.bet * winMult, true);
           gs.recordLedger('briscola', { spent: b.bet, won: payout, play: true });
@@ -1300,7 +1303,7 @@ export class BarGamesModal {
             text: `${oppName} ti ha fregato i carichi sul finale!`,
           };
         }
-        gs.advanceClock(10);
+        gs.advanceClock(briscolaMinutes(b.mode));
         this.render();
         return;
       }
@@ -1365,7 +1368,7 @@ export class BarGamesModal {
       <div class="race-lanes">${lanesHtml}</div>
       ${this._stakeBarHtml(r.running)}
       <button type="button" class="btn-primary" data-action="race-start" ${r.running || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · ⏱️ +10m)`}
+        ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · ⏱️ +${GAME_MINUTES.race}m)`}
       </button>
     `;
   }
@@ -1442,7 +1445,7 @@ export class BarGamesModal {
           };
         }
         this._race.eventText = '';
-        gs.advanceClock(10);
+        gs.advanceClock(GAME_MINUTES.race);
         this.render();
       }
     };
@@ -1478,7 +1481,7 @@ export class BarGamesModal {
 
       ${this._stakeBarHtml(d.rolling)}
       <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || this._validStake() <= 0 ? 'disabled' : ''}>
-        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 Tira i Dadi! (${this._validStake()} € · ⏱️ +10m)`}
+        ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 Tira i Dadi! (${this._validStake()} € · ⏱️ +${GAME_MINUTES.dice}m)`}
       </button>
     `;
   }
@@ -1532,7 +1535,7 @@ export class BarGamesModal {
             text: `Niente da fare stavolta su ${spec.label} (-${bet} €).`,
           };
         }
-        gs.advanceClock(10);
+        gs.advanceClock(GAME_MINUTES.dice);
         this.render();
       }
     };
@@ -1560,7 +1563,7 @@ export class BarGamesModal {
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · ⏱️ +10m)
+          ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.foosball}m)
         </button>
       `;
     }
@@ -1606,7 +1609,7 @@ export class BarGamesModal {
     const oppName = f.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora';
 
     if (won) {
-      const payout = this._payoutWin(f.bet * 2.4, true);
+      const payout = this._payoutWin(f.bet * FOOSBALL_MULT, true);
       gs.recordLedger('foosball', { spent: f.bet, won: payout, play: true });
       gs.submitRecord('foosball', payout, `${pScore}–${aiScore} vs ${oppName}`);
       f.result = {
@@ -1624,7 +1627,7 @@ export class BarGamesModal {
         text: `${oppName} ha fatto rullata illegale (-${f.bet} €)!`,
       };
     }
-    gs.advanceClock(10);
+    gs.advanceClock(GAME_MINUTES.foosball);
     this._addTimer(() => {
       if (this.isOpen) this.render();
     }, 650);
@@ -1644,7 +1647,7 @@ export class BarGamesModal {
         </div>
         ${this._stakeBarHtml(false)}
         <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-          🎯 Prendi le 3 Freccette (${this._validStake()} € · ⏱️ +10m)
+          🎯 Prendi le 3 Freccette (${this._validStake()} € · ⏱️ +${GAME_MINUTES.darts}m)
         </button>
       `;
     }
@@ -1707,11 +1710,8 @@ export class BarGamesModal {
       this._addTimer(() => {
         if (!this.isOpen || !d.active) return;
         d.active = false;
-        let mult = 0;
-        if (d.total >= 150) mult = 12;
-        else if (d.total >= 115) mult = 5;
-        else if (d.total >= 80) mult = 2.5;
-        else if (d.total >= 45) mult = 1.5;
+        const tier = DARTS_TIERS.find((t) => d.total >= t.minScore);
+        const mult = tier ? tier.mult : 0;
 
         const breakdown = d.darts.map((x) => x.score).join('+');
         if (mult > 0) {
@@ -1731,10 +1731,10 @@ export class BarGamesModal {
           d.result = {
             won: false,
             title: `🎯 Solo ${d.total} punti (${breakdown})`,
-            text: `Servono almeno 45 punti per andare a premio (-${d.bet} €)!`,
+            text: `Servono almeno ${DARTS_TIERS[DARTS_TIERS.length - 1].minScore} punti per andare a premio (-${d.bet} €)!`,
           };
         }
-        gs.advanceClock(10);
+        gs.advanceClock(GAME_MINUTES.darts);
         this.render();
       }, 650);
     }

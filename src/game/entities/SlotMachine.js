@@ -1,3 +1,4 @@
+import { GAME_MINUTES } from '../GameBalance.js';
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
@@ -271,7 +272,7 @@ export class SlotMachine {
       return `😴 Sono le ${gameState.clockText}! Vai a letto per giocare domani`;
     }
     return isTouch
-      ? `${this.name} · Scegli Puntata (+10m)`
+      ? `${this.name} · Scegli Puntata (+${GAME_MINUTES.slots}m)`
       : `[E] o [Click] ${this.name} (scegli puntata 10–250 € · +10 min)`;
   }
 

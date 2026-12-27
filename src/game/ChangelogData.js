@@ -1,10 +1,24 @@
-export const APP_VERSION = '5.6.1';
+export const APP_VERSION = '5.7.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.7.0',
+    title: '⚖️ GRANDE RIBILANCIAMENTO: ogni gioco rende in base al tempo che ti porta via!',
+    tag: 'ATTUALE',
+    changes: [
+      '⏱️ Il tempo di gioco ora segue la durata reale: Slot, Roulette e Dadi +3m, Corsa +4m, Padella Bomba e Blackjack +8m, Briscola Lampo +15m e Briscola a 40 carte +30m. Ogni patata del Plinko costa +2m, anche in raffica.',
+      '🃏 I giochi lunghi rendono di più: la Briscola a 40 carte paga 2.6x (Lampo 2.25x), mentre i giochi rapidi tornano circa pari con la possibilità di colpacci.',
+      '🎰 Slot Friggitora rifatta: Padella d’Oro ×3 = 100x, Pollo 25x, Tordelli 12x, Divano 8x, Schiacciatina 5x, Vino 3x e Coppia 1.2x.',
+      '🥔 Plinko più emozionante: Tranquillo fino a 4x, Caldo fino a 15x e Follia fino a 40x.',
+      '🎡 Roulette: puntate secche 4.2x e Sogno del Berò 25x. La vincita garantita dopo una serie nera vale solo su Caldi e Classici.',
+      '🎲 Dadi (Sotto/Sopra 7 2.4x, Esatto 7 e Coppia 6x) e Corsa dei Mezzi (Jeep 2.5x, Liberty 3.6x, Muletto 5.4x, Bici 7.8x) con quote nuove; Padella Bomba paga un po’ di più a ogni coperchio.',
+      '🍳 Blackjack: La Friggitora ti fa meno favori, ma il 21 secco paga sempre 2.5x.',
+      '⭐ Nei minigiochi del casinò e del bar i bonus vincita di Prestigio, Ascensione e Patti valgono un quinto, fino a +30%: le puntate crescono già con il tuo livello. Mercoldì e talenti del Patron restano pieni.',
+    ],
+  },
+  {
     version: '5.6.1',
     title: '🥔 Plinko delle Patate Novelle Ribilanciato',
-    tag: 'ATTUALE',
     changes: [
       '🟡 Ridotti i moltiplicatori del Plinko in tutte e tre le modalità: Tranquillo ora arriva a 2x (prima 3x), Caldo a 5x (prima 8x) e Follia a 10x (prima 20x).',
       '⚖️ Ritoccate anche le tasche centrali e intermedie: le raffiche di patate non sono più una fonte di guadagno sicuro.',

@@ -1,0 +1,158 @@
+// =============================================================================
+// BILANCIAMENTO MINIGIOCHI — fonte unica di tempi e quote
+// =============================================================================
+// Ogni gioco del casinò e del bar legge da qui i minuti di gioco che consuma e le
+// sue tabelle di vincita. Il simulatore `node tools/balance-sim.mjs` importa lo
+// stesso file: dopo ogni ritocco va rilanciato per controllare i ritorni.
+//
+// Modello: un gioco che "porta via" più tempo deve rendere di più.
+//   ritorno atteso (RTP) = RTP_MODEL.base + RTP_MODEL.perMinute × minuti di gioco
+// Con base 0,98 e +1% al minuto: un giro rapido da 3 minuti torna circa pari
+// (101%), una Briscola da 30 minuti rende il 128%. Per minuto di gioco i giochi
+// lunghi rendono un po' di più dei rapidi, così non conviene solo spammare.
+// Le quote qui sotto sono a Prestigio 0, senza Mercoldì né talenti.
+
+export const RTP_MODEL = { base: 0.98, perMinute: 0.01 };
+
+export function targetRtp(minutes) {
+  return RTP_MODEL.base + RTP_MODEL.perMinute * minutes;
+}
+
+// Minuti di gioco consumati da una giocata (proporzionali alla durata reale).
+export const GAME_MINUTES = {
+  plinko: 2, // a patata, anche in raffica
+  slots: 3,
+  roulette: 3,
+  dice: 3,
+  race: 4,
+  mines: 8,
+  blackjack: 8,
+  briscolaClassic: 30,
+  briscolaFast: 15,
+  foosball: 10, // abilità: da misurare
+  darts: 10, // abilità: da misurare
+};
+
+// -----------------------------------------------------------------------------
+// Bonus di progressione nei minigiochi
+// -----------------------------------------------------------------------------
+// GameState.getEffortMultiplier() (Prestigio, Ascensione, Patti, Flow) moltiplica
+// le vincite. Applicato pieno ai minigiochi faceva rendere ogni gioco dal 400% in
+// su ad alti livelli. Nei minigiochi vale solo una quota del bonus, con un tetto.
+// Le puntate crescono già con il moltiplicatore economico di Prestigio/Ascensione.
+// I malus (es. pigrizia) restano pieni.
+export const MINIGAME_BONUS = { share: 0.2, cap: 0.3 };
+
+export function minigameWinMultiplier(effortMult) {
+  const m = Number(effortMult) || 1;
+  if (m <= 1) return m;
+  return 1 + Math.min(MINIGAME_BONUS.cap, (m - 1) * MINIGAME_BONUS.share);
+}
+
+// -----------------------------------------------------------------------------
+// Plinko delle Patate Novelle — 8 file di pioli, 9 tasche (rimbalzi 50/50)
+// -----------------------------------------------------------------------------
+export const PLINKO_ROWS = 8;
+export const PLINKO_MODES = {
+  low: { label: 'Tranquillo', slots: [4.0, 2.0, 1.2, 0.9, 0.7, 0.9, 1.2, 2.0, 4.0] },
+  med: { label: 'Caldo', slots: [15.0, 3.0, 1.4, 0.6, 0.45, 0.6, 1.4, 3.0, 15.0] },
+  high: { label: 'Follia', slots: [40.0, 4.0, 1.15, 0.3, 0.2, 0.3, 1.15, 4.0, 40.0] },
+};
+
+// -----------------------------------------------------------------------------
+// Slot Friggitora — vincite medie frequenti + jackpot raro e alto
+// -----------------------------------------------------------------------------
+export const SLOT_SYMBOLS = [
+  { id: 'PAN', label: '🍳', name: 'Padella d’Oro', payout3: 100, weight: 4 },
+  { id: 'CHICKEN', label: '🍗', name: 'Pollo & Patate', payout3: 25, weight: 10 },
+  { id: 'TORTELLI', label: '🥟', name: 'Tordelli', payout3: 12, weight: 16 },
+  { id: 'SOFA', label: '🛋️', name: 'Divano VIP', payout3: 8, weight: 20 },
+  { id: 'SANDWICH', label: '🥪', name: 'Schiacciatina', payout3: 5, weight: 25 },
+  { id: 'WINE', label: '🍷', name: 'Vino Bono', payout3: 3, weight: 25 },
+];
+export const SLOT_RULES = {
+  trisChance: 0.06,
+  pairChance: 0.25,
+  pairMult: 1.2,
+  // Raffreddamento: dopo 4 vincite di fila (o 3, con questa probabilità) perde per forza.
+  cooldownAfter: 4,
+  cooldownChanceAt3: 0.45,
+};
+
+// -----------------------------------------------------------------------------
+// Roulette del Berò — 25 tasche: 6 per tipo di piatto + 1 Sogno del Berò
+// -----------------------------------------------------------------------------
+export const ROULETTE_MULTS = {
+  caldi: 2.0,
+  classici: 2.0,
+  primo: 4.2,
+  secondo: 4.2,
+  fritto: 4.2,
+  forno: 4.2,
+  bero: 25,
+};
+// La vincita garantita dopo una serie di sconfitte vale solo sulle puntate a 2x:
+// sulle puntate secche e sul Sogno del Berò era una vincita sicura da sfruttare.
+export const ROULETTE_PITY = { streak: 5, bets: ['caldi', 'classici'] };
+
+// -----------------------------------------------------------------------------
+// Dadi da Bancone e Corsa dei Mezzi
+// -----------------------------------------------------------------------------
+export const DICE_MULTS = { under7: 2.4, over7: 2.4, exact7: 6.0, double: 6.0 };
+
+export const RACE_ODDS = {
+  jeep: { mult: 2.5, weight: 40 },
+  liberty: { mult: 3.6, weight: 28 },
+  muletto: { mult: 5.4, weight: 19 },
+  bici: { mult: 7.8, weight: 13 },
+};
+
+// -----------------------------------------------------------------------------
+// Padella Bomba — moltiplicatore = fattore / probabilità di sopravvivere
+// -----------------------------------------------------------------------------
+export const MINES_RULES = { fairFactor: 1.06, maxMult: 35 };
+
+export function computeMinesMultiplier(bombs, safeHits) {
+  if (safeHits <= 0) return 1.0;
+  let prob = 1;
+  for (let i = 0; i < safeHits; i += 1) {
+    prob *= (25 - bombs - i) / (25 - i);
+  }
+  const raw = MINES_RULES.fairFactor / Math.max(0.001, prob);
+  return Math.min(MINES_RULES.maxMult, Math.round(raw * 100) / 100);
+}
+
+// -----------------------------------------------------------------------------
+// Blackjack vs La Friggitora — "aiutini" al giocatore
+// -----------------------------------------------------------------------------
+export const BLACKJACK_RULES = {
+  naturalMult: 2.5,
+  naturalMultHotHand: 3.0,
+  // Mano iniziale 12-15: probabilità di sostituire la seconda carta con una alta
+  playerInitBoost: 0.1,
+  // Carta chiesta su 12-16: probabilità che sia "sicura"
+  playerHitHelp: 0.1,
+  // 21 secco del banco: probabilità di trasformarlo in una mano normale
+  dealerNaturalDodge: 0.65,
+  // Banco su 12-17: probabilità di pescare una carta che lo fa sballare
+  dealerBustBoost: 0.12,
+  dealerStandAt: 17,
+  // Friggitora distratta (evento del giorno): banco più debole
+  debuff: { dealerBustBoost: 0.15, dealerStandAt: 17 },
+};
+
+// -----------------------------------------------------------------------------
+// Briscola, Calcio Balilla e Freccette
+// -----------------------------------------------------------------------------
+export const BRISCOLA_MULTS = { classic: 2.6, fast: 2.25 };
+export const FOOSBALL_MULT = 2.4;
+export const DARTS_TIERS = [
+  { minScore: 150, mult: 12 },
+  { minScore: 115, mult: 5 },
+  { minScore: 80, mult: 2.5 },
+  { minScore: 45, mult: 1.5 },
+];
+
+export function briscolaMinutes(mode) {
+  return mode === 'fast' ? GAME_MINUTES.briscolaFast : GAME_MINUTES.briscolaClassic;
+}

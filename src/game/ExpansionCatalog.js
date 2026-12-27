@@ -19,7 +19,7 @@ export const PRESTIGE_TIERS = [
     icon: '💳',
     shortUnlock: 'Carta del Maffucci (benzina & rate Jeep a 0 €)',
     perks: [
-      '+10% permanente su tutte le vincite',
+      '+10% permanente sulle vincite (un quinto nei minigiochi)',
       'Sblocca la 💳 Carta del Maffucci (benzina/autolavaggio e rate Jeep a 0 € ogni 3 giorni, occhio al Babbo!)',
     ],
   },
@@ -29,7 +29,7 @@ export const PRESTIGE_TIERS = [
     icon: '🐙',
     shortUnlock: '0% commissioni PolpoCoin + Max 500€ al Bar + Polpo d’Oro 3D',
     perks: [
-      '+20% permanente totale su tutte le vincite',
+      '+20% permanente totale sulle vincite (un quinto nei minigiochi)',
       '0% commissioni su PolpoCoin per sempre (acquisto e vendita)',
       'Puntata massima raddoppiata a 500 € nella Sala Giochi del Bar',
       'Statuetta 3D del Polpo d’Oro nella tua Camera!',
@@ -41,7 +41,7 @@ export const PRESTIGE_TIERS = [
     icon: '🔇',
     shortUnlock: 'Monty silenziato + Ferie x2 + Meccanico -50% + Start 1.500€ & Scarpe',
     perks: [
-      '+30% permanente totale su tutte le vincite',
+      '+30% permanente totale sulle vincite (un quinto nei minigiochi)',
       'Debuff Monty su Discord disattivato per sempre!',
       'Ferie x2 in serra (+0.50g/turno) e guasti Jeep dal meccanico dimezzati in automatico',
       'Ogni nuova run parte già con 1.500 € e le 👟 Scarpe da Corsa Turbo!',
@@ -53,7 +53,7 @@ export const PRESTIGE_TIERS = [
     icon: '🎺',
     shortUnlock: 'Mercoldì 1.40x + Venerdì 1.25x + Indizio gratis/giorno + Sabbia Diamante',
     perks: [
-      '+40% permanente totale su tutte le vincite',
+      '+40% permanente totale sulle vincite (un quinto nei minigiochi)',
       'Il Mercoldì sale a 1.40x e anche il Venerdì diventa Mercoldì Bis (1.25x)!',
       '1 indizio gratuito garantito al giorno sui pasti della Friggitora!',
       'Vernice esclusiva Jeep Avenger 3D: ✨ Sabbia Diamante (gratis in Garage!)',
@@ -65,7 +65,7 @@ export const PRESTIGE_TIERS = [
     icon: '👑',
     shortUnlock: '02:00 sempre + Nottata 05:00 senza malus + Babbo arreso + Corona 3D',
     perks: [
-      '+50% permanente totale su tutte le vincite',
+      '+50% permanente totale sulle vincite (un quinto nei minigiochi)',
       'Coprifuoco alle 02:00 tutta la settimana e Nottata fino alle 05:00 senza malus morale!',
       'Il Babbo si arrende (niente più irruzioni) e Carta del Maffucci ricaricabile ogni giorno!',
       'Badge dorato 👑 LEGGENDA P5 in Classifica Amici + Corona Reale 3D in Camera!',

@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.6.1`
+- **Versione attuale:** `v5.7.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -59,9 +59,11 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.6.1) + script build/deploy
+├── package.json                  # Versione corrente (5.7.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
+├── tools/
+│   └── balance-sim.mjs           # Simulatore RTP dei minigiochi (legge src/game/GameBalance.js): node tools/balance-sim.mjs
 ├── worker/
 │   └── index.js                  # API Worker (Auth PBKDF2, Recovery Codes, Admin AlexArrig, Cloud Save,
 │                                 # Leaderboard, Weekly Seed, Wall, Custom Dishes, Records, Version)
@@ -79,6 +81,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── LobbyClient.js        # Client WebSocket verso /api/lobby/ws con reconnect esponenziale e 10Hz sync
     │   └── VersionWatcher.js     # Polling /api/version con avviso aggiornamento (mai dentro minigiochi/modali)
     ├── game/
+    │   ├── GameBalance.js        # FONTE UNICA di tempi e quote dei minigiochi + bonus progressione ridotto nei minigiochi
     │   ├── GameState.js          # Stato globale completo, salvataggio v6, playtimeSeconds, Prestigio, Ascensione,
     │   │                         # economia moltiplicativa, eventi giornalieri, Juve, compleanni, Monty, Maffucci
     │   ├── World.js              # Mondo 3D a 4 stanze + luci ciclo giorno/notte + Temi Casa Ascensione + Babbo 3D
@@ -165,6 +168,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 
 ## 5. Meccaniche Chiave & Economia
 
+- **Bilanciamento Minigiochi (`v5.7.0`):** tempi e quote stanno solo in `src/game/GameBalance.js`. Modello: `RTP = 0,98 + 0,01 × minuti di gioco` (giochi rapidi circa pari, giochi lunghi più redditizi). Nei minigiochi i bonus vincita di Prestigio/Ascensione/Patti valgono un quinto (max +30%) tramite `gameState.getMinigameWinMultiplier()`. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
 - **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
 - **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).
 - **Ascensione del Patron (Prestigio 10+):** Resetta le stelle Prestigio per salire di Grado (`🔱 I, II, III...`), assegna `🪙 Punti Patron` per l'Albero Talenti permanente (9 abilità in 3 rami), sblocca Patti del Polpo opzionali, Temi 3D Casa (`classic`, `gold_marble`, `cyber_versilia`), Stele Olografica 3D, vernici Jeep 24K/Diamante e 4 Mega-Acquisti (1M–10M €).

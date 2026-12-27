@@ -1,3 +1,4 @@
+import { GAME_MINUTES, SLOT_RULES, SLOT_SYMBOLS, minigameWinMultiplier } from './GameBalance.js';
 import {
   BERO_QUOTES,
   MEAL_SLOTS,
@@ -107,14 +108,7 @@ export const MAFFUCCI_COOLDOWN_DAYS = 3;
 export const MAFFUCCI_DAD_SUSPICION_DELTA = 22;
 export const MONTY_COOLDOWN_DAYS = 5;
 
-export const SLOT_SYMBOLS = [
-  { id: 'PAN', label: '🍳', name: 'Padella d’Oro', payout3: 16, weight: 8 },
-  { id: 'CHICKEN', label: '🍗', name: 'Pollo & Patate', payout3: 10, weight: 14 },
-  { id: 'TORTELLI', label: '🥟', name: 'Tordelli', payout3: 7, weight: 18 },
-  { id: 'SOFA', label: '🛋️', name: 'Divano VIP', payout3: 6, weight: 20 },
-  { id: 'SANDWICH', label: '🥪', name: 'Schiacciatina', payout3: 5, weight: 20 },
-  { id: 'WINE', label: '🍷', name: 'Vino Bono', payout3: 4, weight: 20 },
-];
+export { SLOT_SYMBOLS } from './GameBalance.js';
 
 export const WEEKDAY_BEDTIME_MIN = 23 * 60; // 23:00 (Lunedì–Venerdì)
 export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato, Domenica, Malattia o Infortunio)
@@ -1654,6 +1648,11 @@ export class GameState {
     };
   }
 
+  /** Moltiplicatore delle vincite nei minigiochi: Mercoldì pieno, bonus di progressione ridotto (GameBalance). */
+  getMinigameWinMultiplier() {
+    return this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+  }
+
   getEffortMultiplier() {
     const lazyMult = this.lazyPenaltyActive ? 0.75 : 1;
     const flowMult = this.isFlowActive() ? 1.15 : 1;
@@ -3016,7 +3015,7 @@ export class GameState {
     } else {
       this.rouletteLossStreak += 1;
       if (this.rouletteLossStreak === 5) {
-        this.notify('🍀 PITY ROULETTE PRONTO! Dopo 5 sconfitte di fila, il prossimo lancio lo vinci per forza!', 'win');
+        this.notify('🍀 PITY ROULETTE PRONTO! Dopo 5 sconfitte di fila, il prossimo lancio su Caldi o Classici lo vinci per forza!', 'win');
       }
     }
     this.recordGamblingOutcome(won);
@@ -3735,7 +3734,7 @@ export class GameState {
   /**
    * Motore Slot Machine potenziato:
    * - Puntata libera (1..250 €)
-   * - Probabilità di vincita aumentate (~58%: 10% TRIS, 48% COPPIA 1.8x)
+   * - Quote e probabilità in GameBalance.js (SLOT_SYMBOLS, SLOT_RULES)
    * - Anti-streak: se vinci troppo di fila (3-4 vittorie consecutive), la macchinetta ti fa perdere per forza!
    * - Pity 5 sconfitte (con Perk Pietà): TRIS garantito!
    */
@@ -3796,8 +3795,8 @@ export class GameState {
       reels = [idx, idx, idx];
       outcome = 'tris';
     } else if (
-      this.slotWinStreak >= 4 ||
-      (this.slotWinStreak === 3 && Math.random() < 0.45)
+      this.slotWinStreak >= SLOT_RULES.cooldownAfter ||
+      (this.slotWinStreak === SLOT_RULES.cooldownAfter - 1 && Math.random() < SLOT_RULES.cooldownChanceAt3)
     ) {
       // Se vinci troppo di fila, ogni tanto perdi per forza!
       forcedCooldown = true;
@@ -3805,11 +3804,11 @@ export class GameState {
       outcome = 'loss';
     } else {
       const r = Math.random();
-      if (r < 0.1) {
+      if (r < SLOT_RULES.trisChance) {
         const idx = pickWeightedTris();
         reels = [idx, idx, idx];
         outcome = 'tris';
-      } else if (r < 0.58) {
+      } else if (r < SLOT_RULES.trisChance + SLOT_RULES.pairChance) {
         reels = makePairReels();
         outcome = 'pair';
       } else {
@@ -3821,8 +3820,7 @@ export class GameState {
     const symbols = reels.map((idx) => SLOT_SYMBOLS[idx]);
     const mercMult = this.getMercoldiMultiplier();
     const hotSlotMult = this.dailyEvent?.id === 'slot_calde' ? 1.35 : 1;
-    const effortMult = this.getEffortMultiplier();
-    const totalMult = mercMult * hotSlotMult * effortMult;
+    const totalMult = this.getMinigameWinMultiplier() * hotSlotMult;
 
     let payout = 0;
     let message = '';
@@ -3847,7 +3845,7 @@ export class GameState {
       const prefix = sym.id === 'PAN' ? '🔥 FRITTURA JACKPOT!' : `🌟 TRIS DI ${sym.name.toUpperCase()}!`;
       message = `${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
     } else if (outcome === 'pair') {
-      const boosted = this.applyPatronWinBoost(Math.round(bet * 1.8 * totalMult), {
+      const boosted = this.applyPatronWinBoost(Math.round(bet * SLOT_RULES.pairMult * totalMult), {
         isCasinoGame: true,
       });
       payout = boosted.amount;
@@ -3869,7 +3867,7 @@ export class GameState {
     if (payout > 0) {
       this.submitRecord('slots', payout, `${comboTxt} (puntata ${bet}€)`);
     }
-    this.advanceClock(10);
+    this.advanceClock(GAME_MINUTES.slots);
     return {
       ok: true,
       reels,
