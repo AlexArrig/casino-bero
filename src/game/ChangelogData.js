@@ -1,10 +1,19 @@
-export const APP_VERSION = '4.10.0';
+export const APP_VERSION = '4.11.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.11.0',
+    title: '🎯 3 Puntate Unificate su Tutti i Giochi (Default MAX) & Bottoni a Tutta Larghezza!',
+    tag: 'ATTUALE',
+    changes: [
+      '🎲 Tutti i giochini (Roulette, Blackjack, Slot Friggitora, Padella Bomba, Plinko, Briscola, Corsa Mezzi, Dadi, Calcio Balilla, Freccette, Console/Aviator, Schedina e Partita Juventus) ora seguono la stessa logica a 3 puntate moltiplicative col Prestigio (50 / 100 / 300 € base → es. Prestigio 3: 150 / 300 / 900 €)!',
+      '⚡ Puntata di default impostata sul taglio MAX accessibile in tutti i giochi e sui piatti (ricordando comunque l’ultima puntata se scegli un taglio diverso).',
+      '📐 Sistemati tutti i bottoni delle puntate (.stake-row): ora riempiono in modo uniforme l’intera larghezza della finestra invece di restare schiacciati a sinistra!',
+    ],
+  },
+  {
     version: '4.10.0',
     title: '🎰 Mega Sala Giochi Estesa, Tabellone Classifica Live, Cucina Pulita & Vetrina Trofei!',
-    tag: 'ATTUALE',
     changes: [
       '🏛️ Sala Giochi enormemente ampliata (18m × 24m): ora si estende in profondità fin dietro la Camera del Berò con tutti gli 11 giochi allineati con precisione ai muri Nord (Roulette, Poker 6-Max, Blackjack), Ovest (Slot, Corsa Mezzi, Calcio Balilla, Padella Bomba, Plinko) e Sud (Freccette, Briscola, Dadi)!',
       '🏆 Nuovo Tabellone Casinò Dinamico della Classifica separato all’entrata della Sala Giochi: grafica LED animata stile Las Vegas con lampadine a rincorsa, classifica live degli amici, contatore Jackpot, statistiche in tempo reale e ticker scorrevole!',

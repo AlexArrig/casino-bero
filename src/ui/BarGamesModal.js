@@ -2,9 +2,7 @@ import { BriscolaTableEngine } from './BriscolaRenderer.js';
 import { DartsBoardEngine, FoosballTableEngine } from './FoosballAndDartsEngines.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
-const BAR_STAKES_BASE = [10, 25, 50, 100, 250];
-const BAR_STAKES_VIP = [25, 50, 100, 250, 500];
-const BAR_STAKE_KEY = 'casino_bero_bar_stake_v1';
+const BAR_STAKE_KEY = 'casino_bero_bar_stake_v2';
 
 const GAME_TABS = [
   { id: 'mines', icon: '💣', label: 'Padella' },
@@ -151,17 +149,17 @@ export class BarGamesModal {
   }
 
   _getMaxBet() {
-    return this.gameState.getBarMaxBet ? this.gameState.getBarMaxBet() : 250;
+    return this.gameState.getMaxGameBet ? this.gameState.getMaxGameBet() : 300;
   }
 
   _getStakesList() {
-    return this._getMaxBet() >= 500 ? BAR_STAKES_VIP : BAR_STAKES_BASE;
+    return this.gameState.getGameBetPresets ? this.gameState.getGameBetPresets() : [50, 100, 300];
   }
 
   _loadSavedStake() {
     try {
       const v = Number.parseInt(window.localStorage.getItem(BAR_STAKE_KEY) || '', 10);
-      return [...BAR_STAKES_BASE, ...BAR_STAKES_VIP].includes(v) ? v : null;
+      return Number.isFinite(v) && v > 0 ? v : null;
     } catch {
       return null;
     }
@@ -169,7 +167,7 @@ export class BarGamesModal {
 
   _setStake(val) {
     const n = Number(val);
-    this.stake = Number.isFinite(n) ? n : 10;
+    this.stake = Number.isFinite(n) ? n : 50;
     if (this._getStakesList().includes(this.stake)) {
       this._savedStake = this.stake;
       try {
@@ -182,7 +180,12 @@ export class BarGamesModal {
 
   _validStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money, this._getMaxBet()));
+    const stakesList = this._getStakesList();
+    const maxBet = this._getMaxBet();
+    const clamped = Math.max(1, Math.min(this.stake, this.gameState.money, maxBet));
+    if (stakesList.includes(clamped)) return clamped;
+    if (this.gameState.money < stakesList[0]) return this.gameState.money;
+    return this.gameState.resolveDefaultStake(stakesList, null);
   }
 
   _destroyBriscolaEngine() {
@@ -232,15 +235,8 @@ export class BarGamesModal {
     this._stopAsync();
     const valid = GAME_TABS.some((g) => g.id === gameType) ? gameType : 'mines';
     this.gameType = valid;
-    const money = this.gameState.money;
-    const maxBet = this._getMaxBet();
     const stakesList = this._getStakesList();
-    if (this._savedStake && money >= this._savedStake && this._savedStake <= maxBet) {
-      this.stake = this._savedStake;
-    } else {
-      const aff = [...stakesList].reverse().find((s) => money >= s);
-      this.stake = aff ?? Math.min(money, maxBet);
-    }
+    this.stake = this.gameState.resolveDefaultStake(stakesList, this._savedStake);
     this._plinko.balls = [];
     this._race.running = false;
     this._dice.rolling = false;
@@ -320,19 +316,24 @@ export class BarGamesModal {
     const stakesList = this._getStakesList();
     const validStake = this._validStake();
     this.stake = validStake;
-    const maxBet = Math.min(gs.money, maxCap);
+    const allInFallbackHtml =
+      gs.money > 0 && gs.money < stakesList[0]
+        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${disabled ? 'disabled' : ''}>ALL-IN (${gs.money}€)</button>`
+        : '';
     return `
       <div class="stake-section">
         <div class="stake-header">
-          <span>Puntata: <strong data-ref="stakeVal">${validStake} €</strong></span>
-          <span>Max: ${maxCap} €${maxCap >= 500 ? ' (⭐2 VIP)' : ''}</span>
+          <span>Puntata: <strong data-ref="stakeVal">${validStake.toLocaleString('it-IT')} €</strong></span>
+          <span>Max: ${maxCap.toLocaleString('it-IT')} €</span>
         </div>
         <div class="stake-row">
-          ${stakesList.map(
-            (amt) =>
-              `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || disabled ? 'disabled' : ''}>${amt}€</button>`
-          ).join('')}
-          <button type="button" class="stake-btn ${validStake === maxBet && maxBet > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${maxBet <= 0 || disabled ? 'disabled' : ''}>MAX</button>
+          ${stakesList
+            .map(
+              (amt) =>
+                `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || disabled ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+            )
+            .join('')}
+          ${allInFallbackHtml}
         </div>
       </div>
     `;
@@ -1760,7 +1761,7 @@ export class BarGamesModal {
         }
         if (action === 'stake') {
           const amt = btn.dataset.amt;
-          const next = amt === 'max' ? Math.min(this.gameState.money, this._getMaxBet()) : Number(amt);
+          const next = amt === 'allin' ? Math.min(this.gameState.money, this._getMaxBet()) : Number(amt);
           this._setStake(next);
           if (this.gameType === 'plinko' && this._plinko.balls.length > 0) {
             this._syncPlinkoLiveDom();

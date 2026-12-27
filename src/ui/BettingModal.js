@@ -55,18 +55,7 @@ export class BettingModal {
 
   _resolveInitialStake() {
     const presets = this.gameState.getMealBetPresets();
-    const money = this.gameState.money;
-    if (money <= 0) return 0;
-
-    const saved = this.gameState.lastMealStake;
-    if (saved && presets.includes(saved) && money >= saved) {
-      return saved;
-    }
-    if (saved && presets.includes(saved) && money < saved) {
-      const affordable = presets.filter((v) => v <= money);
-      return affordable.length > 0 ? affordable[affordable.length - 1] : money;
-    }
-    return money >= presets[0] ? presets[0] : money;
+    return this.gameState.resolveDefaultStake(presets, this.gameState.lastMealStake);
   }
 
   close() {

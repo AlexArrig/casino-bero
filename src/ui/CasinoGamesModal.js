@@ -1,6 +1,4 @@
-import { MAX_BLACKJACK_BET, MAX_ROULETTE_BET } from '../game/GameState.js';
-
-const STAKES = [10, 25, 50, 100];
+const TABLE_STAKE_KEY = 'casino_bero_table_stake_v1';
 
 // Ruota da 25 tasche fisiche reali (probabilità 100% fedeli alle tasche!):
 // - 6 tasche Primo (24%), 6 Secondo (24%), 6 Fritto (24%), 6 Al Forno (24%), 1 Sogno del Berò (4%)
@@ -208,10 +206,36 @@ export class CasinoGamesModal {
     this._ballVisible = false;
     this._ballTrail = [];
     this._landedPocketIdx = -1;
-    this.stake = Math.min(25, Math.max(10, this.gameState.money));
+    this._savedStake = this._loadSavedStake();
+    this.stake = this.gameState.resolveDefaultStake(this._getPresets(), this._savedStake);
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
+  }
+
+  _getPresets() {
+    return this.gameState.getGameBetPresets();
+  }
+
+  _loadSavedStake() {
+    try {
+      const v = Number.parseInt(window.localStorage.getItem(TABLE_STAKE_KEY) || '', 10);
+      return Number.isFinite(v) && v > 0 ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _setStake(val) {
+    this.stake = val;
+    if (this._getPresets().includes(val)) {
+      this._savedStake = val;
+      try {
+        window.localStorage.setItem(TABLE_STAKE_KEY, String(val));
+      } catch {
+        // ignore
+      }
+    }
   }
 
   close() {
@@ -234,12 +258,16 @@ export class CasinoGamesModal {
   }
 
   _maxCap() {
-    return this.gameType === 'roulette' ? MAX_ROULETTE_BET : MAX_BLACKJACK_BET;
+    return this.gameState.getMaxGameBet();
   }
 
   _validStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money, this._maxCap()));
+    const presets = this._getPresets();
+    const clamped = Math.max(1, Math.min(this.stake, this.gameState.money, this._maxCap()));
+    if (presets.includes(clamped)) return clamped;
+    if (this.gameState.money < presets[0]) return this.gameState.money;
+    return this.gameState.resolveDefaultStake(presets, null);
   }
 
   render() {
@@ -295,10 +323,18 @@ export class CasinoGamesModal {
       `
     ).join('');
 
-    const stakesHtml = STAKES.map(
-      (amt) =>
-        `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || isSpinning ? 'disabled' : ''}>${amt} €</button>`
-    ).join('');
+    const presets = this._getPresets();
+    const maxCap = this._maxCap();
+    const stakesHtml = presets
+      .map(
+        (amt) =>
+          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || isSpinning ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+      )
+      .join('');
+    const allInFallbackHtml =
+      gs.money > 0 && gs.money < presets[0]
+        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${isSpinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
+        : '';
 
     const resHtml =
       this._rouletteResult && !isSpinning
@@ -342,7 +378,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_ROULETTE_BET} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · +15 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -364,12 +400,12 @@ export class CasinoGamesModal {
                 <div class="dish-list roulette-sectors-grid">${sectorsHtml}</div>
                 <div class="stake-section">
                   <div class="stake-header">
-                    <span>Puntata: <strong>${validStake} €</strong></span>
-                    <span>Max tavolo: ${MAX_ROULETTE_BET} €</span>
+                    <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
+                    <span>Max tavolo: ${maxCap.toLocaleString('it-IT')} €</span>
                   </div>
                   <div class="stake-row">
                     ${stakesHtml}
-                    <button type="button" class="stake-btn ${validStake === Math.min(gs.money, MAX_ROULETTE_BET) && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${gs.money <= 0 || isSpinning ? 'disabled' : ''}>MAX</button>
+                    ${allInFallbackHtml}
                   </div>
                   ${
                     isSpinning
@@ -880,26 +916,34 @@ export class CasinoGamesModal {
         )
         .join('');
 
+    const presets = this._getPresets();
+    const maxCap = this._maxCap();
     let bjBody = '';
     if (!this._bj && sleepy) {
       bjBody = this._sleepyCardHtml();
     } else if (!this._bj) {
-      const stakesHtml = STAKES.map(
-        (amt) =>
-          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt} €</button>`
-      ).join('');
+      const stakesHtml = presets
+        .map(
+          (amt) =>
+            `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+        )
+        .join('');
+      const allInFallbackHtml =
+        gs.money > 0 && gs.money < presets[0]
+          ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin">ALL-IN (${gs.money} €)</button>`
+          : '';
       bjBody = `
         <div class="morning-subcard">
-          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${MAX_BLACKJACK_BET} €</strong> · ogni mano fa passare <strong>+15 min</strong>.
+          Sfida <strong>La Friggitora</strong> a 21! Puntata massima <strong>${maxCap.toLocaleString('it-IT')} €</strong> · ogni mano fa passare <strong>+15 min</strong>.
         </div>
         <div class="stake-section">
           <div class="stake-header">
-            <span>Puntata mano: <strong>${validStake} €</strong></span>
-            <span>Max: ${MAX_BLACKJACK_BET} €</span>
+            <span>Puntata mano: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
+            <span>Max: ${maxCap.toLocaleString('it-IT')} €</span>
           </div>
           <div class="stake-row">
             ${stakesHtml}
-            <button type="button" class="stake-btn" data-action="stake" data-amt="max" ${gs.money <= 0 ? 'disabled' : ''}>MAX</button>
+            ${allInFallbackHtml}
           </div>
           <button type="button" class="btn-primary" data-action="bj-deal" ${validStake > 0 ? '' : 'disabled'}>
             🃏 Dai le Carte (+15 min)
@@ -960,7 +1004,7 @@ export class CasinoGamesModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_BLACKJACK_BET} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · +15 min/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -1171,10 +1215,11 @@ export class CasinoGamesModal {
       b.addEventListener('click', () => {
         if (this._spinState) return;
         const val = b.dataset.amt;
-        this.stake =
-          val === 'max'
+        const next =
+          val === 'allin'
             ? Math.min(this.gameState.money, this._maxCap())
             : Number.parseInt(val, 10);
+        this._setStake(next);
         this.render();
       })
     );

@@ -1,8 +1,7 @@
-import { MAX_SLOT_BET, SLOT_SYMBOLS } from '../game/GameState.js';
+import { SLOT_SYMBOLS } from '../game/GameState.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
-const SLOT_STAKES = [10, 25, 50, 100, 250];
-const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v1';
+const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
 
 export class SlotModal {
   /**
@@ -29,10 +28,18 @@ export class SlotModal {
     this._viewMode = 'play';
   }
 
+  _getPresets() {
+    return this.gameState.getGameBetPresets();
+  }
+
+  _getMaxBet() {
+    return this.gameState.getMaxGameBet();
+  }
+
   _loadSavedStake() {
     try {
       const val = Number.parseInt(window.localStorage.getItem(SLOT_STAKE_KEY) || '', 10);
-      return SLOT_STAKES.includes(val) ? val : null;
+      return Number.isFinite(val) && val > 0 ? val : null;
     } catch {
       return null;
     }
@@ -40,7 +47,7 @@ export class SlotModal {
 
   _setStake(val) {
     this.stake = val;
-    if (SLOT_STAKES.includes(val)) {
+    if (this._getPresets().includes(val)) {
       this._savedStake = val;
       try {
         window.localStorage.setItem(SLOT_STAKE_KEY, String(val));
@@ -65,13 +72,8 @@ export class SlotModal {
     this._spinning = false;
     this._pendingRes = null;
     this._lastResult = null;
-    const money = this.gameState.money;
-    if (this._savedStake && money >= this._savedStake) {
-      this.stake = this._savedStake;
-    } else {
-      const affordable = [...SLOT_STAKES].reverse().find((s) => money >= s);
-      this.stake = affordable ?? Math.min(money, MAX_SLOT_BET);
-    }
+    const presets = this._getPresets();
+    this.stake = this.gameState.resolveDefaultStake(presets, this._savedStake);
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -101,7 +103,12 @@ export class SlotModal {
 
   _validStake() {
     if (this.gameState.money <= 0) return 0;
-    return Math.max(1, Math.min(this.stake, this.gameState.money, MAX_SLOT_BET));
+    const presets = this._getPresets();
+    const maxBet = this._getMaxBet();
+    const clamped = Math.max(1, Math.min(this.stake, this.gameState.money, maxBet));
+    if (presets.includes(clamped)) return clamped;
+    if (this.gameState.money < presets[0]) return this.gameState.money;
+    return this.gameState.resolveDefaultStake(presets, null);
   }
 
   _finishSpinNow(shouldRender = true) {
@@ -139,10 +146,18 @@ export class SlotModal {
     const canNight = sleepy && gs.canPullAllNighter();
     const title = this.machine?.name || 'Slot della Friggitora';
 
-    const stakesHtml = SLOT_STAKES.map(
-      (amt) =>
-        `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || this._spinning ? 'disabled' : ''}>${amt} €</button>`
-    ).join('');
+    const presets = this._getPresets();
+    const maxSlotBet = this._getMaxBet();
+    const stakesHtml = presets
+      .map(
+        (amt) =>
+          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || this._spinning ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+      )
+      .join('');
+    const allInFallbackHtml =
+      gs.money > 0 && gs.money < presets[0]
+        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${this._spinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
+        : '';
 
     const resHtml =
       this._lastResult && !this._spinning
@@ -170,7 +185,7 @@ export class SlotModal {
       <div class="modal-sheet">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${MAX_SLOT_BET} € · +10 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · +10 min/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
             <h2 class="modal-title">🎰 ${title}</h2>
             <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Coppia = <strong>1.8x</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
@@ -214,17 +229,17 @@ export class SlotModal {
               : `
                 <div class="stake-section">
                   <div class="stake-header">
-                    <span>Puntata: <strong>${validStake} €</strong></span>
-                    <span>Max: ${MAX_SLOT_BET} €</span>
+                    <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
+                    <span>Max: ${maxSlotBet.toLocaleString('it-IT')} €</span>
                   </div>
                   <div class="stake-row">
                     ${stakesHtml}
-                    <button type="button" class="stake-btn ${validStake === Math.min(gs.money, MAX_SLOT_BET) && validStake > 0 ? 'active' : ''}" data-action="stake" data-amt="max" ${gs.money <= 0 || this._spinning ? 'disabled' : ''}>MAX</button>
+                    ${allInFallbackHtml}
                   </div>
                   ${
                     this._spinning
                       ? `<button type="button" class="btn-secondary roulette-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
-                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake} € · +10m)</button>`
+                      : `<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 ? '' : 'disabled'}>🎰 Tira la Leva (${validStake.toLocaleString('it-IT')} € · +10m)</button>`
                   }
                 </div>
               `
@@ -261,8 +276,8 @@ export class SlotModal {
         if (this._spinning) return;
         const val = b.dataset.amt;
         const next =
-          val === 'max'
-            ? Math.min(this.gameState.money, MAX_SLOT_BET)
+          val === 'allin'
+            ? Math.min(this.gameState.money, this._getMaxBet())
             : Number.parseInt(val, 10);
         this._setStake(next);
         this.render();

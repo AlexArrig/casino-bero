@@ -1,7 +1,5 @@
 import { getNextCalendarHighlight } from '../game/ExpansionCatalog.js';
 
-const SCHEDINA_STAKES = [20, 50, 100, 200];
-
 export class TvHubModal {
   /**
    * @param {HTMLElement} container
@@ -37,6 +35,7 @@ export class TvHubModal {
     this._tgResult = null;
     this._picks = {};
     this._schedinaMsg = '';
+    this._stake = this.gameState.resolveDefaultStake(this.gameState.getGameBetPresets(), null);
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -178,16 +177,19 @@ export class TvHubModal {
           <div class="shop-list">${fixturesHtml}</div>
           <div class="stake-section">
             <div class="stake-header">
-              <span>Puntata: <strong>${this._stake} €</strong></span>
-              <span>${allPicked ? `Quota ${finalOdds}x → <strong>+${potWin} €</strong>` : 'Scegli 3 segni'}</span>
+              <span>Puntata: <strong>${this._stake.toLocaleString('it-IT')} €</strong></span>
+              <span>${allPicked ? `Quota ${finalOdds}x → <strong>+${potWin.toLocaleString('it-IT')} €</strong>` : 'Scegli 3 segni'}</span>
             </div>
             <div class="stake-row">
-              ${SCHEDINA_STAKES.map(
-                (amt) =>
-                  `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt} €</button>`
-              ).join('')}
+              ${gs
+                .getGameBetPresets()
+                .map(
+                  (amt) =>
+                    `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+                )
+                .join('')}
             </div>
-            <button type="button" class="btn-primary" data-action="place-schedina" ${allPicked && gs.money >= this._stake ? '' : 'disabled'}>
+            <button type="button" class="btn-primary" data-action="place-schedina" ${allPicked && this._stake > 0 && gs.money >= this._stake ? '' : 'disabled'}>
               🎟️ Gioca la Schedina (+15m)
             </button>
           </div>

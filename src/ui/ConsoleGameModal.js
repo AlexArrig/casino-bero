@@ -1,8 +1,7 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 
-const CONSOLE_STAKES = [20, 50, 100];
-const LAST_STAKE_KEY = 'casino_bero_console_stake_v1';
+const LAST_STAKE_KEY = 'casino_bero_console_stake_v2';
 
 export class ConsoleGameModal {
   /**
@@ -25,10 +24,14 @@ export class ConsoleGameModal {
     this._rafId = null;
   }
 
+  _getPresets() {
+    return this.gameState.getGameBetPresets();
+  }
+
   _loadSavedStake() {
     try {
       const raw = Number.parseInt(window.localStorage.getItem(LAST_STAKE_KEY) || '', 10);
-      return CONSOLE_STAKES.includes(raw) ? raw : null;
+      return Number.isFinite(raw) && raw > 0 ? raw : null;
     } catch {
       return null;
     }
@@ -37,7 +40,7 @@ export class ConsoleGameModal {
   _setStake(amount) {
     const num = Number(amount);
     this.stake = Number.isFinite(num) ? num : 0;
-    if (CONSOLE_STAKES.includes(this.stake)) {
+    if (this._getPresets().includes(this.stake)) {
       this._savedStake = this.stake;
       try {
         window.localStorage.setItem(LAST_STAKE_KEY, String(this.stake));
@@ -62,15 +65,12 @@ export class ConsoleGameModal {
     this.isOpen = true;
     this.root.classList.remove('hidden');
 
+    const presets = this._getPresets();
     const money = this.gameState.money;
-    if (this._savedStake && money >= this._savedStake) {
-      this.stake = this._savedStake;
-    } else if (this._savedStake) {
-      // Se il saldo è sceso sotto l'ultima puntata usata, scegli la puntata più vicina accessibile
-      const affordable = [...CONSOLE_STAKES].reverse().find((s) => s <= this._savedStake && money >= s);
-      this.stake = affordable ?? (money >= 20 ? 20 : 0);
+    if (money < presets[0]) {
+      this.stake = 0;
     } else {
-      this.stake = money >= 50 ? 50 : money >= 20 ? 20 : 0;
+      this.stake = this.gameState.resolveDefaultStake(presets, this._savedStake);
     }
 
     if (consoleId === 'switch') this._renderSwitchGame();
@@ -99,19 +99,22 @@ export class ConsoleGameModal {
   }
 
   _stakeSelectorHtml(locked = false) {
+    const presets = this._getPresets();
     const money = this.gameState.money;
-    const freeFallback = money < 20;
+    const freeFallback = money < presets[0];
     const buttons = freeFallback
       ? `<button type="button" class="stake-btn active" data-stake="0" ${locked ? 'disabled' : ''}>Gratis (0 € · premio mini)</button>`
-      : CONSOLE_STAKES.map(
-          (amt) =>
-            `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${amt} €</button>`
-        ).join('');
+      : presets
+          .map(
+            (amt) =>
+              `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+          )
+          .join('');
 
     return `
       <div class="stake-section ${locked ? 'locked-stake' : ''}">
         <div class="stake-header">
-          <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake} €` : 'Gratis (0 €)'}</strong></span>
+          <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake.toLocaleString('it-IT')} €` : 'Gratis (0 €)'}</strong></span>
           <span>Partite oggi: <strong>${this.gameState.getConsolePlaysLeft(this.consoleId)}/3</strong></span>
         </div>
         <div class="stake-row">${buttons}</div>

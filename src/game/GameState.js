@@ -809,7 +809,7 @@ export class GameState {
   }
 
   getBarMaxBet() {
-    return this.hasPrestige(2) ? 500 : 250;
+    return this.getMaxGameBet();
   }
 
   isMercoldi() {
@@ -1009,7 +1009,8 @@ export class GameState {
           ? '1x2'
           : 'none';
     const rawStake = mode === 'none' ? 0 : Math.floor(Number(betOptions?.stake) || 0);
-    const betStake = mode === 'none' ? 0 : Math.max(0, Math.min(rawStake, MAX_JUVE_BET));
+    const maxJuveCap = Math.max(MAX_JUVE_BET, this.getMaxGameBet());
+    const betStake = mode === 'none' ? 0 : Math.max(0, Math.min(rawStake, maxJuveCap));
 
     if (mode !== 'none') {
       if (betStake <= 0) {
@@ -1448,6 +1449,25 @@ export class GameState {
     return presets[presets.length - 1] || MAX_MEAL_BET;
   }
 
+  getGameBetPresets() {
+    return this.getMealBetPresets();
+  }
+
+  getMaxGameBet() {
+    return this.getMaxMealBet();
+  }
+
+  resolveDefaultStake(presets = this.getGameBetPresets(), savedStake = null) {
+    const money = Math.max(0, Math.floor(Number(this.money) || 0));
+    if (money <= 0) return 0;
+    const saved = Math.round(Number(savedStake) || 0);
+    if (saved > 0 && presets.includes(saved) && money >= saved) {
+      return saved;
+    }
+    const maxAffordable = [...presets].reverse().find((v) => money >= v);
+    return maxAffordable ?? money;
+  }
+
   setLastMealStake(amount) {
     const num = Math.round(Number(amount) || 0);
     if (num <= 0) return;
@@ -1869,7 +1889,8 @@ export class GameState {
     const { weekNum, fixtures, activeTicket, isWeekendDay } = this.getWeekendSchedinaData();
     if (!isWeekendDay) return { ok: false, message: 'La Schedina si gioca solo Sabato e Domenica!' };
     if (activeTicket) return { ok: false, message: 'Hai già giocato la Schedina di questo weekend!' };
-    const stake = Math.max(20, Math.min(200, Math.floor(Number(stakeAmount) || 0)));
+    const maxSchedBet = this.getMaxGameBet();
+    const stake = Math.max(1, Math.min(maxSchedBet, Math.floor(Number(stakeAmount) || 0)));
     if (!this.canAfford(stake)) return { ok: false, message: `Ti servono ${stake} € per la Schedina!` };
 
     let totalOdds = 1;
@@ -3263,7 +3284,8 @@ export class GameState {
     if (this.isSleepyTime()) {
       return { ok: false, message: `😴 Sono le ${this.getBedtimeLabel()}! Il Berò ha sonno: vai a letto!` };
     }
-    const bet = Math.max(1, Math.min(Math.floor(Number(betAmount) || 0), this.money, MAX_SLOT_BET));
+    const maxSlotBet = this.getMaxGameBet();
+    const bet = Math.max(1, Math.min(Math.floor(Number(betAmount) || 0), this.money, maxSlotBet));
     if (bet <= 0 || !this.canAfford(bet)) {
       return { ok: false, message: 'Soldi insufficienti! Chiedi la Paghetta della Mamma.' };
     }

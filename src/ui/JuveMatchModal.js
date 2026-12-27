@@ -1,7 +1,5 @@
-import { MAX_JUVE_BET } from '../game/GameState.js';
 import { getJuveExactScoreOdds, JUVE_1X2_ODDS, JUVE_COACH } from '../game/data/juveSquad2026.js';
 
-const JUVE_STAKE_PRESETS = [50, 100, 250, 500, 1000];
 const EXACT_PRESETS = [
   [1, 0],
   [2, 0],
@@ -47,14 +45,12 @@ export class JuveMatchModal {
   open() {
     this._result = null;
     this._error = '';
-    this._mode = this.gameState.money >= 50 ? '1x2' : 'none';
+    const presets = this.gameState.getGameBetPresets();
+    this._mode = this.gameState.money > 0 ? '1x2' : 'none';
     this._pick1x2 = '1';
     this._exactJuve = 2;
     this._exactOpp = 1;
-    this._stake = Math.min(100, Math.max(0, this.gameState.money));
-    if (this._stake === 0 && this.gameState.money > 0) {
-      this._stake = Math.min(this.gameState.money, MAX_JUVE_BET);
-    }
+    this._stake = this.gameState.resolveDefaultStake(presets, null);
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -74,7 +70,9 @@ export class JuveMatchModal {
     const match = gs.juveMatch;
     const opp = this._result?.opponent || match?.opponent || 'Avversario';
     const kickoff = match?.kickoffLabel || gs.clockText;
-    const maxBet = Math.min(gs.money, MAX_JUVE_BET);
+    const presets = gs.getGameBetPresets();
+    const maxCap = gs.getMaxGameBet();
+    const maxBet = Math.min(gs.money, maxCap);
 
     let bodyHtml = '';
 
@@ -220,25 +218,29 @@ export class JuveMatchModal {
             `
             : `<div class="morning-subcard">📺 Modalità Solo Tifo: guardi la partita gratis dal divano, tifando la Juventus fino al 90°!</div>`;
 
+      const allInFallbackHtml =
+        gs.money > 0 && gs.money < presets[0]
+          ? `<button type="button" class="stake-btn ${safeStake === gs.money ? 'active' : ''}" data-action="stake" data-val="${gs.money}">ALL-IN (${gs.money} €)</button>`
+          : '';
       const stakeHtml =
         this._mode !== 'none'
           ? `
             <div class="juve-stake-box">
               <div class="juve-stake-head">
-                <span>Puntata (max ${MAX_JUVE_BET.toLocaleString('it-IT')} € · saldo ${gs.money.toLocaleString('it-IT')} €)</span>
+                <span>Puntata (max ${maxCap.toLocaleString('it-IT')} € · saldo ${gs.money.toLocaleString('it-IT')} €)</span>
                 <strong>Vincita: +${estWin.toLocaleString('it-IT')} €</strong>
               </div>
               <div class="stake-row">
-                ${JUVE_STAKE_PRESETS.map(
-                  (amt) => `
+                ${presets
+                  .map(
+                    (amt) => `
                     <button type="button" class="stake-btn ${safeStake === amt ? 'active' : ''}" data-action="stake" data-val="${amt}" ${gs.money >= amt ? '' : 'disabled'}>
-                      ${amt}€
+                      ${amt.toLocaleString('it-IT')} €
                     </button>
                   `
-                ).join('')}
-                <button type="button" class="stake-btn ${safeStake === maxBet && maxBet > 0 ? 'active' : ''}" data-action="stake-max" ${maxBet > 0 ? '' : 'disabled'}>
-                  MAX
-                </button>
+                  )
+                  .join('')}
+                ${allInFallbackHtml}
               </div>
             </div>
           `
@@ -315,7 +317,7 @@ export class JuveMatchModal {
           this._mode = btn.dataset.mode;
           this._error = '';
           if (this._mode !== 'none' && this._stake <= 0 && maxBet > 0) {
-            this._stake = Math.min(100, maxBet);
+            this._stake = this.gameState.resolveDefaultStake(presets, null);
           }
           this.render();
           return;
