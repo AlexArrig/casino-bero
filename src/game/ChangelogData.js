@@ -1,10 +1,22 @@
-export const APP_VERSION = '5.31.1';
+export const APP_VERSION = '5.32.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.32.0',
+    title: '🌌 Leggenda del Patron (Ascensione V+)',
+    tag: 'ATTUALE',
+    changes: [
+      '🌌 Dall’Ascensione 🔱 V ogni Prestigio (e ogni Ascensione) ti fa scegliere 1 Reliquia su 3: 10 Reliquie permanenti che restano per sempre e salgono fino al livello 5 (piatti, premi dei capitoli, giorni degli Atti, partite di rank, Ruota Pazza, Juve, tetto del bonus, morale, soldi di partenza, 🪙 a ogni Ascensione).',
+      '👑 Arrivando al Prestigio 10 la scelta è tra 3 Reliquie Leggendarie (Corona dei Dieci Atti, Clessidra Eterna, Tridente del Patron, Jackpot del Destino, Padella d’Oro Massiccio), una volta ciascuna.',
+      '📜 Editti dell’Atto: a ogni Prestigio scegli 1 Editto su 2 che cambia le regole fino al Prestigio successivo, con un vantaggio forte e uno svantaggio (es. Editto della Fame: piatti +60% ma rank −30%; Editto del Patron: +2 🪙 a fine Atto ma +25% giorni). Ogni Atto è diverso.',
+      '🪙 I Punti Patron tornano utili anche con tutti i Talenti: 1 🪙 per cambiare le 3 Reliquie proposte, 2 🪙 per potenziarne una.',
+      '🎁 Recupero retroattivo: chi è già oltre il grado V riceve tutte le Reliquie che avrebbe scelto (1 per ogni Ascensione dal V, 10 per ogni grado completato con una Leggendaria, 1 per ogni Prestigio del grado in corso) e sceglie l’Editto dell’Atto in corso. Le Leggendarie si scelgono a mano, le altre anche tutte insieme con 🎲 Assegna a caso.',
+      '🔮 Nuovi titoli dei gradi VI–X (Mito della Versilia, Oracolo della Friggitora, Signore del Pontile, Custode della Padella d’Oro, Leggenda Infinita del Berò), numeri romani giusti oltre il XXXIX e 5 nuovi obiettivi.',
+    ],
+  },
+  {
     version: '5.31.1',
     title: '⛽ Benzina alla famiglia più spesso',
-    tag: 'ATTUALE',
     changes: [
       '⛽ Con la missione "Usa la Carta del Maffucci" aperta, la famiglia chiede la benzina almeno un giorno ogni 3, qualunque sia la situazione (mezzi, raffreddamento della Carta, infortunio). Se oggi la Carta non si può usare in nessun modo, arriva anche negli altri giorni.',
     ],

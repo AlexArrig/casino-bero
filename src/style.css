@@ -6898,3 +6898,30 @@ body.mobile-ui .chat-log {
 .aviator-history b.hot { background: rgba(236,72,153,0.28); color: #f9a8d4; }
 .aviator-stage.rocket { box-shadow: 0 0 0 2px #fb923c, 0 0 24px rgba(251,146,60,0.65); }
 .aviator-stage.rocket .aviator-status { color: #fdba74; }
+
+/* Leggenda del Patron (v5.32.0) */
+.legend-box { border: 1px solid rgba(56, 232, 255, 0.55); border-radius: 12px; padding: 10px; margin: 6px 0 8px; background: linear-gradient(135deg, rgba(14, 116, 144, 0.28), rgba(126, 34, 206, 0.24)); }
+.legend-title { font-weight: 800; font-size: 1.02em; margin-bottom: 2px; }
+.legend-sub { font-size: 0.82em; opacity: 0.85; margin-bottom: 8px; }
+.legend-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.legend-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(10, 12, 30, 0.6); color: inherit; cursor: pointer; font: inherit; transition: transform 0.12s, border-color 0.12s; }
+.legend-card:hover { transform: translateY(-2px); border-color: #38e8ff; }
+.legend-card.legendary { border-color: #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, 0.35); }
+.legend-card.edict:hover { border-color: #f4a236; }
+.legend-card small { opacity: 0.75; }
+.legend-card-icon { font-size: 1.7em; line-height: 1; }
+.legend-effs { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 2px; }
+.legend-eff { font-size: 0.78em; padding: 1px 6px; border-radius: 999px; }
+.legend-eff.pos { background: rgba(46, 213, 115, 0.18); color: #7bed9f; }
+.legend-eff.neg { background: rgba(239, 68, 68, 0.18); color: #ff8a8a; }
+.legend-reroll { width: 100%; margin-top: 8px; }
+.legend-relics { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.legend-relic > button { flex-shrink: 0; width: auto; }
+.legend-relic .legend-eff { white-space: nowrap; }
+.legend-relic { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+.legend-relic > div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.legend-relic .legend-effs { justify-content: flex-start; }
+.legend-relic.locked { opacity: 0.45; }
+.legend-relic.legendary { border-color: rgba(253, 224, 71, 0.6); }
+.legend-relic small { opacity: 0.75; font-size: 0.8em; }
+.legend-edict-line { border-left: 3px solid #f4a236; }

@@ -1,4 +1,16 @@
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
+import {
+  LEGEND_MIN_ASCENSION,
+  RELIC_MAX_LEVEL,
+  RELIC_REROLL_COST,
+  RELIC_UPGRADE_COST,
+  getRelicById,
+  getEdictById,
+  isLegendaryRelic,
+  relicEffects,
+  rollRelicOptions,
+  rollEdictOptions,
+} from './LegendCatalog.js';
 import { questHintFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
@@ -581,7 +593,8 @@ export class GameState {
 
   /** Giorni minimi della storia: le Chiavi della Versilia li riducono del 30%. */
   getStoryDaysMultiplier() {
-    return this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
+    const keys = this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
+    return keys * Math.max(0.4, 1 + this.getLegendBonus('storyDays') / 100);
   }
 
   getStoryStat(key) {
@@ -720,6 +733,7 @@ export class GameState {
     this.patronPurchases = Array.isArray(saved?.patronPurchases)
       ? [...new Set(saved.patronPurchases)]
       : [];
+    this.legend = this._sanitizeLegend(saved?.legend);
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -878,6 +892,7 @@ export class GameState {
     // Bollo Jeep rimasto senza Jeep (venduta, Prestigio): non si vede in Bollette e bloccava
     // la Bolletta ENEL della missione. Lo togliamo.
     if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
+    this._ensureLegendWelcome();
     // Controllo missione bolletta anche all'avvio e dopo un salvataggio dal cloud.
     if (emitEvents) {
       this._ensureQuestBill();
@@ -975,6 +990,7 @@ export class GameState {
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
+      legend: this.legend,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -1511,7 +1527,8 @@ export class GameState {
     const mercMult = this.getMercoldiMultiplier();
     const effortMult = this.getEffortMultiplier();
     const acMult = this.getBedroomAcMultiplier();
-    const juveShareMult = this.hasPatronPurchase('juve_shares') ? 2 : 1;
+    const juveShareMult =
+      (this.hasPatronPurchase('juve_shares') ? 2 : 1) * Math.max(0.1, 1 + this.getLegendBonus('juve') / 100);
 
     if (mode === '1x2' && betStake > 0) {
       betOdds = JUVE_1X2_ODDS[pick1x2] || 2.1;
@@ -1671,7 +1688,8 @@ export class GameState {
     return (
       MAX_PASSIVE_BONUS_PCT +
       (this.prestigeStars || 0) * 10 +
-      (this.ascensionLevel || 0) * 50
+      (this.ascensionLevel || 0) * 50 +
+      Math.max(0, this.getLegendBonus('passiveCap'))
     );
   }
 
@@ -1917,7 +1935,8 @@ export class GameState {
     if (!key || !(plays > 0)) return;
     if (!this.gameRankXp || typeof this.gameRankXp !== 'object') this.gameRankXp = {};
     const before = this.getGameRank(key);
-    this.gameRankXp[key] = (this.gameRankXp[key] || 0) + plays * (RANK_XP_BOOST[key] || 1);
+    const legendXp = Math.max(0.2, 1 + this.getLegendBonus('rankXp') / 100);
+    this.gameRankXp[key] = (this.gameRankXp[key] || 0) + plays * (RANK_XP_BOOST[key] || 1) * legendXp;
     if (!this.storyStats) this.storyStats = { plays: {} };
     if (!this.storyStats.plays) this.storyStats.plays = {};
     this.storyStats.plays[key] = (this.storyStats.plays[key] || 0) + 1;
@@ -1973,6 +1992,269 @@ export class GameState {
   getAscensionLabel() {
     if (!this.ascensionLevel || this.ascensionLevel <= 0) return '';
     return `🔱 ${toRoman(this.ascensionLevel)}`;
+  }
+
+  // === LEGGENDA DEL PATRON (Ascensione V+): Reliquie permanenti ed Editti dell'Atto ===
+
+  isLegendUnlocked() {
+    return (this.ascensionLevel || 0) >= LEGEND_MIN_ASCENSION;
+  }
+
+  _sanitizeLegend(raw) {
+    const out = { relics: {}, edict: null, pending: null, welcomed: false };
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [id, lv] of Object.entries(raw.relics || {})) {
+      if (!getRelicById(id)) continue;
+      const max = isLegendaryRelic(id) ? 1 : RELIC_MAX_LEVEL;
+      out.relics[id] = Math.max(1, Math.min(max, Math.round(Number(lv) || 1)));
+    }
+    out.edict = getEdictById(raw.edict) ? raw.edict : null;
+    out.welcomed = Boolean(raw.welcomed);
+    const p = raw.pending;
+    if (p && typeof p === 'object') {
+      const relicOptions = (Array.isArray(p.relicOptions) ? p.relicOptions : []).filter((id) => getRelicById(id));
+      const edictOptions = (Array.isArray(p.edictOptions) ? p.edictOptions : []).filter((id) => getEdictById(id));
+      const relicLeft = relicOptions.length ? Math.max(1, Math.round(Number(p.relicLeft) || 1)) : 0;
+      const legendaryLeft = Math.min(
+        relicLeft,
+        Math.max(0, Math.round(Number(p.legendaryLeft ?? (p.legendary ? 1 : 0)) || 0))
+      );
+      if (relicOptions.length || edictOptions.length) {
+        out.pending = { relicOptions, relicLeft, legendaryLeft, legendary: legendaryLeft > 0, edictOptions };
+        if (Number(p.retro) > 0) out.pending.retro = Math.round(Number(p.retro));
+      }
+    }
+    return out;
+  }
+
+  _legendState() {
+    if (!this.legend || typeof this.legend !== 'object') this.legend = this._sanitizeLegend(null);
+    if (!this.legend.relics) this.legend.relics = {};
+    return this.legend;
+  }
+
+  /** Somma di un effetto tra Reliquie possedute ed Editto dell'Atto in corso. */
+  getLegendBonus(type) {
+    if (!this.isLegendUnlocked()) return 0;
+    const L = this._legendState();
+    let sum = 0;
+    for (const [id, lv] of Object.entries(L.relics)) sum += relicEffects(id, lv)[type] || 0;
+    const ed = L.edict ? getEdictById(L.edict) : null;
+    if (ed) sum += ed.effects[type] || 0;
+    return sum;
+  }
+
+  /** Tutti gli effetti attivi della Leggenda, per la UI. */
+  getLegendTotals() {
+    const out = {};
+    for (const k of ['dish', 'chapter', 'storyDays', 'rankXp', 'startCash', 'crazy', 'juve', 'passiveCap', 'morale', 'ascPts', 'actPts']) {
+      const v = this.getLegendBonus(k);
+      if (v) out[k] = v;
+    }
+    return out;
+  }
+
+  /** Stato della Leggenda per il nuovo Prestigio/Ascensione: Reliquie tenute, nuova scelta. */
+  _nextLegend({ legendary = false, forAscension = 0 } = {}) {
+    const L = this._legendState();
+    const unlockedNext = forAscension ? forAscension >= LEGEND_MIN_ASCENSION : this.isLegendUnlocked();
+    const next = { relics: { ...L.relics }, edict: null, pending: null, welcomed: L.welcomed || unlockedNext };
+    if (!unlockedNext) return next;
+    // Una scelta non fatta non si perde: le Reliquie da scegliere si sommano.
+    const carried = L.pending?.relicLeft || 0;
+    const legendaryLeft = (L.pending?.legendaryLeft || 0) + (legendary ? 1 : 0);
+    next.pending = {
+      relicOptions: rollRelicOptions(next.relics, { legendary: legendaryLeft > 0 }),
+      relicLeft: 1 + carried,
+      legendaryLeft,
+      legendary: legendaryLeft > 0,
+      edictOptions: rollEdictOptions(L.edict || ''),
+    };
+    return next;
+  }
+
+  /**
+   * Reliquie che avrebbe già scelto chi era oltre il grado V prima della Leggenda (v5.32.0):
+   * 1 per ogni Ascensione dal V in su, 10 per ogni grado completato (la decima Leggendaria)
+   * e 1 per ogni Prestigio del grado in corso.
+   */
+  getLegendRetroactiveRelics() {
+    const asc = this.ascensionLevel || 0;
+    if (asc < LEGEND_MIN_ASCENSION) return { total: 0, legendary: 0 };
+    const stars = this.prestigeStars || 0;
+    const fullGrades = asc - LEGEND_MIN_ASCENSION;
+    const ascensions = asc - LEGEND_MIN_ASCENSION + 1;
+    const legendary = fullGrades + (stars >= 10 ? 1 : 0);
+    return { total: ascensions + fullGrades * 10 + stars, legendary };
+  }
+
+  /** Chi è già a Ascensione V+ quando arriva la Leggenda recupera tutte le Reliquie. */
+  _ensureLegendWelcome() {
+    if (!this.isLegendUnlocked()) return;
+    const L = this._legendState();
+    if (L.welcomed) return;
+    L.welcomed = true;
+    const retro = this.getLegendRetroactiveRelics();
+    const legendaryLeft = retro.legendary + (L.pending?.legendaryLeft || 0);
+    L.pending = {
+      relicOptions: rollRelicOptions(L.relics, { legendary: legendaryLeft > 0 }),
+      relicLeft: retro.total + (L.pending?.relicLeft || 0),
+      legendaryLeft,
+      legendary: legendaryLeft > 0,
+      edictOptions: L.edict ? [] : rollEdictOptions(''),
+      retro: retro.total,
+    };
+    this._saveLocal();
+    if (typeof setTimeout === 'function') setTimeout(() => this._notifyLegendPending(), 3000);
+  }
+
+  _notifyLegendPending() {
+    const p = this.legend?.pending;
+    if (!p || !this.isLegendUnlocked()) return;
+    const parts = [];
+    if (p.relicLeft > 0) {
+      const leg = p.legendaryLeft || 0;
+      parts.push(
+        p.relicLeft > 1
+          ? `${p.relicLeft} Reliquie${leg ? ` (${leg > 1 ? `${leg} LEGGENDARIE` : '1 LEGGENDARIA'})` : ''}`
+          : leg
+            ? 'una Reliquia LEGGENDARIA'
+            : 'una Reliquia'
+      );
+    }
+    if (p.edictOptions?.length) parts.push("l'Editto del nuovo Atto");
+    if (parts.length) this.notify(`🌌 Leggenda del Patron: scegli ${parts.join(' e ')} in 📜 Capitoli!`, 'win');
+  }
+
+  getLegendInfo() {
+    const L = this._legendState();
+    const relics = Object.entries(L.relics).map(([id, level]) => ({
+      ...getRelicById(id),
+      level,
+      legendary: isLegendaryRelic(id),
+      effects: relicEffects(id, level),
+      canUpgrade: !isLegendaryRelic(id) && level < RELIC_MAX_LEVEL,
+    }));
+    return {
+      unlocked: this.isLegendUnlocked(),
+      relics,
+      edict: L.edict ? getEdictById(L.edict) : null,
+      pending: this.isLegendUnlocked() ? L.pending : null,
+    };
+  }
+
+  _closeLegendPendingIfDone() {
+    const p = this.legend.pending;
+    if (p && p.relicLeft <= 0 && !(p.edictOptions || []).length) this.legend.pending = null;
+  }
+
+  pickLegendRelic(id) {
+    const L = this._legendState();
+    const p = L.pending;
+    if (!this.isLegendUnlocked() || !p || p.relicLeft <= 0 || !p.relicOptions.includes(id)) {
+      return { ok: false, message: 'Nessuna Reliquia da scegliere.' };
+    }
+    const relic = getRelicById(id);
+    const before = L.relics[id] || 0;
+    const max = isLegendaryRelic(id) ? 1 : RELIC_MAX_LEVEL;
+    L.relics[id] = Math.min(max, before + 1);
+    p.relicLeft -= 1;
+    if ((p.legendaryLeft || 0) > 0) p.legendaryLeft -= 1;
+    p.legendaryLeft = Math.min(p.legendaryLeft || 0, p.relicLeft);
+    p.legendary = p.legendaryLeft > 0;
+    p.relicOptions = p.relicLeft > 0 ? rollRelicOptions(L.relics, { legendary: p.legendary }) : [];
+    this._closeLegendPendingIfDone();
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      before
+        ? `${relic.icon} ${relic.name} sale al livello ${L.relics[id]}!`
+        : `${relic.icon} Nuova Reliquia: ${relic.name}!`,
+      'win'
+    );
+    this._checkAchievements();
+    return { ok: true };
+  }
+
+  /** Assegna a caso le Reliquie comuni ancora da scegliere (comodo per il recupero). */
+  autoPickLegendRelics() {
+    const L = this._legendState();
+    const p = L.pending;
+    if (!this.isLegendUnlocked() || !p || p.relicLeft <= 0 || p.legendary) return { ok: false, message: 'Nessuna Reliquia da scegliere.' };
+    const got = {};
+    const quiet = this.notify;
+    this.notify = () => {};
+    try {
+      let guard = 200;
+      // Le Leggendarie si scelgono sempre a mano.
+      while (L.pending && L.pending.relicLeft > 0 && !L.pending.legendary && L.pending.relicOptions.length && guard-- > 0) {
+        const opts = L.pending.relicOptions;
+        const id = opts[Math.floor(Math.random() * opts.length)];
+        got[id] = (got[id] || 0) + 1;
+        this.pickLegendRelic(id);
+      }
+    } finally {
+      this.notify = quiet;
+    }
+    const list = Object.entries(got).map(([id, n]) => `${getRelicById(id).icon}${n > 1 ? `×${n}` : ''}`);
+    this.notify(`🎲 Reliquie assegnate: ${list.join(' ')}`, 'win');
+    return { ok: true, got };
+  }
+
+  pickLegendEdict(id) {
+    const L = this._legendState();
+    const p = L.pending;
+    if (!this.isLegendUnlocked() || !p || !(p.edictOptions || []).includes(id)) {
+      return { ok: false, message: 'Nessun Editto da scegliere.' };
+    }
+    const ed = getEdictById(id);
+    L.edict = id;
+    p.edictOptions = [];
+    this._closeLegendPendingIfDone();
+    this._saveLocal();
+    this._emit('sound', 'win');
+    this._emit('stateChange');
+    this.notify(`${ed.icon} ${ed.name} in vigore per tutto questo Atto!`, 'win');
+    return { ok: true };
+  }
+
+  rerollLegendRelics() {
+    const L = this._legendState();
+    const p = L.pending;
+    if (!p || p.relicLeft <= 0) return { ok: false, message: 'Nessuna Reliquia da scegliere.' };
+    if ((this.patronPoints || 0) < RELIC_REROLL_COST) {
+      this.notify(`Servono ${RELIC_REROLL_COST} 🪙 Punti Patron per cambiare le Reliquie!`, 'error');
+      return { ok: false, message: 'Punti Patron insufficienti.' };
+    }
+    this.patronPoints -= RELIC_REROLL_COST;
+    p.relicOptions = rollRelicOptions(L.relics, { legendary: p.legendary });
+    this._saveLocal();
+    this._emit('sound', 'click');
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  upgradeLegendRelic(id) {
+    const L = this._legendState();
+    const lv = L.relics[id] || 0;
+    const relic = getRelicById(id);
+    if (!this.isLegendUnlocked() || !relic || !lv || isLegendaryRelic(id) || lv >= RELIC_MAX_LEVEL) {
+      return { ok: false, message: 'Reliquia non potenziabile.' };
+    }
+    if ((this.patronPoints || 0) < RELIC_UPGRADE_COST) {
+      this.notify(`Servono ${RELIC_UPGRADE_COST} 🪙 Punti Patron per potenziare ${relic.name}!`, 'error');
+      return { ok: false, message: 'Punti Patron insufficienti.' };
+    }
+    this.patronPoints -= RELIC_UPGRADE_COST;
+    L.relics[id] = lv + 1;
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('stateChange');
+    this.notify(`${relic.icon} ${relic.name} potenziata al livello ${lv + 1}!`, 'win');
+    this._checkAchievements();
+    return { ok: true };
   }
 
   hasPatronTalent(id) {
@@ -2114,7 +2396,7 @@ export class GameState {
       (sum, pid) => sum + (getPolpoPactById(pid)?.extraPatronPoints || 0),
       0
     );
-    const earnedPoints = 2 + completedPactsBonus;
+    const earnedPoints = 2 + completedPactsBonus + Math.max(0, Math.round(this.getLegendBonus('ascPts')));
     const validNewPacts = Array.isArray(selectedPacts)
       ? [...new Set(selectedPacts.filter((id) => Boolean(getPolpoPactById(id))))]
       : [];
@@ -2130,6 +2412,7 @@ export class GameState {
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
+      legend: this._nextLegend({ forAscension: nextAsc }),
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -2163,6 +2446,7 @@ export class GameState {
       'win'
     );
     this._checkAchievements();
+    this._notifyLegendPending();
     return { ok: true, ascensionLevel: nextAsc, earnedPoints, rank };
   }
 
@@ -2290,7 +2574,11 @@ export class GameState {
       const claimed = this.claimedChapters.includes(ch.id);
       return {
         ...ch,
-        rewardEuro: this.getScaledPrice(ch.rewardEuro || 0) * (this.hasPatronPurchase('versilia_keys') ? 2 : 1),
+        rewardEuro: Math.round(
+          this.getScaledPrice(ch.rewardEuro || 0) *
+            (this.hasPatronPurchase('versilia_keys') ? 2 : 1) *
+            Math.max(0.1, 1 + this.getLegendBonus('chapter') / 100)
+        ),
         reqs,
         allMet,
         claimed,
@@ -2555,16 +2843,21 @@ export class GameState {
     const nextStars = (this.prestigeStars || 0) + 1;
     const unlockedTier = getPrestigeTierByStars(nextStars);
     const ascEcon = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
+    // Leggenda del Patron: 🪙 dell'Editto chiuso, soldi di partenza delle Reliquie, nuova scelta.
+    const actPts = Math.max(0, Math.round(this.getLegendBonus('actPts')));
+    const startCashMult = 1 + Math.max(0, this.getLegendBonus('startCash')) / 100;
+    const closedEdict = this.legend?.edict ? getEdictById(this.legend.edict) : null;
     const kept = {
       prestigeStars: nextStars,
       ascensionLevel: this.ascensionLevel || 0,
-      patronPoints: this.patronPoints || 0,
+      patronPoints: (this.patronPoints || 0) + actPts,
+      legend: this._nextLegend({ legendary: nextStars === 10 }),
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
       ascStats: { ...(this.ascStats || {}) },
-      money: Math.round((nextStars >= 3 ? 1500 : INITIAL_MONEY) * ascEcon),
+      money: Math.round((nextStars >= 3 ? 1500 : INITIAL_MONEY) * ascEcon * startCashMult),
       hasSpeedShoes: nextStars >= 3 || this.hasAscension(1),
       hasRadio: Boolean(this.hasRadio),
       hasWardrobe: Boolean(this.hasWardrobe),
@@ -2603,6 +2896,10 @@ export class GameState {
       `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 10}% permanente su tutto · Cap bonus salito a ${this.getMaxPassiveBonusPct()}%!)${tierTxt}`,
       'win'
     );
+    if (actPts > 0 && closedEdict) {
+      this.notify(`${closedEdict.icon} ${closedEdict.name} completato: +${actPts} 🪙 Punti Patron!`, 'win');
+    }
+    this._notifyLegendPending();
     this._checkAchievements();
     return { ok: true, prestigeStars: nextStars, unlockedTier, unlockedMaffucci: nextStars === 1 };
   }
@@ -2781,7 +3078,8 @@ export class GameState {
           activeTicket.totalOdds *
           this.getEffortMultiplier() *
           this.getBedroomAcMultiplier() *
-          (this.hasPatronPurchase('juve_shares') ? 2 : 1)
+          (this.hasPatronPurchase('juve_shares') ? 2 : 1) *
+          Math.max(0.1, 1 + this.getLegendBonus('juve') / 100)
       );
       activeTicket.payout = payout;
       this.money += payout;
@@ -2843,7 +3141,8 @@ export class GameState {
     const prev = this.crazyWheel;
     const exclude = prev && prev.day === this.dayNumber - 1 ? prev.game : '';
     const roll = rollCrazyWheel(exclude);
-    this.crazyWheel = { day: this.dayNumber, ...roll, winsLeft: CRAZY_WHEEL.boostedWins };
+    const winsLeft = Math.max(1, CRAZY_WHEEL.boostedWins + Math.round(this.getLegendBonus('crazy')));
+    this.crazyWheel = { day: this.dayNumber, ...roll, winsLeft };
     this._saveLocal();
     this._emit('stateChange');
     return { ok: true, ...this.crazyWheel };
@@ -4882,6 +5181,11 @@ export class GameState {
       ['prestige_10', (this.prestigeStars || 0) >= 10 || (this.ascensionLevel || 0) >= 1],
       ['ascension_1', (this.ascensionLevel || 0) >= 1],
       ['ascension_2', (this.ascensionLevel || 0) >= 2],
+      ['ascension_5', (this.ascensionLevel || 0) >= 5],
+      ['ascension_10', (this.ascensionLevel || 0) >= 10],
+      ['legend_relic_5', Object.keys(this.legend?.relics || {}).length >= 5],
+      ['legend_legendary', Object.keys(this.legend?.relics || {}).some((id) => isLegendaryRelic(id))],
+      ['legend_relic_max', Object.values(this.legend?.relics || {}).some((lv) => lv >= RELIC_MAX_LEVEL)],
       ['patron_yacht', this.hasPatronPurchase('viareggio_yacht')],
       ['patron_keys', this.hasPatronPurchase('versilia_keys')],
     ];
@@ -5958,6 +6262,7 @@ export class GameState {
     this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
     this.todayFlags = createDefaultTodayFlags(this.money);
+    this.todayFlags.dailyBonusPct += this.getLegendBonus('morale');
     const nextWeek = this.getWeekNumber();
     if (!this.weekly || this.weekly.weekNumber !== nextWeek) {
       this.weekly = createDefaultWeeklyState(nextWeek);
@@ -6440,6 +6745,8 @@ export class GameState {
         rawPayout += 50;
       }
       if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
+      // Reliquie ed Editto della Leggenda del Patron.
+      rawPayout = Math.round(rawPayout * Math.max(0.1, 1 + this.getLegendBonus('dish') / 100));
       // Giro al gruppo della Sala VIP: piatti ×2 per il resto del giorno.
       rawPayout = Math.round(rawPayout * this.getGroupRoundDishMultiplier());
       const boosted = this.applyPatronWinBoost(rawPayout, { isCasinoGame: false });

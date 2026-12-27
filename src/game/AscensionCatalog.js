@@ -6,6 +6,14 @@ export function toRoman(num) {
   const n = Math.max(0, Math.floor(Number(num) || 0));
   if (n <= 0) return '';
   const map = [
+    [1000, 'M'],
+    [900, 'CM'],
+    [500, 'D'],
+    [400, 'CD'],
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
     [10, 'X'],
     [9, 'IX'],
     [5, 'V'],
@@ -29,6 +37,12 @@ export const ASCENSION_RANKS = [
   { level: 3, title: 'Divinità della Padella', icon: '🔥', econMult: 150 },
   { level: 4, title: 'Leggenda Eterna', icon: '💎', econMult: 450 },
   { level: 5, title: 'Supremo del Casinò Berò', icon: '🌟', econMult: 1200 },
+  // Dal grado VI l'economia sale sempre ×2,5 a grado (come prima), ma ogni grado ha il suo titolo.
+  { level: 6, title: 'Mito della Versilia', icon: '🌌', econMult: 3000 },
+  { level: 7, title: 'Oracolo della Friggitora', icon: '🔮', econMult: 7500 },
+  { level: 8, title: 'Signore del Pontile', icon: '⚓', econMult: 18750 },
+  { level: 9, title: 'Custode della Padella d’Oro', icon: '🍳', econMult: 46875 },
+  { level: 10, title: 'Leggenda Infinita del Berò', icon: '♾️', econMult: 117188 },
 ];
 
 export function getAscensionRank(level = 0) {
@@ -40,8 +54,8 @@ export function getAscensionRank(level = 0) {
   return {
     level: lv,
     title: `${last.title} ${toRoman(lv)}`,
-    icon: '🌟',
-    econMult: Math.round(last.econMult * Math.pow(2.5, lv - last.level)),
+    icon: last.icon,
+    econMult: Math.round(1200 * Math.pow(2.5, lv - 5)),
   };
 }
 

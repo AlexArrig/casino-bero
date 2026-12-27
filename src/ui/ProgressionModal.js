@@ -10,6 +10,7 @@ import {
   toRoman,
 } from '../game/AscensionCatalog.js';
 import { DISH_CATALOG } from '../game/data/menuCatalog.js';
+import { legendChoiceHtml, legendCollectionHtml } from './LegendPanel.js';
 import { STORY_ACTS } from '../game/StoryCatalog.js';
 import {
   getNextCalendarHighlight,
@@ -203,6 +204,7 @@ export class ProgressionModal {
               : ''
           }
         </div>
+        ${legendChoiceHtml(gs)}
         ${ascReadyBanner}
         ${prestigeBlock}
         ${storyHeaderHtml}
@@ -384,7 +386,7 @@ export class ProgressionModal {
       const canAsc = gs.canAscend();
       const progPct = Math.min(100, Math.round(((gs.prestigeStars || 0) / ASCENSION_MIN_PRESTIGE) * 100));
       const completedPactBonus = (gs.activePacts || []).length;
-      const pointsPreview = 2 + completedPactBonus;
+      const pointsPreview = 2 + completedPactBonus + Math.max(0, Math.round(gs.getLegendBonus('ascPts')));
 
       const pactsHtml = POLPO_PACTS.map((p) => {
         const picked = this._selectedPacts.includes(p.id);
@@ -546,6 +548,8 @@ export class ProgressionModal {
         <div class="shop-section-title" style="margin-top:10px">🌳 Il Codice del Berò — Albero Talenti Permanente</div>
         ${talentsByBranchHtml}
 
+        ${legendCollectionHtml(gs)}
+
         <div class="shop-section-title" style="margin-top:10px">🏛️ Temi Estetici 3D della Casa</div>
         <div class="shop-list">${themesHtml}</div>
 
@@ -660,6 +664,31 @@ export class ProgressionModal {
             this.root.classList.add('hidden');
             this.callbacks.onPrestiged?.();
           }
+          return;
+        }
+        if (action === 'legend-relic') {
+          this.gameState.pickLegendRelic(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'legend-edict') {
+          this.gameState.pickLegendEdict(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'legend-auto') {
+          this.gameState.autoPickLegendRelics();
+          this.render();
+          return;
+        }
+        if (action === 'legend-reroll') {
+          this.gameState.rerollLegendRelics();
+          this.render();
+          return;
+        }
+        if (action === 'legend-upgrade') {
+          this.gameState.upgradeLegendRelic(btn.dataset.id);
+          this.render();
           return;
         }
         if (action === 'buy-talent') {

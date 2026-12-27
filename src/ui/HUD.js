@@ -739,6 +739,10 @@ export class HUD {
           key: 'L',
         });
       }
+      const legendPending = gameState.getLegendInfo?.().pending;
+      if (legendPending && (legendPending.relicLeft > 0 || legendPending.edictOptions?.length)) {
+        items.push({ action: 'progression', label: legendPending.legendary ? '👑 Scegli la Reliquia Leggendaria' : '🌌 Scegli Reliquia ed Editto', tone: 'gold', key: 'C' });
+      }
       const famFuel = gameState.getFamilyFuel?.();
       const famLeft = famFuel ? famFuel.options.length - famFuel.paid.length : 0;
       if (famLeft > 0) {

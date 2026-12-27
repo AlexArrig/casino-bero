@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.31.1`
+- **Versione attuale:** `v5.32.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.31.1) + script build/deploy
+├── package.json                  # Versione corrente (5.32.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -97,7 +97,8 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── ExpansionCatalog.js   # Tier Prestigio, Ricettario milestone, NPC, Schedina (LIFE_CHAPTERS storico)
 │   ├── QuestHints.js         # Indizi missioni: requisito → percorso nel Quest Log + pulsanti da evidenziare (⭐)
 │   ├── StoryCatalog.js       # Storia a Atti: 10 Atti (Prestigio 0–9) × 5 capitoli, versione Patron in Ascensione
-    │   ├── AscensionCatalog.js   # Ascensione Patron (P10+): Gradi, 9 Talenti permanenti, 3 Patti, Temi 3D, Mega-Item
+    │   ├── AscensionCatalog.js   # Ascensione Patron (P10+): Gradi (titoli fino al X), 9 Talenti permanenti, 3 Patti, Temi 3D, Mega-Item
+    │   ├── LegendCatalog.js      # Leggenda del Patron (Ascensione V+): 10 Reliquie (Lv.1–5), 5 Leggendarie, 9 Editti dell'Atto
 │   ├── PatronTrialsCatalog.js# Prove del Patron: 4 Prove per grado, ognuna chiusa dal suo Mega-Acquisto
     │   ├── AvatarCatalog.js      # Catalogo Armadio 3D: Outfit, Cappelli, Occhiali, Aure, Pet 3D & Capelli
     │   ├── AchievementsCatalog.js# Catalogo obiettivi con popup stile Steam in basso a destra
@@ -136,6 +137,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
         ├── JuveMatchModal.js     # Partita Juventus con scommesse 1X2/risultato esatto + inno Champions
         ├── TvHubModal.js         # TG Versilia (insider PolpoCoin) + Schedina Weekend
         ├── ProgressionModal.js   # Capitoli, Ricettario (150 piatti), Prestigio, Ascensione Patron (Talenti/Patti/Temi)
+        ├── LegendPanel.js        # Scelta Reliquia/Editto (scheda Capitoli) e collezione Reliquie (scheda Ascensione)
         ├── LifestyleModal.js     # Schermate senza schede: PolpoCoin, Bollette (Carta del Maffucci), Vacanze, Sala VIP (Ruota, High-Roller, Torneo, Titoli, Giro al gruppo)
         ├── VersiliaModal.js      # IP da Marika (Gratta e Vinci d'Oro IP) e Officina Jeep; `open('vip')` passa alla Sala VIP
         ├── GarageModal.js        # Jeep Avenger (vernici + tuning) & Liberty 150S
@@ -201,6 +203,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Aviator fisso (`v5.11.0`):** cabinato 3D in Camera `(-5.0, 0, 8.6)` → `gameState.recordAviatorRound` senza limite giornaliero; lo Steam Deck apre lo stesso gioco (nel PC e al mattino senza contatore 3/3). Dalla `v5.22.0` `aviatorCrashPoint(random, rank)` usa `aviatorInstantCrashChance(rank)` (6% al rank 1, −0,5% a rank, minimo 1%: non scritto in gioco) e `k` si ritara, quindi il ritorno atteso resta `tableRtp`; a fine volo solo "Rigioca subito", i Record si aprono dal 🏆 (`_renderAviatorRecords`). Dalla `v5.29.0` `aviatorClimbSpeed(mult, rocket)` sale 1x→2x in ~2,5 s; il razzo (`aviatorRocket`, `rocketChance` 0,33, `rocketBoost` 1,9 fino a 3x) è estratto a parte e NON deve dipendere dal punto di crash (un razzo legato al risultato si sfrutta: ritorno ≈ 1/P(razzo)); storico ultimi 12 voli in localStorage `bero_aviator_history_v1` (`aviatorHistoryHtml`). Debuff Monty: 8% del saldo, tetto `getScaledPrice(500)`, salvato in `todayFlags.montyLoss`. Dopo ogni ritocco lanciare `node tools/balance-sim.mjs` (esce con codice 1 se una variante è fuori obiettivo).
 - **Puntate Unificate:** Tutti i minigiochi e i piatti usano **3 puntate moltiplicative** (`50 / 100 / 300 × moltiplicatore Prestigio/Ascensione`), default sul taglio MAX accessibile, con bottoni a tutta larghezza (`.stake-row > .stake-btn`).
 - **Prestigio:** Ogni stella Prestigio aumenta cap bonus passivo (+10%) e moltiplica economia/prezzi/puntate, azzera livelli NPC, mantiene Ricettario (permettendo di riscattare di nuovo le milestone) e `playtimeSeconds`. P1 sblocca Carta del Maffucci, P2 Polpo d'Oro (0% fee PolpoCoin), P5 Corona Reale (02:00 ogni sera + Nottata senza malus).
+- **Leggenda del Patron (`v5.32.0`, Ascensione ≥ `LEGEND_MIN_ASCENSION` 5):** `LegendCatalog.js` + `gameState.legend` `{ relics: {id: livello}, edict, pending: { relicOptions, relicLeft, legendary, edictOptions }, welcomed }` (salvato, passato da `_nextLegend()` nei `kept` di Prestigio e Ascensione). A ogni Prestigio/Ascensione `pending` con 3 Reliquie (`rollRelicOptions`; al Prestigio 10 `legendary` = Leggendarie, una volta ciascuna) e 2 Editti (`rollEdictOptions`); scelte con `pickLegendRelic` / `pickLegendEdict`, `rerollLegendRelics` (1 🪙), `upgradeLegendRelic` (2 🪙, max Lv.5). Effetti = Reliquie + Editto in vigore via `getLegendBonus(tipo)`: `dish` (placeMealBet), `chapter` (getChapterStatuses), `storyDays` (getStoryDaysMultiplier, minimo ×0,4), `rankXp` (addGameRankXp), `startCash` (triggerPrestige), `crazy` (spinCrazyWheel), `juve`, `passiveCap`, `morale` (ogni mattina), `ascPts`, `actPts` (🪙 a fine Atto). `_ensureLegendWelcome()` (una volta, flag `welcomed`) dà a chi era già oltre il V le Reliquie arretrate da `getLegendRetroactiveRelics()`: 1 per Ascensione dal V + 10 per grado completato (1 Leggendaria, `legendaryLeft`) + 1 per Prestigio del grado in corso (`pending.retro` per la UI); `autoPickLegendRelics()` assegna a caso le comuni (mai le Leggendarie). UI in `LegendPanel.js`, voce Da Fare. I minigiochi non sono toccati (RTP invariati).
 - **Ascensione del Patron (Prestigio 10+):** Resetta le stelle Prestigio per salire di Grado (`🔱 I, II, III...`), assegna `🪙 Punti Patron` per l'Albero Talenti permanente (9 abilità in 3 rami), sblocca Patti del Polpo opzionali, Temi 3D Casa (`classic`, `gold_marble`, `cyber_versilia`), Stele Olografica 3D, vernici Jeep 24K/Diamante e 4 Mega-Acquisti (1M–10M €).
 - **Account, Sicurezza & Admin:** Auth D1 con password PBKDF2-SHA256, **Codice di Recupero personale** (`BERO-XXXX-XXXX-XXXX`, hash PBKDF2, monouso con rotazione automatica), cambio password autonomo e **Pannello Admin server-verified riservato esclusivamente a `AlexArrig`** (`/api/admin/users`, `/api/admin/reset-password`).
 - **Playtime Tracker:** `gameState.playtimeSeconds` tracciato nel loop attivo, salvato in locale/cloud, conservato tra Prestigio e Ascensione e mostrato in diretta in cima allo Smartphone (`PhoneModal.js`).
