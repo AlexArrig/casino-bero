@@ -402,7 +402,8 @@ export class HUD {
       if (this._elements.clockDay) {
         const calTxt = gameState.calendarEvent ? ` · ${gameState.calendarEvent.shortLabel}` : '';
         const flowTxt = gameState.isFlowActive?.() ? ' · 🔥FLOW' : '';
-        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${calTxt}${flowTxt}${leaveTxt}`;
+        const acTxt = gameState.isAcHeaterActive?.() ? ' · 🌡️32°C' : '';
+        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${calTxt}${flowTxt}${acTxt}${leaveTxt}`;
       }
       this._elements.dayBadge.classList.toggle('sleepy', Boolean(sleepy));
       this._elements.dayBadge.classList.toggle('mercoldi', Boolean(isMercoldi && !sleepy));

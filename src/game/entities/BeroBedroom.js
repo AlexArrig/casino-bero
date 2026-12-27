@@ -191,6 +191,41 @@ function createJuveTvTexture() {
   return tex;
 }
 
+function createAcDisplayTexture(isOn) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = isOn ? '#1f0d06' : '#0f172a';
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = isOn ? '#fb923c' : '#334155';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 248, 88);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (isOn) {
+    ctx.fillStyle = '#ff6b2b';
+    ctx.font = '900 46px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('32°C', 128, 42);
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 18px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('🔥 24/7 · +10% CAMERA', 128, 76);
+  } else {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '900 36px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('OFF', 128, 42);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 17px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('CLICCA PER 32°C', 128, 75);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createWoodFloorTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -254,6 +289,14 @@ export class BeroBedroom {
     this._radioGroup = null;
     this._radioDialMat = null;
     this._radioLedMat = null;
+    this._acGroup = null;
+    this._acFlap = null;
+    this._acDisplayMat = null;
+    this._acThermDisplayMat = null;
+    this._acOnTex = null;
+    this._acOffTex = null;
+    this._acHeatLight = null;
+    this._acIsOn = false;
     this._windowSkyMat = null;
     this._alarmMat = null;
     this._time = 0;
@@ -1277,6 +1320,96 @@ export class BeroBedroom {
       this.interactableMeshes.push(mesh);
     }
 
+    // 4d. Condizionatore Inverter 32°C 3D sulla parete Nord sopra la TV + Termostato ad altezza occhi
+    this._acOnTex = createAcDisplayTexture(true);
+    this._acOffTex = createAcDisplayTexture(false);
+
+    const acGroup = new THREE.Group();
+
+    const acBodyMat = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      roughness: 0.32,
+      metalness: 0.18,
+      flatShading: true,
+    });
+    const acDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.5,
+      metalness: 0.35,
+    });
+
+    // Unità split da parete sopra la TV (-3.55, 3.46, 6.72)
+    const splitUnit = new THREE.Group();
+    splitUnit.position.set(-3.55, 3.46, 6.72);
+    const acChassis = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.34, 0.24), acBodyMat);
+    acChassis.castShadow = true;
+    const acVentSlot = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 0.04), acDarkMat);
+    acVentSlot.position.set(0, -0.1, 0.11);
+    const acFlap = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.025, 0.08), acBodyMat);
+    acFlap.position.set(0, -0.13, 0.14);
+    this._acFlap = acFlap;
+
+    this._acDisplayMat = new THREE.MeshStandardMaterial({
+      map: this._acOffTex,
+      emissive: 0xffffff,
+      emissiveMap: this._acOffTex,
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+    });
+    const acDisplay = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.15), this._acDisplayMat);
+    acDisplay.position.set(0.28, 0.04, 0.123);
+
+    const acHeatLight = new THREE.PointLight(0xff7b29, 0, 8.5, 1.5);
+    acHeatLight.position.set(0, -0.35, 0.7);
+    this._acHeatLight = acHeatLight;
+
+    splitUnit.add(acChassis, acVentSlot, acFlap, acDisplay, acHeatLight);
+    acGroup.add(splitUnit);
+
+    // Termostato 32°C a parete ad altezza occhi (-2.18, 1.48, 6.56) per cliccarlo comodamente!
+    const thermGroup = new THREE.Group();
+    thermGroup.position.set(-2.18, 1.48, 6.56);
+    const thermBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.05), acBodyMat);
+    this._acThermDisplayMat = new THREE.MeshStandardMaterial({
+      map: this._acOffTex,
+      emissive: 0xffffff,
+      emissiveMap: this._acOffTex,
+      emissiveIntensity: 0.85,
+      roughness: 0.25,
+    });
+    const thermScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.11), this._acThermDisplayMat);
+    thermScreen.position.set(0, 0.025, 0.028);
+    thermGroup.add(thermBox, thermScreen);
+    acGroup.add(thermGroup);
+
+    acGroup.visible = false;
+    this.group.add(acGroup);
+    this._acGroup = acGroup;
+
+    const acInteractable = {
+      stationType: 'ac',
+      name: 'Condizionatore 32°C',
+      getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) {
+          return '⚫⚪ Gioca la Juventus, corri alla TV!';
+        }
+        const on = gameState.isAcHeaterActive?.();
+        if (on) {
+          return isTouch
+            ? '🌡️ Condizionatore 32°C (ACCESO) · Spegni'
+            : '[E] o [Click] 🌡️ Condizionatore 32°C (ACCESO 24/7 · +10% Camera) — Spegni';
+        }
+        return isTouch
+          ? '❄️ Condizionatore (SPENTO) · Accendi 32°C'
+          : '[E] o [Click] ❄️ Condizionatore (SPENTO) — Accendi 24/7 a 32°C (+10% Camera)';
+      },
+      interact: () => this.callbacks.onToggleAcHeater?.(),
+    };
+    for (const mesh of [acChassis, acDisplay, thermBox, thermScreen]) {
+      mesh.userData.interactable = acInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
     // === SEGNALINO 3D WAYPOINT STILE GTA PER LA PARTITA DELLA JUVENTUS ALLA TV ===
     const juveMarker = new THREE.Group();
     juveMarker.position.set(-3.55, 0, 8.15);
@@ -1579,6 +1712,29 @@ export class BeroBedroom {
     if (this._radioGroup) {
       this._radioGroup.visible = Boolean(gameState.hasRadio);
     }
+    if (this._acGroup) {
+      this._acGroup.visible = Boolean(gameState.hasAcHeater);
+      const isOn = Boolean(gameState.isAcHeaterActive?.());
+      if (isOn !== this._acIsOn) {
+        this._acIsOn = isOn;
+        const tex = isOn ? this._acOnTex : this._acOffTex;
+        if (this._acDisplayMat) {
+          this._acDisplayMat.map = tex;
+          this._acDisplayMat.emissiveMap = tex;
+          this._acDisplayMat.emissiveIntensity = isOn ? 1.05 : 0.45;
+          this._acDisplayMat.needsUpdate = true;
+        }
+        if (this._acThermDisplayMat) {
+          this._acThermDisplayMat.map = tex;
+          this._acThermDisplayMat.emissiveMap = tex;
+          this._acThermDisplayMat.emissiveIntensity = isOn ? 1.05 : 0.45;
+          this._acThermDisplayMat.needsUpdate = true;
+        }
+      }
+      if (this._acHeatLight) {
+        this._acHeatLight.intensity = isOn ? 9.5 : 0;
+      }
+    }
   }
 
   update(dt, gameState) {
@@ -1616,6 +1772,10 @@ export class BeroBedroom {
     if (this._radioGroup?.visible && this._radioDialMat && this._radioLedMat) {
       this._radioDialMat.emissiveIntensity = 1.0 + 0.25 * Math.sin(this._time * 3.8);
       this._radioLedMat.emissiveIntensity = 1.25 + 0.55 * Math.sin(this._time * 6.2);
+    }
+    if (this._acGroup?.visible && this._acFlap) {
+      const targetRot = this._acIsOn ? 0.55 + 0.16 * Math.sin(this._time * 1.4) : 0.0;
+      this._acFlap.rotation.x += (targetRot - this._acFlap.rotation.x) * Math.min(1, dt * 6);
     }
 
     // Segnalino 3D stile GTA San Andreas sul letto durante la fuga dal Babbo o INPS
@@ -1675,6 +1835,8 @@ export class BeroBedroom {
     this._juveLiveTex?.dispose();
     this._baseTvIdleTex?.dispose();
     this._tv85IdleTex?.dispose();
+    this._acOnTex?.dispose();
+    this._acOffTex?.dispose();
     disposeObject3D(this.group);
     this.interactableMeshes.length = 0;
     this.colliders.length = 0;

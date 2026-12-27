@@ -227,6 +227,23 @@ export class PcModal {
         </div>
 
         <div class="modal-body">
+          ${
+            gs.hasAcHeater
+              ? `<div class="ac-banner ${gs.isAcHeaterActive() ? 'on' : 'off'}">
+                  <div>
+                    <strong>${gs.isAcHeaterActive() ? '🌡️ Condizionatore 24/7: 32°C FISSI' : '❄️ Condizionatore: SPENTO'}</strong>
+                    <small>${
+                      gs.isAcHeaterActive()
+                        ? '+10% addizionale (oltre il cap 75%!) attivo su PC, Rocket League, Raid, Console, Juve & Schedina'
+                        : 'Accendilo 24/7 per avere 32°C fissi e +10% addizionale su tutto in Camera!'
+                    }</small>
+                  </div>
+                  <button type="button" class="shop-buy-btn ${gs.isAcHeaterActive() ? '' : 'trophy'}" data-action="toggle-ac">
+                    ${gs.isAcHeaterActive() ? 'Spegni' : '🔥 32°C'}
+                  </button>
+                </div>`
+              : ''
+          }
           ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
           ${
             gs.todayFlags?.montyTriggeredToday && !this._log?.includes('DEBUFF MONTY')
@@ -293,6 +310,11 @@ export class PcModal {
         const action = btn.dataset.action;
         if (action === 'close') {
           this.close();
+          return;
+        }
+        if (action === 'toggle-ac') {
+          this.gameState.toggleAcHeater();
+          this.render();
           return;
         }
         if (action === 'rocket-league') {

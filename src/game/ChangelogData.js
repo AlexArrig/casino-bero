@@ -1,10 +1,19 @@
-export const APP_VERSION = '4.3.4';
+export const APP_VERSION = '4.4.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.4.0',
+    title: '🌡️ Nuovo Power-Up: Condizionatore 32°C (24/7 · +10% Oltre Cap in Camera)!',
+    tag: 'ATTUALE',
+    changes: [
+      '🌡️ Nuovo Power-Up di fascia alta acquistabile in Negozio (6.500 €): Condizionatore Inverter 32°C visibile in 3D sopra la TV + termostato a parete interattivo in Camera di Berò!',
+      '🔥 Scegli se tenerlo acceso 24/7 (dalla parete 3D, dal PC o dalle Opzioni dello Smartphone) per avere 32°C tropicali fissi in Camera con luce calda ambientale e badge 🌡️32°C nell’HUD!',
+      '💎 +10% ADDIZIONALE e NON limitato dal cap del 75% su TUTTE le attività svolte in Camera: Nerda al PC, Rocket League, Raid WoW GLI SPETTRI, Console (Switch, PS5, Steam Deck), scommesse Juventus e Schedina TV!',
+    ],
+  },
+  {
     version: '4.3.4',
     title: '🌡️ Nuovo brano nella Soundtrack Casinò Berò: "Trenta Gradi"!',
-    tag: 'ATTUALE',
     changes: [
       '🌡️ Aggiunto l’8° brano alla Soundtrack Casinò Berò nella Radio Hi-Fi: "Trenta Gradi" (30°... 31°... 32°, ora si ragiona)!',
     ],

@@ -402,6 +402,7 @@ export class World {
       onSleep: () => this.callbacks.onSleep?.(),
       onWatchTv: () => this.callbacks.onWatchTv?.(),
       onOpenRadio: () => this.callbacks.onOpenRadio?.(),
+      onToggleAcHeater: () => this.callbacks.onToggleAcHeater?.(),
     });
     this._bedroom.init();
     this.root.add(this._bedroom.group);

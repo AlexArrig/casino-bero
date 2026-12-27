@@ -513,6 +513,27 @@ export class PhoneModal {
               </button>
             </div>
 
+            ${
+              gs.hasAcHeater
+                ? `<div class="shop-item">
+                    <div class="shop-item-left">
+                      <span class="shop-icon">${gs.isAcHeaterActive() ? '🌡️' : '❄️'}</span>
+                      <div>
+                        <div class="shop-item-title">Condizionatore Camera 32°C (24/7)</div>
+                        <div class="shop-item-desc">${
+                          gs.isAcHeaterActive()
+                            ? 'Acceso 24/7: 32°C fissi e +10% addizionale (oltre cap 75%) su tutto in Camera!'
+                            : 'Spento: accendilo per 32°C fissi e +10% su gaming, Juve, console e schedina!'
+                        }</div>
+                      </div>
+                    </div>
+                    <button type="button" class="shop-buy-btn ${gs.isAcHeaterActive() ? '' : 'trophy'}" data-action="toggle-ac">
+                      ${gs.isAcHeaterActive() ? 'Spegni' : '🔥 32°C'}
+                    </button>
+                  </div>`
+                : ''
+            }
+
             <div class="settings-box">
               <div class="stake-header">
                 <span>🔍 Dimensione Interfaccia (UI)</span>
@@ -654,6 +675,11 @@ export class PhoneModal {
     this.root.querySelector('[data-action="toggle-radar"]')?.addEventListener('click', () => {
       this.settingsManager.setShowRadar(!this.settingsManager.settings.showRadar);
       this.sound.playClick();
+      this.render();
+    });
+
+    this.root.querySelector('[data-action="toggle-ac"]')?.addEventListener('click', () => {
+      this.gameState.toggleAcHeater();
       this.render();
     });
 

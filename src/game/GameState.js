@@ -5,6 +5,7 @@ import {
   getWeekdayName,
 } from './DailyMenuSystem.js';
 import {
+  AC_HEATER_POWERUP,
   CYCLIST_STANCE_POWERUP,
   GAMBLING_PITY_PERK,
   getConsoleById,
@@ -479,6 +480,8 @@ export class GameState {
     this.hasCyclistStance = Boolean(saved?.hasCyclistStance);
     this.hasSpeedShoes = Boolean(saved?.hasSpeedShoes);
     this.hasRadio = Boolean(saved?.hasRadio);
+    this.hasAcHeater = Boolean(saved?.hasAcHeater);
+    this.acHeaterOn = Boolean(saved?.hasAcHeater && saved?.acHeaterOn);
     this.vacationDays = Math.max(
       0,
       Math.round((Number(saved?.vacationDays) || 0) * 100) / 100
@@ -675,6 +678,8 @@ export class GameState {
       hasCyclistStance: this.hasCyclistStance,
       hasSpeedShoes: this.hasSpeedShoes,
       hasRadio: this.hasRadio,
+      hasAcHeater: this.hasAcHeater,
+      acHeaterOn: this.acHeaterOn,
       vacationDays: this.vacationDays,
       gamblingLossStreak: this.gamblingLossStreak,
       rouletteLossStreak: this.rouletteLossStreak,
@@ -1059,20 +1064,21 @@ export class GameState {
     let payout = 0;
     const mercMult = this.getMercoldiMultiplier();
     const effortMult = this.getEffortMultiplier();
+    const acMult = this.getBedroomAcMultiplier();
 
     if (mode === '1x2' && betStake > 0) {
       betOdds = JUVE_1X2_ODDS[pick1x2] || 2.1;
       betLabel = pick1x2 === '1' ? '1 (Vittoria Juve)' : pick1x2 === 'X' ? 'X (Pareggio)' : `2 (Vittoria ${opp})`;
       betWon = actual1x2 === pick1x2;
       if (betWon) {
-        payout = Math.round(betStake * betOdds * mercMult * effortMult);
+        payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult);
       }
     } else if (mode === 'exact' && betStake > 0) {
       betOdds = getJuveExactScoreOdds(exactJuve, exactOpp);
       betLabel = `Risultato Esatto ${exactJuve}-${exactOpp}`;
       betWon = juveGoals === exactJuve && oppGoals === exactOpp;
       if (betWon) {
-        payout = Math.round(betStake * betOdds * mercMult * effortMult);
+        payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult);
       }
     }
 
@@ -1856,7 +1862,9 @@ export class GameState {
     activeTicket.resolved = true;
     activeTicket.won = allHit;
     if (allHit) {
-      const payout = Math.round(activeTicket.stake * activeTicket.totalOdds * this.getEffortMultiplier());
+      const payout = Math.round(
+        activeTicket.stake * activeTicket.totalOdds * this.getEffortMultiplier() * this.getBedroomAcMultiplier()
+      );
       activeTicket.payout = payout;
       this.money += payout;
       this.totalWon += payout;
@@ -2398,6 +2406,61 @@ export class GameState {
     return { ok: true };
   }
 
+  isAcHeaterActive() {
+    return Boolean(this.hasAcHeater && this.acHeaterOn);
+  }
+
+  getBedroomAcBonusPct() {
+    return this.isAcHeaterActive() ? AC_HEATER_POWERUP.bonusPct : 0;
+  }
+
+  getBedroomAcMultiplier() {
+    return this.isAcHeaterActive() ? 1 + AC_HEATER_POWERUP.bonusPct / 100 : 1;
+  }
+
+  buyAcHeater() {
+    if (this.hasAcHeater) return { ok: false, reason: 'Hai già il Condizionatore 32°C!' };
+    const price = this.getTechPrice(AC_HEATER_POWERUP.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${AC_HEATER_POWERUP.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.hasAcHeater = true;
+    this.acHeaterOn = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    this._checkAchievements();
+    this.notify(
+      '🌡️ Condizionatore 32°C installato e acceso 24/7! Ora si ragiona: +10% addizionale (oltre il cap 75%!) su tutto in Camera!',
+      'win'
+    );
+    return { ok: true };
+  }
+
+  toggleAcHeater() {
+    if (!this.hasAcHeater) {
+      return { ok: false, reason: 'Compra prima il Condizionatore 32°C in Negozio!' };
+    }
+    this.acHeaterOn = !this.acHeaterOn;
+    this._saveLocal();
+    this._emit('sound', 'click');
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    this.notify(
+      this.acHeaterOn
+        ? '🌡️ Condizionatore acceso 24/7 a 32°C fissi! +10% addizionale (oltre il cap 75%) su tutto in Camera!'
+        : '❄️ Condizionatore spento! Riaccendilo dal muro in Camera, dal PC o dalle Opzioni quando vuoi 32°C e +10%!',
+      'info'
+    );
+    return { ok: true, on: this.acHeaterOn };
+  }
+
   buyCyclistStance() {
     if (this.hasCyclistStance) return { ok: false, reason: 'Hai già la Posizione da Ciclista!' };
     const price = this.getTechPrice(CYCLIST_STANCE_POWERUP.price);
@@ -2512,6 +2575,8 @@ export class GameState {
     const cyclistMult = this.hasCyclistStance ? 1.15 : 1;
     const mercMult = this.getMercoldiMultiplier();
     const effortMult = this.getEffortMultiplier();
+    const acMult = this.getBedroomAcMultiplier();
+    const acNote = this.isAcHeaterActive() ? ' · 🌡️ 32°C +10%' : '';
 
     if (roll < winChance) {
       outcome = 'win';
@@ -2526,7 +2591,7 @@ export class GameState {
 
       const rankMeta = ROCKET_LEAGUE_RANKS[nextIdx];
       const finalSslMult = this.rocketLeague.reachedSsl ? 1.25 : sslBonusMult;
-      reward = Math.round(rankMeta.winPay * finalSslMult * cyclistMult * mercMult * effortMult);
+      reward = Math.round(rankMeta.winPay * finalSslMult * cyclistMult * mercMult * effortMult * acMult);
       this.money += reward;
       this.totalWon += reward;
       this._recordIsoWeekProfit(reward);
@@ -2534,26 +2599,26 @@ export class GameState {
 
       const cyclistNote = this.hasCyclistStance ? ' · 🚴 +15%' : '';
       if (unlockedSslNow) {
-        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${reward} €${cyclistNote})`;
+        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${reward} €${cyclistNote}${acNote})`;
         this._emit('sound', 'jackpot');
         this._emit('confetti');
         this._emit('unlocksChanged');
       } else if (nextIdx > prevIdx) {
-        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote})`;
+        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote}${acNote})`;
         this._emit('sound', 'rankUp');
       } else {
-        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL${cyclistNote})!`;
+        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL${cyclistNote}${acNote})!`;
         this._emit('sound', 'jackpot');
         this._emit('confetti');
       }
     } else if (roll < winChance + drawChance) {
       outcome = 'stay';
       const rankMeta = ROCKET_LEAGUE_RANKS[prevIdx];
-      reward = Math.round(15 * sslBonusMult * cyclistMult * mercMult * effortMult);
+      reward = Math.round(15 * sslBonusMult * cyclistMult * mercMult * effortMult * acMult);
       this.money += reward;
       this.totalWon += reward;
       this._recordIsoWeekProfit(reward);
-      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${reward} €${this.hasCyclistStance ? ' · 🚴 +15%' : ''}).`;
+      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${reward} €${this.hasCyclistStance ? ' · 🚴 +15%' : ''}${acNote}).`;
       this._emit('sound', 'click');
     } else {
       outcome = 'derank';
@@ -2701,7 +2766,8 @@ export class GameState {
     const pcRoomCount =
       this.roomUpgrades.length +
       this.endgameUpgrades.filter((id) => getEndgameUpgradeById(id)?.room3d).length;
-    return 120 + pcRoomCount * 90;
+    const acExtra = this.isAcHeaterActive() ? AC_HEATER_POWERUP.weeklyBillExtra : 0;
+    return 120 + pcRoomCount * 90 + acExtra;
   }
 
   getWeeklyJeepBill() {
@@ -3682,13 +3748,14 @@ export class GameState {
     }
 
     const won = rawPayoutEuro > 0;
-    const maxPayoutCap = consoleId === 'steamdeck' ? 8000 : 420;
+    const acMult = this.getBedroomAcMultiplier();
+    const maxPayoutCap = Math.round((consoleId === 'steamdeck' ? 8000 : 420) * acMult);
     const payout = won
       ? Math.max(
           1,
           Math.min(
             maxPayoutCap,
-            Math.round(rawPayoutEuro * this.getMercoldiMultiplier() * this.getEffortMultiplier())
+            Math.round(rawPayoutEuro * this.getMercoldiMultiplier() * this.getEffortMultiplier() * acMult)
           )
         )
       : 0;
@@ -4198,7 +4265,8 @@ export class GameState {
     const pcExtra =
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
-    const dropMoney = Math.round((20 + pcExtra) * this.getEffortMultiplier());
+    const dropMoney = Math.round((20 + pcExtra) * this.getEffortMultiplier() * this.getBedroomAcMultiplier());
+    const acNote = this.isAcHeaterActive() ? ' · 🌡️ 32°C +10%' : '';
     this.money += dropMoney;
     this.todayFlags.dailyBonusPct += 8;
     this.advanceClock(60);
@@ -4206,11 +4274,11 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: dropMoney });
     this._emit('stateChange');
-    this.notify(`🖥️ Sessione nerd sul setup gaming (+1h)! +${dropMoney} € e +8% bonus menù oggi!`, 'win');
+    this.notify(`🖥️ Sessione nerd sul setup gaming (+1h)! +${dropMoney} €${acNote} e +8% bonus menù oggi!`, 'win');
     return {
       ok: true,
       montyTriggered: false,
-      message: `Partita epica sul setup gaming (+60 min)! Hai guadagnato +${dropMoney} € vendendo skin e +8% sulle vincite del menù.`,
+      message: `Partita epica sul setup gaming (+60 min)! Hai guadagnato +${dropMoney} €${acNote} vendendo skin e +8% sulle vincite del menù.`,
     };
   }
 
@@ -4295,8 +4363,11 @@ export class GameState {
     let bonusItemMsg = '';
     let message = '';
 
+    const acMult = this.getBedroomAcMultiplier();
+    const acNote = this.isAcHeaterActive() ? ' · 🌡️ 32°C +10%' : '';
+
     if (clearSuccess) {
-      rewardEuro = 130 + Math.floor(Math.random() * 70);
+      rewardEuro = Math.round((130 + Math.floor(Math.random() * 70)) * acMult);
       this.money += rewardEuro;
       this.totalWon += rewardEuro;
 
@@ -4312,14 +4383,14 @@ export class GameState {
       };
       bonusItemMsg = ` + 1× ${dropLabels[dropKey]}`;
 
-      message = `⚔️ BOSS ABBATTUTO CON GLI SPETTRI! Che serata epica su Discord fino alle ${this.getBedtimeLabel()}! Hai venduto il loot BoE all'Asta (+${rewardEuro} €${bonusItemMsg}). Ora crolli dal sonno: vai a letto!`;
+      message = `⚔️ BOSS ABBATTUTO CON GLI SPETTRI! Che serata epica su Discord fino alle ${this.getBedtimeLabel()}! Hai venduto il loot BoE all'Asta (+${rewardEuro} €${acNote}${bonusItemMsg}). Ora crolli dal sonno: vai a letto!`;
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
-      rewardEuro = 60;
+      rewardEuro = Math.round(60 * acMult);
       this.money += rewardEuro;
       this.totalWon += rewardEuro;
-      message = `💀 WIPE ALL'1% CON GLI SPETTRI! Urla su Discord fino alle ${this.getBedtimeLabel()}, ma hai rivenduto le flask rimaste (+${rewardEuro} €). La serata è volata: ora vai a letto!`;
+      message = `💀 WIPE ALL'1% CON GLI SPETTRI! Urla su Discord fino alle ${this.getBedtimeLabel()}, ma hai rivenduto le flask rimaste (+${rewardEuro} €${acNote}). La serata è volata: ora vai a letto!`;
       this._emit('sound', 'win');
     }
 

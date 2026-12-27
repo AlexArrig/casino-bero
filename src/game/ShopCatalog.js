@@ -107,6 +107,18 @@ export const SPEED_SHOES_POWERUP = {
     'Scarpe ultraleggere per sfrecciare tra Camera, Cucina e Garage: +45% velocità di movimento e meno fatica nello scatto!',
 };
 
+export const AC_HEATER_POWERUP = {
+  id: 'ac_heater_32',
+  name: 'Power-Up: Condizionatore 32°C',
+  icon: '🌡️',
+  price: 6500,
+  bonusPct: 10,
+  targetTemp: 32,
+  weeklyBillExtra: 180,
+  description:
+    'Climatizzatore Inverter 3D in Camera di Berò! Tienilo acceso 24/7 per 32°C fissi e +10% ADDIZIONALE (oltre il cap del 75%!) su tutto ciò che fai in Camera: PC, Rocket League, Raid WoW, Console, Juventus e Schedina TV!',
+};
+
 export const ROCKET_LEAGUE_RANKS = [
   { id: 'g1', name: 'Gold I', icon: '🥇', color: '#f4c430', winPay: 35 },
   { id: 'g2', name: 'Gold II', icon: '🥇', color: '#f4c430', winPay: 38 },

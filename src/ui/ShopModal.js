@@ -1,4 +1,5 @@
 import {
+  AC_HEATER_POWERUP,
   CONSOLES,
   CYCLIST_STANCE_POWERUP,
   GAMBLING_PITY_PERK,
@@ -114,6 +115,20 @@ export class ShopModal {
               </div>
             </div>
             <button type="button" class="shop-buy-btn trophy" data-action="buy-radio" ${money >= gs.getTechPrice(RADIO_ITEM.price) ? '' : 'disabled'}>${gs.getTechPrice(RADIO_ITEM.price)} €</button>
+          </div>
+        `
+        : '',
+      !gs.hasAcHeater
+        ? `
+          <div class="shop-item">
+            <div class="shop-item-left">
+              <span class="shop-icon">${AC_HEATER_POWERUP.icon}</span>
+              <div>
+                <div class="shop-item-title">${AC_HEATER_POWERUP.name} <span class="shop-bonus">+${AC_HEATER_POWERUP.bonusPct}% Camera (No Cap!)</span></div>
+                <div class="shop-item-desc">${AC_HEATER_POWERUP.description}</div>
+              </div>
+            </div>
+            <button type="button" class="shop-buy-btn trophy" data-action="buy-ac-heater" ${money >= gs.getTechPrice(AC_HEATER_POWERUP.price) ? '' : 'disabled'}>${gs.getTechPrice(AC_HEATER_POWERUP.price).toLocaleString('it-IT')} €</button>
           </div>
         `
         : '',
@@ -434,6 +449,11 @@ export class ShopModal {
           if (res.ok) {
             this.callbacks.onRadioBought?.();
           }
+          this.render(true);
+          return;
+        }
+        if (action === 'buy-ac-heater') {
+          this.gameState.buyAcHeater();
           this.render(true);
           return;
         }

@@ -420,6 +420,10 @@ async function bootstrap() {
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenGarage: openGarage,
     onOpenRadio: openRadio,
+    onToggleAcHeater: () => {
+      if (blockIfJuveLive()) return;
+      gameState.toggleAcHeater();
+    },
     onWatchTv: () => {
       if (gameState.isJuventusMatchActive()) {
         openJuveMatch();
@@ -1179,6 +1183,7 @@ async function bootstrap() {
           else if (target.stationType === 'pc') btnLabel = 'NERDA';
           else if (target.stationType === 'tv') btnLabel = juveLive ? '📺 JUVE!' : '📺 TV';
           else if (target.stationType === 'radio') btnLabel = '📻 RADIO';
+          else if (target.stationType === 'ac') btnLabel = gameState.isAcHeaterActive() ? '🌡️ 32°C' : '❄️ AC';
           else if (target.stationType === 'bed')
             btnLabel = gameState.inpsAlert.active || gameState.dadAlert.active ? 'NASCONDITI!' : 'DORMI';
           else if (target.stationType === 'mom') btnLabel = 'PARLA';
