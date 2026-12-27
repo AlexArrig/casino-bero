@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.25.0`
+- **Versione attuale:** `v5.26.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.25.0) + script build/deploy
+├── package.json                  # Versione corrente (5.26.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -163,6 +163,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 - **Sala Giochi (Ovest, estesa fin dietro la Camera):** `x ∈ [-26.5, -8.5]`, `z ∈ [-9.5, +14.5]`
   - Entrata + Tabellone Classifica Casinò 3D Live: `(-9.0, 0, 4.4)`
   - Parete Nord (`z ≈ -7.2`): Roulette, Blackjack, BeròStars Poker
+  - Statua d'Oro del Berò (Endgame `gold_statue`, `World._buildGoldStatue`): centro sala `(-17.5, 0, 2.4)`, collider con `isActive` (solo se costruita), si gira verso il giocatore entro 9 m e saluta con il braccio (`_goldStatueWave`)
   - Parete Ovest (`x = -24.8`, guardano `+X`): Slot Friggitora (`z = -4`), Corsa Mezzi (`z = 0`), Calcio Balilla (`z = 4`), Padella Bomba (`z = 8`), Plinko Patate (`z = 12`)
   - Parete Sud (`z = 12.8`, guardano `-Z`): Freccette (`x = -20.8`), Briscola (`x = -16.0`), Dadi (`x = -11.2`)
 - **Cucina (Centro):** `x ∈ [-8.5, +11.5]`, `z ∈ [-9.5, +6.5]`

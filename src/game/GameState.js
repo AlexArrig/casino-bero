@@ -526,6 +526,7 @@ export class GameState {
       tryDodgeFriendBirthday: 'birthday',
       bookVacation: 'vacation',
       takeDayTrip: 'dayTrip',
+      bookVacation: 'vacTrip',
     };
     for (const [method, key] of Object.entries(hooks)) {
       const orig = this[method];
@@ -3701,6 +3702,13 @@ export class GameState {
 
   // === GITE IN GIORNATA IN TOSCANA (v5.21.0) ===
 
+  /** Evento del giorno da mostrare: lo Straordinario in Serra non compare se oggi non puoi lavorare. */
+  getShownDailyEvent() {
+    const ev = this.dailyEvent;
+    if (ev?.id === 'straordinario_serra' && this.leaveType) return null;
+    return ev || null;
+  }
+
   isOnMedicalLeave() {
     return Boolean(this.leaveType) && this.leaveDaysLeft > 0;
   }
@@ -3933,6 +3941,10 @@ export class GameState {
         'error'
       );
       return { ok: false, reason: 'Bloccato in casa per infortunio' };
+    }
+    if (this.isOnMedicalLeave()) {
+      this.notify(`🤒 Sei in ${this.leaveType === 'sick' ? 'malattia' : 'infortunio'} (${this.leaveDaysLeft}g rimasti): niente Vacanze da Sogno finché non torni in serra!`, 'error');
+      return { ok: false, reason: 'In malattia o infortunio' };
     }
     const vac = getVacationById(vacationId);
     if (!vac) return { ok: false, reason: 'Vacanza non trovata' };

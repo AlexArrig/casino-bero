@@ -764,7 +764,7 @@ export class HUD {
           key: 'T',
         });
       }
-      if (gameState.canPlayPolpoInvitational?.()) {
+      if (gameState.canPlayPolpoInvitational?.() && !gameState.isOnMedicalLeave?.()) {
         items.push({
           action: 'versilia-vip',
           label: '🐙 Torneo del Polpo (+2.200€)!',

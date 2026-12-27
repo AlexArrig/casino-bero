@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.25.0';
+export const APP_VERSION = '5.26.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.26.0',
+    title: '🗿 La Statua d’Oro saluta in Sala Giochi',
+    tag: 'ATTUALE',
+    changes: [
+      '🗿 La Statua d’Oro del Berò ora sta al centro della Sala Giochi: si gira verso chi si avvicina e saluta con la mano.',
+      '✈️ La missione "Fai tutte e 3 le Vacanze da Sogno" diventa "Fai 3 Vacanze da Sogno": vale anche rifare la stessa meta.',
+      '🤒 In malattia o infortunio le Vacanze da Sogno sono chiuse (le gite in giornata restano possibili).',
+      '🛏️ Al risveglio non c’è più "Gioca ad Aviator sotto le coperte": il cabinato e la Steam Deck sono già senza limiti.',
+      '🚜 Lo Straordinario in Serra non compare più se oggi non puoi lavorare; nel Da Fare niente Torneo del Polpo in malattia o infortunio.',
+    ],
+  },
+  {
     version: '5.25.0',
     title: '🎡 Vincite con la Ruota Pazza e Freccette più ferme',
-    tag: 'ATTUALE',
     changes: [
       '🎡 Il messaggio di vincita di ogni minigioco mostra già la cifra moltiplicata dalla Ruota Pazza, con il motivo: "🎡 Ruota Pazza ×10: +3.690 € in più".',
       '🐞 Aviator: il bonus della Ruota Pazza veniva contato due volte per ogni vincita e consumava 2 colpi su 5. Ora ne consuma 1.',

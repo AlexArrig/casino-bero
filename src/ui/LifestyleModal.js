@@ -244,7 +244,7 @@ export class LifestyleModal {
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);
         const price = gs.getScaledPrice(v.price);
-        const canBuy = gs.money >= price;
+        const canBuy = gs.money >= price && !onLeave;
         return `
           <div class="shop-item ${visited ? 'unlocked' : ''}">
             <div class="shop-item-left">
@@ -266,6 +266,7 @@ export class LifestyleModal {
         ${!tripCan.ok ? `<div class="game-note">${tripCan.reason}</div>` : onLeave ? '<div class="game-note">🤒 Sei in malattia o infortunio: la gita si può fare lo stesso… speriamo che l’INPS non passi proprio oggi!</div>' : ''}
         <div class="shop-list">${tripsHtml}</div>
         <div class="shop-section-title">✈️ Viaggi possibili (sbloccano Souvenir 3D in Camera!)</div>
+        ${onLeave ? `<div class="morning-subcard">🤒 Sei in ${gs.leaveType === 'sick' ? 'malattia' : 'infortunio'}: le Vacanze da Sogno restano chiuse finché non torni in serra. Le gite in giornata si possono fare (a tuo rischio).</div>` : ''}
         <div class="shop-list">${vacHtml}</div>
       `;
     } else {

@@ -166,11 +166,12 @@ export class MorningModal {
         `
         : '';
 
-      const eventBanner = gs.dailyEvent
+      const shownEvent = gs.getShownDailyEvent();
+      const eventBanner = shownEvent
         ? `
           <div class="result-banner win">
-            <div class="result-title">${gs.dailyEvent.title}</div>
-            <div class="result-quote">${gs.dailyEvent.desc}</div>
+            <div class="result-title">${shownEvent.title}</div>
+            <div class="result-quote">${shownEvent.desc}</div>
           </div>
         `
         : '';
@@ -244,11 +245,6 @@ export class MorningModal {
             <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : 'Un po’ di svago mattutino'}</small>
           </button>
         </div>
-        ${
-          gs.hasConsole('steamdeck')
-            ? `<button type="button" class="btn-secondary" data-action="steamdeck-bed">📟 Gioca ad Aviator sulla Steam Deck sotto le coperte</button>`
-            : ''
-        }
 
         <div class="shop-section-title">⏰ Cosa fai oggi?</div>
         <div class="decision-stack">

@@ -78,7 +78,9 @@ const story = (key, label, base, opts) => counter(`story_${key}`, label, base, (
 const bills = (label, base) =>
   counter('story_bill', label, base, (gs) => (gs.hasPatronTalent?.('tax_exempt') ? Infinity : gs.getStoryStat('bill')));
 // Vacanze da Sogno: contano anche le gite in giornata.
-const vacOrTrips = (gs) => (gs.vacations?.length || 0) + (gs.getStoryStat?.('dayTrip') || 0);
+// Vacanze da Sogno fatte nel giro (anche la stessa più volte); i vecchi salvataggi contano i timbri.
+const vacTrips = (gs) => Math.max(gs.vacations?.length || 0, gs.getStoryStat?.('vacTrip') || 0);
+const vacOrTrips = (gs) => vacTrips(gs) + (gs.getStoryStat?.('dayTrip') || 0);
 // Le Chiavi della Versilia (Prova del Patron) riducono i giorni del 30%.
 const days = (base) => {
   const target = (gs) => Math.max(1, Math.ceil(base * (gs.getStoryDaysMultiplier?.() ?? 1)));
@@ -197,7 +199,7 @@ export const STORY_ACTS = [
         story: 'Una statua d’oro in salotto, tre vacanze sul diario e il Ricettario che si riempie: è ora di salire di livello.',
         reqs: [
           flag('statue', 'Costruisci la Statua d’Oro', (gs) => gs.hasEndgameUpgrade('gold_statue')),
-          counter('vacAll', 'Fai tutte e {n} le Vacanze da Sogno', 3, (gs) => gs.vacations?.length || 0, {
+          counter('vacAll', 'Fai {n} Vacanze da Sogno', 3, vacTrips, {
             scaled: false,
           }),
           newDishes(25),
@@ -683,7 +685,7 @@ export const STORY_ACTS = [
         story: 'Statua d’oro e vacanze: il lusso è un dovere, alla soglia.',
         reqs: [
           flag('statue', 'Costruisci la Statua d’Oro', (gs) => gs.hasEndgameUpgrade('gold_statue')),
-          counter('vacAll', 'Fai tutte e {n} le Vacanze da Sogno', 3, (gs) => gs.vacations?.length || 0, {
+          counter('vacAll', 'Fai {n} Vacanze da Sogno', 3, vacTrips, {
             scaled: false,
           }),
           won(300000),

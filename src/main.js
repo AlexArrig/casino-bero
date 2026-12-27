@@ -509,7 +509,8 @@ async function bootstrap() {
         return;
       }
       sound.playSizzle();
-      const extra = gameState.dailyEvent ? ` (${gameState.dailyEvent.title})` : '';
+      const shownEvent = gameState.getShownDailyEvent();
+      const extra = shownEvent ? ` (${shownEvent.title})` : '';
       const quote = MOM_QUOTES[Math.floor(Math.random() * MOM_QUOTES.length)];
       gameState.notify(`${quote}${extra}`, 'info');
     },

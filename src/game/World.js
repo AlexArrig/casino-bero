@@ -788,9 +788,9 @@ export class World {
   }
 
   _buildGoldStatue() {
-    // Statua d'Oro del Berò (Endgame 55.000 €) al centro sotto l'insegna Nord (0, 0, -8.2)
+    // Statua d'Oro del Berò (Endgame 55.000 €) al centro della Sala Giochi, sulla passatoia.
     const group = new THREE.Group();
-    group.position.set(0, 0, -8.2);
+    group.position.set(-17.5, 0, 2.4);
 
     const marbleMat = new THREE.MeshStandardMaterial({
       color: 0x1e112b,
@@ -834,10 +834,18 @@ export class World {
     crown.position.y = 1.62;
     pivot.add(crown);
 
-    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.14), goldMat);
-    leftArm.position.set(-0.38, 0.85, 0.12);
-    leftArm.rotation.z = 0.45;
-    pivot.add(leftArm);
+    // Braccio destro della statua (guarda +Z, quindi la sua destra è -X): alzato a salutare con la mano aperta.
+    const waveShoulder = new THREE.Group();
+    waveShoulder.position.set(-0.32, 0.98, 0.06);
+    const waveArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.14), goldMat);
+    waveArm.position.y = 0.28;
+    waveShoulder.add(waveArm);
+    const waveHand = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.2, 0.07), goldMat);
+    waveHand.position.y = 0.64;
+    waveShoulder.add(waveHand);
+    waveShoulder.rotation.z = 0.5;
+    pivot.add(waveShoulder);
+    this._goldStatueWave = waveShoulder;
 
     const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.14), goldMat);
     rightArm.position.set(0.38, 0.85, 0.12);
@@ -856,6 +864,8 @@ export class World {
 
     group.visible = false;
     this.root.add(group);
+    // Collisione solo quando la statua è stata costruita.
+    this.colliders.push({ minX: -18.55, maxX: -16.45, minZ: 1.35, maxZ: 3.45, isActive: () => group.visible });
     this._goldStatueGroup = group;
     this._goldStatuePivot = pivot;
   }
@@ -1155,6 +1165,7 @@ export class World {
     );
 
     for (const box of this.colliders) {
+      if (box.isActive && !box.isActive()) continue;
       const closestX = Math.max(box.minX, Math.min(nextX, box.maxX));
       const closestZ = Math.max(box.minZ, Math.min(nextZ, box.maxZ));
       const dx = nextX - closestX;
@@ -1231,7 +1242,20 @@ export class World {
     }
 
     if (this._goldStatuePivot && this._goldStatueGroup?.visible) {
-      this._goldStatuePivot.rotation.y += dt * 0.45;
+      // Si gira verso chi si avvicina e lo saluta; se non c'è nessuno vicino ruota piano.
+      const sp = this._goldStatueGroup.position;
+      const near = playerPos && Math.hypot(playerPos.x - sp.x, playerPos.z - sp.z) < 9;
+      if (near) {
+        const target = Math.atan2(playerPos.x - sp.x, playerPos.z - sp.z);
+        let diff = target - this._goldStatuePivot.rotation.y;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        this._goldStatuePivot.rotation.y += diff * Math.min(1, dt * 3);
+      } else {
+        this._goldStatuePivot.rotation.y += dt * 0.45;
+      }
+      if (this._goldStatueWave) {
+        this._goldStatueWave.rotation.z = near ? 0.55 + Math.sin(this._time * 6) * 0.3 : 0.5;
+      }
     }
 
     if (this._jeepNeonMat && this._jeepTuningMeshes.get('neon_under')?.visible) {
