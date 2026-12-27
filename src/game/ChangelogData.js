@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.8.0';
+export const APP_VERSION = '5.8.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.8.1',
+    title: '🎮 Fix puntate su Nintendo Switch e PS5',
+    tag: 'ATTUALE',
+    changes: [
+      '🛠️ Switch e PS5: la puntata scelta ora è quella addebitata davvero e la vincita è calcolata su quella (prima oltre i 100 € ne veniva scalata solo una parte), senza più il tetto di vincita a 420 €.',
+      '⭐ Anche sui giochi di Switch e PS5 i bonus vincita di Prestigio, Ascensione e Patti valgono un quinto, come negli altri minigiochi.',
+    ],
+  },
+  {
     version: '5.8.0',
     title: '⚽ Ribilanciati anche Calcio Balilla, Freccette e Aviator!',
-    tag: 'ATTUALE',
     changes: [
       '⚽ Calcio Balilla: l’avversario muove le stecche un po’ più piano, ora è una sfida alla pari, e la vittoria paga 2.45x.',
       '🎯 Freccette: premi più alti (45+ pt 1.6x, 80+ pt 2.7x, 115+ pt 5.5x, 150+ pt 13x JACKPOT) e la partita costa +6m invece di +10m. Più sei preciso col mirino, più guadagni!',

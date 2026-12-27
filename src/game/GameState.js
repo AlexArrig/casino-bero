@@ -4296,10 +4296,12 @@ export class GameState {
       return { ok: false, reason: 'Hai già giocato 3 volte oggi su questa console!' };
     }
 
-    // Aviator segue le puntate unificate dei minigiochi; Switch e PS5 restano a max 100 €.
-    const isAviator = consoleId === 'steamdeck';
-    const maxStake = isAviator ? this.getMaxGameBet() : 100;
-    const stake = Math.max(0, Math.min(maxStake, Math.floor(Number(stakeEuro) || 0)));
+    // Tutte le console seguono le puntate unificate dei minigiochi: si addebita la puntata
+    // scelta e la vincita è calcolata su quella (se la puntata viene ridotta al massimo
+    // consentito, la vincita viene ridotta nella stessa proporzione).
+    const requestedStake = Math.max(0, Math.floor(Number(stakeEuro) || 0));
+    const stake = Math.min(this.getMaxGameBet(), requestedStake);
+    const stakeRatio = requestedStake > 0 ? stake / requestedStake : 1;
     if (stake > 0 && !this.canAfford(stake)) {
       return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
     }
@@ -4314,21 +4316,8 @@ export class GameState {
 
     const won = rawPayoutEuro > 0;
     const acMult = this.getBedroomAcMultiplier();
-    const maxPayoutCap = isAviator ? Infinity : Math.round(420 * acMult);
     const payout = won
-      ? Math.max(
-          1,
-          Math.min(
-            maxPayoutCap,
-            Math.round(
-              rawPayoutEuro *
-                (isAviator
-                  ? this.getMinigameWinMultiplier()
-                  : this.getMercoldiMultiplier() * this.getEffortMultiplier()) *
-                acMult
-            )
-          )
-        )
+      ? Math.max(1, Math.round(rawPayoutEuro * stakeRatio * this.getMinigameWinMultiplier() * acMult))
       : 0;
 
     if (payout > 0) {
