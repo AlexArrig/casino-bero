@@ -6809,3 +6809,34 @@ body.mobile-ui .chat-log {
     flex-direction: column;
   }
 }
+
+/* Gite in Toscana: telefonata del Capo della Serra (v5.21.0) */
+.boss-call {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 94, 122, 0.55);
+  background: linear-gradient(135deg, rgba(255, 94, 122, 0.18), rgba(120, 20, 40, 0.25));
+  animation: bossCallRing 0.5s ease-in-out 3;
+}
+.boss-call-head {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #ffb3c1;
+}
+.boss-call-quote {
+  margin: 6px 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+}
+.boss-call-sub {
+  font-size: 12.5px;
+  color: #ffd7de;
+  line-height: 1.4;
+}
+@keyframes bossCallRing {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-1.2deg); }
+  75% { transform: rotate(1.2deg); }
+}

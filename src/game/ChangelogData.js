@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.20.0';
+export const APP_VERSION = '5.21.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.21.0',
+    title: '🚗 Gite in giornata in Toscana',
+    tag: 'ATTUALE',
+    changes: [
+      '🗺️ Nuova sezione nell’app Vacanze (Luoghi): 6 gite di un giorno tra Lucca, Pisa, San Gimignano, Siena, Firenze e le Terme di Saturnia.',
+      '⏱️ Una gita al giorno, partenza entro le 17:00: dura da 6 a 9 ore e dà un bonus morale (+6% / +12%) per il resto della giornata.',
+      '🤒 Si può partire sempre, anche in malattia o in infortunio… ma se l’INPS passa mentre sei via arriva la multa nelle Bollette e la telefonata del Capo della Serra: "Nicola! Lo sapevo che andavi a donnine.."',
+    ],
+  },
+  {
     version: '5.20.0',
     title: '🛋️ Negozio del Berò rifatto a schede',
-    tag: 'ATTUALE',
     changes: [
       '🗂️ Cinque schede al posto della lista infinita: 🧪 Consumabili, ⭐ Perk, 🚙 Veicoli, 🏠 Camera e 👑 Endgame. Un pallino verde dice dove c’è qualcosa che puoi comprare, la ⭐ dove c’è un oggetto che serve per il capitolo.',
       '💡 In cima ci sono fino a 3 consigli: l’oggetto della missione, la rata della Jeep se sei indietro e il miglior bonus che puoi permetterti.',

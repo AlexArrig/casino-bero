@@ -63,6 +63,10 @@ import {
   JEEP_CARWASH_PRICE,
   POLPO_NEWS,
   ROUND_FOR_FRIENDS_PRICE,
+  DAY_TRIP_INPS_CHANCE,
+  DAY_TRIP_INPS_FINE,
+  DAY_TRIP_LAST_DEPARTURE_MIN,
+  getDayTripById,
   GROUP_ROUND_DISH_MULT,
 } from './MoneySinkCatalog.js';
 import { ACHIEVEMENTS } from './AchievementsCatalog.js';
@@ -346,6 +350,7 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
     checkedDiscord: false,
     dailyBonusPct: 0,
     groupRoundOffered: false,
+    dayTripDone: false, // gita in giornata in Toscana già fatta oggi
     groupRoundFrom: '', // Giro al gruppo attivo oggi (vincite dei piatti ×2): chi l'ha offerto
     morningOutcome: null,
     discordRumor: null,
@@ -750,6 +755,8 @@ export class GameState {
     this.roomUpgrades = Array.isArray(saved?.roomUpgrades) ? [...saved.roomUpgrades] : [];
     this.endgameUpgrades = Array.isArray(saved?.endgameUpgrades) ? [...saved.endgameUpgrades] : [];
     this.vacations = Array.isArray(saved?.vacations) ? [...saved.vacations] : [];
+    this.dayTripsVisited = Array.isArray(saved?.dayTripsVisited) ? [...saved.dayTripsVisited] : [];
+    this.inpsTripFines = saved?.inpsTripFines ?? 0;
     this.vipTitles = Array.isArray(saved?.vipTitles) ? [...saved.vipTitles] : [];
     this.activeVipTitle = typeof saved?.activeVipTitle === 'string' ? saved.activeVipTitle : null;
     this.cardCollection =
@@ -759,6 +766,7 @@ export class GameState {
     this.bills = {
       gamingDue: Math.max(0, Math.round(Number(saved?.bills?.gamingDue) || 0)),
       jeepDue: Math.max(0, Math.round(Number(saved?.bills?.jeepDue) || 0)),
+      inpsFineDue: Math.max(0, Math.round(Number(saved?.bills?.inpsFineDue) || 0)),
     };
     this.polpo = {
       ...createDefaultPolpoState(),
@@ -905,6 +913,8 @@ export class GameState {
       roomUpgrades: this.roomUpgrades,
       endgameUpgrades: this.endgameUpgrades,
       vacations: this.vacations,
+      dayTripsVisited: this.dayTripsVisited,
+      inpsTripFines: this.inpsTripFines,
       vipTitles: this.vipTitles,
       activeVipTitle: this.activeVipTitle,
       activeVipTitleLabel: this.getActiveVipTitleLabel(),
@@ -3588,8 +3598,67 @@ export class GameState {
     return this.hasActivePact('wild_market') ? base * 2 : base;
   }
 
+  // === GITE IN GIORNATA IN TOSCANA (v5.21.0) ===
+
+  isOnMedicalLeave() {
+    return Boolean(this.leaveType) && this.leaveDaysLeft > 0;
+  }
+
+  /** Si può partire sempre (anche in malattia o infortunio), una gita al giorno, entro le 17:00. */
+  canTakeDayTrip() {
+    if (this.todayFlags.dayTripDone) return { ok: false, reason: '🚗 La gita di oggi l’hai già fatta: domani si riparte!' };
+    if (this.dayPhase === DayPhase.MORNING) return { ok: false, reason: '☀️ Prima finisci la routine del mattino!' };
+    if (this.isJuventusMatchActive()) return { ok: false, reason: '⚫⚪ C’è la Juve in TV: la gita può aspettare!' };
+    if (this.isSleepyTime() || this.currentMinutes > DAY_TRIP_LAST_DEPARTURE_MIN) {
+      return { ok: false, reason: '🌙 È tardi per partire: le gite si fanno entro le 17:00.' };
+    }
+    return { ok: true, reason: '' };
+  }
+
+  takeDayTrip(tripId) {
+    const trip = getDayTripById(tripId);
+    if (!trip) return { ok: false, reason: 'Gita non trovata' };
+    const can = this.canTakeDayTrip();
+    if (!can.ok) {
+      this.notify(can.reason, 'error');
+      return { ok: false, reason: can.reason };
+    }
+    const price = this.getScaledPrice(trip.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per la gita a ${trip.place}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+
+    this.money -= price;
+    this.todayFlags.dayTripDone = true;
+    this.todayFlags.dailyBonusPct += trip.bonusPct;
+    if (!this.dayTripsVisited.includes(trip.id)) this.dayTripsVisited.push(trip.id);
+    this.advanceClock(trip.hours * 60);
+
+    // In malattia o infortunio l'INPS può passare mentre sei via: multa nelle Bollette.
+    let fine = 0;
+    if (this.isOnMedicalLeave() && Math.random() < DAY_TRIP_INPS_CHANCE) {
+      fine = this.getScaledPrice(DAY_TRIP_INPS_FINE);
+      this.bills.inpsFineDue = (this.bills.inpsFineDue || 0) + fine;
+      this.inpsTripFines = (this.inpsTripFines || 0) + 1;
+    }
+
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('stateChange');
+    if (fine > 0) {
+      this._emit('sound', 'alert');
+      this.notify(`🚨 L’INPS è passato mentre eri a ${trip.place}! Multa di ${fine.toLocaleString('it-IT')} € nelle Bollette.`, 'error');
+    } else {
+      this._emit('sound', 'win');
+      this.notify(`${trip.icon} Che giornata a ${trip.place}! Morale +${trip.bonusPct}% per oggi.`, 'win');
+    }
+    return { ok: true, trip, price, fine, caught: fine > 0 };
+  }
+
   getTotalBillsDue() {
-    return (this.bills.gamingDue || 0) + (this.bills.jeepDue || 0);
+
+    return (this.bills.gamingDue || 0) + (this.bills.jeepDue || 0) + (this.bills.inpsFineDue || 0);
   }
 
   // === MONEY-SINKS: ENDGAME, TUNING, BOLLETTE, GOURMET, VACANZE, CARTE, VIP, POLPOCOIN ===
@@ -3707,7 +3776,7 @@ export class GameState {
   }
 
   payBill(billType) {
-    const key = billType === 'jeep' ? 'jeepDue' : 'gamingDue';
+    const key = billType === 'jeep' ? 'jeepDue' : billType === 'inps' ? 'inpsFineDue' : 'gamingDue';
     const due = this.bills[key] || 0;
     if (due <= 0) return { ok: false, reason: 'Nessuna bolletta da pagare!' };
     if (!this.canAfford(due)) {
@@ -3721,7 +3790,9 @@ export class GameState {
     this._emit('sound', 'win');
     this._emit('stateChange');
     this.notify(
-      billType === 'jeep'
+      billType === 'inps'
+        ? `🧾 Multa INPS pagata (${due} €). La prossima volta stai a letto!`
+        : billType === 'jeep'
         ? `🚙 Bollo & Manutenzione Jeep saldati (${due} €)! Bonus Jeep riattivo!`
         : `⚡ Bolletta Gaming & Fibra 10G saldata (${due} €)! Bonus Camera riattivi!`,
       'win'

@@ -495,7 +495,7 @@ export class PhoneModal {
         : { id: 'vip', icon: '🔒', label: 'Sala VIP', sub: 'Cap.3 + Jeep', locked: true },
       ip: { id: 'ip', icon: '⛽', label: 'IP da Marika', sub: 'Benzina & Gratta d’Oro' },
       mechanic: { id: 'mechanic', icon: '🔧', label: 'Officina', sub: gs.isJeepAtMechanic() ? `Jeep: ${gs.jeep.mechanicDaysLeft}g` : 'Riparazioni Jeep' },
-      vacations: { id: 'vacations', icon: '✈️', label: 'Vacanze', sub: 'Viaggi possibili' },
+      vacations: { id: 'vacations', icon: '✈️', label: 'Vacanze', sub: gs.todayFlags.dayTripDone ? 'Gita fatta ✓' : 'Gite & Viaggi' },
       chapters: { id: 'chapters', icon: '📜', label: 'Capitoli', sub: `Cap.${gs.getCurrentChapter().num} · NPC`, badge: gs.hasClaimableChapter() ? 'PREMIO!' : '' },
       recipes: { id: 'recipes', icon: '📖', label: 'Ricettario', sub: '150 piatti', badge: gs.hasClaimableRecipeMilestone() ? 'PREMIO!' : '' },
       social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },

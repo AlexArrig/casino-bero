@@ -1,6 +1,7 @@
 import { GAME_MINUTES, VIP_HIGH_ROLLER, VIP_WHEEL } from '../game/GameBalance.js';
 import { rankInlineHtml } from './GameRankBadge.js';
 import {
+  DAY_TRIPS,
   GROUP_ROUND_DISH_MULT,
   ROUND_FOR_FRIENDS_PRICE,
   VACATIONS,
@@ -66,6 +67,7 @@ export class LifestyleModal {
     this.roundStatus = '';
     this._log = '';
     this._logTone = 'win';
+    this._tripResult = null;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -192,9 +194,53 @@ export class LifestyleModal {
               `
               : ''
           }
+          ${
+            (gs.bills.inpsFineDue || 0) > 0
+              ? `
+                <div class="shop-item bill-due">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">🚨</span>
+                    <div>
+                      <div class="shop-item-title">Multa INPS (visita fiscale a vuoto)</div>
+                      <div class="shop-item-desc">Il medico è passato mentre eri in gita. Il Capo della Serra lo sa già…</div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="inps" ${gs.money >= gs.bills.inpsFineDue ? '' : 'disabled'}>Paga ${gs.bills.inpsFineDue} €</button>
+                </div>`
+              : ''
+          }
         </div>
       `;
     } else if (this.tab === 'vacations') {
+      const tripCan = gs.canTakeDayTrip();
+      const onLeave = gs.isOnMedicalLeave();
+      const tripsHtml = DAY_TRIPS.map((t) => {
+        const price = gs.getScaledPrice(t.price);
+        const visited = gs.dayTripsVisited.includes(t.id);
+        return `
+          <div class="shop-item">
+            <div class="shop-item-left">
+              <span class="shop-icon">${t.icon}</span>
+              <div>
+                <div class="shop-item-title">${t.name} <span class="shop-bonus">+${t.bonusPct}% oggi · ⏱️ ${t.hours}h</span>${visited ? ' <span class="shop-owned">✓</span>' : ''}</div>
+                <div class="shop-item-desc">${t.description}</div>
+              </div>
+            </div>
+            <button type="button" class="shop-buy-btn" data-action="day-trip" data-id="${t.id}" ${tripCan.ok && gs.money >= price ? '' : 'disabled'}>
+              ${price.toLocaleString('it-IT')} €
+            </button>
+          </div>`;
+      }).join('');
+      const call = this._tripResult?.caught
+        ? `
+          <div class="boss-call">
+            <div class="boss-call-head">📞 Chiamata in arrivo · <strong>Capo della Serra</strong></div>
+            <div class="boss-call-quote">"Nicola! Lo sapevo che andavi a donnine.."</div>
+            <div class="boss-call-sub">🚨 Mentre eri a ${this._tripResult.trip.place} è passato il medico dell’INPS: multa di <strong>${this._tripResult.fine.toLocaleString('it-IT')} €</strong> da pagare nelle Bollette.</div>
+          </div>`
+        : this._tripResult
+          ? `<div class="result-banner win"><div class="result-quote">${this._tripResult.trip.icon} Rientrato da ${this._tripResult.trip.place}: morale +${this._tripResult.trip.bonusPct}% per il resto della giornata!</div></div>`
+          : '';
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);
         const price = gs.getScaledPrice(v.price);
@@ -215,6 +261,10 @@ export class LifestyleModal {
         `;
       }).join('');
       bodyHtml = `
+        ${call}
+        <div class="shop-section-title">🚗 Gite in giornata in Toscana (1 al giorno)</div>
+        ${!tripCan.ok ? `<div class="game-note">${tripCan.reason}</div>` : onLeave ? '<div class="game-note">🤒 Sei in malattia o infortunio: la gita si può fare lo stesso… speriamo che l’INPS non passi proprio oggi!</div>' : ''}
+        <div class="shop-list">${tripsHtml}</div>
         <div class="shop-section-title">✈️ Viaggi possibili (sbloccano Souvenir 3D in Camera!)</div>
         <div class="shop-list">${vacHtml}</div>
       `;
@@ -408,6 +458,12 @@ export class LifestyleModal {
         }
         if (action === 'pay-bill') {
           this.gameState.payBill(btn.dataset.bill);
+          this.render();
+          return;
+        }
+        if (action === 'day-trip') {
+          const res = this.gameState.takeDayTrip(btn.dataset.id);
+          if (res.ok) this._tripResult = res;
           this.render();
           return;
         }

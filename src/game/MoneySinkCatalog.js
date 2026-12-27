@@ -157,6 +157,24 @@ export const VACATIONS = [
   },
 ];
 
+/** Gite in giornata in Toscana (v5.21.0): sempre possibili, anche in malattia o infortunio. */
+export const DAY_TRIPS = [
+  { id: 'lucca', place: 'Lucca', name: 'Lucca: le Mura in bicicletta', icon: '🚲', price: 250, hours: 6, bonusPct: 6, description: 'Giro delle Mura in bici, buccellato e due passi in Piazza dell’Anfiteatro.' },
+  { id: 'pisa', place: 'Pisa', name: 'Pisa & Piazza dei Miracoli', icon: '🗼', price: 300, hours: 6, bonusPct: 6, description: 'La foto che regge la Torre è obbligatoria. Cecina al volo sul Lungarno.' },
+  { id: 'sangimignano', place: 'San Gimignano', name: 'San Gimignano & le Torri', icon: '🏘️', price: 450, hours: 7, bonusPct: 8, description: 'Tra le torri medievali e il gelato più famoso della Toscana.' },
+  { id: 'siena', place: 'Siena', name: 'Siena & Piazza del Campo', icon: '🏰', price: 500, hours: 8, bonusPct: 8, description: 'Sdraiato in Piazza del Campo a sognare il Palio, ricciarelli per il ritorno.' },
+  { id: 'firenze', place: 'Firenze', name: 'Firenze: Ponte Vecchio & lampredotto', icon: '🌉', price: 600, hours: 8, bonusPct: 10, description: 'Panino col lampredotto, Ponte Vecchio e tramonto da Piazzale Michelangelo.' },
+  { id: 'saturnia', place: 'Saturnia', name: 'Terme di Saturnia', icon: '♨️', price: 800, hours: 9, bonusPct: 12, description: 'A mollo nelle cascate calde del Mulino: si torna nuovi (forse).' },
+];
+/** Una gita in malattia/infortunio può costare una multa INPS (base, scalata col Prestigio). */
+export const DAY_TRIP_INPS_FINE = 600;
+export const DAY_TRIP_INPS_CHANCE = 0.35;
+export const DAY_TRIP_LAST_DEPARTURE_MIN = 17 * 60;
+
+export function getDayTripById(id) {
+  return DAY_TRIPS.find((t) => t.id === id) || null;
+}
+
 export const VIP_TITLES = [
   { id: 're_finocchini', label: '🥬 Re dei Finocchini', price: 2000 },
   { id: 'sceicco_divano', label: '🛋️ Sceicco del Divano', price: 5000 },
