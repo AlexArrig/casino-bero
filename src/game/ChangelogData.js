@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.14.0';
+export const APP_VERSION = '5.14.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.14.1',
+    title: '🎵 Nuove canzoni nella Radio del Berò',
+    tag: 'ATTUALE',
+    changes: [
+      '🎵 Nuova canzone nella Radio del Berò: “Le Donne Son Tutte Puttane”.',
+      '🎵 Nuova canzone nella Radio del Berò: “Ragazze Disoneste”.',
+    ],
+  },
+  {
     version: '5.14.0',
     title: '🎰 Il Rank sblocca i giochi: più slot, più mani, più palline!',
-    tag: 'ATTUALE',
     changes: [
       '🎰 Slot: col rank giri fino a 5 slot insieme; dal rank 6 si sblocca la Slot Avanzata a 3 file e 5 linee.',
       '🎲 Dadi: fino a 4 tiri insieme, e dal rank 4 e 7 giochi con 3 e 4 dadi (Basso, Alto, Centro e Tutti uguali).',

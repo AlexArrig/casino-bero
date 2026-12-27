@@ -68,5 +68,19 @@
     "name": "Joga Benito",
     "subtitle": "Il suo idolo · Soundtrack Casinò Berò",
     "src": "./audio/joga-benito.mp3"
+  },
+  {
+    "id": "le_donne_son_tutte_puttane",
+    "icon": "🎵",
+    "name": "Le Donne Son Tutte Puttane",
+    "subtitle": "Ma proprio tutte!! · Soundtrack Casinò Berò",
+    "src": "./audio/le-donne-son-tutte-puttane.mp3"
+  },
+  {
+    "id": "ragazze_disoneste",
+    "icon": "🎶",
+    "name": "Ragazze Disoneste",
+    "subtitle": "Artiste di strada · Soundtrack Casinò Berò",
+    "src": "./audio/ragazze-disoneste.mp3"
   }
 ]
