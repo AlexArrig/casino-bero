@@ -35,7 +35,7 @@ export function registerCustomDishes(dishes = []) {
         name: d.name,
         icon: d.icon || '🍽️',
         tag: d.tag || 'Amici',
-        hint: d.hint || `Proposto da @${d.author || 'amico'}!`,
+        hint: d.hint || `Proposto da ${d.author || 'amico'}!`,
         author: d.author || null,
       });
     }

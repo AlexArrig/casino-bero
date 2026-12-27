@@ -120,7 +120,7 @@ export class AuthModal {
           <div class="result-banner win">
             <div class="result-title">✅ Salvataggio Cloud Attivo</div>
             <div class="result-quote">
-              Ogni scommessa, console, trofeo e rata della Jeep Avenger viene salvata automaticamente sul tuo account <strong>@${escapeHtml(username)}</strong>. Puoi accedere da telefono o PC!
+              Ogni scommessa, console, trofeo e rata della Jeep Avenger viene salvata automaticamente sul tuo account <strong>${escapeHtml(username)}</strong>. Puoi accedere da telefono o PC!
             </div>
           </div>
 
@@ -195,7 +195,7 @@ export class AuthModal {
                       <div class="shop-item-left">
                         <span class="shop-icon">👤</span>
                         <div>
-                          <div class="shop-item-title">@${escapeHtml(u.username)} ${badges ? `<span class="shop-bonus">${badges}</span>` : ''}</div>
+                          <div class="shop-item-title">${escapeHtml(u.username)} ${badges ? `<span class="shop-bonus">${badges}</span>` : ''}</div>
                           <div class="shop-item-desc">Saldo: ${Math.round(u.money || 0).toLocaleString('it-IT')} €</div>
                         </div>
                       </div>
@@ -210,7 +210,7 @@ export class AuthModal {
         const lastResetHtml = this._adminLastReset
           ? `
             <div class="result-banner win" style="border-color:#2ed573">
-              <div class="result-title">✅ Password resettata per @${escapeHtml(this._adminLastReset.username)}!</div>
+              <div class="result-title">✅ Password resettata per ${escapeHtml(this._adminLastReset.username)}!</div>
               <div class="result-quote">
                 Nuova password temporanea: <strong style="font-family:monospace;color:#ffe082">${escapeHtml(this._adminLastReset.password)}</strong><br/>
                 Il salvataggio cloud è rimasto intatto al 100%.
@@ -222,7 +222,7 @@ export class AuthModal {
 
         bodyHtml = `
           <div class="morning-subcard" style="border-color:rgba(244,196,78,0.5)">
-            🛡️ <strong>Pannello Admin — @${escapeHtml(username)}</strong><br/>
+            🛡️ <strong>Pannello Admin — ${escapeHtml(username)}</strong><br/>
             Seleziona un utente dalla lista o scrivi il suo username per resettargli la password senza toccare salvataggi, classifica o record.
           </div>
 
@@ -257,7 +257,7 @@ export class AuthModal {
             <div>
               <div class="modal-kicker">Cloudflare D1 Cloud Save</div>
               <h2 class="modal-title">☁️ Account di Berò</h2>
-              <div class="modal-sub">Connesso come <strong>@${escapeHtml(username)}</strong>${isAdmin ? ' · <span style="color:#fde047">🛡️ ADMIN</span>' : ''}</div>
+              <div class="modal-sub">Connesso come <strong>${escapeHtml(username)}</strong>${isAdmin ? ' · <span style="color:#fde047">🛡️ ADMIN</span>' : ''}</div>
             </div>
             <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
           </div>
@@ -306,7 +306,7 @@ export class AuthModal {
                 this.tab === 'register'
                   ? 'Crea un account veloce (username + password/PIN di almeno 4 caratteri). Riceverai subito anche un <strong>Codice di Recupero Personale</strong> da conservare!'
                   : isRecover
-                    ? 'Hai dimenticato la password? Inserisci il tuo username, il <strong>Codice di Recupero Personale</strong> (<code>BERO-XXXX-XXXX-XXXX</code>) e scegli una nuova password. Se non hai il codice, chiedi un reset a <strong>@AlexArrig</strong>!'
+                    ? 'Hai dimenticato la password? Inserisci il tuo username, il <strong>Codice di Recupero Personale</strong> (<code>BERO-XXXX-XXXX-XXXX</code>) e scegli una nuova password. Se non hai il codice, chiedi un reset a <strong>AlexArrig</strong>!'
                     : 'Inserisci il tuo username e la password/PIN per ricaricare i tuoi progressi salvati.'
               }
             </div>
@@ -428,7 +428,7 @@ export class AuthModal {
           return;
         }
         if (action === 'copy-admin-reset' && this._adminLastReset) {
-          const msg = `Casinò Berò — Ho resettato la password per @${this._adminLastReset.username}! Nuova password temporanea: ${this._adminLastReset.password} (poi cambiala dalla scheda Sicurezza e genera il tuo Codice di Recupero!).`;
+          const msg = `Casinò Berò — Ho resettato la password per ${this._adminLastReset.username}! Nuova password temporanea: ${this._adminLastReset.password} (poi cambiala dalla scheda Sicurezza e genera il tuo Codice di Recupero!).`;
           this._copyText(msg, '📋 Messaggio copiato! Incollalo all’amico.');
           return;
         }
@@ -531,7 +531,7 @@ export class AuthModal {
         if (res.ok) {
           this._adminLastReset = { username: res.username, password: newPass };
           this._adminSelectedUser = res.username;
-          this.gameState.notify(`🛡️ Password resettata per @${res.username}!`, 'win');
+          this.gameState.notify(`🛡️ Password resettata per ${res.username}!`, 'win');
         } else {
           this.errorMsg = res.error;
         }
@@ -567,7 +567,7 @@ export class AuthModal {
               this.render();
               return;
             }
-            this.gameState.notify(`☁️ Benvenuto @${res.username}! Salva il tuo Codice di Recupero.`, 'win');
+            this.gameState.notify(`☁️ Benvenuto ${res.username}! Salva il tuo Codice di Recupero.`, 'win');
             this.busy = false;
             this._freshRecoveryCode = res.recoveryCode || null;
             this._hasRecoveryCode = Boolean(res.recoveryCode);
@@ -589,7 +589,7 @@ export class AuthModal {
             if (res.save) {
               this.gameState.importCloudSave(res.save);
             }
-            this.gameState.notify(`🔓 Password reimpostata per @${res.username}! Nuovo codice generato.`, 'win');
+            this.gameState.notify(`🔓 Password reimpostata per ${res.username}! Nuovo codice generato.`, 'win');
             this.busy = false;
             this._freshRecoveryCode = res.newRecoveryCode || null;
             this._hasRecoveryCode = Boolean(res.newRecoveryCode);
@@ -608,10 +608,10 @@ export class AuthModal {
           }
           if (res.save) {
             this.gameState.importCloudSave(res.save);
-            this.gameState.notify(`☁️ Bentornato @${res.username}! Progressi caricati.`, 'win');
+            this.gameState.notify(`☁️ Bentornato ${res.username}! Progressi caricati.`, 'win');
           } else {
             await this.cloudSync.pushSaveNow(this.gameState.exportSaveData());
-            this.gameState.notify(`☁️ Connesso come @${res.username}!`, 'win');
+            this.gameState.notify(`☁️ Connesso come ${res.username}!`, 'win');
           }
 
           this.busy = false;

@@ -401,7 +401,7 @@ export class HUD {
   setCloudStatus({ session }) {
     if (this._elements.overlayAuthBtn) {
       this._elements.overlayAuthBtn.textContent = session?.username
-        ? `☁️ Account: @${session.username} (Cloud Attivo)`
+        ? `☁️ Account: ${session.username} (Cloud Attivo)`
         : '☁️ Accedi / Salva Progressi nel Cloud';
     }
   }

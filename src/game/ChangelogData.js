@@ -1,15 +1,22 @@
-export const APP_VERSION = '5.1.0';
+export const APP_VERSION = '5.1.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.1.1',
+    title: '✨ Rimossa la chiocciola (@) davanti agli username ovunque!',
+    tag: 'ATTUALE',
+    changes: [
+      '🧹 Tolta la "@" davanti a tutti gli username in Account, Classifica, Bacheca, Record, Telefono, Pannello Admin e notifiche per evitare confusione al login.',
+    ],
+  },
+  {
     version: '5.1.0',
     title: '🔑 Codice di Recupero Personale, Cambio Password & Pannello Admin!',
-    tag: 'ATTUALE',
     changes: [
       '🔑 Codice di Recupero Personale (BERO-XXXX-XXXX-XXXX) per ogni account: generabile e rigenerabile dalla scheda Account → Sicurezza (e mostrato automaticamente alla registrazione), salvato con hash PBKDF2 sicuro!',
       '🆘 Nuova scheda "Recupera" al login: se dimentichi la password puoi reimpostarla da solo usando username + codice di recupero, mantenendo intatto tutto il salvataggio cloud!',
       '🔒 Aggiunto cambio password autonomo dalla scheda Account → Sicurezza.',
-      '🛡️ Pannello Admin riservato a @AlexArrig (verifica server su sessione autenticata) per consultare gli utenti registrati e resettare password temporanee in un clic senza perdere i salvataggi.',
+      '🛡️ Pannello Admin riservato a AlexArrig (verifica server su sessione autenticata) per consultare gli utenti registrati e resettare password temporanee in un clic senza perdere i salvataggi.',
     ],
   },
   {

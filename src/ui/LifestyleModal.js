@@ -248,7 +248,7 @@ export class LifestyleModal {
               <span class="shop-icon">👑</span>
               <div>
                 <div class="shop-item-title">${t.label}</div>
-                <div class="shop-item-desc">Appare accanto al tuo @username nella Classifica Amici!</div>
+                <div class="shop-item-desc">Appare accanto al tuo username nella Classifica Amici!</div>
               </div>
             </div>
             ${

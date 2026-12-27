@@ -283,7 +283,7 @@ export class PhoneModal {
               <button type="button" class="phone-app" data-app="auth">
                 <span class="phone-app-icon">☁️</span>
                 <strong>Cloud</strong>
-                <small>${username ? `@${escapeHtml(username)}` : 'Accedi'}</small>
+                <small>${username ? escapeHtml(username) : 'Accedi'}</small>
               </button>
 
               <button type="button" class="phone-app" data-app="settings">
@@ -381,7 +381,7 @@ export class PhoneModal {
                   <div class="wall-msg">
                     <div class="wall-msg-head">
                       <strong>${escapeHtml(d.icon)} ${escapeHtml(d.name)}</strong>
-                      <span>${escapeHtml(d.mealSlot.toUpperCase())} · @${escapeHtml(d.author)}</span>
+                      <span>${escapeHtml(d.mealSlot.toUpperCase())} · ${escapeHtml(d.author)}</span>
                     </div>
                     <div class="wall-msg-body">${escapeHtml(d.hint)}</div>
                   </div>
@@ -622,7 +622,7 @@ export class PhoneModal {
             <div class="settings-box settings-danger-box">
               <div class="shop-item-title">🗑️ Ricomincia da Capo</div>
               <div class="shop-item-desc">
-                Azzera saldo, giorno, Jeep, console, trofei e obiettivi per ripartire dal Giorno 1 con 150 €${username ? ` (aggiorna anche il salvataggio cloud @${escapeHtml(username)})` : ''}.
+                Azzera saldo, giorno, Jeep, console, trofei e obiettivi per ripartire dal Giorno 1 con 150 €${username ? ` (aggiorna anche il salvataggio cloud ${escapeHtml(username)})` : ''}.
               </div>
               ${
                 this.confirmReset

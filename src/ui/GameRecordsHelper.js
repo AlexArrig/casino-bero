@@ -75,7 +75,7 @@ export async function mountGameRecordsCard(targetEl, gameId, gameState) {
               <div class="lb-row ${isMe ? 'lb-me' : ''}">
                 <div class="lb-rank">${medal}</div>
                 <div class="lb-info">
-                  <div class="lb-name">${r.localOnly ? escapeHtml(r.username) : `@${escapeHtml(r.username)}`}</div>
+                  <div class="lb-name">${escapeHtml(r.username)}</div>
                   ${r.detail ? `<div class="lb-meta">${escapeHtml(r.detail)}</div>` : ''}
                 </div>
                 <div class="lb-score">${formatRecordScore(gameId, r.score)}</div>

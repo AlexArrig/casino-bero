@@ -143,7 +143,7 @@ export class SocialModal {
                     <div class="lb-rank">${medal}</div>
                     <div class="lb-info">
                       <div class="lb-name">
-                        @${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}${entry.sameSeed ? ' 📅' : ''}
+                        ${escapeHtml(entry.username)} ${entry.hasJeep ? '🚙' : ''}${entry.sameSeed ? ' 📅' : ''}
                         ${ascHtml}
                         ${starsHtml}
                         ${entry.vipTitle ? `<span class="lb-vip-pill">${escapeHtml(entry.vipTitle)}</span>` : ''}
@@ -208,7 +208,7 @@ export class SocialModal {
                 return `
                   <div class="wall-msg ${isVip ? 'vip-gold' : ''}">
                     <div class="wall-msg-head">
-                      <strong>${isVip ? '👑 ' : ''}@${escapeHtml(m.username)}</strong>
+                      <strong>${isVip ? '👑 ' : ''}${escapeHtml(m.username)}</strong>
                       <span>${formatTimeAgo(m.createdAt)}</span>
                     </div>
                     <div class="wall-msg-body">${escapeHtml(cleanText)}</div>
@@ -289,7 +289,7 @@ export class SocialModal {
                   <div class="lb-row ${isMe ? 'lb-me' : ''}">
                     <div class="lb-rank">${medal}</div>
                     <div class="lb-info">
-                      <div class="lb-name">${r.localOnly ? escapeHtml(r.username) : `@${escapeHtml(r.username)}`}</div>
+                      <div class="lb-name">${escapeHtml(r.username)}</div>
                       ${r.detail ? `<div class="lb-meta">${escapeHtml(r.detail)}</div>` : ''}
                     </div>
                     <div class="lb-score">${formatRecordScore(selMeta.id, r.score)}</div>
@@ -443,7 +443,7 @@ export class SocialModal {
                   <div class="lb-row ${isMe ? 'lb-me' : ''}">
                     <div class="lb-rank">${medal}</div>
                     <div class="lb-info">
-                      <div class="lb-name">${r.localOnly ? escapeHtml(r.username) : `@${escapeHtml(r.username)}`}</div>
+                      <div class="lb-name">${escapeHtml(r.username)}</div>
                       ${r.detail ? `<div class="lb-meta">${escapeHtml(r.detail)}</div>` : ''}
                     </div>
                     <div class="lb-score">${formatRecordScore(selMeta.id, r.score)}</div>

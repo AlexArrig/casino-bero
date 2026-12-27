@@ -529,7 +529,7 @@ export default {
           .first();
         if (!codeRow) {
           return jsonResponse(
-            { ok: false, error: 'Questo account non ha un codice di recupero: chiedi un reset all’admin @AlexArrig!' },
+            { ok: false, error: 'Questo account non ha un codice di recupero: chiedi un reset all’admin AlexArrig!' },
             401
           );
         }
@@ -578,12 +578,12 @@ export default {
         });
       }
 
-      // GET /api/admin/users (Riservato esclusivamente a @AlexArrig!)
+      // GET /api/admin/users (Riservato esclusivamente a AlexArrig!)
       if (pathname === '/api/admin/users' && request.method === 'GET') {
         const user = await getAuthenticatedUser(request, db);
         if (!user) return jsonResponse({ ok: false, error: 'Non autenticato' }, 401);
         if (!isAdminUser(user)) {
-          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin @AlexArrig.' }, 403);
+          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin AlexArrig.' }, 403);
         }
         await ensureAscensionColumn(db);
         await ensureRecoveryTable(db);
@@ -615,12 +615,12 @@ export default {
         });
       }
 
-      // POST /api/admin/reset-password (Riservato esclusivamente a @AlexArrig!)
+      // POST /api/admin/reset-password (Riservato esclusivamente a AlexArrig!)
       if (pathname === '/api/admin/reset-password' && request.method === 'POST') {
         const user = await getAuthenticatedUser(request, db);
         if (!user) return jsonResponse({ ok: false, error: 'Non autenticato' }, 401);
         if (!isAdminUser(user)) {
-          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin @AlexArrig.' }, 403);
+          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin AlexArrig.' }, 403);
         }
 
         const parsed = await readBoundedJson(request);
@@ -640,7 +640,7 @@ export default {
           .bind(targetUsername)
           .first();
         if (!target) {
-          return jsonResponse({ ok: false, error: `Utente @${targetUsername} non trovato.` }, 404);
+          return jsonResponse({ ok: false, error: `Utente ${targetUsername} non trovato.` }, 404);
         }
 
         const newSalt = generateRandomHex(16);
@@ -884,7 +884,7 @@ export default {
         const hintRaw = typeof parsed.data.hint === 'string' ? parsed.data.hint.trim() : '';
         const hint = hintRaw.length >= 4
           ? hintRaw.slice(0, 120)
-          : `Ricetta proposta da @${user.username} per la Friggitora!`;
+          : `Ricetta proposta da ${user.username} per la Friggitora!`;
 
         if (!mealSlot) {
           return jsonResponse({ ok: false, error: 'Seleziona Pranzo, Merenda o Cena.' }, 400);
