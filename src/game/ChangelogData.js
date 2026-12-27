@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.24.0';
+export const APP_VERSION = '5.25.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.25.0',
+    title: '🎡 Vincite con la Ruota Pazza e Freccette più ferme',
+    tag: 'ATTUALE',
+    changes: [
+      '🎡 Il messaggio di vincita di ogni minigioco mostra già la cifra moltiplicata dalla Ruota Pazza, con il motivo: "🎡 Ruota Pazza ×10: +3.690 € in più".',
+      '🐞 Aviator: il bonus della Ruota Pazza veniva contato due volte per ogni vincita e consumava 2 colpi su 5. Ora ne consuma 1.',
+      '🎯 Freccette: a ogni rank il mirino oscilla un po’ meno (al Rank 10 meno della metà). Le quote restano fisse a ×1,1 / ×1,7 / ×3,25: il rank ora aiuta la mira invece di alzare le quote.',
+    ],
+  },
+  {
     version: '5.24.0',
     title: '🏅 Perk Maestro al Rank 10',
-    tag: 'ATTUALE',
     changes: [
       '🏅 Ogni minigioco ha un Perk Maestro permanente al Rank 10: lo vedi nel riquadro del Rank (🔒 finché non ci arrivi).',
       '💣 Padella: 👃 Naso da Friggitora, numeri delle patate bollenti vicine sulle prime 3 padelle scoperte rischiando. Il moltiplicatore sale in base al rischio vero della padella.',

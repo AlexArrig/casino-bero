@@ -17,7 +17,9 @@ export function rankBadgeHtml(gameState, key, mode) {
   const effect =
     key === 'poker'
       ? 'avversari meno attenti'
-      : `vincite ×${info.mult.toFixed(2)}`;
+      : key === 'darts'
+        ? 'mirino più fermo'
+        : `vincite ×${info.mult.toFixed(2)}`;
   const next =
     info.nextXp != null
       ? `prossimo tra ${info.playsToNext} ${playsWord(key, info.playsToNext)}${info.boosted ? ' ⚡' : ''}`

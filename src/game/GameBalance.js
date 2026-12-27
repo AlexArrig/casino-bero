@@ -406,6 +406,8 @@ export function rankRtp(key, rank, mode) {
  * dato dai rank, sotto 1 (malus) riduce tutto.
  */
 export function rankWinMultiplier(key, rank, { mode, progression = 1 } = {}) {
+  // Freccette: il rank rende il mirino più fermo (dartsSwayScale) invece di alzare le quote.
+  if (key === 'darts') return 1;
   const target = tableRtp(rankGameMinutes(key, mode));
   const base = RANK_RULES.rank1Rtp;
   const edge = rankRtp(key, rank, mode) - base;
@@ -454,6 +456,14 @@ export const raceSpeedForRank = (rank) =>
 
 /** Testo del vantaggio attuale e del prossimo sblocco del rank, per il riquadro del rank. */
 export function rankPerkInfo(key, rank) {
+  if (key === 'darts') {
+    const sc = dartsSwayScale(rank);
+    const nx = dartsSwayScale(rank + 1);
+    return {
+      now: rank <= 1 ? 'mirino normale' : `mirino più fermo (oscilla ×${sc.toFixed(2)})`,
+      next: nx < sc ? `rank ${rank + 1}: ancora più fermo` : null,
+    };
+  }
   const p = RANK_PERKS[key];
   if (!p) return null;
   const at = (list, word, plural) => {
@@ -591,7 +601,11 @@ export function diceBetsFor(n) {
 // Il mirino segue il puntatore e ondeggia (sway, in raggi del bersaglio) con un otto
 // lento; al lancio la freccia devia con un errore gaussiano (scatter). Chi aspetta che
 // il mirino passi sul punto voluto fa di più: è la bravura che il rank premia.
-export const DARTS_AIM = { sway: 0.08, swaySpeed: 0.0021, scatter: 0.06 };
+export const DARTS_AIM = { sway: 0.08, swaySpeed: 0.0021, scatter: 0.06, swayPerRank: 0.06, minSwayScale: 0.45 };
+
+/** Oscillazione del mirino delle Freccette rispetto al rank 1: cala a ogni rank. */
+export const dartsSwayScale = (rank = 1) =>
+  Math.max(DARTS_AIM.minSwayScale, 1 - DARTS_AIM.swayPerRank * (Math.max(1, Math.floor(rank || 1)) - 1));
 
 // -----------------------------------------------------------------------------
 // Ruota Pazza del Berò (v5.23.0): in Cucina, 1 giro al giorno.

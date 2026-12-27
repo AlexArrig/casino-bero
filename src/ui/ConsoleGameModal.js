@@ -142,10 +142,22 @@ export class ConsoleGameModal {
     const label =
       rawPayout > 0 ? `${consoleMeta?.icon || '🎮'} ${title}` : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`;
     const res = isAviator
-      ? this.gameState.recordAviatorRound(stake, rawPayout, label)
+      ? this.gameState.recordAviatorRound(stake, rawPayout, null)
       : this.gameState.recordConsoleMiniGame(this.consoleId, stake, rawPayout, label);
     const ledgerCat = isAviator ? 'aviator' : 'console';
     if (res.ok) this.gameState.recordLedger(ledgerCat, { spent: res.stake, won: res.payout || 0, play: true });
+    // Ruota Pazza: la vincita mostrata è già moltiplicata, col motivo scritto.
+    const crazy = isAviator ? this.gameState.takeCrazyBonus('aviator') : null;
+    if (crazy) {
+      res.payout = (res.payout || 0) + crazy.extra;
+      res.delta = (res.delta || 0) + crazy.extra;
+    }
+    if (isAviator && res.ok) {
+      this.gameState.notify(
+        crazy ? `${label}: +${res.payout.toLocaleString('it-IT')} € · ${crazy.text}` : label,
+        (res.delta || 0) >= 0 ? 'win' : 'loss'
+      );
+    }
     if (isAviator && (res.payout || 0) > 0) {
       this.gameState.submitRecord('aviator', res.payout, title);
     }
@@ -155,7 +167,7 @@ export class ConsoleGameModal {
     const delta = res.delta || 0;
     const deltaLabel =
       delta > 0
-        ? `+${delta} € netti (incassati ${res.payout} €)`
+        ? `+${delta.toLocaleString('it-IT')} € netti (incassati ${res.payout.toLocaleString('it-IT')} €)${crazy ? ` · 🎡 ×${crazy.mult}` : ''}`
         : delta < 0
           ? `${delta} €`
           : 'Pari (0 €)';
@@ -176,6 +188,7 @@ export class ConsoleGameModal {
           <div class="result-banner ${won ? 'win' : 'loss'}">
             <div class="result-title">${won ? `🎉 ${deltaLabel}` : `💥 PERSO! ${deltaLabel}`}</div>
             <div class="result-quote">${summary}</div>
+            ${crazy ? `<div class="result-quote cw-win-line">${crazy.text}</div>` : ''}
           </div>
           <div class="morning-subcard">
             Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong>${isAviator ? '' : ` · Partite rimaste oggi: <strong>${playsLeft}/3</strong>`}

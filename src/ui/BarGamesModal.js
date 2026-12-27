@@ -15,6 +15,7 @@ import {
   computeMinesMultiplier,
   diceBetsFor,
   minesHintsForRank,
+  dartsSwayScale,
   minesBombChances,
   minesNeighbors,
   MINES_RULES,
@@ -464,6 +465,7 @@ export class BarGamesModal {
           onThrow: (hit) => this._onDartThrown(hit),
         });
         this._dartsEngine.steadyLast = Boolean(this.gameState.hasMasterPerk?.('darts'));
+        this._dartsEngine.swayScale = dartsSwayScale(this.gameState.getGameRank('darts'));
         this._dartsEngine.setDarts(this._darts.darts, this._darts.darts.length < 3);
       }
     }
@@ -554,6 +556,17 @@ export class BarGamesModal {
       ${m.result ? `<div class="result-banner ${m.result.won ? 'win' : 'loss'}"><div class="result-title">${m.result.title}</div><div class="result-quote">${m.result.text}</div></div>` : ''}
       <div class="mines-grid">${cellsHtml}</div>
     `;
+  }
+
+  /** Ruota Pazza: porta la vincita del messaggio al totale moltiplicato e ne scrive il motivo. */
+  _withCrazy(cat, res, payout) {
+    const cz = this.gameState.takeCrazyBonus?.(cat);
+    if (!cz || !res) return res;
+    const from = `+${payout.toLocaleString('it-IT')} €`;
+    const to = `+${(payout + cz.extra).toLocaleString('it-IT')} €`;
+    res.title = `${res.title.includes(from) ? res.title.replace(from, to) : `${res.title} ${to}`} 🎡 ×${cz.mult}`;
+    res.text = `${res.text} · ${cz.text}`;
+    return res;
   }
 
   /** Moltiplicatore base: col Naso da Friggitora cresce col rischio vero di ogni padella scoperta. */
@@ -676,11 +689,11 @@ export class BarGamesModal {
     gs.recordLedger('mines', { spent: m.bet, won: payout, play: true });
     gs.submitRecord('mines', payout, `${m.revealed.size} sicure (${mult.toFixed(2)}x)`);
     gs.advanceClock(GAME_MINUTES.mines);
-    m.result = {
+    m.result = this._withCrazy('mines', {
       won: true,
       title: `🥔 INCASSATO +${payout.toLocaleString('it-IT')} € (${mult.toFixed(2)}x)!`,
       text: `Hai trovato ${m.revealed.size} Finocchini/Patate d'Oro senza bruciarti!`,
-    };
+    }, payout);
     if (shouldRender) this.render();
   }
 
@@ -904,7 +917,7 @@ export class BarGamesModal {
       if (slotMult >= 3.5) gs.emitConfetti();
     }
 
-    this._plinko.lastResult = {
+    this._plinko.lastResult = this._withCrazy('plinko', {
       won,
       title: won
         ? `${ball.golden ? '🥇 PATATA D’ORO' : '🥔 CENTRO'} ${slotMult}x! +${payout.toLocaleString('it-IT')} €`
@@ -912,7 +925,7 @@ export class BarGamesModal {
       text: won
         ? `La Patata Novella è rimbalzata nella tasca d’oro ${slotMult}x!`
         : `Rimbalzo sfortunato al centro (${slotMult}x), spamma ancora!`,
-    };
+    }, payout);
   }
 
   _ensurePlinkoLoop() {
@@ -1396,11 +1409,11 @@ export class BarGamesModal {
           const payout = this._payoutWin(b.bet * winMult, true, b.mode);
           gs.recordLedger('briscola', { spent: b.bet, won: payout, play: true, mode: b.mode });
           gs.submitRecord('briscola', payout, `${b.playerPts}–${b.aiPts} vs ${oppName}`);
-          b.result = {
+          b.result = this._withCrazy('briscola', {
             tone: 'win',
             title: `🏆 BRISCOLA VINTA (${b.playerPts}–${b.aiPts})! +${payout.toLocaleString('it-IT')} €`,
             text: `Hai stracciato ${oppName} al tavolino verde del bar!`,
-          };
+          }, payout);
         } else if (b.playerPts === b.aiPts) {
           gs.addChips(b.bet);
           gs.recordLedger('briscola', { spent: b.bet, won: b.bet, play: true, mode: b.mode });
@@ -1549,11 +1562,11 @@ export class BarGamesModal {
           const payout = this._payoutWin(bet * winner.mult, winner.mult >= 5);
           gs.recordLedger('race', { spent: bet, won: payout, play: true });
           gs.submitRecord('race', payout, `${winner.icon} ${winner.name} (${winner.mult}x)`);
-          this._race.result = {
+          this._race.result = this._withCrazy('race', {
             won: true,
             title: `🏆 VINCE ${winner.icon} ${winner.name.toUpperCase()} (${this._rankQuote(winner.mult)}x)! +${payout.toLocaleString('it-IT')} €`,
             text: 'Volata pazzesca fino al traguardo! Hai azzeccato il mezzo giusto!',
-          };
+          }, payout);
         } else {
           // Piazzato (Perk Maestro): se il tuo mezzo arriva 2°, ti torna metà puntata.
           const second = speeds.map((sp, i) => [sp, i]).filter(([, i]) => i !== winnerIdx).sort((a, b) => b[0] - a[0])[0]?.[1];
@@ -1729,11 +1742,11 @@ export class BarGamesModal {
       const sums = finals.map((f) => f.reduce((a, b) => a + b, 0)).join(', ');
       this._dice.result =
         hits > 0
-          ? {
+          ? this._withCrazy('dice', {
               won: totalWon >= spent,
               title: `🎲 ${tables > 1 ? `${hits} su ${tables} presi` : `PRESO ${sums}`}! +${totalWon.toLocaleString('it-IT')} €`,
               text: `${spec.label} · ${this._rankQuote(spec.mult)}x${luckyNote}${tables > 1 ? ` · netto ${totalWon - spent >= 0 ? '+' : ''}${(totalWon - spent).toLocaleString('it-IT')} €` : ''}`,
-            }
+            }, totalWon)
           : {
               won: false,
               title: `🎲 Uscito ${sums}`,
@@ -1816,11 +1829,11 @@ export class BarGamesModal {
       const payout = this._payoutWin(f.bet * FOOSBALL_MULT, true);
       gs.recordLedger('foosball', { spent: f.bet, won: payout, play: true });
       gs.submitRecord('foosball', payout, `${pScore}–${aiScore} vs ${oppName}`);
-      f.result = {
+      f.result = this._withCrazy('foosball', {
         won: true,
         title: `⚽ VITTORIA AL BILIARDINO (${pScore}–${aiScore})! +${payout.toLocaleString('it-IT')} €`,
         text: `Gancio secco all'incrocio! ${oppName} lancia le stecche sul bancone!`,
-      };
+      }, payout);
     } else {
       gs.recordLedger('foosball', { spent: f.bet, won: 0, play: true });
       gs.recordGamblingOutcome(false);
@@ -1923,11 +1936,11 @@ export class BarGamesModal {
           const payout = this._payoutWin(d.bet * mult, mult >= 5);
           gs.recordLedger('darts', { spent: d.bet, won: payout, play: true });
           gs.submitRecord('darts', d.total, `${breakdown} (+${payout.toLocaleString('it-IT')} €)`);
-          d.result = {
+          d.result = this._withCrazy('darts', {
             won: true,
             title: `🎯 ${d.total} PUNTI (${this._rankQuote(mult)}x)! +${payout.toLocaleString('it-IT')} €`,
             text: `Mano ferma da campione del bar (${breakdown})!`,
-          };
+          }, payout);
         } else {
           gs.recordLedger('darts', { spent: d.bet, won: 0, play: true });
           if (d.total > 0) gs.submitRecord('darts', d.total, breakdown);

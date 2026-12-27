@@ -605,6 +605,12 @@ export class CasinoGamesModal {
           ? `SOGNO DEL BERÒ! ${many} (${shownMult}x${merc}): +${totalWon.toLocaleString('it-IT')} €!`
           : `${many} (${shownMult}x${merc})! Incassi +${totalWon.toLocaleString('it-IT')} €${landed.length > 1 ? ` · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €` : ''}!`,
       };
+      const cz = gs.takeCrazyBonus?.('roulette');
+      if (cz) {
+        const r = this._rouletteResult;
+        r.text = `${r.text.replace(`+${totalWon.toLocaleString('it-IT')} €`, `+${(totalWon + cz.extra).toLocaleString('it-IT')} €`)} ${cz.text}`;
+        r.won = true;
+      }
     } else {
       gs.emitSound('loss');
       this._rouletteResult = {
@@ -1289,6 +1295,15 @@ export class CasinoGamesModal {
       else bj.resultTitle = `👩 La Friggitora vince il giro (${wins}/${handsN} mani tue)`;
       const dealerTxt = dScore > 21 ? `sballata a ${dScore}` : `${dScore}`;
       bj.resultMsg = `Friggitora ${dealerTxt} · puntati ${totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${naturals ? ` · ${naturals} Blackjack!` : ''}${extra}`;
+    }
+    // Ruota Pazza: vincita del titolo già moltiplicata, col motivo scritto.
+    const cz = gs.takeCrazyBonus?.('blackjack');
+    if (cz && bj.resultTitle) {
+      const from = `+${totalWon.toLocaleString('it-IT')} €`;
+      const to = `+${(totalWon + cz.extra).toLocaleString('it-IT')} €`;
+      bj.resultTitle = `${bj.resultTitle.includes(from) ? bj.resultTitle.replace(from, to) : `${bj.resultTitle} ${to}`} 🎡 ×${cz.mult}`;
+      bj.resultMsg = `${bj.resultMsg} · ${cz.text}`;
+      bj.tone = 'win';
     }
     if (naturals || anyCrit) {
       gs.emitSound('jackpot');

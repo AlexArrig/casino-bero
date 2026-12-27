@@ -2750,6 +2750,18 @@ export class GameState {
     return { ok: true, ...this.crazyWheel };
   }
 
+  /**
+   * Bonus della Ruota Pazza appena dato a questo gioco (e lo consuma), per il messaggio di vincita:
+   * { extra, mult, text } oppure null.
+   */
+  takeCrazyBonus(category) {
+    const b = this._lastCrazyBonus;
+    if (!b || b.category !== category) return null;
+    this._lastCrazyBonus = null;
+    const left = b.winsLeft > 0 ? `ancora ${b.winsLeft} ${b.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'}` : 'ultima vincita potenziata di oggi';
+    return { ...b, text: `🎡 Ruota Pazza ×${b.mult}: +${b.extra.toLocaleString('it-IT')} € in più (${left})` };
+  }
+
   /** Vincite nette di un minigioco: le prime 5 del giorno sul gioco della Ruota valgono × moltiplicatore. */
   _applyCrazyWheelBonus(category, spent, won) {
     const cw = this.getCrazyWheelToday();
@@ -2768,10 +2780,10 @@ export class GameState {
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
-    this.notify(
-      `🎡 RUOTA PAZZA ×${cw.mult} su ${meta?.icon || ''} ${meta?.name || category}: +${extra.toLocaleString('it-IT')} € extra!${cw.winsLeft > 0 ? ` (ancora ${cw.winsLeft} ${cw.winsLeft === 1 ? 'vincita' : 'vincite'})` : ' (finito per oggi)'}`,
-      'win'
-    );
+    // Il gioco lo scrive nel suo messaggio di vincita (takeCrazyBonus).
+    // Più vincite nello stesso colpo (più palline, tiri, slot): si sommano.
+    const prev = this._lastCrazyBonus?.category === category ? this._lastCrazyBonus.extra : 0;
+    this._lastCrazyBonus = { category, extra: prev + extra, mult: cw.mult, winsLeft: cw.winsLeft, name: meta?.name || category };
     return extra;
   }
 
@@ -4430,10 +4442,12 @@ export class GameState {
     }
     if (!results.length) return { ok: false, message: 'Soldi insufficienti!' };
     const totalBet = results.reduce((a, r) => a + r.bet, 0);
-    const totalPayout = results.reduce((a, r) => a + r.payout, 0);
+    // Ruota Pazza: il totale mostrato include già il bonus, col motivo (crazy.text).
+    const crazy = this.takeCrazyBonus('slots');
+    const totalPayout = results.reduce((a, r) => a + r.payout, 0) + (crazy?.extra || 0);
     this._saveLocal();
     this._emit('stateChange');
-    return { ok: true, results, totalBet, totalPayout, advanced };
+    return { ok: true, results, totalBet, totalPayout, advanced, crazy };
   }
 
   /** Slot Avanzata: 3 rulli × 3 file, 5 linee. La puntata si divide sulle linee. */
@@ -4946,7 +4960,6 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
     if (label) this.notify(label, delta >= 0 ? 'win' : 'loss');
-    this._applyCrazyWheelBonus('aviator', stake, payout);
     // Paracadute (Perk Maestro): 1 volta al giorno, se l'aereo vola via ti torna la puntata.
     let parachute = 0;
     if (payout <= 0 && stake > 0 && this.hasMasterPerk('aviator') && !this.todayFlags.parachuteUsed) {

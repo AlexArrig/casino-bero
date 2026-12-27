@@ -144,7 +144,7 @@ export class SlotModal {
       const n = batch.results.length;
       this.gameState.notify(
         batch.totalPayout > 0
-          ? `🎰 ${n > 1 ? `${n} slot: ` : ''}incassi +${batch.totalPayout.toLocaleString('it-IT')} € (${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} € netti)`
+          ? `🎰 ${n > 1 ? `${n} slot: ` : ''}incassi +${batch.totalPayout.toLocaleString('it-IT')} € (${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} € netti)${batch.crazy ? ` · ${batch.crazy.text}` : ''}`
           : `🎰 ${n > 1 ? `${n} slot a vuoto` : 'Giro a vuoto'} (-${batch.totalBet.toLocaleString('it-IT')} €)`,
         batch.totalPayout > batch.totalBet ? 'win' : 'loss'
       );
@@ -424,12 +424,14 @@ export class SlotModal {
         ? `😅 ${n > 1 ? `${n} SLOT A VUOTO` : 'GIRO A VUOTO'}`
         : `${tris ? '🌟' : '🎉'} +${b.totalPayout.toLocaleString('it-IT')} €${n > 1 ? ` su ${n} slot` : ''}`;
     const quote =
-      n === 1 && !b.advanced
-        ? b.results[0].message
-        : `Puntati ${b.totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${tris ? ` · ${tris} tris!` : ''}`;
+      (n === 1 && !b.advanced
+        ? b.crazy
+          ? b.results[0].message.replace(`+${b.results[0].payout.toLocaleString('it-IT')} €`, `+${b.totalPayout.toLocaleString('it-IT')} €`)
+          : b.results[0].message
+        : `Puntati ${b.totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${tris ? ` · ${tris} tris!` : ''}`) + (b.crazy ? ` · ${b.crazy.text}` : '');
     return `
       <div class="result-banner ${net >= 0 && b.totalPayout > 0 ? 'win' : 'loss'}">
-        <div class="result-title">${title}</div>
+        <div class="result-title">${title}${b.crazy ? ` 🎡 ×${b.crazy.mult}` : ''}</div>
         <div class="result-quote">${quote}</div>
       </div>`;
   }

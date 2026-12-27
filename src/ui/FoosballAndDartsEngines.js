@@ -5,9 +5,10 @@
 import { DARTS_AIM, FOOSBALL_RULES } from '../game/GameBalance.js';
 
 /** Ondeggiamento del mirino delle Freccette dopo `ms` millisecondi (in raggi del bersaglio). */
-export function dartsSway(ms) {
+export function dartsSway(ms, scale = 1) {
   const t = ms * DARTS_AIM.swaySpeed;
-  return { nx: Math.sin(t * 1.35) * DARTS_AIM.sway, ny: Math.sin(t * 1.95 + 0.6) * DARTS_AIM.sway };
+  const a = DARTS_AIM.sway * scale;
+  return { nx: Math.sin(t * 1.35) * a, ny: Math.sin(t * 1.95 + 0.6) * a };
 }
 
 /** Errore gaussiano del lancio (Box-Muller). */
@@ -392,6 +393,8 @@ export class DartsBoardEngine {
     this._touchAiming = false;
     // Mano ferma (Perk Maestro): l'ultima freccetta oscilla molto meno.
     this.steadyLast = false;
+    // Rank: il mirino oscilla meno a ogni rank (dartsSwayScale).
+    this.swayScale = 1;
 
     // Mouse: il mirino segue il puntatore e si tira col clic.
     // Dito: si mira trascinando e si tira sollevando il dito.
@@ -553,7 +556,7 @@ export class DartsBoardEngine {
 
     // Mirino: segue il puntatore e ondeggia piano (dartsSway)
     if (this._active) {
-      const sway = dartsSway(now - this._startTs);
+      const sway = dartsSway(now - this._startTs, this.swayScale);
       const calmSway = this._isSteadyDart() ? 0.3 : 1;
       this._aim.nx = this._pointer.nx + sway.nx * calmSway;
       this._aim.ny = this._pointer.ny + sway.ny * calmSway;
