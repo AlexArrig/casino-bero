@@ -1,10 +1,17 @@
-export const APP_VERSION = '4.3.0';
+export const APP_VERSION = '4.3.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.3.1',
+    title: '⛽ Amore e Ottani — Versione Ufficiale IP di Bicchio!',
+    tag: 'ATTUALE',
+    changes: [
+      '⛽ Aggiornato il brano "Amore e Ottani" nella Radio Hi-Fi del Berò con la nuova versione ufficiale dedicata all’IP di Bicchio!',
+    ],
+  },
+  {
     version: '4.3.0',
     title: '🎶 Radio Hi-Fi 2.0: 5 Hit Fisse del Berò + Replay, Skip, Next & Shuffle!',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Aggiunti 4 nuovi brani ufficiali fissi alla Playlist del Berò (ora 5 hit complete sempre pronte!): 👑 Berò il Campione, ⛽ Amore e Ottani, 🐆 Il Maffucci può aspettare, 🍳 La Friggitora e 🚴 Posizione da combattente!',
       '🎛️ Nuovi comandi completi del player Radio: ⏮️ Indietro, ▶️/⏸️ Play/Pausa, ⏭️ Next/Skip, ↺ Replay dall’inizio, 🔀 Shuffle casuale (con cronologia per tornare al brano precedente) e 🔁 Auto-Next / 🔂 Loop singolo!',

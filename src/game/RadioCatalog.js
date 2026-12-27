@@ -32,8 +32,8 @@ export const RADIO_STATIONS = [
     type: 'track',
     icon: '⛽',
     name: 'Amore e Ottani',
-    subtitle: 'Merendina & cuore in riserva · Hit Fissa',
-    src: './audio/amore-e-ottani.mp3',
+    subtitle: 'Merendina all’IP & cuore in riserva · Hit Fissa',
+    src: './audio/amore-e-ottani.mp3?v=2',
   },
   {
     id: 'maffucci_aspettare',
