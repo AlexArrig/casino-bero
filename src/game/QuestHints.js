@@ -70,7 +70,7 @@ const HINTS = {
   juve: { hint: '📺 Camera del Berò · TV quando gioca la Juve' },
   dad: { hint: '🛏️ Camera del Berò · scappa al Letto quando arrivano Babbo o INPS' },
   vac: { hint: '📱 Luoghi › Vacanze (vale anche una gita in giornata)', targets: ['app:vacations', 'act:book-vac', 'act:day-trip'] },
-  vacAll: { hint: '📱 Luoghi › Vacanze', targets: ['app:vacations', 'act:book-vac'] },
+  vacAll: { hint: '📱 Luoghi › Vacanze (valgono anche le gite in giornata)', targets: ['app:vacations', 'act:book-vac', 'act:day-trip'] },
   cards: { hint: '📱 Carte › Bustine', targets: ['app:cards', 'act:buy-pack'] },
   scooter: { hint: '📱 Negozio › Liberty 150S', targets: ['app:shop', 'act:buy-scooter'] },
   console: { hint: '📱 Negozio › Console', targets: ['app:shop', 'act:buy-console'] },

@@ -192,7 +192,17 @@ export const DARTS_TIERS = [
 // (sopra la soglia minima k) il ritorno atteso è lo stesso, targetRtp(minuti).
 // Col rank cala (senza scriverlo in gioco) la probabilità del crash immediato: il resto
 // della curva si ritara da solo con k, quindi il ritorno atteso non cambia.
-export const AVIATOR_RULES = { instantCrashChance: 0.06, instantCrashPerRank: 0.005, minInstantCrash: 0.01, maxMult: 50 };
+export const AVIATOR_RULES = {
+  instantCrashChance: 0.06,
+  instantCrashPerRank: 0.005,
+  minInstantCrash: 0.01,
+  maxMult: 50,
+  // Razzo (v5.29.0): su circa 1 volo su 3 la salita iniziale è più veloce. È estratto a parte,
+  // NON dipende dal punto di crash: è spettacolo, non un indizio (altrimenti si sfrutta).
+  rocketChance: 0.33,
+  rocketBoost: 1.9,
+  rocketUntil: 3,
+};
 
 export function aviatorInstantCrashChance(rank = 1) {
   const r = Math.max(1, Math.floor(rank || 1));
@@ -207,10 +217,15 @@ export function aviatorCrashPoint(random = Math.random, rank = 1) {
   return Math.min(AVIATOR_RULES.maxMult, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100);
 }
 
-// Velocità di salita del moltiplicatore (x al secondo): 1x → 2x in ~4,5 s, poi accelera.
-export function aviatorClimbSpeed(mult) {
-  return 0.14 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.26;
+// Velocità di salita del moltiplicatore (x al secondo): 1x → 2x in ~2,6 s (v5.29.0, era ~4,5 s),
+// poi accelera. Col razzo la prima parte (fino a 3x) è quasi il doppio più veloce.
+export function aviatorClimbSpeed(mult, rocket = false) {
+  const base = 0.27 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.3;
+  return rocket && mult < AVIATOR_RULES.rocketUntil ? base * AVIATOR_RULES.rocketBoost : base;
 }
+
+/** Il razzo di questo volo: estrazione indipendente dal punto di crash. */
+export const aviatorRocket = (random = Math.random) => random() < AVIATOR_RULES.rocketChance;
 
 // -----------------------------------------------------------------------------
 // BeròStars Poker — tavoli legati alle 3 puntate unificate

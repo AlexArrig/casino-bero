@@ -199,7 +199,7 @@ export const STORY_ACTS = [
         story: 'Una statua d’oro in salotto, tre vacanze sul diario e il Ricettario che si riempie: è ora di salire di livello.',
         reqs: [
           flag('statue', 'Costruisci la Statua d’Oro', (gs) => gs.hasEndgameUpgrade('gold_statue')),
-          counter('vacAll', 'Fai {n} Vacanze da Sogno', 3, vacTrips, {
+          counter('vacAll', 'Fai {n} Vacanze o Gite in giornata', 3, vacOrTrips, {
             scaled: false,
           }),
           newDishes(25),
@@ -685,7 +685,7 @@ export const STORY_ACTS = [
         story: 'Statua d’oro e vacanze: il lusso è un dovere, alla soglia.',
         reqs: [
           flag('statue', 'Costruisci la Statua d’Oro', (gs) => gs.hasEndgameUpgrade('gold_statue')),
-          counter('vacAll', 'Fai {n} Vacanze da Sogno', 3, vacTrips, {
+          counter('vacAll', 'Fai {n} Vacanze o Gite in giornata', 3, vacOrTrips, {
             scaled: false,
           }),
           won(300000),

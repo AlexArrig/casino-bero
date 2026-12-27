@@ -4,7 +4,32 @@ import { fitGameSheet, recordsHeaderButton, registerGameSheet } from './GameShee
 
 const AVIATOR_META = { icon: '✈️', name: 'Cabinato Aviator del Berò' };
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { AVIATOR_RULES, GAME_MINUTES, aviatorClimbSpeed, aviatorCrashPoint } from '../game/GameBalance.js';
+import { AVIATOR_RULES, GAME_MINUTES, aviatorClimbSpeed, aviatorCrashPoint, aviatorRocket } from '../game/GameBalance.js';
+
+// Storico degli ultimi voli (dove sarebbe volato via l'aereo), come nell'Aviator vero.
+const AVIATOR_HIST_KEY = 'bero_aviator_history_v1';
+function readAviatorHistory() {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(AVIATOR_HIST_KEY) || '[]');
+    return Array.isArray(v) ? v.filter((x) => Number.isFinite(x)).slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+function pushAviatorHistory(x) {
+  const list = [Math.round(x * 100) / 100, ...readAviatorHistory()].slice(0, 12);
+  try {
+    window.localStorage.setItem(AVIATOR_HIST_KEY, JSON.stringify(list));
+  } catch {
+    // storage pieno o bloccato: pazienza
+  }
+}
+function aviatorHistoryHtml() {
+  const list = readAviatorHistory();
+  if (!list.length) return '<div class="aviator-history empty">Ultimi voli: ancora nessuno</div>';
+  const tone = (x) => (x >= 10 ? 'hot' : x >= 2 ? 'good' : 'low');
+  return `<div class="aviator-history"><span>Ultimi voli:</span>${list.map((x) => `<b class="${tone(x)}">${x.toFixed(2)}x</b>`).join('')}</div>`;
+}
 
 const LAST_STAKE_KEY = 'casino_bero_console_stake_v2';
 
@@ -190,6 +215,7 @@ export class ConsoleGameModal {
             <div class="result-quote">${summary}</div>
             ${crazy ? `<div class="result-quote cw-win-line">${crazy.text}</div>` : ''}
           </div>
+          ${isAviator ? aviatorHistoryHtml() : ''}
           <div class="morning-subcard">
             Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong>${isAviator ? '' : ` · Partite rimaste oggi: <strong>${playsLeft}/3</strong>`}
           </div>
@@ -459,6 +485,7 @@ export class ConsoleGameModal {
     let elapsed = 0;
     let crashAt = 1.0;
     let flyAwayT = 0;
+    let rocket = false;
     let lastTs = performance.now();
     // Potenziale mostrato già col rank di Aviator e il condizionatore.
     const aviatorPayMult =
@@ -678,7 +705,8 @@ export class ConsoleGameModal {
                 : `<button type="button" class="btn-primary big-tap-btn" data-action="fly">✈️ DECOLLA! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
             }
 
-            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''}">
+            ${aviatorHistoryHtml()}
+            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''}" data-ref="aviatorStage">
               <canvas class="aviator-canvas" data-ref="aviatorCanvas"></canvas>
               <div class="aviator-overlay">
                 <div class="aviator-status" data-ref="aviatorStatus">
@@ -721,6 +749,8 @@ export class ConsoleGameModal {
 
         // Punto di crash a ritorno costante (GameBalance.aviatorCrashPoint)
         crashAt = aviatorCrashPoint(Math.random, this.gameState.getGameRank('aviator'));
+        // Razzo: estratto a parte, non dice niente su dove volerà via l'aereo.
+        rocket = aviatorRocket();
 
         lastTs = performance.now();
         this.gameState.emitSound('click');
@@ -731,6 +761,11 @@ export class ConsoleGameModal {
         const potEl = this.root.querySelector('[data-ref="pot"]');
         const btnValEl = this.root.querySelector('[data-ref="btnVal"]');
         const statusEl = this.root.querySelector('[data-ref="aviatorStatus"]');
+        const stageEl = this.root.querySelector('[data-ref="aviatorStage"]');
+        if (rocket) {
+          stageEl?.classList.add('rocket');
+          if (statusEl) statusEl.textContent = '🚀 RAZZO! IN VOLO...';
+        }
 
         const tick = (now) => {
           if (!this.isOpen || !flying) return;
@@ -739,12 +774,17 @@ export class ConsoleGameModal {
           elapsed += dt;
 
           // Salita dolce e ben controllabile (1.0x -> 2.0x in ~4.5s, poi accelera gradualmente fino a 50x!)
-          const speed = aviatorClimbSpeed(mult);
+          const speed = aviatorClimbSpeed(mult, rocket);
+          if (rocket && mult >= AVIATOR_RULES.rocketUntil && stageEl?.classList.contains('rocket')) {
+            stageEl.classList.remove('rocket');
+            if (statusEl) statusEl.textContent = 'IN VOLO...';
+          }
           mult = Math.min(MAX_AVIATOR_MULT, mult + dt * speed);
 
           if (mult >= MAX_AVIATOR_MULT && crashAt >= MAX_AVIATOR_MULT - 0.05) {
             flying = false;
             this._stopLoops();
+            pushAviatorHistory(MAX_AVIATOR_MULT);
             const payout = this.stake > 0 ? Math.round(this.stake * MAX_AVIATOR_MULT) : Math.round(15 * MAX_AVIATOR_MULT);
             this._finishGame(
               this.stake,
@@ -759,6 +799,7 @@ export class ConsoleGameModal {
             flying = false;
             crashed = true;
             this._stopLoops();
+            pushAviatorHistory(crashAt);
             if (statusEl) statusEl.textContent = '✈️ VOLATO VIA!';
             if (multEl) multEl.textContent = `${crashAt.toFixed(2)}x`;
             // Breve animazione dell'aereo che schizza via prima della schermata finale
@@ -796,6 +837,7 @@ export class ConsoleGameModal {
         if (!flying) return;
         flying = false;
         this._stopLoops();
+        pushAviatorHistory(crashAt);
         const payout = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
         this._finishGame(
           this.stake,

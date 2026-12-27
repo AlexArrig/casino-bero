@@ -6889,3 +6889,12 @@ body.mobile-ui .chat-log {
 /* Skip al posto del pulsante per giocare: stessa posizione, niente mouse da spostare. */
 .game-skip-btn { background: linear-gradient(180deg, #64748b, #475569); }
 .result-hold { visibility: hidden; }
+
+/* Aviator: storico ultimi voli e razzo (v5.29.0) */
+.aviator-history { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0; font-size: calc(11px * var(--ui-scale, 1)); color: #cbd5e1; }
+.aviator-history.empty { opacity: 0.7; }
+.aviator-history b { padding: 2px 7px; border-radius: 999px; font-weight: 800; background: rgba(148,163,184,0.18); color: #cbd5e1; }
+.aviator-history b.good { background: rgba(139,92,246,0.25); color: #c4b5fd; }
+.aviator-history b.hot { background: rgba(236,72,153,0.28); color: #f9a8d4; }
+.aviator-stage.rocket { box-shadow: 0 0 0 2px #fb923c, 0 0 24px rgba(251,146,60,0.65); }
+.aviator-stage.rocket .aviator-status { color: #fdba74; }

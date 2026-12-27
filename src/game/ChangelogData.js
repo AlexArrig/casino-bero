@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.28.1';
+export const APP_VERSION = '5.29.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.29.0',
+    title: '🚀 Aviator col razzo e storico dei voli',
+    tag: 'ATTUALE',
+    changes: [
+      '✈️ Aviator sale più veloce: da 1x a 2x in circa 2,5 secondi (prima 4,5).',
+      '🚀 Su circa 1 volo su 3 parte il razzo: salita iniziale quasi doppia fino a 3x. È spettacolo, non un indizio: non dice dove volerà via l’aereo.',
+      '📊 Striscia "Ultimi voli" con gli ultimi 12 punti in cui l’aereo è volato via (grigio sotto 2x, viola da 2x, rosa da 10x). Circa metà dei voli arriva a 2x.',
+      '🏖️ "Fai 3 Vacanze o Gite in giornata": ora contano anche le gite.',
+      '🍳 Con la Friggitora in vacanza, se sbagli il piatto il Berò si scusa a modo suo ("Non avevo fatto la spesa!" e altre due).',
+    ],
+  },
+  {
     version: '5.28.1',
     title: '🧾 Bolletta ENEL sempre in arrivo',
-    tag: 'ATTUALE',
     changes: [
       '🐞 La Bolletta ENEL della missione non arrivava a chi aveva ancora un bollo Jeep in sospeso senza avere più la Jeep (invisibile in Bollette). Quel bollo ora viene tolto.',
       '🧾 Il controllo della missione bolletta si fa ogni giorno, all’avvio del gioco, dopo il caricamento dal cloud e al rientro dalle Vacanze da Sogno.',

@@ -1,6 +1,13 @@
 import { MEAL_SLOTS, TAKEAWAY_DISHES } from '../game/data/menuCatalog.js';
 import { POWERUPS } from '../game/ShopCatalog.js';
 
+// Piatto sbagliato con la Friggitora in vacanza: ai fornelli c'è il Berò.
+const MOM_AWAY_MISS = [
+  '😅 Non avevo fatto la spesa!',
+  '🧊 Nel frigo c’era solo un limone e mezzo!',
+  '🔥 Ho bruciato tutto, si mangia quel che resta!',
+];
+
 export class BettingModal {
   /**
    * @param {HTMLElement} container
@@ -335,7 +342,9 @@ export class BettingModal {
             ? `🎉 PRESO! Hai vinto +${progress.payout} €`
             : progress.refunded
               ? `🛋️ Polizza Divano: rimborsati ${progress.payout} €`
-              : `😅 La Friggitora ha cucinato altro!`;
+              : this.gameState.isMomAway()
+                ? MOM_AWAY_MISS[(this.gameState.dayNumber + MEAL_SLOTS.findIndex((m) => m.id === this.activeMealId)) % MOM_AWAY_MISS.length]
+                : `😅 La Friggitora ha cucinato altro!`;
 
         const quoteText = isPizzaSurprise
           ? `Pizza da asporto pagata dalla Friggitora! Boost <strong>+10%</strong> oggi e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`
