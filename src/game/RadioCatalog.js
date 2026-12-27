@@ -5,25 +5,25 @@ export const RADIO_ITEM = {
   price: 450,
   bonusPct: 3,
   description:
-    'Radio 3D in Camera + App Radio sullo Smartphone: 6 hit ufficiali del Berò con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
+    'Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (7 brani) con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.',
 };
 
 export const DEFAULT_RADIO_STATION_ID = 'retro30';
 
 /**
  * Catalogo stazioni e tracce della Radio del Berò.
- * Per aggiungere nuove canzoni ufficiali in futuro, basta copiare l'MP3 in
- * `public/audio/` e aggiungere una riga nella sezione `category: 'tracks'`.
+ * Per aggiungere nuovi brani alla Soundtrack Casinò Berò in futuro, basta copiare
+ * l'MP3 in `public/audio/` e aggiungere una riga nella sezione `category: 'tracks'`.
  */
 export const RADIO_STATIONS = [
-  // === 1. CANZONI CARICATE (PLAYLIST UFFICIALE FISSA DEL BERÒ) ===
+  // === 1. SOUNDTRACK CASINÒ BERÒ ===
   {
     id: 'bero_campione',
     category: 'tracks',
     type: 'track',
     icon: '👑',
     name: 'Berò il Campione',
-    subtitle: 'Inno Ufficiale del Berò · Hit Fissa',
+    subtitle: 'Inno Ufficiale · Soundtrack Casinò Berò',
     src: './audio/bero-il-campione.mp3',
   },
   {
@@ -32,7 +32,7 @@ export const RADIO_STATIONS = [
     type: 'track',
     icon: '⛽',
     name: 'Amore e Ottani',
-    subtitle: 'Merendina all’IP & cuore in riserva · Hit Fissa',
+    subtitle: 'Merendina all’IP & cuore in riserva · Soundtrack Casinò Berò',
     src: './audio/amore-e-ottani.mp3?v=2',
   },
   {
@@ -41,7 +41,7 @@ export const RADIO_STATIONS = [
     type: 'track',
     icon: '🐆',
     name: 'Il Maffucci può aspettare',
-    subtitle: 'INPS & Mossa del Giaguaro · Hit Fissa',
+    subtitle: 'INPS & Mossa del Giaguaro · Soundtrack Casinò Berò',
     src: './audio/il-maffucci-puo-aspettare.mp3',
   },
   {
@@ -50,7 +50,7 @@ export const RADIO_STATIONS = [
     type: 'track',
     icon: '🍳',
     name: 'La Friggitora',
-    subtitle: 'Piuma, Fero & Coscettini · Hit Fissa',
+    subtitle: 'Piuma, Fero & Coscettini · Soundtrack Casinò Berò',
     src: './audio/la-friggitora.mp3',
   },
   {
@@ -59,7 +59,7 @@ export const RADIO_STATIONS = [
     type: 'track',
     icon: '🚴',
     name: 'Posizione da combattente',
-    subtitle: 'Spicchiurito SSL Rocket League · Hit Fissa',
+    subtitle: 'Spicchiurito SSL Rocket League · Soundtrack Casinò Berò',
     src: './audio/posizione-da-combattente.mp3',
   },
   {
@@ -68,8 +68,17 @@ export const RADIO_STATIONS = [
     type: 'track',
     icon: '📩',
     name: 'PEC del peccato',
-    subtitle: 'Preventivo certificato & listino VIP · Hit Fissa',
+    subtitle: 'Preventivo certificato & listino VIP · Soundtrack Casinò Berò',
     src: './audio/pec-del-peccato.mp3',
+  },
+  {
+    id: 'alto_rischio',
+    category: 'tracks',
+    type: 'track',
+    icon: '🚙',
+    name: 'Alto Rischio',
+    subtitle: 'Profilo finanziario & Jeep Avenger · Soundtrack Casinò Berò',
+    src: './audio/alto-rischio.mp3',
   },
 
   // === 2. STAZIONI RADIO ONLINE PUBBLICHE (LIVE STREAM HTTPS) ===

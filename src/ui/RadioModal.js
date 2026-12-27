@@ -97,7 +97,7 @@ export class RadioModal {
             <div>
               <div class="modal-kicker">Audio & Musica del Gioco</div>
               <h2 class="modal-title">📻 Radio Hi-Fi del Berò</h2>
-              <div class="modal-sub">Sblocca la Radio per le 6 hit del Berò, comandi player e stazioni live!</div>
+              <div class="modal-sub">Sblocca la Radio per la Soundtrack Casinò Berò, comandi player e stazioni live!</div>
             </div>
             <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
           </div>
@@ -108,7 +108,7 @@ export class RadioModal {
               <div class="radio-locked-title">${escapeHtml(RADIO_ITEM.name)}</div>
               <p class="radio-locked-desc">${escapeHtml(RADIO_ITEM.description)}</p>
               <ul class="radio-locked-list">
-                <li>👑 <strong>6 Hit Ufficiali del Berò</strong> fisse (Berò il Campione, Amore e Ottani, Il Maffucci può aspettare, La Friggitora, Posizione da combattente, PEC del peccato)</li>
+                <li>👑 <strong>Soundtrack Casinò Berò</strong> (Berò il Campione, Amore e Ottani, Il Maffucci può aspettare, La Friggitora, Posizione da combattente, PEC del peccato, Alto Rischio)</li>
                 <li>🎛️ <strong>Comandi Player completi</strong>: Replay, Indietro, Skip/Next, Shuffle & Auto-Playlist</li>
                 <li>📡 <strong>6 Stazioni Radio Online Pubbliche</strong> in streaming live + caricamento MP3 locali</li>
                 <li>🏠 <strong>Radio 3D interattiva</strong> sul mobiletto in Camera + <strong>+${RADIO_ITEM.bonusPct}% vincite menù</strong></li>
@@ -216,7 +216,7 @@ export class RadioModal {
           <div>
             <div class="modal-kicker">Radio Hi-Fi del Berò · Musica di Sottofondo</div>
             <h2 class="modal-title">📻 Sintonizzatore Radio</h2>
-            <div class="modal-sub">6 Hit del Berò fisse con Skip/Shuffle, stazioni online o tuoi MP3!</div>
+            <div class="modal-sub">Soundtrack Casinò Berò con Skip/Shuffle, stazioni online o tuoi MP3!</div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
         </div>
@@ -284,7 +284,7 @@ export class RadioModal {
             </div>
           </div>
 
-          <div class="shop-section-title">🎵 Playlist Ufficiale del Berò (${tracks.length} Hit Fisse)</div>
+          <div class="shop-section-title">🎵 Soundtrack Casinò Berò (${tracks.length} brani)</div>
           <div class="radio-list">
             ${tracks.map((st, idx) => renderStationCard(st, idx)).join('')}
           </div>

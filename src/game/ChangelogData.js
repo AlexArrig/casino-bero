@@ -1,10 +1,18 @@
-export const APP_VERSION = '4.3.2';
+export const APP_VERSION = '4.3.3';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '4.3.3',
+    title: '🚙 Nuovo brano nella Soundtrack Casinò Berò: "Alto Rischio"!',
+    tag: 'ATTUALE',
+    changes: [
+      '🚙 Aggiunto il 7° brano alla Soundtrack Casinò Berò nella Radio Hi-Fi: "Alto Rischio" (dedicato al leggendario finanziamento della Jeep Avenger)!',
+      '🎵 Puliti tutti i testi ed etichette della Radio: ora la raccolta si chiama ufficialmente "Soundtrack Casinò Berò".',
+    ],
+  },
+  {
     version: '4.3.2',
     title: '📩 Nuova Hit Fissa nella Radio: "PEC del peccato"!',
-    tag: 'ATTUALE',
     changes: [
       '📩 Aggiunta la 6ª hit ufficiale fissa alla Playlist della Radio Hi-Fi del Berò: "PEC del peccato" (con ricevuta di avvenuta consegna)!',
     ],
