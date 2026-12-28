@@ -94,6 +94,8 @@ export const CAPO_WINDOW_MIN = 60;
 export const CAPO_BERO_PROD = { office: 25, visit: 10, officeShare: 0.12, visitShare: 0.05 };
 /** Ufficio del Capo al Maffucci (v5.53.0): firmare le carte, una volta al giorno, toglie un po' di Sospetto. */
 export const CAPO_SIGN_SUSPICION = 4;
+/** Settimane tenute nello storico dell'app Serra (v5.55.0). */
+export const CAPO_WEEK_HISTORY = 5;
 
 /**
  * Quota della settimana (v5.52.0): segue la squadra. bestDaily = piante al giorno dei Dudu se

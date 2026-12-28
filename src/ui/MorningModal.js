@@ -1,4 +1,5 @@
 import { DayPhase } from '../game/GameState.js';
+import { capoForecastText, capoRecallText } from './CapoText.js';
 import { familyFuelHtml } from './FamilyFuel.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
@@ -315,7 +316,8 @@ export class MorningModal {
           </button>`
         : '';
     return `
-      <div class="morning-subcard">👑 <strong>Sei il Capo della Serra.</strong> ${st ? `${st.eye.icon} ${st.eye.label} · settimana ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante.` : ''}<br>💬 ${st ? `${st.messenger}: “Oggi il Consiglio passa ${st.windowHint}.”` : ''}</div>
+      <div class="morning-subcard">👑 <strong>Sei il Capo della Serra.</strong> ${st ? `${st.eye.icon} ${st.eye.label} · settimana ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante.` : ''}<br>💬 ${st ? `${st.messenger}: “Oggi il Consiglio passa ${st.windowHint}.”` : ''}${st ? capoForecastText(st) : ''}</div>
+      ${st?.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
       <button type="button" class="decision-card work" data-action="capo-office">
         <div class="decision-head"><span>🏢 Vai in ufficio</span><span class="decision-tag">fino alle 16:30</span></div>
         <div class="decision-desc">Il Consiglio ti vede tutto il giorno: il Sospetto scende molto e la serra produce di più. Pranzo dal lavoro.</div>

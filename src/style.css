@@ -7382,3 +7382,7 @@ button.excuse-card { cursor: pointer; }
 .capo-plan-row.now { color: #86efac; font-weight: 700; }
 .capo-plan-row small { white-space: nowrap; color: #fbbf24; }
 .capo-medal-line { display: block; margin: -2px 0 6px; color: #cbd5e1; }
+
+/* Capo (v5.55.0): Richiamo e storico */
+.capo-recall { border: 1px solid rgba(248, 113, 113, 0.6); background: rgba(127, 29, 29, 0.35); }
+.capo-plan-row.miss { color: #fca5a5; }

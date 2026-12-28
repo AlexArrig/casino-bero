@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.54.0';
+export const APP_VERSION = '5.55.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.54.0',
+    version: '5.55.0',
     tag: 'ATTUALE',
+    title: '⚠️ Il Consiglio non ti prende più alla sprovvista',
+    changes: [
+      '⚠️ Avviso del Richiamo: il giorno prima del bilancio e la sera stessa, se il Consiglio è troppo nervoso, il mattino e l’app Serra ti avvisano che rischi il Richiamo (utili dimezzati e niente Medaglie). Nel Da Fare compare “Bilancio stasera: fatti vedere dal Consiglio”.',
+      '🔮 Al mattino da Capo c’è la previsione della settimana: quanti giorni in ufficio servono per la quota, così scegli tra ufficio e casa sapendo cosa conviene.',
+      '🏛️ Il Consiglio della settimana dice quanto manca prima di saltare (nel Da Fare e nell’app Serra), e l’ultimo giorno si accende.',
+      '🚙 “Vai al Maffucci” direttamente dall’app Serra, senza passare dal Garage.',
+      '🤝 Il pulsante per assumere mostra già il carattere del prossimo Dudu, prima di spendere le Medaglie.',
+      '📜 Nell’app Serra ci sono “Le ultime settimane”: piante e quota, utili, Medaglie ed eventuale Richiamo delle ultime 5 settimane.',
+    ],
+  },
+  {
+    version: '5.54.0',
     title: '📋 L’app Serra ti dice tutto',
     changes: [
       '⏩ Nel viaggio al Maffucci c’è “Salta sempre”: spuntalo una volta e i viaggi successivi, andata e ritorno, partono già saltati (la scelta resta, si toglie dalla stessa casella).',

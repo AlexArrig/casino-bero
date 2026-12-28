@@ -155,6 +155,7 @@ import {
   CAPO_WINDOW_MIN,
   CAPO_BERO_PROD,
   CAPO_SIGN_SUSPICION,
+  CAPO_WEEK_HISTORY,
   CAPO_WEEK_PROFIT,
   CAPO_WEEK_MEDALS,
   CAPO_OFFICE_PAY,
@@ -3266,6 +3267,8 @@ export class GameState {
         };
       })(),
       lastWeek: src.lastWeek && typeof src.lastWeek === 'object' ? { ...src.lastWeek } : null,
+      weekHistory: Array.isArray(src.weekHistory) ? src.weekHistory.filter((w) => w && typeof w === 'object').slice(-CAPO_WEEK_HISTORY).map((w) => ({ ...w })) : [],
+      nextTrait: typeof src.nextTrait === 'string' && DUDU_TRAITS[src.nextTrait] && src.nextTrait !== 'original' ? src.nextTrait : '',
     };
   }
 
@@ -3547,6 +3550,19 @@ export class GameState {
     return { ok: true };
   }
 
+  /** Carattere del prossimo Dudu, estratto in anticipo e salvato (v5.55.0): si vede prima di assumerlo. */
+  getCapoNextTrait() {
+    const c = this.capo;
+    if (!c) return null;
+    if (c.nextTrait && DUDU_TRAITS[c.nextTrait]) return c.nextTrait;
+    const used = new Set(c.dudus.map((d) => d.trait));
+    const pool = HIRE_TRAITS.filter((t) => !used.has(t));
+    const list = pool.length ? pool : HIRE_TRAITS;
+    c.nextTrait = list[Math.floor(Math.random() * list.length)];
+    this._saveLocal();
+    return c.nextTrait;
+  }
+
   getCapoHireCost() {
     return duduHireCost(this.capo?.dudus?.length || 1);
   }
@@ -3560,9 +3576,8 @@ export class GameState {
     if (!free && c.medals < cost) return { ok: false, message: `Servono ${cost} 🎖️ Medaglie del Consiglio.` };
     if (!free) c.medals -= cost;
     const n = c.dudus.length + 1;
-    const used = new Set(c.dudus.map((d) => d.trait));
-    const pool = HIRE_TRAITS.filter((t) => !used.has(t));
-    const trait = (pool.length ? pool : HIRE_TRAITS)[Math.floor(Math.random() * (pool.length || HIRE_TRAITS.length))];
+    const trait = this.getCapoNextTrait();
+    c.nextTrait = '';
     const task = DUDU_TRAITS[trait].bestTask || CAPO_TASKS[n % CAPO_TASKS.length].id;
     const dudu = { n, trait, task, look: Math.floor(Math.random() * 4) };
     c.dudus.push(dudu);
@@ -3602,15 +3617,13 @@ export class GameState {
   }
 
   /** Fine giornata da Capo: produzione dei Dudu, Sospetto, e la Domenica il bilancio della settimana. */
-  _capoCloseDay(kind = null) {
-    if (!this.isCapoActive() || !this.capo.started) return;
+  /** Piante e Sospetto della giornata di oggi, senza toccare niente (v5.55.0: usato anche per le previsioni). */
+  _capoDayDelta(excused = false) {
     const c = this.capo;
-    if (c.today.day !== this.dayNumber) this._resetCapoToday();
     const t = c.today;
-    const outcome = kind || this.todayFlags?.morningOutcome?.type || '';
-    const excused = ['sick', 'injury', 'scooter_crash', 'ferie', 'vacation'].includes(outcome) || Boolean(this.leaveType);
     let prod = this.getCapoDuduProduction();
     let dSusp = 0;
+    let home = false;
     // Il Berò in serra (v5.52.0): una parte della produzione dei Dudu, così conta anche con tanti Dudu.
     const duduProd = prod;
     if (t.office) {
@@ -3623,9 +3636,50 @@ export class GameState {
       dSusp += CAPO_SUSPICION.excused;
     } else {
       dSusp += CAPO_SUSPICION.absent;
-      this._capoStat('homeDays');
+      home = true;
     }
     for (const d of c.dudus) dSusp -= DUDU_TRAITS[d.trait]?.suspicion || 0;
+    return { prod, dSusp, home };
+  }
+
+  /** Oggi si chiude la settimana (stasera il bilancio). */
+  isCapoWeekLastDay() {
+    const c = this.capo;
+    if (!c?.started) return false;
+    const weekday = (Math.max(1, this.dayNumber) - 1) % 7;
+    return weekday === 6 || this.dayNumber - c.weekStart >= 6;
+  }
+
+  /**
+   * Rischio di Richiamo (v5.55.0): con il Sospetto di stasera sopra la soglia la settimana chiude
+   * con utili dimezzati e senza Medaglie. Prima si scopriva solo a bilancio fatto.
+   * Restituisce null se non c'è rischio, sennò { tonight, fixable } (fixable: farsi vedere basta).
+   */
+  getCapoRecallRisk() {
+    const c = this.capo;
+    if (!this.isCapoActive() || !c?.started) return null;
+    const excused = ['sick', 'injury', 'scooter_crash', 'ferie', 'vacation'].includes(this.todayFlags?.morningOutcome?.type || '') || Boolean(this.leaveType);
+    const now = this._capoDayDelta(excused);
+    const tonight = Math.max(0, Math.min(100, c.suspicion + now.dSusp));
+    const last = this.isCapoWeekLastDay();
+    // Ultimo giorno: conta stasera. Giorno prima: avvisa se restare a casa domani porterebbe sopra.
+    const daysLeft = Math.max(0, 6 - ((Math.max(1, this.dayNumber) - 1) % 7));
+    const risky = last ? tonight >= CAPO_SUSPICION.weekRecall : daysLeft === 1 && tonight + CAPO_SUSPICION.absent >= CAPO_SUSPICION.weekRecall;
+    if (!risky) return null;
+    const t = c.today;
+    const fixable = !t.office && !t.hit;
+    return { last, fixable };
+  }
+
+  _capoCloseDay(kind = null) {
+    if (!this.isCapoActive() || !this.capo.started) return;
+    const c = this.capo;
+    if (c.today.day !== this.dayNumber) this._resetCapoToday();
+    const t = c.today;
+    const outcome = kind || this.todayFlags?.morningOutcome?.type || '';
+    const excused = ['sick', 'injury', 'scooter_crash', 'ferie', 'vacation'].includes(outcome) || Boolean(this.leaveType);
+    const { prod, dSusp, home } = this._capoDayDelta(excused);
+    if (home) this._capoStat('homeDays');
     c.suspicion = Math.max(0, Math.min(100, c.suspicion + dSusp));
     c.weekProd += prod;
     this._capoStat('production', prod);
@@ -3677,6 +3731,8 @@ export class GameState {
     }
     c.council = c.season >= 2 || c.mandate > 1 ? this._rollCapoCouncil() : null;
     c.lastWeek.council = Boolean(c.council);
+    // Storico delle settimane per l'app Serra (v5.55.0).
+    c.weekHistory = [...(c.weekHistory || []), { ...c.lastWeek, season: c.season, mandate: c.mandate }].slice(-CAPO_WEEK_HISTORY);
     this._emit('capoWeek', c.lastWeek);
     this.notify(
       ok
@@ -3732,6 +3788,10 @@ export class GameState {
       messenger: this.getCapoMessenger(),
       today: { ...c.today },
       windowNow: this.isCapoWindowNow(),
+      recallRisk: this.getCapoRecallRisk(),
+      weekHistory: [...(c.weekHistory || [])].reverse(),
+      nextTrait: c.dudus.length < DUDU_MAX ? DUDU_TRAITS[this.getCapoNextTrait()] : null,
+      canTravel: !this.atMaffucci && this.canTravelToMaffucci().ok,
       forecast: this.getCapoWeekForecast(),
       hireCost: this.getCapoHireCost(),
       canHire: c.dudus.length < DUDU_MAX && c.medals >= this.getCapoHireCost(),

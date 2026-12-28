@@ -771,7 +771,8 @@ export class HUD {
       }
       const capo = gameState.getCapoStatus?.();
       if (capo?.windowNow) items.push({ action: 'capo-window', label: `👀 Il Consiglio è in serra adesso · vai al Maffucci`, tone: 'win' });
-      if (capo?.councilPending) items.push({ action: 'capo-council', label: '🏛️ Il Consiglio ti aspetta · gioca le tue Scuse', tone: 'gold' });
+      if (capo?.councilPending) items.push({ action: 'capo-council', label: capo.daysLeft ? `🏛️ Il Consiglio ti aspetta · scade tra ${capo.daysLeft} ${capo.daysLeft === 1 ? 'giorno' : 'giorni'}` : '🏛️ Il Consiglio ti aspetta · scade stasera!', tone: capo.daysLeft ? 'gold' : 'win' });
+      if (capo?.recallRisk?.last && capo.recallRisk.fixable && !capo.windowNow) items.push({ action: 'capo', label: '⚠️ Bilancio stasera: fatti vedere dal Consiglio', tone: 'win' });
       if (capo?.chapter) {
         const req = capo.reqs.find((r) => !r.done);
         if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold' });

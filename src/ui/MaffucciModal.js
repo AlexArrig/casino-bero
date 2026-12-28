@@ -1,4 +1,5 @@
 import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRAVEL_MIN } from '../game/MaffucciCatalog.js';
+import { capoRecallText } from './CapoText.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason } from '../game/CapoCatalog.js';
@@ -338,6 +339,15 @@ export class MaffucciModal {
     if (Number.isFinite(cheapUp)) medalBits.push(`🃏 Scusa da potenziare: da ${cheapUp} 🎖️`);
     if (medalsLeft) medalBits.push(`🎁 ancora ${medalsLeft} 🎖️ dai capitoli di questa Stagione`);
     const medalLine = medalBits.length ? `<small class="capo-medal-line">${medalBits.join(' · ')}</small>` : '';
+    const historyBox = st.weekHistory?.length
+      ? `<details class="capo-plan capo-history"><summary>📜 Le ultime settimane</summary>
+          ${st.weekHistory
+            .map(
+              (w) => `<div class="capo-plan-row ${w.ok ? 'done' : 'miss'}"><span>${w.ok ? '✅' : '❌'} Settimana ${w.week} · ${formatNum(w.prod)}/${formatNum(w.quota)} piante</span><small>${w.ok ? `+${formatNum(w.profit || 0)} €${w.medals ? ` · +${w.medals} 🎖️` : ''}` : 'niente utili'}${w.recall ? ' · ⚠️ Richiamo' : ''}</small></div>`
+            )
+            .join('')}
+        </details>`
+      : '';
     const reached = st.mandate > 1 || st.mandateDone ? 99 : st.season.id; // dal Mandato II tutto resta aperto
     const rareLine = st.rares.length ? `<div class="maffucci-line">✨ Dudu rari: ${st.rares.map((r) => `<strong>${esc(r.icon)} ${esc(r.name)}</strong>`).join(', ')} · +${st.rares.length * 10}% di produzione</div>` : '';
     const taskBtns = (d) =>
@@ -368,6 +378,8 @@ export class MaffucciModal {
       '🌿 Serra del Maffucci',
       `${chapterBox}
        ${planBox}
+       ${st.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
+       ${st.canTravel ? `<button type="button" class="${st.windowNow || st.recallRisk?.fixable ? 'btn-primary' : 'btn-secondary'}" data-action="capo-travel">🚙 Vai al Maffucci</button>` : ''}
        <div class="capo-grid">
          <div class="morning-subcard capo-week">
            <strong>🌿 Settimana ${st.week}</strong> · quota ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante
@@ -388,13 +400,14 @@ export class MaffucciModal {
        <div class="capo-dudus">${duduRows}</div>
        ${rareLine}
        <small class="capo-legend">Tocca un lavoro per assegnarlo: 💧 annaffiare · 🚜 bancali · 🪟 finestre · 🏷️ cartellini. Il bordo giallo è il lavoro preferito di quel Dudu.</small>
-       <button type="button" class="btn-primary big-tap-btn" data-action="capo-hire" ${st.canHire ? '' : 'disabled'}>${st.dudus.length >= 20 ? '🌿 La serra è piena: 20 Dudu su 20' : `🤝 Assumi ${esc(duduName(next))} · ${st.hireCost} 🎖️`}</button>
+       <button type="button" class="btn-primary big-tap-btn" data-action="capo-hire" ${st.canHire ? '' : 'disabled'}>${st.dudus.length >= 20 ? '🌿 La serra è piena: 20 Dudu su 20' : `🤝 Assumi ${esc(duduName(next))}${st.nextTrait ? ` · ${st.nextTrait.icon} ${esc(st.nextTrait.name)}` : ''} · ${st.hireCost} 🎖️`}</button>
        ${reached >= 2 ? `<div class="sort-row" style="grid-template-columns:1fr 1fr">
-         <button type="button" class="${st.councilPending ? 'btn-primary' : 'btn-secondary'}" data-action="open-council">🏛️ Consiglio${st.councilPending ? ' · ti aspetta!' : ''}</button>
+         <button type="button" class="${st.councilPending ? 'btn-primary' : 'btn-secondary'}" data-action="open-council">🏛️ Consiglio${st.councilPending ? (st.daysLeft ? ` · entro ${st.daysLeft} ${st.daysLeft === 1 ? 'giorno' : 'giorni'}` : ' · scade stasera!') : ''}</button>
          <button type="button" class="btn-secondary" data-action="open-deck">🃏 Mazzo delle Scuse (${st.excuseCount})</button>
        </div>` : ''}
        ${reached >= 4 ? `<div class="morning-subcard"><strong>${gs.isCapoCourtOpen() ? '👑 La Corte è aperta' : '🚪 La Corte è chiusa'}</strong><small>${gs.isCapoCourtOpen() ? 'Gli amici online entrano nell’Ala Reale come ospiti: si fanno la foto sul trono e giocano al tuo Banco del Re (a te va la commissione).' : 'Aprila e gli amici online potranno entrare nell’Ala Reale come ospiti.'}</small>
          <button type="button" class="${gs.isCapoCourtOpen() ? 'btn-secondary' : 'btn-primary'}" data-action="capo-court" style="margin-top:6px">${gs.isCapoCourtOpen() ? '🚪 Chiudi la Corte' : '👑 Apri la Corte'}</button></div>` : ''}
+       ${historyBox}
        <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
     );
   }
@@ -536,6 +549,10 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'capo-travel') {
+      this.open({ type: 'travel' });
       return;
     }
     if (action === 'capo-best') {
