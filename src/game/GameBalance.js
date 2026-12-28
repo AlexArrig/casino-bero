@@ -278,22 +278,20 @@ export const POKER_RULES = {
   botRefillMaxBuyIns: 1.3,
   // v5.43.0: tavoli sul saldo (10% / 20% / 50%), mai sotto stake × buyInPerStake.
   tableShareOfMoney: [0.1, 0.2, 0.5],
-  // Fortuna (v5.43.0): mano fortunata (due coppie, tieni la migliore) e Bonus Piatto sul guadagno
-  // della mano, che cresce col rank fino al 5 (tetto in big blind). Tarati con il simulatore.
-  luckyHandChance: 0.3,
-  potBonusAtRank1: 0.15,
-  potBonusPerRank: 0.0125,
-  potBonusMax: 0.2,
-  potBonusCapBb: 2,
+  // Mano fortunata (v5.43.2): nascosta, garantisce al Berò la combinazione finale più forte del tavolo.
+  // Arriva ogni pokerLuckyEvery(rank) mani: 50 al rank 1, più spesso a ogni rank (19 al 5, 11 al 10).
+  // Vale circa 24 big blind a mano fortunata. Si scopre solo a fine mano.
+  luckyEveryAtRank1: 50,
+  luckyRankSpeed: 0.4,
   // Obiettivo del simulatore per il giocatore medio: sopra gli altri giochi apposta (la fortuna aiuta).
   targetRtpRank1: 1.03,
   targetRtpRank5: 1.09,
 };
 
-/** Bonus Piatto del rank: quota del guadagno della mano pagata in più dalla casa. */
-export function pokerPotBonus(rank) {
+/** Ogni quante mani arriva la Mano fortunata al rank dato. */
+export function pokerLuckyEvery(rank) {
   const r = Math.max(1, rank || 1);
-  return Math.min(POKER_RULES.potBonusMax, POKER_RULES.potBonusAtRank1 + POKER_RULES.potBonusPerRank * (r - 1));
+  return Math.max(8, Math.round(POKER_RULES.luckyEveryAtRank1 / (1 + POKER_RULES.luckyRankSpeed * (r - 1))));
 }
 
 /** Arrotonda a 2 cifre significative (buy-in leggibili: 5.300 €, 27.000 €). */
@@ -500,10 +498,10 @@ export function rankWinMultiplier(key, rank, { mode, progression = 1 } = {}) {
   return ((base + edge * bonus) / target) * malus;
 }
 
-// Poker: il rank cambia quanto i bot vedono le puntate (niente moltiplicatori sulle vincite).
+// Poker: dalla v5.43.2 i bot sono uguali a ogni rank; il rank fa arrivare più spesso la Mano fortunata.
 export const POKER_RANK_RULES = {
   shiftAtRank1: 0.2,
-  shiftPerRank: -0.07,
+  shiftPerRank: 0,
   minShift: -0.24, // oltre questo i bot non diventano più larghi (circa dal rank 7)
 };
 

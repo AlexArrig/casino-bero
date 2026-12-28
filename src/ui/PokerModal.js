@@ -1,6 +1,6 @@
 import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerPotBonus, pokerTables } from '../game/GameBalance.js';
+import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerLuckyEvery, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
 
@@ -119,9 +119,8 @@ export class PokerModal {
       smallBlind: sb,
       bigBlind: bb,
       botShift: pokerBotShift(this.gameState.getGameRank('poker')),
-      humanLuck: POKER_RULES.luckyHandChance,
-      potBonus: pokerPotBonus(this.gameState.getGameRank('poker')),
-      potBonusCapBb: POKER_RULES.potBonusCapBb,
+      luckyEvery: pokerLuckyEvery(this.gameState.getGameRank('poker')),
+      handsSinceLucky: this.gameState.pokerLuckHands || 0,
     });
     this._startHand();
   }
@@ -136,6 +135,7 @@ export class PokerModal {
     this._celebratedHand = false;
     this._raiseSliderVal = 0;
     this.engine.startNewHand();
+    this.gameState.pokerLuckHands = this.engine.handsSinceLucky;
     this.gameState.emitSound('click');
     this.render();
     this._scheduleBotsIfNeeded();
@@ -431,7 +431,7 @@ export class PokerModal {
             : ''
         }
         ${heroIsDealer ? `<div class="ps-dealer-btn">D</div>` : ''}
-        ${eng.luckyHand && heroCards.length === 2 ? '<div class="ps-lucky-tag">🍀 Mano fortunata</div>' : ''}
+        ${eng.luckyHand && eng.handOver && heroCards.length === 2 ? '<div class="ps-lucky-tag">🍀 Era una Mano fortunata!</div>' : ''}
         <div class="ps-hero-cards-fan">
           ${heroCards.length === 2 ? renderPsCard(heroCards[0], 'hero', false) + renderPsCard(heroCards[1], 'hero', false) : ''}
         </div>

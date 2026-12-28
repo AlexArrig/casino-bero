@@ -826,6 +826,8 @@ export class GameState {
       this.slotJackpotPool = 0;
     }
     this.slotBigJackpots = Number(saved?.slotBigJackpots) || 0;
+    // Mani di Poker dall'ultima Mano fortunata (v5.43.2): non si mostra in gioco.
+    this.pokerLuckHands = Math.max(0, Number(saved?.pokerLuckHands) || 0);
     this.crazyWheel = saved?.crazyWheel && typeof saved.crazyWheel === 'object' ? { ...saved.crazyWheel } : null;
     this.inpsTripFines = saved?.inpsTripFines ?? 0;
     this.vipTitles = Array.isArray(saved?.vipTitles) ? [...saved.vipTitles] : [];
@@ -1011,6 +1013,7 @@ export class GameState {
       slotJackpotSince: this.slotJackpotSince,
       slotJackpotPool: this.slotJackpotPool,
       slotBigJackpots: this.slotBigJackpots,
+      pokerLuckHands: this.pokerLuckHands,
       inpsTripFines: this.inpsTripFines,
       vipTitles: this.vipTitles,
       activeVipTitle: this.activeVipTitle,

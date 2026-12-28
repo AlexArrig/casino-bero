@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.43.1';
+export const APP_VERSION = '5.43.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.43.2',
+    title: '🍀 BeròStars: la Mano fortunata è una vittoria vera',
+    tag: 'ATTUALE',
+    changes: [
+      '🍀 La Mano fortunata ora è garantita: ogni tanto il Berò riceve la combinazione più forte del tavolo, con carte giocabili. Non viene annunciata: lo scopri a fine mano con "Era una Mano fortunata!".',
+      '📈 Il Rank del Poker fa arrivare la Mano fortunata più spesso (a Rank 1 circa una volta ogni 50 mani, a Rank 5 ogni 19, a Rank 10 ogni 11). I bot giocano allo stesso modo a ogni Rank.',
+      '🗑️ Tolto il Bonus Piatto: il guadagno extra ora arriva dalla Mano fortunata. Il giocatore medio rende circa il 103% a Rank 1 e il 107% a Rank 5.',
+    ],
+  },
+  {
     version: '5.43.1',
     title: '🏆 Classifica più ordinata',
-    tag: 'ATTUALE',
     changes: [
       '🗂️ Le 5 schede (Classifica, Record, Bacheca, Sfide, Obiettivi) stanno su una riga sola, con un pallino rosso se c\'è una Sfida da riscattare.',
       '🔘 Gli ordinamenti sono piccoli pulsanti in una riga, con una frase che spiega cosa misura la classifica scelta.',

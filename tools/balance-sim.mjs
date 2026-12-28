@@ -65,7 +65,7 @@ import {
   rankXpFor,
   pickPrize,
   pokerBotShift,
-  pokerPotBonus,
+  pokerLuckyEvery,
   POKER_RULES,
   rankWinMultiplier,
 } from '../src/game/GameBalance.js';
@@ -562,10 +562,10 @@ function pokerRtp(style, rank = RANK_RULES.fullModelRank) {
   const botShift = pokerBotShift(rank);
   const [table] = pokerTables([50, 100, 300]);
   const strat = POKER_STYLES[style]();
-  // v5.43.0: mano fortunata e Bonus Piatto del rank, come nel gioco.
+  // v5.43.2: Mano fortunata nascosta del rank, come nel gioco (il giocatore non sa di averla).
   const e = new PokerEngine({
     buyIn: table.buyIn, smallBlind: table.sb, bigBlind: table.bb, botShift,
-    humanLuck: POKER_RULES.luckyHandChance, potBonus: pokerPotBonus(rank), potBonusCapBb: POKER_RULES.potBonusCapBb,
+    luckyEvery: pokerLuckyEvery(rank),
   });
   const hands = Math.max(20000, Math.floor(N / 5));
   let net = 0;
@@ -584,8 +584,7 @@ function pokerRtp(style, rank = RANK_RULES.fullModelRank) {
         if (!e.applyAction(0, type, amount)) e.applyAction(0, 'fold');
       } else if (!e.stepBotAction()) break;
     }
-    // Il Bonus Piatto lo paga la casa: non è una fiche persa.
-    if (e.players.reduce((a, p) => a + p.stack, 0) - e.lastBonus !== before) leaks += 1;
+    if (e.players.reduce((a, p) => a + p.stack, 0) !== before) leaks += 1;
     net += e.getHuman().stack - table.buyIn;
     played += 1;
   }

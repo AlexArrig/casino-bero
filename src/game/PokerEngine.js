@@ -246,19 +246,18 @@ export function estimatePreflopStrength(cards) {
   return Math.min(0.95, Math.max(0.12, s));
 }
 
+const LUCKY_MIN_PREFLOP = 0.55;
+
 export class PokerEngine {
   /**
    * @param {{ buyIn: number, smallBlind: number, bigBlind: number }} config
    */
-  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, humanLuck = 0, potBonus = 0, potBonusCapBb = 3 }) {
-    // Bonus Piatto (v5.43.0): quando il Berò chiude la mano in guadagno, la casa aggiunge questa quota del guadagno.
-    this.potBonus = potBonus;
-    this.potBonusCapBb = potBonusCapBb;
-    this.lastBonus = 0;
-    this._humanStartStack = buyIn;
+  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, luckyEvery = 0, handsSinceLucky = 0 }) {
     this.smallBlind = smallBlind;
-    // Mano fortunata (v5.43.0): con questa probabilità il Berò pesca due coppie di carte e tiene la migliore.
-    this.humanLuck = humanLuck;
+    // Mano fortunata (v5.43.2): ogni luckyEvery mani il Berò riceve la combinazione finale più forte del tavolo
+    // (carte e board scelti prima della mano). handsSinceLucky si salva fuori, tra una seduta e l'altra.
+    this.luckyEvery = luckyEvery;
+    this.handsSinceLucky = handsSinceLucky;
     this.luckyHand = false;
     this.buyIn = buyIn;
     this.bigBlind = bigBlind;
@@ -343,8 +342,6 @@ export class PokerEngine {
     this.community = [];
     this.pot = 0;
     this.winners = [];
-    this.lastBonus = 0;
-    this._humanStartStack = this.getHuman().stack;
     this.handOver = false;
     this.street = 'PREFLOP';
     this.currentBet = 0;
@@ -358,17 +355,13 @@ export class PokerEngine {
         p.cards = [this.deck.pop(), this.deck.pop()];
       }
     }
-    // Mano fortunata: seconda coppia per il Berò, tiene la più forte e rimette l'altra nel mazzo.
+    // Mano fortunata: arrivata la sua volta, il Berò avrà la combinazione più forte allo showdown.
     this.luckyHand = false;
-    const human = this.getHuman();
-    if (!human.folded && this.humanLuck > 0 && Math.random() < this.humanLuck) {
-      const alt = [this.deck.pop(), this.deck.pop()];
-      if (estimatePreflopStrength(alt) > estimatePreflopStrength(human.cards)) {
-        this.deck.unshift(...human.cards);
-        human.cards = alt;
+    if (!this.getHuman().folded && this.luckyEvery > 0) {
+      this.handsSinceLucky += 1;
+      if (this.handsSinceLucky >= this.luckyEvery && this._rigLuckyHand()) {
         this.luckyHand = true;
-      } else {
-        this.deck.unshift(...alt);
+        this.handsSinceLucky = 0;
       }
     }
 
@@ -658,7 +651,6 @@ export class PokerEngine {
     this.winners = [...winnerIdx];
     const names = mainWinners.map((w) => `${w.icon} ${w.name}`).join(' & ');
     this.log = `🏆 ${names} vince il piatto principale con ${handLabel} (piatti laterali divisi)!`;
-    this._applyHumanBonus();
   }
 
   _awardPotTo(winners, handLabel) {
@@ -678,18 +670,33 @@ export class PokerEngine {
       winners.length > 1
         ? `🤝 Split Pot! ${names} dividono ${this.pot} € (${handLabel})!`
         : `🏆 ${names} vince ${this.pot} € con ${handLabel}!`;
-    this._applyHumanBonus();
   }
 
-  /** Bonus Piatto: extra pagato dalla casa sul guadagno della mano del Berò (non tolto ai bot). */
-  _applyHumanBonus() {
+  /**
+   * Sceglie 2 carte per il Berò e le 5 comuni (tra il mazzo e le sue carte) così che la sua mano finale
+   * batta quella di ogni avversario, e mette le comuni in cima al mazzo nell'ordine in cui escono.
+   */
+  _rigLuckyHand() {
     const human = this.getHuman();
-    const profit = human.stack - this._humanStartStack;
-    if (this.potBonus <= 0 || profit <= 0) return;
-    // Tetto in big blind: premia le tante vincite piccole senza regalare i piatti enormi.
-    const bonus = Math.max(1, Math.round(Math.min(profit * this.potBonus, this.bigBlind * this.potBonusCapBb)));
-    human.stack += bonus;
-    this.lastBonus = bonus;
-    this.log += ` 🍀 Bonus Piatto +${bonus} €!`;
+    const rivals = this.players.filter((p) => !p.isHuman && !p.folded && p.cards.length === 2);
+    const pool = [...this.deck, ...human.cards];
+    // Carte che sembrano giocabili prima del flop, così chi gioca bene non le passa subito.
+    for (let t = 0; t < 4000; t += 1) {
+      const idx = new Set();
+      while (idx.size < 7) idx.add(Math.floor(Math.random() * pool.length));
+      const pick = [...idx].map((i) => pool[i]);
+      const hole = pick.slice(0, 2);
+      if (estimatePreflopStrength(hole) < LUCKY_MIN_PREFLOP) continue;
+      const board = pick.slice(2);
+      const mine = evaluateBestHand([...hole, ...board]).score;
+      if (rivals.every((r) => compareHandScores(mine, evaluateBestHand([...r.cards, ...board]).score) > 0)) {
+        human.cards = hole;
+        // pop() prende dalla fine: board[0] esce per primo.
+        this.deck = [...pool.filter((_, i) => !idx.has(i)), ...board.slice().reverse()];
+        return true;
+      }
+    }
+    return false;
   }
+
 }
