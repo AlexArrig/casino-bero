@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.50.0';
+export const APP_VERSION = '5.51.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.50.0',
+    version: '5.51.0',
     tag: 'ATTUALE',
+    title: '👑 Capo della Serra: giochi nuovi e quota vera',
+    changes: [
+      '🎲 Tre giochi nuovi solo per il Capo, nei cabinati d’oro della Sala dei Banchetti, sullo stile dei casinò online: Dice del Re (una soglia da 0 a 100, scegli “sopra” o “sotto”; più è difficile più paga), Limbo del Re (scegli il moltiplicatore da raggiungere, fino a ×1.000.000) e Keno della Serra (40 vasi, ne scegli fino a 10, ne escono 10; 3 livelli di rischio con la tabella dei premi in vista). Un click a giocata, ritorno 99–100%, puntate del Re e pulsante ⚡ Raffica ×10.',
+      '🃏 La prima vincita del giorno da ×10 in su a Dice, Limbo o Keno regala una carta Scusa rara.',
+      '👑 Slot, Roulette, Aviator e Poker Reali non stanno più in una sala a parte: da Capo le macchine di sempre si aprono nella versione Reale, e il pulsante 👑 / ↩️ nell’intestazione passa da una versione all’altra (la scelta resta).',
+      '🧹 Tolti Pisolino Furtivo, Fingi di Lavorare, Il Bugiardo del Consiglio e la Galleria dei Ritratti. I capitoli che li chiedevano ora chiedono Dice, Limbo e Keno; chaise longue, amaca e scrivania dell’ufficio restano come arredo.',
+      '🌿 La quota della settimana segue la squadra: cresce con i Dudu che hai e con le settimane, e viene fissata a inizio settimana. Con tanti Dudu bisogna metterli al loro lavoro preferito o farsi vedere in serra, prima bastava stare a casa.',
+    ],
+  },
+  {
+    version: '5.50.0',
     title: '👑 Il Capo della Serra per tutti · Stagione d’Oro e Mandati',
     changes: [
       '🌿 Il Capo della Serra esce dalla prova: dall’Ascensione V arriva a tutti la chiamata del Maffucci, e chi diventa Capo gioca le 5 Stagioni.',

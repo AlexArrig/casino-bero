@@ -47,12 +47,12 @@ export const GAME_MINUTES = {
   darts: 6, // 3 freccette: ~10-15 s reali
   aviator: 5, // un volo: ~5-8 s reali
   poker: 5, // una mano: ~15-20 s reali (v5.43.0: era 8)
-  nap: 10, // Pisolino Furtivo del Capo (v5.47.0): un pisolino vero, ~8-15 s reali
-  fakeWork: 6, // Fingi di Lavorare (v5.48.0): 10 passaggi dell'Ispettore, ~20 s reali
   kingBank: 6, // Banco del Re (v5.48.0): una mano di Blackjack con 3 bot, ~10 s reali
   royalSlot: 4, // Slot del Re 5×5 (v5.48.0)
   palletTower: 5, // Torre di Bancali (v5.49.0): fino a 12 bancali, ~15-25 s reali
-  liar: 5, // Il Bugiardo del Consiglio (v5.49.0): una mano di dadi bugiardi, ~20 s reali
+  capoDice: 1, // Dice del Re (v5.51.0): un click
+  limbo: 1, // Limbo del Re (v5.51.0): un click
+  keno: 2, // Keno della Serra (v5.51.0): un'estrazione da 10 vasi
   // Uscite in Versilia (1 al giorno / 1 a settimana): il tempo comprende il viaggio.
   ipScratch: 15,
   vipWheel: 20,
@@ -282,63 +282,11 @@ export function aviatorClimbSpeed(mult, rocket = false) {
 export const aviatorRocket = (random = Math.random) => random() < AVIATOR_RULES.rocketChance;
 
 // -----------------------------------------------------------------------------
-// Pisolino Furtivo (v5.47.0, Capo della Serra): il Berò dorme, il moltiplicatore sale,
-// bisogna svegliarsi (incassare) prima che entri qualcuno. Stesso modello dell'Aviator:
-// P(ti beccano dopo x) = k / x, quindi qualunque momento scegli il ritorno atteso è tableRtp.
-// I rumori (passi, porta, tosse) sono SOLO spettacolo: estratti a parte, non dicono niente
-// sul momento in cui ti beccano (regola della v5.29: un indizio legato al risultato si sfrutta).
-// -----------------------------------------------------------------------------
-export const NAP_RULES = {
-  instantCatch: 0.07,
-  maxMult: 25,
-  noiseEverySec: 1.6,
-  noiseChance: 0.45,
-  // In ufficio al Maffucci il pisolino conta come presenza, ma se ti beccano il Sospetto sale.
-  officeCaughtSuspicion: 3,
-};
-
-export function napCatchPoint(random = Math.random) {
-  if (random() < NAP_RULES.instantCatch) return 1.0;
-  const k = tableRtp(GAME_MINUTES.nap) / (1 - NAP_RULES.instantCatch);
-  const u = random();
-  return Math.min(NAP_RULES.maxMult, Math.max(1.01, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100));
-}
-
-/** Velocità del moltiplicatore del Pisolino (x al secondo): più lento dell'Aviator, è un sonnellino. */
-export function napClimbSpeed(mult) {
-  return 0.2 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.24;
-}
-
 // -----------------------------------------------------------------------------
 // Capo della Serra · Autunno (v5.48.0): Fingi di Lavorare, Banco del Re, giochi Reali
 // -----------------------------------------------------------------------------
 // Puntata Reale: nei giochi Reali c'è una puntata in più, il MAX di oggi × ROYAL_STAKE_MULT.
 export const ROYAL_STAKE_MULT = 3;
-
-// Fingi di Lavorare: l'Ispettore passa 10 volte davanti alla porta e guarda una cosa
-// (telefono, Excel, vaso). Dopo un'attesa a caso compare il segnale: bisogna premere l'azione
-// giusta entro la finestra, che si stringe a ogni passaggio. Premere prima del segnale,
-// sbagliare o essere lenti = beccato. Si vince in base ai passaggi superati (tabella pays,
-// tarata sul giocatore "medio" del simulatore: obiettivo tableRtp(fakeWork)).
-export const FAKE_WORK = {
-  passes: 10,
-  windowStart: 1.2, // secondi per rispondere al primo passaggio
-  windowEnd: 0.5, // ...e all'ultimo
-  cueDelayMin: 0.7,
-  cueDelayMax: 1.8,
-  actions: [
-    { id: 'phone', icon: '📞', label: 'Alza il telefono', cue: 'guarda il telefono' },
-    { id: 'excel', icon: '📊', label: 'Apri Excel', cue: 'guarda il monitor' },
-    { id: 'vase', icon: '🪴', label: 'Prendi un vaso', cue: 'guarda le piante' },
-  ],
-  // Moltiplicatore della puntata per passaggi superati (0..10).
-  pays: [0, 0, 0, 0, 0, 0.3, 0.55, 0.85, 1.25, 1.75, 2.3],
-  officeCaughtSuspicion: 3,
-};
-export function fakeWorkWindow(pass) {
-  const t = Math.max(0, Math.min(FAKE_WORK.passes - 1, pass)) / (FAKE_WORK.passes - 1);
-  return FAKE_WORK.windowStart - (FAKE_WORK.windowStart - FAKE_WORK.windowEnd) * t;
-}
 
 // Banco del Re: il Berò fa il banco a Blackjack contro 3 bot. Il fondo del banco è la puntata,
 // ogni bot punta fondo / bots. Il banco sta su 17; il Blackjack dei bot paga 6 a 5 (il Re è il
@@ -502,19 +450,106 @@ export function palletDrop(top, pos, floor, random = Math.random) {
   return { collapsed: false, at, center: (l + r) / 2, width };
 }
 
-// Il Bugiardo del Consiglio: dadi bugiardi contro i 3 consiglieri. Ognuno ha 5 dadi coperti,
-// l'1 è jolly (vale per ogni numero). A turno si dichiara "ci sono almeno N dadi di valore F"
-// alzando la dichiarazione, oppure si dà del bugiardo a chi ha parlato prima. La prima sfida
-// chiude la mano: se il Berò la vince prende winPays, se la perde perde la puntata, se è tra due
-// consiglieri la puntata torna indietro. Bot con "prudenza" (caution), obiettivo sul medio.
-export const LIAR_DICE = {
-  dice: 5,
-  bots: 3,
-  caution: 0.04, // spinta verso il "Bugiardo!" (più alta = chiama prima)
-  bluff: 0.15, // a volte un consigliere rilancia su un numero che non ha
-  winPays: 1.87,
-  sidePays: 1,
+// -----------------------------------------------------------------------------
+// Giochi del Capo stile casinò online (v5.51.0): Dice, Limbo e Keno, solo per il Capo della
+// Serra, sui 3 cabinati d'oro della Sala dei Banchetti. Il risultato lo estrae GameState (mai
+// la UI) e il ritorno atteso è esatto per costruzione: tableRtp(minuti) qualunque scelta fai.
+// Puntate Reali (getRoyalBetPresets), niente rank, vincite × Mercoldì × bonus minigiochi.
+// -----------------------------------------------------------------------------
+// Dice: esce un numero da 0,00 a 99,99. Scegli una soglia e "sopra" o "sotto": vinci se il
+// numero sta dalla tua parte. Quota = ritorno / probabilità di vincere.
+export const CAPO_DICE = { minChance: 2, maxChance: 98, step: 0.5 };
+export function capoDiceChance(target, over) {
+  const t = Math.max(0, Math.min(100, Number(target) || 50));
+  return Math.max(0, Math.min(100, over ? 100 - t : t));
+}
+export function capoDicePays(chance) {
+  return Math.floor((tableRtp(GAME_MINUTES.capoDice) / (Math.max(0.01, chance) / 100)) * 10000 + 1e-6) / 10000;
+}
+export function capoDiceRoll(random = Math.random) {
+  return Math.floor(random() * 10000) / 100;
+}
+
+// Limbo: scegli un moltiplicatore obiettivo; esce un risultato con P(risultato ≥ x) = ritorno / x.
+// Se arriva almeno al tuo obiettivo vinci puntata × obiettivo.
+export const CAPO_LIMBO = { minTarget: 1.01, maxTarget: 1000000, shownMax: 1000000 };
+export function capoLimboResult(random = Math.random) {
+  const rtp = tableRtp(GAME_MINUTES.limbo);
+  const u = Math.max(1e-9, random());
+  const r = Math.floor((rtp / u) * 100) / 100;
+  return Math.max(1, Math.min(CAPO_LIMBO.shownMax, r));
+}
+export function capoLimboWinChance(target) {
+  return Math.min(1, tableRtp(GAME_MINUTES.limbo) / Math.max(CAPO_LIMBO.minTarget, target));
+}
+
+// Keno: 40 vasi, ne scegli da 1 a 10, ne escono 10. La tabella paga in base ai vasi presi, con 3
+// livelli di rischio; ogni tabella è scalata in modo che il ritorno sia esattamente tableRtp(keno).
+export const CAPO_KENO = {
+  tiles: 40,
+  draws: 10,
+  maxPicks: 10,
+  maxPay: 1000,
+  risks: {
+    low: { label: 'Basso', grow: 1.7, minFrac: 0.25 },
+    medium: { label: 'Medio', grow: 2.6, minFrac: 0.45 },
+    high: { label: 'Alto', grow: 4.2, minFrac: 0.65 },
+  },
 };
+const _choose = (n, k) => {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i += 1) r = (r * (n - k + i)) / i;
+  return r;
+};
+/** Probabilità di prendere h vasi su picks scelti. */
+export function capoKenoHitChance(picks, h) {
+  const { tiles, draws } = CAPO_KENO;
+  return (_choose(picks, h) * _choose(tiles - picks, draws - h)) / _choose(tiles, draws);
+}
+const _kenoCache = new Map();
+/** Tabella dei pagamenti: array [0..picks] di moltiplicatori della puntata. */
+export function capoKenoPays(picks, risk = 'medium') {
+  const p = Math.max(1, Math.min(CAPO_KENO.maxPicks, Math.floor(picks) || 1));
+  const rk = CAPO_KENO.risks[risk] ? risk : 'medium';
+  const key = `${p}:${rk}`;
+  if (_kenoCache.has(key)) return _kenoCache.get(key);
+  const { grow, minFrac } = CAPO_KENO.risks[rk];
+  const target = tableRtp(GAME_MINUTES.keno);
+  // Scala al ritorno giusto; il premio più alto ha un tetto (maxPay) e il resto si riscala.
+  // Se col tetto non si arriva al ritorno giusto, si comincia a pagare da un vaso in meno.
+  const scale = (minHit) => {
+    let pays = [];
+    for (let h = 0; h <= p; h += 1) pays.push(h >= minHit ? Math.pow(grow, h - minHit) : 0);
+    for (let it = 0; it < 40; it += 1) {
+      let e = 0;
+      let capped = 0;
+      for (let h = 0; h <= p; h += 1) {
+        if (pays[h] >= CAPO_KENO.maxPay) capped += capoKenoHitChance(p, h) * CAPO_KENO.maxPay;
+        else e += capoKenoHitChance(p, h) * pays[h];
+      }
+      if (e <= 0) return null;
+      const k = (target - capped) / e;
+      pays = pays.map((x) => (x >= CAPO_KENO.maxPay ? CAPO_KENO.maxPay : Math.min(CAPO_KENO.maxPay, x * k)));
+      if (Math.abs(k - 1) < 1e-9) return pays;
+    }
+    return null;
+  };
+  let pays = null;
+  for (let minHit = Math.max(1, Math.ceil(p * minFrac)); minHit >= 1 && !pays; minHit -= 1) pays = scale(minHit);
+  pays = (pays || []).map((x) => Math.round(x * 100) / 100);
+  _kenoCache.set(key, pays);
+  return pays;
+}
+/** Estrae i 10 vasi (numeri 1..40) senza ripetizioni. */
+export function capoKenoDraw(random = Math.random) {
+  const pool = Array.from({ length: CAPO_KENO.tiles }, (_, i) => i + 1);
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, CAPO_KENO.draws);
+}
 
 // -----------------------------------------------------------------------------
 // BeròStars Poker — tavoli legati alle 3 puntate unificate

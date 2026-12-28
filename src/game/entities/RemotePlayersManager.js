@@ -331,22 +331,6 @@ export class RemotePlayersManager {
    * Non va sul radar e non si può ispezionare.
    * @returns {number} durata dell'emote in secondi
    */
-  /** Mini-avatar per la Galleria dei Ritratti (v5.49.0): niente nametag, niente interazione, non va nella scena. */
-  buildPortraitAvatar(data) {
-    const av = this._createAvatar({ ...data, x: 0, y: 0, z: 0, yaw: 0 });
-    av.group.remove(av.tagSprite);
-    av.tagTexture?.dispose?.();
-    for (const m of av.interactMeshes) {
-      delete m.userData.interactable;
-      if (m.material?.opacity === 0) av.group.remove(m);
-    }
-    av.group.rotation.y = Math.PI;
-    av.group.traverse((o) => {
-      if (o.isMesh) o.castShadow = false;
-    });
-    return av;
-  }
-
   playSelfEmote(data, emoteId) {
     this.upsertPlayer({ ...data, id: SELF_ID, moving: false, sprinting: false, grounded: true });
     const av = this._avatars.get(SELF_ID);

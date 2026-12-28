@@ -776,12 +776,9 @@ export class World {
   /** Reggia del Berò (v5.46.0): Sala del Trono a Est della Camera + arredo da Re per il Capo. */
   _buildRoyalWing() {
     this._royal = new RoyalWing({
-      onNap: (place) => this.callbacks.onCapoNap?.(place),
       onEnterBanquet: () => this.callbacks.onEnterBanquet?.(),
       onEnterGarden: () => this.callbacks.onEnterGarden?.(),
-      onFakeWork: (place) => this.callbacks.onCapoFakeWork?.(place),
-      onRoyalGame: (id) => this.callbacks.onRoyalGame?.(id),
-      onWinterGame: (id) => this.callbacks.onWinterGame?.(id),
+      onCapoGame: (id) => this.callbacks.onCapoGame?.(id),
       onThronePhoto: () => this.callbacks.onThronePhoto?.(),
     });
     this._royal.init();
@@ -789,11 +786,6 @@ export class World {
     this.root.add(this._royal.decor);
     this.colliders.push(...this._royal.colliders);
     this.interactableMeshes.push(...this._royal.interactableMeshes);
-  }
-
-  /** Galleria dei Ritratti vivi (v5.49.0): ritratti dalla lobby, avatar costruiti da RemotePlayersManager. */
-  setPortraits(list, buildAvatar) {
-    this._royal?.setPortraits(list, buildAvatar);
   }
 
   /** Dudu e Reggia secondo lo stato del Capo (chiamato a ogni stateChange: è leggero). */
@@ -807,8 +799,6 @@ export class World {
       onTask: (id) => this.callbacks.onMaffucciTask?.(id),
       onTalk: (id) => this.callbacks.onMaffucciTalk?.(id),
       onTalkDudu: (n) => this.callbacks.onMaffucciTalkDudu?.(n),
-      onNap: (place) => this.callbacks.onCapoNap?.(place),
-      onFakeWork: (place) => this.callbacks.onCapoFakeWork?.(place),
       onReception: () => this.callbacks.onMaffucciReception?.(),
       onCouncilDoor: () => this.callbacks.onMaffucciCouncilDoor?.(),
       onCouncil: () => this.callbacks.onMaffucciCouncil?.(),

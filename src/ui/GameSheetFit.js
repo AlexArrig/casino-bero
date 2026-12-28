@@ -121,3 +121,30 @@ export function registerGameSheet(root) {
 export function recordsHeaderButton(action, active, disabled = false) {
   return `<button type="button" class="modal-records-btn ${active ? 'active' : ''}" data-action="${action}" title="Record del Gruppo" aria-label="Record del Gruppo" ${disabled ? 'disabled' : ''}>${active ? '🎮' : '🏆'}</button>`;
 }
+
+// === Versioni Reali al posto di sempre (v5.51.0) ===
+// Da Capo della Serra Slot, Roulette, Aviator e Poker si aprono nella versione Reale; il pulsante
+// 👑 nell'intestazione passa dall'una all'altra e la scelta resta (localStorage, per gioco).
+const ROYAL_PREF_KEY = 'bero_royal_pref_v1';
+export function getRoyalPref(game) {
+  try {
+    return JSON.parse(localStorage.getItem(ROYAL_PREF_KEY) || '{}')[game] !== 'normal';
+  } catch {
+    return true;
+  }
+}
+export function setRoyalPref(game, royal) {
+  try {
+    const all = JSON.parse(localStorage.getItem(ROYAL_PREF_KEY) || '{}');
+    all[game] = royal ? 'royal' : 'normal';
+    localStorage.setItem(ROYAL_PREF_KEY, JSON.stringify(all));
+  } catch {
+    // niente
+  }
+}
+/** Pulsante per passare tra versione normale e Reale (solo per il Capo della Serra). */
+export function royalSwitchButton(gs, game, isRoyal, disabled = false) {
+  if (!gs?.isCapoActive?.()) return '';
+  const label = isRoyal ? 'Versione normale' : 'Versione Reale';
+  return `<button type="button" class="modal-records-btn modal-royal-btn ${isRoyal ? 'active' : ''}" data-royal-switch="${game}" data-to="${isRoyal ? 'normal' : 'royal'}" title="${label}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${isRoyal ? '↩️' : '👑'}</button>`;
+}

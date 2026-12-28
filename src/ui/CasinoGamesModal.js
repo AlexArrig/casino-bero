@@ -8,7 +8,7 @@ import {
   rouletteBallsForRank,
 } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
-import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
+import { fitGameSheet, registerGameSheet, recordsHeaderButton, royalSwitchButton } from './GameSheetFit.js';
 const TABLE_STAKE_KEY = 'casino_bero_table_stake_v1';
 
 // Ruota da 25 tasche (v5.14.0): tasca 0 Verde, poi 12 Rosse e 12 Nere alternate.
@@ -347,6 +347,7 @@ export class CasinoGamesModal {
             <div class="modal-sub">Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
+            ${royalSwitchButton(gs, 'roulette', false, isSpinning)}
             ${recordsHeaderButton('toggle-casino-records', this._showRecords, isSpinning)}
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>

@@ -53,8 +53,8 @@ import { ChatPanel } from './ui/ChatPanel.js';
 import { installQuestHighlighter } from './ui/QuestHighlighter.js';
 import { installBalanceChips } from './ui/BalanceChip.js';
 import { MaffucciModal } from './ui/MaffucciModal.js';
-import { NapModal } from './ui/NapModal.js';
-import { CapoGamesModal } from './ui/CapoGamesModal.js';
+import { CapoStakeModal } from './ui/CapoStakeModal.js';
+import { getRoyalPref, setRoyalPref } from './ui/GameSheetFit.js';
 import { RoyalGamesModal } from './ui/RoyalGamesModal.js';
 import { WinterGamesModal } from './ui/WinterGamesModal.js';
 import { formatNum } from './game/utils/MoneyFormat.js';
@@ -138,8 +138,7 @@ async function bootstrap() {
   let progressionModal = null;
   let birthdayModal = null;
   let maffucciModal = null;
-  let napModal = null;
-  let capoGamesModal = null;
+  let capoStakeModal = null;
   let royalGamesModal = null;
   let winterGamesModal = null;
   let scuseModal = null;
@@ -223,18 +222,13 @@ async function bootstrap() {
     if (pokerModal?.isOpen) {
       pokerModal.close();
     }
-    if (capoGamesModal?.isOpen) capoGamesModal.close();
+    if (capoStakeModal?.isOpen) capoStakeModal.close();
     if (winterGamesModal?.isOpen) winterGamesModal.close();
     if (royalGamesModal?.isOpen) {
       royalGamesModal._token += 1;
       royalGamesModal._busy = false;
       royalGamesModal.isOpen = false;
       royalGamesModal.root?.classList.add('hidden');
-    }
-    if (napModal?.isOpen) {
-      if (napModal._run) napModal._caught(true);
-      napModal.isOpen = false;
-      napModal.root?.classList.add('hidden');
     }
     if (workModal?.isOpen) {
       workModal.close();
@@ -331,7 +325,8 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    casinoGamesModal?.open(gameType);
+    if (gameType === 'roulette' && gameState.isCapoActive() && getRoyalPref('roulette')) royalGamesModal?.open('roulette');
+    else casinoGamesModal?.open(gameType);
   };
 
   const openSlotMachine = (machine = null) => {
@@ -340,7 +335,8 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    slotModal?.open(machine);
+    if (gameState.isCapoActive() && getRoyalPref('slot')) royalGamesModal?.open('slot');
+    else slotModal?.open(machine);
   };
 
   const openGarage = () => {
@@ -378,7 +374,8 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    pokerModal?.open(opts);
+    const royal = opts.royal ?? (gameState.isCapoActive() && getRoyalPref('poker'));
+    pokerModal?.open({ ...opts, royal });
   };
 
   const openCards = (tab = 'packs') => {
@@ -477,7 +474,8 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    consoleGameModal?.open(consoleId, opts);
+    const royal = consoleId === 'aviator' ? (opts.royal ?? (gameState.isCapoActive() && getRoyalPref('aviator'))) : false;
+    consoleGameModal?.open(consoleId, royal ? { ...opts, royal: true } : opts);
   };
 
   const openStation = (stationType) => {
@@ -671,12 +669,9 @@ async function bootstrap() {
       const result = gameState.talkMaffucciPerson(id);
       if (result.ok) openMaffucci({ type: 'talk', result });
     },
-    onCapoNap: (place) => openNap(place),
     onEnterBanquet: () => gameState.trackCapo('banquet'),
     onEnterGarden: () => gameState.trackCapo('garden'),
-    onCapoFakeWork: (place) => openFakeWork(place),
-    onRoyalGame: (id) => openRoyalGame(id),
-    onWinterGame: (id) => openWinterGame(id),
+    onCapoGame: (id) => openCapoGame(id),
     onThronePhoto: () => {
       if (!gameState.isCourtGuest()) return;
       gameState.notify(`📸 Foto sul trono di ${gameState.getCourtHost()?.name || 'un Re'}: sembri nato per la corona!`, 'win');
@@ -911,9 +906,7 @@ async function bootstrap() {
     onOpenScuse: (view) => openScuse(view),
   });
   maffucciModal.init();
-  // Capo della Serra · Fase 2 (v5.47.0): Pisolino Furtivo e Consiglio con il Mazzo delle Scuse.
-  napModal = new NapModal(modalContainer, gameState, { onClose: () => resumeExploration() });
-  napModal.init();
+  // Capo della Serra · Fase 2 (v5.47.0): Consiglio con il Mazzo delle Scuse.
   scuseModal = new ScuseModal(modalContainer, gameState, {
     onClose: () => {
       if (maffucciQueue.length) {
@@ -925,52 +918,41 @@ async function bootstrap() {
     onOpenSerra: () => setTimeout(() => openMaffucci({ type: 'serra' }), 30),
   });
   scuseModal.init();
-  const openNap = (place) => {
-    if (!gameState.isCapoActive()) return;
-    input.exitPointerLock();
-    input.resetInputs();
-    closeAllModals();
-    gameState.setMode(GameMode.MODAL);
-    napModal.open(place);
-  };
-  // Capo della Serra · Autunno (v5.48.0): Fingi di Lavorare e giochi Reali.
-  capoGamesModal = new CapoGamesModal(modalContainer, gameState, { onClose: () => resumeExploration() });
-  capoGamesModal.init();
+  // Capo della Serra: versioni Reali (v5.48.0, dalla v5.51.0 sulle macchine di sempre) e Banco del Re;
+  // Dice, Limbo e Keno del Capo (v5.51.0) nei cabinati d'oro della Sala dei Banchetti.
+  capoStakeModal = new CapoStakeModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  capoStakeModal.init();
   royalGamesModal = new RoyalGamesModal(modalContainer, gameState, { onClose: () => resumeExploration() });
   royalGamesModal.init();
-  const openFakeWork = (place) => {
-    if (!gameState.isCapoActive() || blockIfJuveLive()) return;
-    input.exitPointerLock();
-    input.resetInputs();
-    closeAllModals();
-    gameState.setMode(GameMode.MODAL);
-    capoGamesModal.open(place);
-  };
-  const openRoyalGame = (id) => {
-    if (!gameState.isCapoActive() || blockIfJuveLive()) return;
-    if (id === 'aviator') return openConsoleMiniGame('aviator', false, { royal: true });
-    if (id === 'poker') return openPoker({ royal: true });
-    input.exitPointerLock();
-    input.resetInputs();
-    closeAllModals();
-    gameState.setMode(GameMode.MODAL);
-    royalGamesModal.open(id);
-  };
-  // Capo della Serra · Inverno (v5.49.0): Torre di Bancali, Bugiardo del Consiglio, Banco del Re da ospite.
+  // Capo della Serra · Inverno (v5.49.0): Torre di Bancali e Banco del Re da ospite.
   winterGamesModal = new WinterGamesModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onGuestHand: (text) => lobbyClient?.sendBankHand(gameState.getCourtHost()?.id, text),
   });
   winterGamesModal.init();
-  const openWinterGame = (id) => {
+  const openCapoGame = (id) => {
     const ok = id === 'guestBank' ? gameState.isCourtGuest() : gameState.isCapoActive();
     if (!ok || blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    winterGamesModal.open(id);
+    if (id === 'bank') royalGamesModal.open('bank');
+    else if (id === 'dice' || id === 'limbo' || id === 'keno') capoStakeModal.open(id);
+    else winterGamesModal.open(id);
   };
+  // 👑 nell'intestazione di Slot, Roulette, Aviator e Poker: passa tra versione normale e Reale.
+  modalContainer.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-royal-switch]');
+    if (!btn || btn.disabled) return;
+    const game = btn.dataset.royalSwitch;
+    const royal = btn.dataset.to === 'royal';
+    setRoyalPref(game, royal);
+    if (game === 'slot') openSlotMachine();
+    else if (game === 'roulette') openCasinoGame('roulette');
+    else if (game === 'aviator') openConsoleMiniGame('aviator', false, { royal });
+    else if (game === 'poker') openPoker({ royal });
+  });
   const openScuse = (view = 'council') => {
     if (!gameState.isCapoActive()) return;
     input.exitPointerLock();
@@ -1289,14 +1271,6 @@ async function bootstrap() {
   // Shared Hub Multiplayer (Fase 1): stanza condivisa in tempo reale via Durable Object WebSocket
   lobbyClient = new LobbyClient(cloudSync);
   // Corte aperta (v5.49.0): il primo Re online con la Corte aperta fa entrare gli altri come ospiti.
-  let portraitList = [];
-  const refreshPortraits = () => {
-    const online = lobbyClient.remotePlayers;
-    world.setPortraits(
-      portraitList.filter((p) => !online.has(p.id)),
-      (d) => remotePlayers.buildPortraitAvatar(d)
-    );
-  };
   const refreshCourtHost = () => {
     let host = null;
     for (const p of lobbyClient.remotePlayers.values()) {
@@ -1312,14 +1286,6 @@ async function bootstrap() {
       gameState.notify(`👑 ${host.name} ha aperto la Corte: entra come ospite dal portone d’oro in fondo alla Cucina!`, 'win');
     }
   };
-  lobbyClient.on('portraits', (list) => {
-    portraitList = list;
-    refreshPortraits();
-  });
-  lobbyClient.on('portrait', (p) => {
-    portraitList = [...portraitList.filter((x) => x.id !== p.id), p];
-    refreshPortraits();
-  });
   lobbyClient.on('bankHand', ({ fromName, text }) => {
     const r = gameState.receiveCourtBankHand(fromName);
     if (r?.fee) gameState.notify(`🎩 ${fromName} ha giocato al tuo Banco del Re (${text}): +${formatNum(r.fee)} € di commissione del Consiglio.`, 'win');
@@ -1329,7 +1295,6 @@ async function bootstrap() {
     remotePlayers.syncPlayerList(players);
     hud.setOnlineCount(count, settingsManager.settings.multiplayerMode !== 'off');
     refreshCourtHost();
-    refreshPortraits();
   });
   lobbyClient.on('playerUpdate', (p) => {
     remotePlayers.upsertPlayer(p);

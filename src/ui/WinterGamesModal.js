@@ -1,21 +1,14 @@
 import { fitGameSheet, registerGameSheet } from './GameSheetFit.js';
-import { KING_BANK, LIAR_DICE, PALLET_TOWER, palletDrop, palletSpeed } from '../game/GameBalance.js';
-import { LIAR_FACES, countForFace, isValidRaise, liarDecide, minimalRaises, resolveLiar, rollLiarHands } from '../game/LiarDiceEngine.js';
+import { KING_BANK, PALLET_TOWER, palletDrop, palletSpeed } from '../game/GameBalance.js';
 import { handTotal } from '../game/KingBankEngine.js';
-import { COUNCIL_MEMBERS } from '../game/CapoCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 // === GIOCHI DELL'INVERNO (v5.49.0, Capo della Serra) ===
 // - 🚜 Torre di Bancali (Giardino d'Inverno): fermi il bancale che scorre, la parte che sporge
 //   si stacca. Ogni piano alza il moltiplicatore (PALLET_TOWER.pays), si incassa quando si vuole.
-// - 🎲 Il Bugiardo del Consiglio (Sala dei Banchetti): dadi bugiardi contro i 3 consiglieri.
 // - ♠️ Banco del Re da ospite della Corte: una mano contro il banco di un Re online, con i propri
 //   soldi e le proprie carte (le estrae questo client).
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const FACE_NAMES = ['', 'jolly', 'due', 'tre', 'quattro', 'cinque', 'sei'];
-const faceName = (f) => FACE_NAMES[f] || String(f);
-const bidText = (b) => `almeno ${b.count} ${faceName(b.face)}`;
 const RESULT_TXT = { bj: 'Blackjack!', win: 'Vinci', lose: 'Perdi', push: 'Pari', bust: 'Sballi' };
 
 export class WinterGamesModal {
@@ -29,7 +22,6 @@ export class WinterGamesModal {
     this.stake = 0;
     this._last = null;
     this._tower = null;
-    this._liar = null;
     this._guest = null;
     this._raf = 0;
     this._token = 0;
@@ -62,20 +54,11 @@ export class WinterGamesModal {
         this.render();
         return;
       }
-      if (btn.dataset.face) {
-        this._setBid({ face: Number(btn.dataset.face) });
-        return;
-      }
       const a = btn.dataset.action;
       if (a === 'close') this.close();
       else if (a === 'tower-start') this._startTower();
       else if (a === 'tower-drop') this._dropPallet();
       else if (a === 'tower-cash') this._cashTower();
-      else if (a === 'liar-start') this._startLiar();
-      else if (a === 'liar-minus') this._setBid({ count: (this._liar?.draft.count || 1) - 1 });
-      else if (a === 'liar-plus') this._setBid({ count: (this._liar?.draft.count || 1) + 1 });
-      else if (a === 'liar-bid') this._playerBid();
-      else if (a === 'liar-call') this._playerCall();
       else if (a === 'guest-deal') this._guestDeal();
       else if (a === 'guest-hit') this._guestHit();
       else if (a === 'guest-stand') this._guestStand();
@@ -83,11 +66,10 @@ export class WinterGamesModal {
   }
 
   open(view = 'tower') {
-    this.view = ['tower', 'liar', 'guestBank'].includes(view) ? view : 'tower';
+    this.view = ['tower', 'guestBank'].includes(view) ? view : 'tower';
     this.isOpen = true;
     this._last = null;
     this._tower = null;
-    this._liar = null;
     this._guest = null;
     const presets = this.gameState.getGameBetPresets();
     if (!presets.includes(this.stake)) this.stake = this.gameState.resolveDefaultStake(presets, this.stake);
@@ -99,13 +81,8 @@ export class WinterGamesModal {
   close() {
     if (!this.isOpen) return;
     const gs = this.gameState;
-    // Chiudere a metà: la torre si incassa dove è arrivata, al Bugiardo ci si alza da tavola (persa),
-    // al Banco si sta con le carte che si hanno.
+    // Chiudere a metà: la torre si incassa dove è arrivata, al Banco si sta con le carte che si hanno.
     if (this._tower && !this._tower.over && this._tower.floor > 0) this._settleTower(this._tower.floor, true);
-    if (this._liar && !this._liar.over) {
-      const r = gs.recordLiarRound(this._liar.stake, 'lose');
-      if (r.ok) gs.notify('🎲 Ti sei alzato da tavola: la puntata resta al Consiglio.', 'info');
-    }
     if (this._guest && !this._guest.end) {
       const r = gs.guestBankStand();
       if (r?.end) this._reportGuest(r);
@@ -119,7 +96,7 @@ export class WinterGamesModal {
   }
 
   _busy() {
-    return Boolean((this._tower && !this._tower.over) || (this._liar && !this._liar.over) || (this._guest && !this._guest.end));
+    return Boolean((this._tower && !this._tower.over) || (this._guest && !this._guest.end));
   }
 
   _canStake() {
@@ -332,156 +309,6 @@ export class WinterGamesModal {
     };
   }
 
-  // --- 🎲 Il Bugiardo del Consiglio ---------------------------------------------
-  _startLiar() {
-    if (!this._canStake()) return;
-    if (!this.gameState.isCapoActive()) return;
-    this._last = null;
-    const hands = rollLiarHands();
-    const total = hands.reduce((n, h) => n + h.length, 0);
-    this._liar = { stake: this.stake, hands, total, bid: null, bidder: -1, log: [], over: false, turn: 0, draft: { count: 3, face: 2 } };
-    this._resetDraft();
-    this.render();
-  }
-
-  _players() {
-    return [{ icon: '🤴', name: 'Il Berò' }, ...COUNCIL_MEMBERS.slice(0, LIAR_DICE.bots)];
-  }
-
-  _resetDraft() {
-    const L = this._liar;
-    const opts = minimalRaises(L.bid, L.total);
-    const own = L.hands[0];
-    const best = opts.reduce((a, b) => (countForFace(own, b.face) > countForFace(own, a.face) ? b : a), opts[0]);
-    L.draft = L.bid ? { ...best } : { count: Math.max(1, countForFace(own, best.face) + 1), face: best.face };
-  }
-
-  _setBid({ count, face }) {
-    const L = this._liar;
-    if (!L || L.over || L.turn !== 0) return;
-    if (face) L.draft.face = face;
-    if (count) L.draft.count = Math.max(1, Math.min(L.total, count));
-    const box = this.root.querySelector('.ld-controls');
-    if (box) box.innerHTML = this._liarControlsHtml();
-  }
-
-  _playerBid() {
-    const L = this._liar;
-    if (!L || L.over || L.turn !== 0) return;
-    if (!isValidRaise(L.bid, L.draft)) {
-      this.gameState.notify('Devi alzare: più dadi, oppure lo stesso numero di dadi con un valore più alto.', 'error');
-      return;
-    }
-    L.bid = { ...L.draft };
-    L.bidder = 0;
-    L.log.push(`🤴 <strong>Il Berò</strong>: «${bidText(L.bid)}»`);
-    this._botTurns();
-  }
-
-  _playerCall() {
-    const L = this._liar;
-    if (!L || L.over || L.turn !== 0 || !L.bid) return;
-    L.log.push('🤴 <strong>Il Berò</strong>: «Bugiardo!»');
-    this._resolve(0);
-  }
-
-  async _botTurns() {
-    const L = this._liar;
-    const token = ++this._token;
-    const players = this._players();
-    for (let who = 1; who < players.length; who += 1) {
-      L.turn = who;
-      this.render();
-      await wait(850);
-      if (token !== this._token || L.over) return;
-      const move = liarDecide(L.bid, L.hands[who], L.total);
-      if (move.call) {
-        L.log.push(`${players[who].icon} <strong>${players[who].name}</strong>: «Bugiardo!»`);
-        this._resolve(who);
-        return;
-      }
-      L.bid = move.bid;
-      L.bidder = who;
-      L.log.push(`${players[who].icon} <strong>${players[who].name}</strong>: «${bidText(L.bid)}»`);
-    }
-    L.turn = 0;
-    this._resetDraft();
-    this.render();
-  }
-
-  _resolve(caller) {
-    const L = this._liar;
-    const players = this._players();
-    const { actual, isTrue } = resolveLiar(L.bid, L.hands);
-    const loser = isTrue ? caller : L.bidder;
-    const outcome = loser === 0 ? 'lose' : caller === 0 || L.bidder === 0 ? 'win' : 'side';
-    L.over = true;
-    L.turn = -1;
-    L.reveal = { actual, isTrue, loser, caller };
-    const res = this.gameState.recordLiarRound(L.stake, outcome);
-    if (!res.ok) {
-      if (res.reason) this.gameState.notify(res.reason, 'error');
-      this.render();
-      return;
-    }
-    const who = (i) => (i === 0 ? 'il Berò' : players[i].name);
-    const head = `Sul tavolo ci sono ${actual} ${faceName(L.bid.face)} (jolly compresi): la dichiarazione era ${isTrue ? 'vera' : 'falsa'}.`;
-    const tail = outcome === 'win' ? `Perde ${who(loser)}: la sfida la vinci tu!` : outcome === 'lose' ? 'La sfida la perdi tu.' : `Perde ${who(loser)}: era una sfida tra consiglieri, la puntata torna indietro.`;
-    const card = res.card ? `<div class="result-quote">🃏 Carta Scusa rara: “${res.card.name}”${res.card.medal ? ' (già al massimo: +1 🎖️)' : res.card.isNew ? '' : ` sale al Lv.${res.card.level}`}</div>` : '';
-    this._last = { kind: 'liar', res, text: `${head} ${tail}`, card };
-    this.render();
-  }
-
-  _diceHtml(dice, { hidden = false, face = 0 } = {}) {
-    return dice
-      .map((d) => {
-        if (hidden) return '<span class="ld-die back">🎲</span>';
-        const hit = face && (d === face || d === 1);
-        return `<span class="ld-die ${d === 1 ? 'jolly' : ''} ${hit ? 'hit' : ''}">${d === 1 ? '★' : d}</span>`;
-      })
-      .join('');
-  }
-
-  _liarControlsHtml() {
-    const L = this._liar;
-    if (!L || L.over) return `<button type="button" class="btn-primary big-tap-btn" data-action="liar-start">🎲 Siediti al tavolo (${formatNum(this.stake)} €)</button>`;
-    if (L.turn !== 0) return '<button type="button" class="btn-secondary big-tap-btn" disabled>⏳ Parlano i consiglieri…</button>';
-    const ok = isValidRaise(L.bid, L.draft);
-    return `<div class="ld-bidbar">
-        <button type="button" class="stake-btn" data-action="liar-minus">−</button>
-        <strong class="ld-count">${L.draft.count}</strong>
-        <button type="button" class="stake-btn" data-action="liar-plus">+</button>
-        <div class="ld-faces">${LIAR_FACES.map((f) => `<button type="button" class="stake-btn ${L.draft.face === f ? 'active' : ''}" data-face="${f}">${f}</button>`).join('')}</div>
-      </div>
-      <div class="sort-row" style="grid-template-columns:1fr 1fr">
-        <button type="button" class="btn-primary big-tap-btn" data-action="liar-bid" ${ok ? '' : 'disabled'}>📣 «${bidText(L.draft)}»</button>
-        <button type="button" class="btn-secondary big-tap-btn" data-action="liar-call" ${L.bid && L.bidder !== 0 ? '' : 'disabled'}>🤥 Bugiardo!</button>
-      </div>`;
-  }
-
-  _liarHtml() {
-    const L = this._liar;
-    const l = this._last?.kind === 'liar' ? this._last : null;
-    const players = this._players();
-    const seats = L
-      ? players
-          .map((p, i) => {
-            const show = i === 0 || L.over;
-            const tag = L.reveal && L.reveal.loser === i ? '<span class="ld-tag lose">perde</span>' : L.turn === i ? '<span class="ld-tag">parla…</span>' : L.bidder === i && !L.over ? '<span class="ld-tag">ha dichiarato</span>' : '';
-            return `<div class="ld-seat ${i === 0 ? 'me' : ''}"><div class="ld-name">${p.icon} ${p.name} ${tag}</div><div class="ld-dice">${this._diceHtml(L.hands[i], { hidden: !show, face: L.over ? L.bid.face : 0 })}</div></div>`;
-          })
-          .join('')
-      : '';
-    return {
-      kicker: '🎲 Il Bugiardo del Consiglio · Sala dei Banchetti',
-      title: L && !L.over ? (L.bid ? `Sul tavolo: «${bidText(L.bid)}»` : 'Apri tu: quanti dadi ci sono?') : 'Dadi bugiardi con il Consiglio',
-      action: `<div class="ld-controls">${this._liarControlsHtml()}</div>`,
-      result: l ? this._resultHtml(l.res, l.text, l.card) : '',
-      body: `${L ? `<div class="ld-table">${seats}</div><div class="ld-log">${L.log.slice(-6).join('<br>') || 'Tocca a te aprire.'}</div>` : ''}
-        <small class="capo-legend">Ognuno ha 5 dadi coperti, il ★ (l’1) è jolly e vale per ogni numero. A turno si dichiara quanti dadi di un valore ci sono in tutto sul tavolo, sempre alzando. Chi pensa che sia una bugia dice «Bugiardo!»: si scoprono i dadi. Se vinci la sfida ×${formatNum(LIAR_DICE.winPays)}; se la sfida è tra due consiglieri la puntata torna indietro. Una vittoria al giorno regala una carta Scusa rara.</small>`,
-    };
-  }
-
   // --- ♠️ Banco del Re da ospite ------------------------------------------------
   _guestDeal() {
     if (!this._canStake()) return;
@@ -548,7 +375,7 @@ export class WinterGamesModal {
   render() {
     const gs = this.gameState;
     const presets = gs.getGameBetPresets();
-    const v = this.view === 'liar' ? this._liarHtml() : this.view === 'guestBank' ? this._guestHtml() : this._towerHtml();
+    const v = this.view === 'guestBank' ? this._guestHtml() : this._towerHtml();
     const busy = this._busy();
     const stakeBtns = presets.map((amt) => `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${busy || gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`).join('');
     this.root.innerHTML = `

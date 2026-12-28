@@ -35,11 +35,17 @@ import {
   RANK_XP_BOOST,
   maxGameRank,
   minigameWinMultiplier,
-  NAP_RULES,
-  FAKE_WORK,
   ROYAL_STAKE_MULT,
   PALLET_TOWER,
-  LIAR_DICE,
+  CAPO_DICE,
+  capoDiceChance,
+  capoDicePays,
+  capoDiceRoll,
+  CAPO_LIMBO,
+  capoLimboResult,
+  CAPO_KENO,
+  capoKenoPays,
+  capoKenoDraw,
   KING_BANK,
   pickPrize,
   rankFromXp,
@@ -176,6 +182,7 @@ import {
   excusePower,
   excuseUpgradeCost,
   excuseValue,
+  CAPO_STAKE_CARD_MULT,
   rareDuduFor,
   RARE_DUDU_PROD,
   mandateNeedScale,
@@ -3187,6 +3194,8 @@ export class GameState {
       mandate: Math.max(1, int(src.mandate, 1) || 1),
       mandateDone: Boolean(src.mandateDone),
       mandateAsc: int(src.mandateAsc),
+      weekQuota: int(src.weekQuota),
+      weekQuotaIdx: int(src.weekQuotaIdx),
       weekStart: int(src.weekStart),
       weekIndex: int(src.weekIndex),
       weekProd: int(src.weekProd),
@@ -3207,7 +3216,7 @@ export class GameState {
         garden: Boolean(today.garden),
         court: Boolean(today.court),
         gallery: Boolean(today.gallery),
-        liarCard: Boolean(today.liarCard),
+        stakeCard: Boolean(today.stakeCard),
         bankGuests: int(today.bankGuests),
       },
       courtOpen: Boolean(src.courtOpen),
@@ -3273,7 +3282,7 @@ export class GameState {
   }
 
   _resetCapoToday() {
-    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, gallery: false, liarCard: false, bankGuests: 0 };
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, gallery: false, stakeCard: false, bankGuests: 0 };
   }
 
   _rollCapoWindow() {
@@ -3314,8 +3323,24 @@ export class GameState {
     return Math.round(total);
   }
 
+  /** Quota della settimana: fissata a inizio settimana (assumere a metà non la alza fino alla prossima). */
   getCapoWeekQuota() {
-    return capoWeekQuota(this.capo?.weekIndex || 0, this.capo?.mandate || 1);
+    const c = this.capo;
+    if (!c) return this._computeCapoWeekQuota();
+    if (!c.weekQuota || c.weekQuotaIdx !== c.weekIndex) this._fixCapoWeekQuota();
+    return c.weekQuota;
+  }
+
+  _computeCapoWeekQuota() {
+    const c = this.capo;
+    const raw = (c?.dudus || []).reduce((sum, d) => sum + (DUDU_TRAITS[d.trait]?.prod || 0), 0);
+    return capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, raw);
+  }
+
+  _fixCapoWeekQuota() {
+    const c = this.capo;
+    c.weekQuota = this._computeCapoWeekQuota();
+    c.weekQuotaIdx = c.weekIndex;
   }
 
   /** Ora attuale dentro il passaggio del Consiglio di oggi? */
@@ -3506,6 +3531,7 @@ export class GameState {
     c.weekIndex += 1;
     c.weekStart = this.dayNumber + 1;
     c.weekProd = 0;
+    this._fixCapoWeekQuota();
     // Estate in poi (v5.47.0): dopo il bilancio c'è il Consiglio della settimana col Mazzo delle Scuse.
     if (c.council && !c.council.done) {
       c.suspicion = Math.min(100, c.suspicion + COUNCIL_RESULT.skippedSuspicion);
@@ -3876,43 +3902,96 @@ export class GameState {
     this._emit('stateChange');
   }
 
-  // --- Pisolino Furtivo ---
+  // === GIOCHI DEL CAPO STILE CASINÒ ONLINE (v5.51.0): Dice, Limbo, Keno ===
+  // Il risultato lo estrae sempre GameState. Puntate Reali, niente rank.
 
-  /** Un Pisolino Furtivo: payout grezzo = puntata × moltiplicatore se ti svegli in tempo. */
-  recordNapRound(stakeEuro, rawPayoutEuro, { mult = 0 } = {}) {
-    if (!this.isCapoActive()) return { ok: false, reason: 'Il Pisolino Furtivo è un privilegio del Capo della Serra.' };
-    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
-    if (this.isSleepyTime()) return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}: niente pisolino, vai a letto davvero.` };
-    const requested = Math.max(0, Math.floor(Number(stakeEuro) || 0));
-    const stake = Math.min(this.getMaxGameBet(), requested);
-    const ratio = requested > 0 ? stake / requested : 1;
-    if (stake > 0 && !this.canAfford(stake)) return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
+  _capoStakeWin(stake, mult) {
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    return mult > 0 ? Math.max(1, Math.round(stake * mult * winMult)) : 0;
+  }
+
+  /** Vincita dei giochi stile casinò: statistiche e, la prima volta al giorno da ×10 in su, una Scusa rara. */
+  _capoStakeAfter(stake, payout, mult) {
+    let card = null;
+    if (payout > stake) {
+      this._capoStat('stakeWins');
+      if (mult >= CAPO_STAKE_CARD_MULT && !this.capo.today.stakeCard) {
+        const id = this._randomExcuseId({ rare: true });
+        if (id) {
+          this.capo.today.stakeCard = true;
+          card = { ...this._gainExcuseCard(id, { silent: true }), name: EXCUSE_CARDS[id].name };
+        }
+      }
+    }
+    return card;
+  }
+
+  /** Dice del Re: soglia 0–100, over = "sopra". */
+  playCapoDice(stakeEuro, target, over = true) {
+    const chance = capoDiceChance(target, over);
+    if (chance < CAPO_DICE.minChance || chance > CAPO_DICE.maxChance) return { ok: false, reason: 'Scegli una soglia tra 2 e 98.' };
+    const chk = this._capoGameStake(stakeEuro, this.getMaxRoyalBet());
+    if (!chk.ok) return chk;
+    const { stake } = chk;
+    if (stake <= 0) return { ok: false, reason: 'Scegli una puntata.' };
     this.markGameplayAction();
     if (this.weekly) this.weekly.gamesPlayed += 1;
     this.money -= stake;
-    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
-    const payout = rawPayoutEuro > 0 ? Math.max(1, Math.round(rawPayoutEuro * ratio * winMult)) : 0;
-    const office = Boolean(this.atMaffucci);
-    if (payout > 0) {
-      this.money += payout;
-      this.totalWon += Math.max(0, payout - stake);
-      this._emit('sound', payout >= stake * 3 ? 'jackpot' : 'win');
-    } else {
-      this._emit('sound', 'loss');
-      if (office) this.capo.suspicion = Math.min(100, this.capo.suspicion + NAP_RULES.officeCaughtSuspicion);
-    }
-    this._capoStat('naps');
-    if (office) this._capoStat('officeNaps');
-    this.recordLedger('nap', { spent: stake, won: payout, play: true });
-    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(GAME_MINUTES.nap);
-    const delta = payout - stake;
-    this._emit('chipsChange', { chips: this.money, delta });
-    if (!this._checkCapoChapter()) {
-      this._saveLocal();
-      this._emit('stateChange');
-    }
-    return { ok: true, stake, payout, delta, office, mult };
+    const roll = capoDiceRoll();
+    const t = Number(target);
+    const win = over ? roll > t : roll < t;
+    const mult = capoDicePays(chance);
+    const payout = win ? this._capoStakeWin(stake, mult) : 0;
+    this._capoStat('dice');
+    if (win) this._capoStat('diceWins');
+    const card = this._capoStakeAfter(stake, payout, win ? mult : 0);
+    this._capoGameSettle('capoDice', stake, payout, GAME_MINUTES.capoDice);
+    return { ok: true, stake, payout, delta: payout - stake, roll, win, mult, card };
   }
+
+  /** Limbo del Re: vinci puntata × obiettivo se il risultato arriva almeno all'obiettivo. */
+  playCapoLimbo(stakeEuro, target) {
+    const x = Math.floor(Number(target) * 100) / 100;
+    if (!(x >= CAPO_LIMBO.minTarget && x <= CAPO_LIMBO.maxTarget)) return { ok: false, reason: 'Obiettivo tra ×1,01 e ×1.000.000.' };
+    const chk = this._capoGameStake(stakeEuro, this.getMaxRoyalBet());
+    if (!chk.ok) return chk;
+    const { stake } = chk;
+    if (stake <= 0) return { ok: false, reason: 'Scegli una puntata.' };
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const result = capoLimboResult();
+    const win = result >= x;
+    const payout = win ? this._capoStakeWin(stake, x) : 0;
+    this._capoStat('limbo');
+    if (win && x >= 3) this._capoStat('limboHigh');
+    const card = this._capoStakeAfter(stake, payout, win ? x : 0);
+    this._capoGameSettle('limbo', stake, payout, GAME_MINUTES.limbo);
+    return { ok: true, stake, payout, delta: payout - stake, result, win, mult: x, card };
+  }
+
+  /** Keno della Serra: picks = numeri 1..40 scelti (da 1 a 10), risk low|medium|high. */
+  playCapoKeno(stakeEuro, picks, risk = 'medium') {
+    const list = [...new Set((Array.isArray(picks) ? picks : []).map((n) => Math.floor(Number(n))))].filter((n) => n >= 1 && n <= CAPO_KENO.tiles);
+    if (!list.length || list.length > CAPO_KENO.maxPicks) return { ok: false, reason: 'Scegli da 1 a 10 vasi.' };
+    const chk = this._capoGameStake(stakeEuro, this.getMaxRoyalBet());
+    if (!chk.ok) return chk;
+    const { stake } = chk;
+    if (stake <= 0) return { ok: false, reason: 'Scegli una puntata.' };
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const drawn = capoKenoDraw();
+    const hits = list.filter((n) => drawn.includes(n)).length;
+    const mult = capoKenoPays(list.length, risk)[hits] || 0;
+    const payout = this._capoStakeWin(stake, mult);
+    this._capoStat('keno');
+    if (hits >= 5) this._capoStat('kenoBig');
+    const card = this._capoStakeAfter(stake, payout, mult);
+    this._capoGameSettle('keno', stake, payout, GAME_MINUTES.keno);
+    return { ok: true, stake, payout, delta: payout - stake, drawn, hits, mult, card };
+  }
+
 
 // --- Capo della Serra · Autunno (v5.48.0) ---------------------------------------
 
@@ -3960,26 +4039,6 @@ export class GameState {
       this._saveLocal();
       this._emit('stateChange');
     }
-  }
-
-  /** Fingi di Lavorare: passes = passaggi dell'Ispettore superati (0..10). */
-  recordFakeWorkRound(stakeEuro, passes) {
-    const chk = this._capoGameStake(stakeEuro, this.getMaxGameBet());
-    if (!chk.ok) return chk;
-    const { stake, ratio } = chk;
-    this.markGameplayAction();
-    if (this.weekly) this.weekly.gamesPlayed += 1;
-    this.money -= stake;
-    const n = Math.max(0, Math.min(FAKE_WORK.passes, Math.floor(passes || 0)));
-    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
-    const raw = stake * FAKE_WORK.pays[n];
-    const payout = raw > 0 ? Math.max(1, Math.round(raw * ratio * winMult)) : 0;
-    const office = Boolean(this.atMaffucci);
-    if (office && n < FAKE_WORK.passes) this.capo.suspicion = Math.min(100, this.capo.suspicion + FAKE_WORK.officeCaughtSuspicion);
-    this._capoStat('fakeWork');
-    if (payout > stake) this._capoStat('fakeWorkWins');
-    this._capoGameSettle('fakeWork', stake, payout, GAME_MINUTES.fakeWork);
-    return { ok: true, stake, payout, delta: payout - stake, passes: n, office };
   }
 
   /** Banco del Re: il Berò mette il fondo e fa il banco contro i bot. */
@@ -4033,34 +4092,6 @@ export class GameState {
     if (n >= 6) this._capoStat('towerHigh');
     this._capoGameSettle('palletTower', stake, payout, GAME_MINUTES.palletTower);
     return { ok: true, stake, payout, delta: payout - stake, floors: n };
-  }
-
-  /** Il Bugiardo del Consiglio: outcome 'win' (sfida vinta) | 'lose' | 'side' (sfida tra consiglieri). */
-  recordLiarRound(stakeEuro, outcome) {
-    const chk = this._capoGameStake(stakeEuro, this.getMaxGameBet());
-    if (!chk.ok) return chk;
-    const { stake, ratio } = chk;
-    this.markGameplayAction();
-    if (this.weekly) this.weekly.gamesPlayed += 1;
-    this.money -= stake;
-    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
-    const res = outcome === 'win' ? 'win' : outcome === 'side' ? 'side' : 'lose';
-    const payout = res === 'win' ? Math.max(1, Math.round(stake * LIAR_DICE.winPays * ratio * winMult)) : res === 'side' ? Math.round(stake * LIAR_DICE.sidePays) : 0;
-    this._capoStat('liar');
-    let card = null;
-    if (res === 'win') {
-      this._capoStat('liarWins');
-      // Una carta Scusa rara al giorno.
-      if (!this.capo.today.liarCard) {
-        const id = this._randomExcuseId({ rare: true });
-        if (id) {
-          this.capo.today.liarCard = true;
-          card = { ...this._gainExcuseCard(id, { silent: true }), name: EXCUSE_CARDS[id].name };
-        }
-      }
-    }
-    this._capoGameSettle('liar', stake, payout, GAME_MINUTES.liar);
-    return { ok: true, stake, payout, delta: payout - stake, outcome: res, card };
   }
 
   /** Corte aperta: il portone d'oro si apre agli amici online (stato mandato alla lobby). */
@@ -4805,8 +4836,9 @@ export class GameState {
       meals: { icon: '🍝', name: 'Menù della Friggitora', minMult: 6 },
       poker: { icon: '♠️', name: 'Texas Hold’em', minMult: 2 },
       blackjack: { icon: '🃏', name: 'Blackjack', minMult: 2.5 },
-      nap: { icon: '😴', name: 'Pisolino Furtivo', minMult: 4 },
-      fakeWork: { icon: '🕵️', name: 'Fingi di Lavorare', minMult: 2 },
+      capoDice: { icon: '🎲', name: 'Dice del Re', minMult: 5 },
+      limbo: { icon: '🚀', name: 'Limbo del Re', minMult: 5 },
+      keno: { icon: '🔢', name: 'Keno della Serra', minMult: 5 },
       kingBank: { icon: '♠️', name: 'Banco del Re', minMult: 1.6 },
       palletTower: { icon: '🚜', name: 'Torre di Bancali', minMult: 3 },
     };

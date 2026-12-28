@@ -1,6 +1,6 @@
 import { getConsoleById } from '../game/ShopCatalog.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
-import { fitGameSheet, recordsHeaderButton, registerGameSheet } from './GameSheetFit.js';
+import { fitGameSheet, recordsHeaderButton, registerGameSheet, royalSwitchButton } from './GameSheetFit.js';
 
 const AVIATOR_META = { icon: '✈️', name: 'Cabinato Aviator del Berò' };
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
@@ -780,11 +780,12 @@ export class ConsoleGameModal {
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">${royal ? '👑 Sala dei Banchetti' : '🕹️ Cabinato in Camera'} · ⏱️ +${GAME_MINUTES.aviator}m ad aereo · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
+              <div class="modal-kicker">${royal ? '👑 Versione Reale del Capo' : '🕹️ Cabinato in Camera'} · ⏱️ +${GAME_MINUTES.aviator}m ad aereo · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
               <h2 class="modal-title">${royal ? '✈️ Aviator Reale' : '✈️ Aviator del Berò'}</h2>
               <div class="modal-sub">Fai decollare fino a ${maxPlanes} aerei: ognuno è una puntata e vola via per conto suo. Incassa PRIMA che scappino!</div>
             </div>
             <div class="modal-header-actions">
+              ${royalSwitchButton(this.gameState, 'aviator', royal, flying)}
               ${recordsHeaderButton('aviator-records', false, flying)}
               <button type="button" class="modal-close" data-action="close">✕</button>
             </div>

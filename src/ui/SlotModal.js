@@ -9,7 +9,7 @@ import {
 } from '../game/GameBalance.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
-import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
+import { fitGameSheet, registerGameSheet, recordsHeaderButton, royalSwitchButton } from './GameSheetFit.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
@@ -216,6 +216,7 @@ export class SlotModal {
             <div class="modal-sub">Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
+            ${royalSwitchButton(gs, 'slot', false, this._spinning)}
             ${recordsHeaderButton('slot-records', this._viewMode === 'records', this._spinning)}
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>

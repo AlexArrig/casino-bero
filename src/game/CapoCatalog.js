@@ -93,10 +93,19 @@ export const CAPO_WINDOW_MIN = 60;
 /** Piante in più per il Berò: in ufficio supervisiona, in visita dà una mano. */
 export const CAPO_BERO_PROD = { office: 25, visit: 10 };
 
-/** Quota della settimana: cresce con la settimana della Stagione e con il Mandato. */
-export function capoWeekQuota(weekIndex = 0, mandate = 1) {
-  const base = 70 + 25 * Math.max(0, weekIndex);
-  return Math.round(base * (1 + 0.3 * Math.max(0, mandate - 1)));
+/**
+ * Quota della settimana (v5.51.0): segue la squadra. rawDaily = piante al giorno dei Dudu senza
+ * il lavoro preferito né i bonus (Dudu Uno, Dudu rari). La quota chiede ogni giorno il 115% di
+ * quella cifra (+3% a settimana, massimo +30%, +15% a Mandato): per farcela bisogna mettere i
+ * Dudu al loro lavoro preferito e/o farsi vedere in serra. Mai sotto la vecchia quota fissa.
+ */
+export const CAPO_QUOTA = { base: 70, perWeek: 25, rawShare: 1.15, weekStep: 0.03, weekMax: 0.3, mandateStep: 0.15 };
+export function capoWeekQuota(weekIndex = 0, mandate = 1, rawDaily = 0) {
+  const q = CAPO_QUOTA;
+  const m = Math.max(0, mandate - 1);
+  const fixed = (q.base + q.perWeek * Math.max(0, weekIndex)) * (1 + 0.3 * m);
+  const team = 7 * rawDaily * (q.rawShare + Math.min(q.weekMax, q.weekStep * Math.max(0, weekIndex))) * (1 + q.mandateStep * m);
+  return Math.round(Math.max(fixed, team));
 }
 
 /** Utili della Serra (euro base, poi scalati) per una settimana in quota. */
@@ -192,12 +201,12 @@ export const CAPO_SEASONS = [
         num: 1,
         icon: '🍷',
         name: 'La Sala dei Banchetti',
-        story: 'La Reggia si allarga: dopo la Sala del Trono c’è una sala intera per mangiare e dormire. In ufficio, invece, c’è una poltrona perfetta per un pisolino.',
+        story: 'La Reggia si allarga: dopo la Sala del Trono c’è una sala intera per mangiare e dormire. In fondo alla sala c’è un cabinato d’oro tutto per il Capo: il Dice del Re.',
         rewardEuro: 15000,
         medals: 2,
         reqs: [
           { key: 'banquet', label: 'Entra nella Sala dei Banchetti', need: 1, hint: '👑 Ala Reale › dalla Sala del Trono, porta a Est' },
-          { key: 'naps', label: 'Fai {n} Pisolini Furtivi', need: 2, hint: '😴 Chaise longue della Sala dei Banchetti o poltrona dell’ufficio al Maffucci' },
+          { key: 'dice', label: 'Fai {n} giocate al Dice del Re', need: 5, hint: '🎲 Sala dei Banchetti › cabinato d’oro del Dice del Re' },
         ],
       },
       {
@@ -235,7 +244,7 @@ export const CAPO_SEASONS = [
         reqs: [
           { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 900, hint: '📱 Serra › più Dudu, più piante' },
           { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 7, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
-          { key: 'officeNaps', label: 'Fai {n} Pisolino nell’ufficio del Maffucci', need: 1, hint: '🚙 Vai al Maffucci › uffici › poltrona del Capo' },
+          { key: 'diceWins', label: 'Vinci {n} giocate al Dice del Re', need: 3, hint: '🎲 Dice del Re › più alta la probabilità, più facile vincere (ma paga meno)' },
         ],
       },
       {
@@ -263,12 +272,12 @@ export const CAPO_SEASONS = [
         num: 1,
         icon: '🌿',
         name: 'Il Giardino d’Inverno',
-        story: 'Dalla Sala dei Banchetti si passa a una serra tutta per il Berò: vetri, fontana e un’amaca. In ufficio, intanto, bisogna sembrare impegnati.',
+        story: 'Dalla Sala dei Banchetti si passa a una serra tutta per il Berò: vetri, fontana e un’amaca. Accanto al Dice si accende un altro cabinato: il Limbo del Re.',
         rewardEuro: 20000,
         medals: 3,
         reqs: [
           { key: 'garden', label: 'Entra nel Giardino d’Inverno', need: 1, hint: '👑 Ala Reale › Sala dei Banchetti, varco a Nord' },
-          { key: 'fakeWork', label: 'Fai {n} partite a Fingi di Lavorare', need: 2, hint: '🕵️ Scrivania dell’Alibi (Sala del Trono) o scrivania dell’ufficio al Maffucci' },
+          { key: 'limbo', label: 'Fai {n} giocate al Limbo del Re', need: 5, hint: '🚀 Sala dei Banchetti › cabinato d’oro del Limbo del Re' },
         ],
       },
       {
@@ -292,7 +301,7 @@ export const CAPO_SEASONS = [
         medals: 4,
         cardReward: 'dudu_formazione',
         reqs: [
-          { key: 'royalTried', label: 'Prova {n} giochi Reali', need: 4, hint: '👑 Sala dei Banchetti › Slot del Re, Roulette Imperiale, Aviator Reale, Tavolo del Re' },
+          { key: 'royalTried', label: 'Prova {n} giochi Reali', need: 4, hint: '👑 Slot, Roulette, Aviator e Poker di sempre: da Capo si aprono nella versione Reale' },
           { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 1200, hint: '📱 Serra › più Dudu, più piante' },
         ],
       },
@@ -304,7 +313,7 @@ export const CAPO_SEASONS = [
         rewardEuro: 40000,
         medals: 4,
         reqs: [
-          { key: 'fakeWorkWins', label: 'Vinci {n} partite a Fingi di Lavorare', need: 3, hint: '🕵️ Fingi di Lavorare › supera almeno 8 passaggi' },
+          { key: 'limboHigh', label: 'Vinci {n} volte al Limbo puntando almeno ×3', need: 2, hint: '🚀 Limbo del Re › obiettivo ×3 o più' },
           { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 2, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
           { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 3, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
         ],
@@ -344,15 +353,15 @@ export const CAPO_SEASONS = [
       },
       {
         num: 2,
-        icon: '🎲',
-        name: 'Il Bugiardo del Consiglio',
-        story: 'I consiglieri vengono a cena nella Sala dei Banchetti e tirano fuori i dadi. Il Berò capisce subito che il gioco gli si addice: si vince raccontando frottole.',
+        icon: '🔢',
+        name: 'Il Keno della Serra',
+        story: 'I consiglieri vengono a cena nella Sala dei Banchetti e trovano il terzo cabinato d’oro: 40 vasi, ne escono 10. Il Berò spiega che è “statistica agraria”.',
         rewardEuro: 70000,
         medals: 4,
         cardReward: 'verbale_perso',
         reqs: [
-          { key: 'liar', label: 'Fai {n} mani al Bugiardo del Consiglio', need: 3, hint: '🎲 Sala dei Banchetti › la tavola dei consiglieri' },
-          { key: 'liarWins', label: 'Vinci {n} sfide al Bugiardo', need: 2, hint: '🎲 Dai del bugiardo a chi esagera, o fatti chiamare quando dici il vero' },
+          { key: 'keno', label: 'Fai {n} giocate al Keno della Serra', need: 5, hint: '🔢 Sala dei Banchetti › cabinato d’oro del Keno della Serra' },
+          { key: 'kenoBig', label: 'Prendi almeno 5 vasi in una giocata di Keno', need: 1, hint: '🔢 Keno della Serra › scegli tanti vasi (8-10) per avere più possibilità' },
           { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 3, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
         ],
       },
@@ -360,12 +369,12 @@ export const CAPO_SEASONS = [
         num: 3,
         icon: '🎩',
         name: 'La Corte Aperta',
-        story: 'Il Berò apre il portone d’oro agli amici: chi passa entra come ospite, guarda i ritratti e si siede al Banco del Re. Le commissioni le incassa il Re.',
+        story: 'Il Berò apre il portone d’oro agli amici: chi passa entra come ospite, si fa la foto sul trono e si siede al Banco del Re. Le commissioni le incassa il Re.',
         rewardEuro: 80000,
         medals: 5,
         reqs: [
           { key: 'court', label: 'Apri la Corte in {n} giorni diversi', need: 2, hint: '📱 Serra › 👑 Apri la Corte' },
-          { key: 'gallery', label: 'Guarda la Galleria dei Ritratti', need: 1, hint: '👑 Sala del Trono › i ritratti sul muro Sud' },
+          { key: 'stakeWins', label: 'Vinci {n} volte ai giochi del Capo (Dice, Limbo, Keno)', need: 5, hint: '👑 Sala dei Banchetti › i 3 cabinati d’oro' },
           { key: 'kingBank', label: 'Fai il banco per {n} mani', need: 3, hint: '♠️ Sala dei Banchetti › Banco del Re' },
         ],
       },
@@ -380,7 +389,7 @@ export const CAPO_SEASONS = [
         reqs: [
           { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 1500, hint: '📱 Serra › più Dudu, più piante' },
           { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 2, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
-          { key: 'fakeWorkWins', label: 'Vinci {n} partite a Fingi di Lavorare', need: 2, hint: '🕵️ Fingi di Lavorare › supera almeno 8 passaggi' },
+          { key: 'stakeWins', label: 'Vinci {n} volte ai giochi del Capo (Dice, Limbo, Keno)', need: 8, hint: '👑 Sala dei Banchetti › i 3 cabinati d’oro' },
         ],
       },
       {
@@ -423,13 +432,13 @@ export const CAPO_SEASONS = [
         num: 2,
         icon: '🏦',
         name: 'Il Prestito del Banco',
-        story: 'Servono soldi, tanti. Il Berò apre il Banco del Re tutte le sere e sfida il Consiglio ai dadi: ogni frottola ben raccontata è un mattone del Maffucci.',
+        story: 'Servono soldi, tanti. Il Berò apre il Banco del Re tutte le sere e passa le notti ai cabinati d’oro: ogni vincita è un mattone del Maffucci.',
         rewardEuro: 160000,
         medals: 8,
         hireFree: true,
         reqs: [
           { key: 'kingBank', label: 'Fai il banco per {n} mani', need: 5, hint: '♠️ Sala dei Banchetti › Banco del Re' },
-          { key: 'liarWins', label: 'Vinci {n} sfide al Bugiardo', need: 3, hint: '🎲 Sala dei Banchetti › la tavola dei consiglieri' },
+          { key: 'kenoBig', label: 'Prendi almeno 5 vasi in una giocata di Keno', need: 2, hint: '🔢 Keno della Serra › scegli tanti vasi (8-10)' },
           { key: 'towerHigh', label: 'Incassa {n} torri da almeno 6 piani', need: 2, hint: '🚜 Giardino d’Inverno › Torre di Bancali' },
         ],
       },
@@ -444,8 +453,8 @@ export const CAPO_SEASONS = [
         cardReward: 'neve_liberty',
         reqs: [
           { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 3, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
-          { key: 'fakeWorkWins', label: 'Vinci {n} partite a Fingi di Lavorare', need: 3, hint: '🕵️ Fingi di Lavorare › supera almeno 8 passaggi' },
-          { key: 'naps', label: 'Fai {n} Pisolini Furtivi', need: 3, hint: '😴 Chaise longue dei Banchetti, amaca del Giardino o poltrona dell’ufficio' },
+          { key: 'diceWins', label: 'Vinci {n} giocate al Dice del Re', need: 5, hint: '🎲 Sala dei Banchetti › Dice del Re' },
+          { key: 'limboHigh', label: 'Vinci {n} volte al Limbo puntando almeno ×3', need: 3, hint: '🚀 Limbo del Re › obiettivo ×3 o più' },
         ],
       },
       {
@@ -485,6 +494,8 @@ export const CAPO_SEASONS = [
 // Finita la Stagione d'Oro si chiude il Mandato. Il Mandato dopo si apre salendo di un grado di
 // Ascensione: si rifanno le 5 Stagioni con richieste e premi più alti e arriva un Dudu raro.
 export const CAPO_NEXT_SEASON_TEXT = '👑 Hai chiuso il Mandato: sali di un grado di Ascensione per aprire il prossimo.';
+/** Vincita da cui Dice, Limbo e Keno danno la Scusa rara del giorno (v5.51.0). */
+export const CAPO_STAKE_CARD_MULT = 10;
 export const RARE_DUDUS = [
   { id: 'gold', icon: '✨', name: 'Dudu d’Oro' },
   { id: 'chrome', icon: '🪩', name: 'Dudu Cromato' },
@@ -505,7 +516,7 @@ export const RARE_DUDU_PROD = 0.1;
 export const mandateNeedScale = (mandate = 1) => 1 + 0.25 * Math.max(0, mandate - 1);
 export const mandateRewardScale = (mandate = 1) => 1 + 0.5 * Math.max(0, mandate - 1);
 /** Chiavi che non crescono col Mandato: azioni da fare una volta, settimane e numero di Dudu (max 20). */
-export const MANDATE_FIXED_KEYS = ['dudus', 'weeksOk', 'garden', 'gallery', 'throne', 'banquet', 'court'];
+export const MANDATE_FIXED_KEYS = ['dudus', 'weeksOk', 'garden', 'throne', 'banquet', 'court'];
 
 export function getCapoSeason(id = 1) {
   return CAPO_SEASONS.find((s) => s.id === id) || null;
@@ -594,7 +605,8 @@ export const EXCUSE_CARDS = {
   dudu_pausa: { name: 'I Dudu erano in pausa', type: 'production', family: 'dudu', power: 3 },
   babbo_jeep: { name: 'Il Babbo aveva la Jeep', type: 'delays', family: 'family', power: 4 },
   nonno_benzina: { name: 'Ho portato il nonno a fare benzina', type: 'absence', family: 'family', power: 3 },
-  // Rare (v5.49.0): dai capitoli dell'Inverno e dal Bugiardo del Consiglio (una al giorno), mai in vendita.
+  // Rare (v5.49.0): dai capitoli e, dalla v5.51.0, dalla prima vincita del giorno da ×CAPO_STAKE_CARD_MULT in su
+// a Dice, Limbo o Keno del Capo. Mai in vendita.
   sciopero_gerani: { name: 'Lo sciopero dei gerani', type: 'production', family: 'serra', power: 6, rare: true },
   verbale_perso: { name: 'Il verbale si è perso in posta', type: 'absence', family: 'buro', power: 6, rare: true },
   neve_liberty: { name: 'La neve sulla Liberty', type: 'delays', family: 'mezzi', power: 6, rare: true },

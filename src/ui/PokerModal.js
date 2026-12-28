@@ -2,7 +2,7 @@ import { evaluateBestHand, PokerEngine, ROYAL_POKER_BOTS } from '../game/PokerEn
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { GAME_MINUTES, POKER_RULES, POKER_ROYAL, pokerBotShift, pokerLuckyEvery, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
-import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
+import { fitGameSheet, registerGameSheet, recordsHeaderButton, royalSwitchButton } from './GameSheetFit.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const POKER_HAND_MINUTES = GAME_MINUTES.poker;
@@ -261,10 +261,11 @@ export class PokerModal {
       <div class="modal-sheet ps-lobby-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">No-Limit Texas Hold'em · ${this.royal ? '9 posti · 👑 Sala dei Banchetti' : '6-Max'} · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
+            <div class="modal-kicker">No-Limit Texas Hold'em · ${this.royal ? '9 posti · 👑 Versione Reale del Capo' : '6-Max'} · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
             <h2 class="modal-title">${this.royal ? '👑 Tavolo del Re' : '♠️ BeròStars Poker'}</h2>
           </div>
           <div class="modal-header-actions">
+            ${royalSwitchButton(this.gameState, 'poker', this.royal)}
             ${recordsHeaderButton('toggle-poker-records', this._showRecords)}
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>

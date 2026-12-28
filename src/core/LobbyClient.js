@@ -184,17 +184,11 @@ export class LobbyClient {
       this._emit('playersChange', { players: this.remotePlayers, count: this.getOnlineCount() });
       this._emit('connectionChange', { connected: true, count: this.getOnlineCount() });
       this._emit('chatHistory', Array.isArray(msg.chat) ? msg.chat.filter(isChatMessage) : []);
-      this._emit('portraits', Array.isArray(msg.portraits) ? msg.portraits.filter((p) => p?.id && p.id !== this.selfId) : []);
       return;
     }
 
     if (msg.type === 'chat' && isChatMessage(msg.msg)) {
       this._emit('chat', { ...msg.msg, isMine: msg.msg.fromId === this.selfId });
-      return;
-    }
-
-    if (msg.type === 'portrait' && msg.portrait?.id && msg.portrait.id !== this.selfId) {
-      this._emit('portrait', msg.portrait);
       return;
     }
 

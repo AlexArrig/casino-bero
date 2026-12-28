@@ -1,4 +1,4 @@
-import { fitGameSheet, registerGameSheet } from './GameSheetFit.js';
+import { fitGameSheet, registerGameSheet, royalSwitchButton } from './GameSheetFit.js';
 import {
   GAME_MINUTES,
   ROYAL_ROULETTE,
@@ -149,7 +149,7 @@ export class RoyalGamesModal {
           .join('')}</div>`
     ).join('');
     return {
-      kicker: '🎰 Slot del Re · Sala dei Banchetti',
+      kicker: '🎰 Slot del Re · versione Reale del Capo',
       title: 'Cinque rulli, nove linee',
       action: `<button type="button" class="btn-primary big-tap-btn" data-action="slot-spin" ${this._busy ? 'disabled' : ''}>🎰 Gira i rulli (${formatNum(this.stake)} €)</button>`,
       body: `<div class="rs-grid ${this._spinning ? 'spinning' : ''}">${cellsHtml}</div>
@@ -201,7 +201,7 @@ export class RoyalGamesModal {
     };
     const txt = l ? (l.spin.doppietta ? '👑 DOPPIETTA IMPERIALE: tutte e due le ruote sul tuo colore!' : l.spin.hits ? 'Una ruota su due fa il tuo colore.' : 'Nessuna ruota sul tuo colore.') : '';
     return {
-      kicker: '🎡 Roulette Imperiale · Sala dei Banchetti',
+      kicker: '🎡 Roulette Imperiale · versione Reale del Capo',
       title: 'Due ruote, un colore',
       action: `<button type="button" class="btn-primary big-tap-btn" data-action="rou-spin" ${this._busy ? 'disabled' : ''}>🎡 Gira le due ruote (${formatNum(this.stake)} €)</button>`,
       body: `<div class="rr-wheels">${wheel(0)}${wheel(1)}</div><div class="rr-bets">${bets}</div>
@@ -272,7 +272,7 @@ export class RoyalGamesModal {
         : `Il banco paga ${formatNum(Math.round(-r.bankNet))} €`
       : '';
     return {
-      kicker: '♠️ Banco del Re · Sala dei Banchetti',
+      kicker: '♠️ Banco del Re · versione Reale del Capo',
       title: 'Stavolta il banco sei tu',
       action: `<button type="button" class="btn-primary big-tap-btn" data-action="bank-deal" ${this._busy ? 'disabled' : ''}>♠️ Apri il banco e distribuisci (fondo ${formatNum(this.stake)} €)</button>`,
       body: `<div class="kb-table">
@@ -306,6 +306,7 @@ export class RoyalGamesModal {
             <h2 class="modal-title">${v.title}</h2>
           </div>
           <div class="modal-header-actions">
+            ${this.view === 'bank' ? '' : royalSwitchButton(gs, this.view, true, this._busy)}
             <button type="button" class="modal-close" data-action="close">✕</button>
           </div>
         </div>

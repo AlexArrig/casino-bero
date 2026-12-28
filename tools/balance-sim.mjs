@@ -42,13 +42,15 @@ import {
   FOOSBALL_MULT,
   foosballMode,
   aviatorClimbSpeed,
-  napCatchPoint,
-  FAKE_WORK,
-  fakeWorkWindow,
   PALLET_TOWER,
   palletDrop,
   palletSpeed,
-  LIAR_DICE,
+  capoDiceChance,
+  capoDicePays,
+  capoDiceRoll,
+  capoLimboResult,
+  capoKenoPays,
+  capoKenoDraw,
   KING_BANK,
   royalSlotSpin,
   royalRouletteSpin,
@@ -82,7 +84,6 @@ import {
   rankWinMultiplier,
 } from '../src/game/GameBalance.js';
 import { playKingBankRound, kingBankPayout, dealGuestHand, finishGuestHand, guestBasicHits, drawBankCard, handTotal } from '../src/game/KingBankEngine.js';
-import { playLiarHand } from '../src/game/LiarDiceEngine.js';
 import { DartsBoardEngine, FoosballTableEngine, dartsScatter, dartsSway } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
 
@@ -696,32 +697,12 @@ for (const c of [1.5, 2, 5, 20]) {
   const target = (1 - g) * base + g * Math.min(c, AVIATOR_RULES.goldMin);
   add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—', target });
 }
-// Pisolino Furtivo (v5.47.0): come l'Aviator senza Volo d'Oro, un solo "aereo".
-for (const c of [1.5, 2, 5, 15]) {
-  let won = 0;
-  for (let i = 0; i < N; i += 1) if (napCatchPoint(rand) >= c) won += c;
-  add('nap', `svegliati a ${c}x`, { rtp: won / N }, { seconds: '—', target: tableRtp(GAME_MINUTES.nap), bonus: false });
-}
 // Capo della Serra · Autunno (v5.48.0)
-// Fingi di Lavorare: tempo di reazione (media, scarto, errori) del novizio / medio / bravo.
-const FAKE_WORK_SKILLS = { novizio: [0.72, 0.2, 0.06], medio: [0.56, 0.14, 0.03], bravo: [0.44, 0.09, 0.012] };
 const gaussFw = () => {
   let u = 0;
   while (!u) u = rand();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
 };
-for (const [sk, [m, sd, err]] of Object.entries(FAKE_WORK_SKILLS)) {
-  let won = 0;
-  for (let i = 0; i < N; i += 1) {
-    let s = 0;
-    for (let p = 0; p < FAKE_WORK.passes; p += 1) {
-      if (rand() < err || Math.max(0.2, m + sd * gaussFw()) > fakeWorkWindow(p)) break;
-      s += 1;
-    }
-    won += FAKE_WORK.pays[s];
-  }
-  add('fakeWork', sk, { rtp: won / N }, { seconds: '—', inModel: sk === 'medio', bonus: false });
-}
 {
   let won = 0;
   for (let i = 0; i < N; i += 1) won += kingBankPayout(100, playKingBankRound(rand, 100).bankNet) / 100;
@@ -758,14 +739,30 @@ for (const [sk, sd] of Object.entries(TOWER_SKILLS)) {
     add('palletTower', `${sk} · incassa al ${stop}° piano`, { rtp: won / N }, { seconds: '—', inModel, bonus: false });
   }
 }
-// Il Bugiardo del Consiglio: il medio gioca come i consiglieri.
-for (const [sk, o] of Object.entries({ novizio: { caution: 0.2, bluff: 0.35 }, medio: {}, bravo: { caution: 0, bluff: 0.05 } })) {
+// Giochi del Capo stile casinò online (v5.51.0): il ritorno è esatto per costruzione.
+for (const [t, over] of [[50, true], [90, true], [10, false], [2, true]]) {
+  let won = 0;
+  const mult = capoDicePays(capoDiceChance(t, over));
+  for (let i = 0; i < N; i += 1) {
+    const r = capoDiceRoll(rand);
+    if (over ? r > t : r < t) won += mult;
+  }
+  add('capoDice', `soglia ${t} ${over ? 'sopra' : 'sotto'} (×${mult})`, { rtp: won / N }, { seconds: '—', bonus: false });
+}
+for (const x of [1.5, 2, 10, 100]) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) if (capoLimboResult(rand) >= x) won += x;
+  add('limbo', `obiettivo ×${x}`, { rtp: won / N }, { seconds: '—', bonus: false });
+}
+for (const [picks, risk] of [[1, 'low'], [5, 'medium'], [8, 'low'], [10, 'high']]) {
+  const pays = capoKenoPays(picks, risk);
+  const mine = Array.from({ length: picks }, (_, i) => i + 1);
   let won = 0;
   for (let i = 0; i < N; i += 1) {
-    const x = playLiarHand(rand, o);
-    won += x === 'win' ? LIAR_DICE.winPays : x === 'side' ? LIAR_DICE.sidePays : 0;
+    const d = capoKenoDraw(rand);
+    won += pays[mine.filter((n) => d.includes(n)).length];
   }
-  add('liar', sk, { rtp: won / N }, { seconds: '—', inModel: sk === 'medio', bonus: false });
+  add('keno', `${picks} vasi · rischio ${risk}`, { rtp: won / N }, { seconds: '—', bonus: false });
 }
 {
   let won = 0;
