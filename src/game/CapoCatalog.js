@@ -91,21 +91,21 @@ export const CAPO_WINDOW_BANDS = [
 export const CAPO_WINDOW_MIN = 60;
 
 /** Piante in più per il Berò: in ufficio supervisiona, in visita dà una mano. */
-export const CAPO_BERO_PROD = { office: 25, visit: 10 };
+export const CAPO_BERO_PROD = { office: 25, visit: 10, officeShare: 0.12, visitShare: 0.05 };
 
 /**
- * Quota della settimana (v5.51.0): segue la squadra. rawDaily = piante al giorno dei Dudu senza
- * il lavoro preferito né i bonus (Dudu Uno, Dudu rari). La quota chiede ogni giorno il 115% di
- * quella cifra (+3% a settimana, massimo +30%, +15% a Mandato): per farcela bisogna mettere i
- * Dudu al loro lavoro preferito e/o farsi vedere in serra. Mai sotto la vecchia quota fissa.
+ * Quota della settimana (v5.52.0): segue la squadra. bestDaily = piante al giorno dei Dudu se
+ * fossero tutti al loro lavoro preferito (bonus di Dudu Uno e dei Dudu rari compresi). La quota
+ * chiede il 90% di quella cifra, +2% a settimana fino al 102% (+1,5% a Mandato): all'inizio basta
+ * mettere i Dudu al loro lavoro, poi serve anche farsi vedere in serra. Non cresce più all'infinito
+ * con le settimane (prima la parte fissa saliva di 25 piante a settimana senza tetto).
  */
-export const CAPO_QUOTA = { base: 70, perWeek: 25, rawShare: 1.15, weekStep: 0.03, weekMax: 0.3, mandateStep: 0.15 };
-export function capoWeekQuota(weekIndex = 0, mandate = 1, rawDaily = 0) {
+export const CAPO_QUOTA = { min: 70, share: 0.9, weekStep: 0.02, shareMax: 1.02, mandateStep: 0.015 };
+export function capoWeekQuota(weekIndex = 0, mandate = 1, bestDaily = 0) {
   const q = CAPO_QUOTA;
   const m = Math.max(0, mandate - 1);
-  const fixed = (q.base + q.perWeek * Math.max(0, weekIndex)) * (1 + 0.3 * m);
-  const team = 7 * rawDaily * (q.rawShare + Math.min(q.weekMax, q.weekStep * Math.max(0, weekIndex))) * (1 + q.mandateStep * m);
-  return Math.round(Math.max(fixed, team));
+  const share = Math.min(q.shareMax, q.share + q.weekStep * Math.max(0, weekIndex)) + q.mandateStep * m;
+  return Math.round(Math.max(q.min, 7 * bestDaily * share));
 }
 
 /** Utili della Serra (euro base, poi scalati) per una settimana in quota. */
@@ -139,13 +139,13 @@ export const CAPO_SEASONS = [
       {
         num: 2,
         icon: '👋',
-        name: 'Ogni tanto si presenta',
+        name: 'Il trucco dell’orario',
         story: 'Il trucco del Berò: farsi vedere solo quando passa il Consiglio. Dudu ti manda l’orario (più o meno).',
         rewardEuro: 8000,
         medals: 2,
         hireFree: true,
         reqs: [
-          { key: 'windowHits', label: 'Fatti vedere {n} volta quando passa il Consiglio', need: 1, hint: '📱 Serra › “Il Consiglio passa…” · poi 🚙 Garage › Vai al Maffucci' },
+          { key: 'windowHits', label: 'Fatti vedere {n} volta quando passa il Consiglio', need: 1, hint: '📱 Serra › “Il Consiglio passa…” · poi 🚙 Garage › Vai al Maffucci in quell’orario (il giorno in ufficio non conta)' },
           { key: 'homeDays', label: 'Resta a casa {n} giorni da Capo', need: 2, hint: '☀️ Al risveglio › Resta a casa (il Capo è “in riunione”)' },
           { key: 'weeksOk', label: 'Chiudi {n} settimana in quota', need: 1, hint: '📱 Serra › la quota si chiude la Domenica sera' },
         ],
@@ -217,7 +217,7 @@ export const CAPO_SEASONS = [
         rewardEuro: 20000,
         medals: 3,
         reqs: [
-          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volta alla Scrivania dell’Alibi', need: 1, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
+          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volta alla Scrivania dell’Alibi', need: 1, hint: '🕵️ L’Ispettore arriva a casa (non al Maffucci, non di notte): corri alla Scrivania nella Sala del Trono' },
           { key: 'windowHits', label: 'Fatti vedere {n} volte quando passa il Consiglio', need: 2, hint: '📱 Serra › “Il Consiglio passa…” · poi 🚙 Garage › Vai al Maffucci' },
         ],
       },
@@ -238,13 +238,13 @@ export const CAPO_SEASONS = [
         num: 4,
         icon: '🌻',
         name: 'La Fiera dei Fiori',
-        story: 'Alla Fiera dei Fiori servono piante, tante piante. I Dudu lavorano, il Berò dorme in ufficio: almeno così il Consiglio lo vede lì.',
+        story: 'Alla Fiera dei Fiori servono piante, tante piante. I Dudu lavorano, il Berò passa le serate al Dice del Re: “è per finanziare lo stand”.',
         rewardEuro: 32000,
         medals: 4,
         reqs: [
           { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 900, hint: '📱 Serra › più Dudu, più piante' },
           { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 7, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
-          { key: 'diceWins', label: 'Vinci {n} giocate al Dice del Re', need: 3, hint: '🎲 Dice del Re › più alta la probabilità, più facile vincere (ma paga meno)' },
+          { key: 'diceWins', label: 'Vinci {n} giocate al Dice del Re', need: 3, hint: '🎲 Dice del Re › più grande la parte verde, più facile vincere (ma paga meno)' },
         ],
       },
       {
@@ -266,7 +266,7 @@ export const CAPO_SEASONS = [
     id: 3,
     icon: '🍂',
     name: 'Autunno',
-    intro: 'Il raccolto grosso. Il Consiglio non si fida più dei fogli Excel e manda l’Ispettore anche in ufficio. Il Berò risponde a modo suo: apre il Banco del Re e i giochi Reali.',
+    intro: 'Il raccolto grosso. Il Consiglio non si fida più dei fogli Excel e l’Ispettore passa sempre più spesso. Il Berò risponde a modo suo: apre il Banco del Re e da Capo gioca solo alle versioni Reali.',
     chapters: [
       {
         num: 1,
@@ -296,7 +296,7 @@ export const CAPO_SEASONS = [
         num: 3,
         icon: '👑',
         name: 'I Giochi Reali',
-        story: 'Slot, Roulette, Aviator e Poker: nella Sala dei Banchetti ognuno ha il suo tavolo d’oro, con una puntata che solo un Re si può permettere.',
+        story: 'Slot, Roulette, Aviator e Poker: da Capo le macchine di sempre diventano Reali, con una puntata che solo un Re si può permettere.',
         rewardEuro: 32000,
         medals: 4,
         cardReward: 'dudu_formazione',
@@ -309,7 +309,7 @@ export const CAPO_SEASONS = [
         num: 4,
         icon: '🕵️',
         name: 'La Prima Ispezione Vera',
-        story: 'L’Ispettore ha preso l’abitudine: passa davanti alla porta, guarda dentro, prende appunti. Il Berò ha imparato a sembrare il dipendente del mese.',
+        story: 'L’Ispettore ha preso l’abitudine: passa alla Reggia, guarda dentro, prende appunti. Il Berò tiene la Scrivania dell’Alibi sempre accesa e, tra un’ispezione e l’altra, punta in alto al Limbo.',
         rewardEuro: 40000,
         medals: 4,
         reqs: [
@@ -348,7 +348,7 @@ export const CAPO_SEASONS = [
         medals: 4,
         reqs: [
           { key: 'tower', label: 'Fai {n} partite alla Torre di Bancali', need: 3, hint: '🚜 Giardino d’Inverno › bancali vicino alla porta del Garage' },
-          { key: 'towerHigh', label: 'Incassa una torre da almeno 6 piani', need: 1, hint: '🚜 Torre di Bancali › arriva al 6° piano e incassa' },
+          { key: 'towerHigh', label: 'Incassa {n} torre da almeno 6 piani', need: 1, hint: '🚜 Torre di Bancali › arriva al 6° piano e incassa' },
         ],
       },
       {
@@ -361,7 +361,7 @@ export const CAPO_SEASONS = [
         cardReward: 'verbale_perso',
         reqs: [
           { key: 'keno', label: 'Fai {n} giocate al Keno della Serra', need: 5, hint: '🔢 Sala dei Banchetti › cabinato d’oro del Keno della Serra' },
-          { key: 'kenoBig', label: 'Prendi almeno 5 vasi in una giocata di Keno', need: 1, hint: '🔢 Keno della Serra › scegli tanti vasi (8-10) per avere più possibilità' },
+          { key: 'kenoBig', label: 'Prendi almeno 5 vasi in {n} giocata di Keno', need: 1, hint: '🔢 Keno della Serra › scegli tanti vasi (8-10) per avere più possibilità' },
           { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 3, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
         ],
       },
@@ -438,7 +438,7 @@ export const CAPO_SEASONS = [
         hireFree: true,
         reqs: [
           { key: 'kingBank', label: 'Fai il banco per {n} mani', need: 5, hint: '♠️ Sala dei Banchetti › Banco del Re' },
-          { key: 'kenoBig', label: 'Prendi almeno 5 vasi in una giocata di Keno', need: 2, hint: '🔢 Keno della Serra › scegli tanti vasi (8-10)' },
+          { key: 'kenoBig', label: 'Prendi almeno 5 vasi in {n} giocate di Keno', need: 2, hint: '🔢 Keno della Serra › scegli tanti vasi (8-10)' },
           { key: 'towerHigh', label: 'Incassa {n} torri da almeno 6 piani', need: 2, hint: '🚜 Giardino d’Inverno › Torre di Bancali' },
         ],
       },
@@ -483,7 +483,7 @@ export const CAPO_SEASONS = [
         reqs: [
           { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 20, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
           { key: 'weeksOk', label: 'Chiudi {n} settimane in quota', need: 3, hint: '📱 Serra › la quota si chiude la Domenica sera' },
-          { key: 'throne', label: 'Siediti sul trono a firmare', need: 1, hint: '👑 Sala del Trono › il trono del Berò' },
+          { key: 'sign', label: 'Siediti sul trono a firmare', need: 1, hint: '👑 Sala del Trono › siediti sul trono (conta anche se oggi ti eri già seduto)' },
         ],
       },
     ],
@@ -516,7 +516,7 @@ export const RARE_DUDU_PROD = 0.1;
 export const mandateNeedScale = (mandate = 1) => 1 + 0.25 * Math.max(0, mandate - 1);
 export const mandateRewardScale = (mandate = 1) => 1 + 0.5 * Math.max(0, mandate - 1);
 /** Chiavi che non crescono col Mandato: azioni da fare una volta, settimane e numero di Dudu (max 20). */
-export const MANDATE_FIXED_KEYS = ['dudus', 'weeksOk', 'garden', 'throne', 'banquet', 'court'];
+export const MANDATE_FIXED_KEYS = ['dudus', 'weeksOk', 'garden', 'throne', 'banquet', 'court', 'sign', 'royalTried'];
 
 export function getCapoSeason(id = 1) {
   return CAPO_SEASONS.find((s) => s.id === id) || null;
@@ -546,8 +546,8 @@ export const CAPO_INSPECTOR = {
   seconds: 14,
   chancePerSec: 0.01,
   questChancePerSec: 0.2,
-  // Con il capitolo che lo chiede arriva anche con il Sospetto più basso.
-  questMinSuspicion: 25,
+  // Con il capitolo che lo chiede arriva comunque, anche col Consiglio tranquillo (v5.52.0).
+  questMinSuspicion: 0,
   escapeSuspicion: -15,
   caughtSuspicion: 12,
   fine: 400,
@@ -615,7 +615,8 @@ export const EXCUSE_CARDS = {
 export const EXCUSE_RARE = Object.keys(EXCUSE_CARDS).filter((id) => EXCUSE_CARDS[id].rare);
 export const EXCUSE_START_DECK = ['riunione_fornitore', 'serra4', 'gerani', 'liberty', 'commercialista', 'pec', 'dudu_tutto', 'nonno_benzina'];
 export const EXCUSE_MAX_LEVEL = 3;
-export const EXCUSE_HAND = 5;
+/** Carte in mano al Consiglio: 6, così ogni domanda può averne 2 (v5.52.0, prima 5). */
+export const EXCUSE_HAND = 6;
 /** Forza di una carta: +35% a livello. */
 export function excusePower(id, level = 1) {
   const c = EXCUSE_CARDS[id];
@@ -649,9 +650,12 @@ export const COUNCIL_QUESTIONS = {
   expenses: ['Cos’è questa spesa da 400 € alla voce “varie”?', 'Chi ha comprato tre poltrone massaggianti?', 'Perché la bolletta della serra è raddoppiata?'],
   delays: ['Alle 11 la serra era ancora chiusa. Perché?', 'Il camion dei vasi ha aspettato due ore.', 'La riunione delle 9 è iniziata alle 12.'],
 };
-/** Forza delle domande: cresce con le settimane e con il Sospetto. */
+/**
+ * Forza delle domande: cresce con le settimane (fino a +3) e con il Sospetto. v5.52.0: più piano
+ * di prima (4 + fino a 4 + Sospetto/30): dopo poche settimane 3 domande su 3 erano impossibili.
+ */
 export function councilQuestionPower(weekIndex = 0, suspicion = 20, random = Math.random) {
-  const base = 4 + Math.min(4, weekIndex * 0.35) + suspicion / 30;
+  const base = 3.5 + Math.min(3, weekIndex * 0.25) + suspicion / 40;
   return Math.max(3, Math.round((base + (random() * 2 - 1)) * 2) / 2);
 }
 export const COUNCIL_RESULT = {

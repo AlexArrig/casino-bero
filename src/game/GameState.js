@@ -576,6 +576,22 @@ function randomFrom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+/** Requisito del Capo con il numero e i plurali giusti (dal Mandato III "1 volta" diventa "2 volte"). */
+const CAPO_PLURALS = [
+  [/\{n\} volta\b/, '{n} volte'],
+  [/\{n\} settimana\b/, '{n} settimane'],
+  [/\{n\} giocata\b/, '{n} giocate'],
+  [/\{n\} torre\b/, '{n} torri'],
+  [/\{n\} Consiglio\b/, '{n} Consigli'],
+  [/\{n\} giorno\b/, '{n} giorni'],
+  [/\{n\} partita\b/, '{n} partite'],
+];
+function capoLabel(label, need) {
+  let out = label;
+  if (need > 1) for (const [re, to] of CAPO_PLURALS) out = out.replace(re, to);
+  return out.replace('{n}', formatNum(need));
+}
+
 export class GameState {
   constructor() {
     this.mode = GameMode.MENU;
@@ -3215,7 +3231,6 @@ export class GameState {
         banquet: Boolean(today.banquet),
         garden: Boolean(today.garden),
         court: Boolean(today.court),
-        gallery: Boolean(today.gallery),
         stakeCard: Boolean(today.stakeCard),
         bankGuests: int(today.bankGuests),
       },
@@ -3282,7 +3297,7 @@ export class GameState {
   }
 
   _resetCapoToday() {
-    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, gallery: false, stakeCard: false, bankGuests: 0 };
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, stakeCard: false, bankGuests: 0 };
   }
 
   _rollCapoWindow() {
@@ -3308,13 +3323,13 @@ export class GameState {
   }
 
   /** Produzione di oggi dei Dudu (senza il Berò). */
-  getCapoDuduProduction() {
+  getCapoDuduProduction({ best = false } = {}) {
     const dudus = this.capo?.dudus || [];
     const hasOriginal = dudus.some((d) => d.trait === 'original');
     let total = 0;
     for (const d of dudus) {
       const t = DUDU_TRAITS[d.trait] || DUDU_TRAITS.slow_precise;
-      let p = t.prod * (t.bestTask && t.bestTask === d.task ? 2 : 1);
+      let p = t.prod * (t.bestTask && (best || t.bestTask === d.task) ? 2 : 1);
       if (hasOriginal && d.trait !== 'original') p *= 1 + DUDU_TRAITS.original.teamBonus;
       total += p;
     }
@@ -3333,8 +3348,7 @@ export class GameState {
 
   _computeCapoWeekQuota() {
     const c = this.capo;
-    const raw = (c?.dudus || []).reduce((sum, d) => sum + (DUDU_TRAITS[d.trait]?.prod || 0), 0);
-    return capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, raw);
+    return capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, this.getCapoDuduProduction({ best: true }));
   }
 
   _fixCapoWeekQuota() {
@@ -3461,6 +3475,15 @@ export class GameState {
   sitOnCapoThrone() {
     if (!this._ensureCapoStarted()) return { ok: false, message: 'Il trono è del Capo della Serra.' };
     const t = this.capo.today;
+    // La Firma del finale (v5.52.0): conta sedendosi sul trono mentre il capitolo la chiede.
+    if (this.capoNeeds('sign')) {
+      this._capoStat('sign');
+      this._emit('sound', 'jackpot');
+      this._checkCapoChapter();
+      this._saveLocal();
+      this._emit('stateChange');
+      return { ok: true, message: '🖋️ Seduto sul trono, firmi con la penna d’oro: il Maffucci è tuo!' };
+    }
     if (t.throne) return { ok: true, already: true, message: '👑 Sei già seduto sul trono oggi. Comodissimo.' };
     t.throne = true;
     this._capoStat('throne');
@@ -3482,11 +3505,13 @@ export class GameState {
     const excused = ['sick', 'injury', 'scooter_crash', 'ferie', 'vacation'].includes(outcome) || Boolean(this.leaveType);
     let prod = this.getCapoDuduProduction();
     let dSusp = 0;
+    // Il Berò in serra (v5.52.0): una parte della produzione dei Dudu, così conta anche con tanti Dudu.
+    const duduProd = prod;
     if (t.office) {
-      prod += CAPO_BERO_PROD.office;
+      prod += Math.max(CAPO_BERO_PROD.office, Math.round(duduProd * CAPO_BERO_PROD.officeShare));
       dSusp += CAPO_SUSPICION.office;
     } else if (t.visited) {
-      prod += CAPO_BERO_PROD.visit;
+      prod += Math.max(CAPO_BERO_PROD.visit, Math.round(duduProd * CAPO_BERO_PROD.visitShare));
       dSusp += t.hit ? CAPO_SUSPICION.visitWindow : CAPO_SUSPICION.visit;
     } else if (excused) {
       dSusp += CAPO_SUSPICION.excused;
@@ -3498,6 +3523,11 @@ export class GameState {
     c.suspicion = Math.max(0, Math.min(100, c.suspicion + dSusp));
     c.weekProd += prod;
     this._capoStat('production', prod);
+    // Corte aperta (v5.52.0): ogni giorno che resta aperta conta, non solo quando la apri.
+    if (c.courtOpen && !t.court) {
+      t.court = true;
+      this._capoStat('court');
+    }
     // Domenica sera (o dopo 7 giorni): bilancio della settimana.
     const weekday = (Math.max(1, this.dayNumber) - 1) % 7;
     if (weekday === 6 || this.dayNumber - c.weekStart >= 6) this._capoCloseWeek();
@@ -3562,7 +3592,7 @@ export class GameState {
       ? ch.reqs.map((r0) => {
           const r = { ...r0, need: this._capoNeed(r0) };
           const have = Math.min(r.need, read(r.key));
-          return { ...r, label: r.label.replace('{n}', formatNum(r.need)), have, done: have >= r.need, progress: `${formatNum(have)}/${formatNum(r.need)}` };
+          return { ...r, label: capoLabel(r.label, r.need), have, done: have >= r.need, progress: `${formatNum(have)}/${formatNum(r.need)}` };
         })
       : [];
     const eye = capoEye(c.suspicion);
@@ -3670,7 +3700,7 @@ export class GameState {
     return advanced;
   }
 
-  // === CAPO DELLA SERRA · FASE 2 (v5.47.0): Consiglio, Scuse, Ispettore, Pisolino ===
+  // === CAPO DELLA SERRA · FASE 2 (v5.47.0): Consiglio, Scuse, Ispettore ===
 
   /** Il capitolo del Capo in corso chiede ancora questa chiave (come questNeeds per gli Atti). */
   capoNeeds(...keys) {
@@ -3682,8 +3712,9 @@ export class GameState {
   /** Conta un'azione del Capo per i capitoli (es. 'banquet' entrando nella Sala dei Banchetti). */
   trackCapo(key, n = 1) {
     if (!this.isCapoActive() || !this._ensureCapoStarted()) return;
-    if (key === 'banquet' || key === 'garden' || key === 'court' || key === 'gallery') {
-      if (this.capo.today[key]) return;
+    if (key === 'banquet' || key === 'garden' || key === 'court') {
+      // Una volta al giorno, ma se è cambiata Stagione oggi conta di nuovo (v5.52.0).
+      if (this.capo.today[key] && this.capo.seasonStats[key]) return;
       this.capo.today[key] = true;
     }
     this._capoStat(key, n);
@@ -3762,7 +3793,7 @@ export class GameState {
     return { ok: true, ...r };
   }
 
-  /** Il Consiglio della Domenica: 3 domande, una mano da 5 carte (le bruciate restano fuori). */
+  /** Il Consiglio della Domenica: 3 domande, una mano da 6 carte (le bruciate restano fuori). */
   _rollCapoCouncil() {
     const c = this.capo;
     const types = Object.keys(EXCUSE_TYPES);

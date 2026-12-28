@@ -343,6 +343,47 @@ export class RemotePlayersManager {
     return av.emoteTimer;
   }
 
+  /**
+   * Il Berò seduto sul mezzo del viaggio al Maffucci (v5.52.0): il tuo avatar con i vestiti
+   * dell'Armadio, in posa da guida. Va attaccato al modello del mezzo (muso verso +Z).
+   */
+  buildRiderAvatar(data, vehicle = 'scooter') {
+    const av = this._createAvatar({ ...data, id: '__rider__', x: 0, y: 0, z: 0, yaw: 0 });
+    const g = av.group;
+    g.remove(av.tagSprite);
+    for (const m of av.interactMeshes) m.userData.interactable = null;
+    g.children.filter((c) => c.geometry && c.material?.opacity === 0).forEach((c) => g.remove(c));
+    av.auraSlot.visible = false;
+    av.petSlot.visible = false;
+    g.rotation.set(0, 0, 0);
+    if (vehicle === 'jeep') {
+      // Al volante, a sinistra (+X nel modello della Jeep), un po' più piccolo per stare nell'abitacolo.
+      const sc = 0.62;
+      g.scale.setScalar(sc);
+      g.position.set(0.34, 0.9 - 0.72 * sc, -0.02);
+      av.leftLeg.rotation.x = -1.45;
+      av.rightLeg.rotation.x = -1.45;
+      av.leftArm.rotation.x = -1.05;
+      av.rightArm.rotation.x = -1.05;
+      av.leftArm.rotation.z = -0.12;
+      av.rightArm.rotation.z = 0.12;
+    } else {
+      const sc = 0.82;
+      g.scale.setScalar(sc);
+      g.position.set(0, 0.86 - 0.72 * sc, -0.3);
+      av.leftLeg.rotation.x = -0.7;
+      av.rightLeg.rotation.x = -0.7;
+      av.leftLeg.rotation.z = 0.12;
+      av.rightLeg.rotation.z = -0.12;
+      av.leftArm.rotation.x = -1.15;
+      av.rightArm.rotation.x = -1.15;
+      av.leftArm.rotation.z = -0.25;
+      av.rightArm.rotation.z = 0.25;
+      av.bodyRoot.rotation.x = 0.08;
+    }
+    return g;
+  }
+
   /** Ferma subito l'emote del tuo avatar (quando ti muovi). */
   stopSelfEmote() {
     const av = this._avatars.get(SELF_ID);

@@ -7019,6 +7019,8 @@ body.mobile-ui .chat-log {
 .drive-nav-text { display: flex; flex-direction: column; gap: 2px; }
 .drive-nav-text span { font-size: 0.9em; opacity: 0.85; }
 .drive-speed { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.drive-warn { margin-top: 12px; padding: 8px 18px; border-radius: 14px; font-weight: 800; font-size: 1.1em; color: #fff; background: rgba(185, 28, 28, 0.88); border: 1px solid #fca5a5; opacity: 0; transform: scale(0.9); transition: opacity 0.15s, transform 0.15s; }
+.drive-warn.on { opacity: 1; transform: scale(1); }
 .drive-help {
   margin-top: auto;
   margin-bottom: 8px;
@@ -7201,7 +7203,8 @@ body.mobile-ui .game-balance-chip .gb-value {
 .council-res { margin-top: 4px; font-size: 0.85em; }
 .council-hand-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 6px 0 4px; }
 .council-hand-head span { opacity: 0.7; font-size: 0.85em; }
-.excuse-hand { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.excuse-hand { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.excuse-hand:not(.deck) .excuse-card { min-width: 0; font-size: 0.86em; }
 .excuse-hand.deck { grid-template-columns: repeat(4, 1fr); max-height: none; }
 .excuse-card { display: flex; flex-direction: column; gap: 4px; padding: 7px; border-radius: 10px; min-height: 112px; text-align: left; color: #f8fafc; background: linear-gradient(160deg, #334155, #0f172a); border: 2px solid rgba(255, 255, 255, 0.12); font: inherit; cursor: default; }
 button.excuse-card { cursor: pointer; }

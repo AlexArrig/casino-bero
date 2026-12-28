@@ -820,6 +820,15 @@ export class World {
       v.visible = false;
       this.root.add(v);
     }
+    // Vetri della Jeep del viaggio più chiari, così si vede il Berò al volante (v5.52.0).
+    this._driveJeep?.traverse((o) => {
+      if (o.isMesh && o.material?.transparent && o.material.opacity > 0.8 && o.material.metalness > 0.5) {
+        o.material = o.material.clone();
+        o.material.opacity = 0.42;
+        o.material.metalness = 0.3;
+      }
+    });
+    this._driveRider = null;
   }
 
   isInMaffucci(pos) {
@@ -834,7 +843,7 @@ export class World {
    * Viaggio guidato (v5.36.0): si guida davvero sulla strada vera, dalla casa al Maffucci o al
    * contrario. toMaffucci = true: arrivo al parcheggio della serra. Chiama onDone all'arrivo.
    */
-  startMaffucciDrive({ vehicle = 'scooter', toMaffucci = true, onDone } = {}) {
+  startMaffucciDrive({ vehicle = 'scooter', toMaffucci = true, onDone, rider = null } = {}) {
     const model = vehicle === 'jeep' ? this._driveJeep : this._driveScooter;
     const route = this._route;
     const spec = MaffucciRoute.driveSpec(vehicle);
@@ -846,6 +855,10 @@ export class World {
       [x, z] = route.path[0];
       const [nx, nz] = route.path[1];
       heading = Math.atan2(nx - x, nz - z);
+      // Si parte sulla corsia di destra.
+      const lane = route.distanceToRoad(x, z).hw * 0.5;
+      x += -Math.cos(heading) * lane;
+      z += Math.sin(heading) * lane;
     } else {
       x = gate.x;
       z = gate.z - 1.6;
@@ -872,6 +885,10 @@ export class World {
       model.visible = true;
       model.position.set(x, 0, z);
       model.rotation.set(0, heading, 0);
+      // Il Berò in sella al Liberty o al volante della Jeep (v5.52.0)
+      if (this._driveRider) this._driveRider.parent?.remove(this._driveRider);
+      this._driveRider = rider;
+      if (rider) model.add(rider);
     }
     return true;
   }
@@ -904,6 +921,7 @@ export class World {
       arrow: rel,
       kmh: Math.round(Math.abs(d.speed) * 3.6),
       offRoute: p.d > 25,
+      warn: d.warn && d.warn.until > d.t ? d.warn.text : '',
     };
   }
 
@@ -937,6 +955,49 @@ export class World {
       // Strisciare sul bordo frena forte (niente 60 all'ora contro il muro)
       d.speed = Math.sign(d.speed) * Math.min(Math.abs(d.speed) * Math.max(0, 1 - dt * 1.5), 9);
     }
+    // Niente contromano (v5.52.0): sulle strade si tiene la destra, tranne negli incroci.
+    const fx = Math.sin(d.heading);
+    const fz = Math.cos(d.heading);
+    const warn = (text) => {
+      d.warn = { text, until: d.t + 2.4 };
+    };
+    if (d.speed > 0.5 && !this._route.traffic.isNearJunction(nx, nz)) {
+      const lane = this._route.laneInfo(nx, nz, fx, fz);
+      const minLat = -0.25;
+      if (lane && lane.lat < minLat) {
+        nx += lane.rx * (minLat - lane.lat);
+        nz += lane.rz * (minLat - lane.lat);
+        d.speed = Math.min(d.speed, 6);
+        warn('⛔ Contromano! Si tiene la destra');
+      }
+    }
+    // Auto che girano: un urto ti ferma.
+    const hit = this._route.traffic.update(dt, d.t, { x: nx, z: nz, fx, fz, speed: d.speed, halfWidth: s.halfWidth });
+    if (hit) {
+      nx = d.x + hit.nx * 0.15;
+      nz = d.z + hit.nz * 0.15;
+      if (Math.abs(d.speed) > 3) warn('💥 Attento alle macchine!');
+      d.speed = -Math.sign(d.speed) * Math.min(2, Math.abs(d.speed) * 0.3);
+    }
+    // STOP: chi passa la linea senza fermarsi si prende un avviso.
+    for (const st of this._route.traffic.stops) {
+      const dx = nx - st.x;
+      const dz = nz - st.z;
+      if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue;
+      const near = Math.hypot(dx, dz) < 3.2 && fx * st.fx + fz * st.fz > 0.5;
+      if (near) {
+        if (d.stopAt !== st) {
+          d.stopAt = st;
+          d.stopMin = Math.abs(d.speed);
+        } else d.stopMin = Math.min(d.stopMin, Math.abs(d.speed));
+      }
+    }
+    if (d.stopAt && Math.hypot(nx - d.stopAt.x, nz - d.stopAt.z) > 5) {
+      const passed = (nx - d.stopAt.x) * d.stopAt.fx + (nz - d.stopAt.z) * d.stopAt.fz > 0;
+      if (passed && (d.stopMin ?? 0) > 2.2) warn('🛑 Allo STOP ci si ferma!');
+      d.stopAt = null;
+      d.stopMin = undefined;
+    }
     d.x = nx;
     d.z = nz;
     if (d.model) {
@@ -954,6 +1015,10 @@ export class World {
     const arrived = Math.hypot(d.target.x - d.x, d.target.z - d.z) < 9;
     if (arrived || d.finishing) {
       if (d.model) d.model.visible = false;
+      if (this._driveRider) {
+        this._driveRider.parent?.remove(this._driveRider);
+        this._driveRider = null;
+      }
       this._drive = null;
       if (d.toMaffucci) this._maffucci?.setParkedVehicle(d.vehicle);
       d.onDone?.();

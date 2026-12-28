@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.51.0';
+export const APP_VERSION = '5.52.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.51.0',
+    version: '5.52.0',
     tag: 'ATTUALE',
+    title: '🛵 La strada del Maffucci prende vita',
+    changes: [
+      '🛵 Durante il viaggio al Maffucci il Berò si vede: in sella al Liberty o al volante della Jeep (a sinistra, con i vestiti dell’Armadio). I vetri della Jeep sono più chiari e la telecamera un po’ più bassa.',
+      '🚗 Sulla strada girano le auto, sempre sulla loro corsia: rallentano se sei davanti, accelerano se arrivi da dietro, e se le tocchi ti fermi.',
+      '🚶 Pedoni a passeggio ai lati della strada e cartelli di STOP con la linea bianca dove le vie piccole sbucano su quelle grandi. Se passi lo STOP senza fermarti arriva l’avviso.',
+      '⛔ Niente più contromano: sulle strade si tiene la destra (negli incroci si gira liberamente). Si parte già sulla corsia giusta.',
+      '🃏 Consiglio della settimana: 6 carte in mano invece di 5 e domande che crescono più piano. Prima, dopo qualche settimana, rispondere bene a tutte e 3 era impossibile (serve per il capitolo “Re dell’Estate”).',
+      '🌿 Quota della settimana rifatta: si calcola su quante piante farebbero i Dudu tutti al loro lavoro preferito e non cresce più all’infinito con le settimane. All’inizio basta mettere i Dudu al lavoro giusto, più avanti servono anche 1–3 giorni in serra. In ufficio e in visita il Berò ora aiuta in proporzione alla squadra.',
+      '🔧 Capitoli del Capo sistemati: nel Mandato II “Prova i giochi Reali” chiedeva 5 giochi ma sono 4; la Corte conta ogni giorno che resta aperta; entrare nella Sala dei Banchetti o nel Giardino conta anche se la Stagione cambia lo stesso giorno; nel finale la firma sul trono va fatta davvero; l’Ispettore arriva quando il capitolo lo chiede anche col Consiglio tranquillo; plurali giusti dal Mandato III (“2 volte”, “2 torri”); tolti i testi rimasti dei giochi tolti.',
+    ],
+  },
+  {
+    version: '5.51.0',
     title: '👑 Capo della Serra: giochi nuovi e quota vera',
     changes: [
       '🎲 Tre giochi nuovi solo per il Capo, nei cabinati d’oro della Sala dei Banchetti, sullo stile dei casinò online: Dice del Re (una soglia da 0 a 100, scegli “sopra” o “sotto”; più è difficile più paga), Limbo del Re (scegli il moltiplicatore da raggiungere, fino a ×1.000.000) e Keno della Serra (40 vasi, ne scegli fino a 10, ne escono 10; 3 livelli di rischio con la tabella dei premi in vista). Un click a giocata, ritorno 99–100%, puntate del Re e pulsante ⚡ Raffica ×10.',

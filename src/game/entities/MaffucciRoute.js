@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 import { ROUTE_PATH, ROUTE_ROADS, ROUTE_BUILDINGS, ROUTE_LANDUSE } from '../data/maffucciRoute.js';
+import { RouteTraffic } from './RouteTraffic.js';
 
-// === LA STRADA VERA CASA → MAFFUCCI (v5.36.0, contenuto DEV) ===
+// === LA STRADA VERA CASA → MAFFUCCI (v5.36.0) ===
 // Vie ed edifici reali (OpenStreetMap) in scala 1:1, ruotati di 180° perché l'ultimo tratto
 // entri da ovest nella strada del Maffucci (MaffucciZone). La rotazione non specchia: destra e
 // sinistra restano quelle vere. Si guida davvero: W/S gas e freno, A/D sterzo, Shift turbo.
@@ -23,7 +24,7 @@ const inZone = ([x, z]) => x > ZONE_BOX.minX && x < ZONE_BOX.maxX && z > ZONE_BO
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });
 
 const DRIVE = {
-  jeep: { max: 16, accel: 6.5, brake: 14, reverse: 4.5, steer: 1.5, back: 8.5, height: 3.4, halfWidth: 1.0 },
+  jeep: { max: 16, accel: 6.5, brake: 14, reverse: 4.5, steer: 1.5, back: 7.2, height: 2.4, halfWidth: 1.0 },
   scooter: { max: 12.5, accel: 5.5, brake: 12, reverse: 2.5, steer: 1.9, back: 5.2, height: 2.3, halfWidth: 0.45 },
 };
 
@@ -65,6 +66,14 @@ export class MaffucciRoute {
     this._buildBuildings();
     this._buildTrees();
     this._buildSigns();
+    // Traffico, pedoni e STOP (v5.52.0)
+    this.traffic = new RouteTraffic(
+      ROUTE_ROADS.map((r) => ({ ...r, pts: r.pts.map(routeToWorld) })),
+      this.path,
+      (x, z) => this.distanceToRoad(x, z).hw
+    );
+    this.traffic.init();
+    this.group.add(this.traffic.group);
   }
 
   _buildGround() {
@@ -279,6 +288,30 @@ export class MaffucciRoute {
       if (r.d - s.hw < best.d - best.hw) best = { ...r, hw: s.hw };
     }
     return best;
+  }
+
+  /**
+   * Corsia (v5.52.0): per chi va nella direzione (fx, fz), quanto è a destra della mezzeria
+   * (lat > 0 = corsia giusta) e il lato destro (rx, rz). Le strade sono tutte a doppio senso.
+   */
+  laneInfo(x, z, fx, fz) {
+    let best = null;
+    for (const s of this.segments) {
+      const r = segDistance(x, z, s.ax, s.az, s.bx, s.bz);
+      if (!best || r.d - s.hw < best.r.d - best.s.hw) best = { r, s };
+    }
+    if (!best) return null;
+    const { r, s } = best;
+    const len = Math.hypot(s.bx - s.ax, s.bz - s.az) || 1;
+    let tx = (s.bx - s.ax) / len;
+    let tz = (s.bz - s.az) / len;
+    if (tx * fx + tz * fz < 0) {
+      tx = -tx;
+      tz = -tz;
+    }
+    const rx = -tz;
+    const rz = tx;
+    return { lat: (x - r.cx) * rx + (z - r.cz) * rz, rx, rz, hw: s.hw };
   }
 
   /** Metri percorsi lungo il percorso principale dal punto più vicino. */

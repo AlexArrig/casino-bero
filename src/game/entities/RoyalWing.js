@@ -539,7 +539,7 @@ export class RoyalWing {
     });
   }
 
-  /** Sala dei Banchetti (v5.47.0): tavola imbandita, Dudu in trasferta, chaise longue del Pisolino. */
+  /** Sala dei Banchetti (v5.47.0): tavola imbandita, Dudu in trasferta, chaise longue. */
   _buildBanquet() {
     const { minX, maxX, minZ, maxZ } = BANQUET_ROOM;
     const w = maxX - minX;

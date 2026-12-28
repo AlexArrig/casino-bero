@@ -283,7 +283,7 @@ export const aviatorRocket = (random = Math.random) => random() < AVIATOR_RULES.
 
 // -----------------------------------------------------------------------------
 // -----------------------------------------------------------------------------
-// Capo della Serra · Autunno (v5.48.0): Fingi di Lavorare, Banco del Re, giochi Reali
+// Capo della Serra · Autunno (v5.48.0): Banco del Re e giochi Reali
 // -----------------------------------------------------------------------------
 // Puntata Reale: nei giochi Reali c'è una puntata in più, il MAX di oggi × ROYAL_STAKE_MULT.
 export const ROYAL_STAKE_MULT = 3;

@@ -2,7 +2,7 @@ import { EXCUSE_CARDS, EXCUSE_TYPES, EXCUSE_FAMILIES, EXCUSE_MAX_LEVEL, excuseVa
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 // === IL MAZZO DELLE SCUSE (v5.47.0, Capo della Serra) ===
-// Il Consiglio della Domenica: 3 domande, una mano da 5 carte, 1 o 2 carte per domanda.
+// Il Consiglio della Domenica: 3 domande, una mano da 6 carte, 1 o 2 carte per domanda.
 // Tipo giusto = forza piena, tipo sbagliato = metà, 2 carte della stessa famiglia = combo.
 // Non si punta niente: è progressione (Sospetto e Medaglie), non azzardo.
 

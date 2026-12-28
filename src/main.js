@@ -525,6 +525,7 @@ async function bootstrap() {
         </div>
         <div class="drive-speed" data-ref="speed">0 km/h</div>
       </div>
+      <div class="drive-warn" data-ref="warn"></div>
       <div class="drive-help">${input.isTouchDevice ? 'Usa i pulsanti per guidare' : 'W/S gas e freno · A/D sterzo · Shift turbo'} · Mappa © OpenStreetMap</div>
       ${
         input.isTouchDevice
@@ -566,6 +567,11 @@ async function bootstrap() {
     if (dist) dist.textContent = hud.offRoute ? '↩️ Torna sulla strada giusta' : `${hud.remaining} m all'arrivo`;
     const speed = driveOverlay.querySelector('[data-ref="speed"]');
     if (speed) speed.textContent = `${hud.kmh} km/h`;
+    const warnEl = driveOverlay.querySelector('[data-ref="warn"]');
+    if (warnEl) {
+      warnEl.textContent = hud.warn || '';
+      warnEl.classList.toggle('on', Boolean(hud.warn));
+    }
   };
   const hideDriveOverlay = () => {
     driveTouch.x = 0;
@@ -573,6 +579,16 @@ async function bootstrap() {
     driveOverlay?.remove();
     driveOverlay = null;
   };
+  const buildDriveRider = (vehicle) =>
+    remotePlayers.buildRiderAvatar(
+      {
+        username: cloudSync.getUsername() || 'Berò',
+        prestige: gameState.prestigeStars || 0,
+        ascension: gameState.ascensionLevel || 0,
+        avatar: gameState.getPublicAvatarPayload?.(),
+      },
+      vehicle
+    );
   const driveToMaffucci = (vehicle) => {
     const res = gameState.travelToMaffucci(vehicle);
     if (!res.ok) {
@@ -588,6 +604,7 @@ async function bootstrap() {
     showDriveOverlay(res.vehicle === 'jeep' ? '🚙 In Jeep verso il Maffucci…' : '🛵 Col Liberty verso il Maffucci…');
     world.startMaffucciDrive({
       vehicle: res.vehicle,
+      rider: buildDriveRider(res.vehicle),
       toMaffucci: true,
       onDone: () => {
         hideDriveOverlay();
@@ -609,6 +626,7 @@ async function bootstrap() {
     showDriveOverlay('🏠 Si torna a casa…');
     world.startMaffucciDrive({
       vehicle,
+      rider: buildDriveRider(vehicle),
       toMaffucci: false,
       onDone: () => {
         hideDriveOverlay();
