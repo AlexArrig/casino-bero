@@ -7086,3 +7086,6 @@ body.mobile-ui .chat-log {
   cursor: pointer;
 }
 .quest-go:hover { background: rgba(253, 224, 71, 0.32); }
+
+/* Ruota Pazza: Salta (v5.42.0) */
+.cw-skip-btn { width: 100%; margin-top: 10px; }

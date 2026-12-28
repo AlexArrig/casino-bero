@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.41.0';
+export const APP_VERSION = '5.42.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.42.0',
+    title: '🎡 Ruota Pazza più veloce',
+    tag: 'ATTUALE',
+    changes: [
+      '⚡ La girata della Ruota Pazza dura circa 6 secondi invece di 12: estrazione dei moltiplicatori, Giro Pazzo e ruota dei giochi più rapidi.',
+      '⏭️ Nuovo pulsante "Salta" durante la girata: mostra subito il risultato.',
+    ],
+  },
+  {
     version: '5.41.0',
     title: '⌨️ Tab per il telefono, Esc per la pausa',
-    tag: 'ATTUALE',
     changes: [
       '📱 Ora anche Tab apre il telefono, come P. Con il telefono aperto, Tab o P lo richiudono.',
       '⏸️ Esc mette sempre in pausa, anche quando il mouse non è agganciato al gioco. Con una schermata aperta, Esc prima la chiude.',

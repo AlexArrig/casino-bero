@@ -10,7 +10,8 @@ const CRAZY_PATTERN = ['low', 'low', 'low', 'high', 'low', 'low', 'low', 'high']
 const LOW_COLORS = ['#1d4ed8', '#0e7490'];
 const HIGH_COLOR = '#d97706';
 const GAME_COLORS = ['#be123c', '#7c3aed', '#0369a1', '#15803d', '#b45309', '#9d174d', '#4338ca', '#0f766e', '#a16207', '#6d28d9', '#b91c1c'];
-const SPIN_MS = 3600;
+// v5.42.0: animazioni più rapide (girata intera ~5,5 s invece di ~12 s) + pulsante Salta.
+const SPIN_MS = 1700;
 
 const gameMeta = (key) => RANKED_GAMES.find((g) => g.key === key) || { key, icon: '🎮', name: key };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -180,25 +181,32 @@ export class CrazyWheelModal {
             <div class="cw-mult-box high"><small>Alto</small><b data-ref="high">×?</b></div>
           </div>
           <div data-ref="stage"></div>
+          <button type="button" class="btn-secondary cw-skip-btn" data-action="cw-skip">⏭️ Salta · vedi subito il risultato</button>
         </div>
       </div>`;
     this.root.querySelector('[data-action="close"]').addEventListener('click', () => this.close());
+    this.root.querySelector('[data-action="cw-skip"]').addEventListener('click', () => {
+      if (!alive()) return;
+      this._token += 1;
+      gs._emit?.('sound', res.isHigh ? 'jackpot' : 'win');
+      this._showSpinResult(res);
+    });
     const lowEl = this.root.querySelector('[data-ref="low"]');
     const highEl = this.root.querySelector('[data-ref="high"]');
     const t0 = performance.now();
-    while (performance.now() - t0 < 1700) {
+    while (performance.now() - t0 < 800) {
       if (!alive()) return;
       lowEl.textContent = `×${2 + Math.floor(Math.random() * 9)}`;
       highEl.textContent = `×${10 + 5 * Math.floor(Math.random() * 19)}`;
-      await wait(70);
+      await wait(60);
     }
     lowEl.textContent = `×${res.low}`;
     gs._emit?.('sound', 'win');
-    await wait(450);
+    await wait(220);
     if (!alive()) return;
     highEl.textContent = `×${res.high}`;
     gs._emit?.('sound', 'win');
-    await wait(700);
+    await wait(350);
     if (!alive()) return;
 
     // === 2) Giro Pazzo: basso o alto? ===
@@ -217,7 +225,7 @@ export class CrazyWheelModal {
     this.root.querySelector(res.isHigh ? '.cw-mult-box.high' : '.cw-mult-box:not(.high)')?.classList.replace('dim', 'win');
     gs._emit?.('sound', res.isHigh ? 'jackpot' : 'win');
     if (res.isHigh) gs._emit?.('confetti');
-    await wait(1100);
+    await wait(550);
     if (!alive()) return;
 
     // === 3) Ruota dei giochi ===
@@ -228,9 +236,14 @@ export class CrazyWheelModal {
     if (!alive()) return;
     gs._emit?.('sound', 'jackpot');
     gs._emit?.('confetti');
-    await wait(700);
+    await wait(350);
     if (!alive()) return;
+    this._showSpinResult(res);
+  }
 
+  /** Schermata finale della girata (anche dal pulsante Salta). */
+  _showSpinResult(res) {
+    const gs = this.gameState;
     this._spinning = false;
     this.root.innerHTML = `
       <div class="modal-sheet cw-sheet">
@@ -247,13 +260,13 @@ export class CrazyWheelModal {
     if (!wheel) return;
     const step = 360 / n;
     const jitter = (Math.random() - 0.5) * step * 0.6;
-    const target = 360 * 6 - (index + 0.5) * step + jitter;
+    const target = 360 * 4 - (index + 0.5) * step + jitter;
     wheel.style.transition = 'none';
     wheel.style.transform = 'rotate(0deg)';
     void wheel.offsetWidth;
     wheel.style.transition = `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.7, 0.12, 1)`;
     wheel.style.transform = `rotate(${target}deg)`;
-    await wait(SPIN_MS + 150);
+    await wait(SPIN_MS + 80);
   }
 
   dispose() {
