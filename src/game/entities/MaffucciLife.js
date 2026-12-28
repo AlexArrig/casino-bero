@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { SLEEVE_TALK } from '../LifeCatalog.js';
+
+/** Piano di sopra degli uffici (v5.59.0): quota del pavimento e posto dell'ascensore. */
+export const UPSTAIRS = { floorY: 4.55, elevatorZ: -8.3, downX: 39.2, upX: 38.9 };
 
 // === LA VITA AL MAFFUCCI (v5.58.0) ===
 // Arredo e movimento della zona del Maffucci: cortile (furgone, carrelli, cisterne, lampioni,
@@ -97,11 +101,11 @@ function buildChair(color = 0x1f2937) {
   return g;
 }
 
-export function buildMaffucciLife(zone, { buildPerson }) {
+export function buildMaffucciLife(zone, { buildPerson, friggitoraTemplate = null }) {
   const root = new THREE.Group();
   root.name = 'MaffucciLife';
   zone.group.add(root);
-  const anim = { flags: [], fans: [], walkers: [], birds: [], typists: [], blinks: [], clock: null, steam: [] };
+  const anim = { flags: [], fans: [], walkers: [], birds: [], typists: [], blinks: [], clock: null, steam: [], bubble: null };
   const col = (...a) => zone._col(...a);
 
   // ===================== SERRA: struttura =====================
@@ -741,6 +745,9 @@ export function buildMaffucciLife(zone, { buildPerson }) {
     col(x - 0.35, x + 0.35, z - 0.35, z + 0.35);
   }
 
+  buildSleevesAndTalk(root, anim, col, buildPerson);
+  buildElevatorAndUpstairs(zone, root, friggitoraTemplate);
+
   // ===================== CHI SI MUOVE =====================
   // Operai che spingono i carrelli tra la serra e il furgone, impiegata che va al distributore.
   const walkerDefs = [
@@ -796,6 +803,16 @@ export function updateMaffucciLife(anim, dt, time, minutes) {
     pos.needsUpdate = true;
   }
   for (const hub of anim.fans) hub.rotation.z -= dt * 9;
+  if (anim.bubble) {
+    const b = anim.bubble;
+    b.t += dt;
+    if (b.t > 4.5) {
+      b.t = 0;
+      b.idx = (b.idx + 1) % SLEEVE_TALK.length;
+      b.draw(b.idx);
+    }
+    b.sprite.position.x = b.idx % 2 ? b.ax : b.bx;
+  }
   for (const typist of anim.typists) {
     const arms = typist.userData.arms;
     if (!arms) continue;
@@ -849,5 +866,323 @@ export function updateMaffucciLife(anim, dt, time, minutes) {
     b.g.rotation.y = -b.a;
     const flap = Math.sin(time * 9 + b.r) * 0.6;
     for (const p of b.g.children) if (p.userData.side) p.rotation.z = p.userData.side * flap;
+  }
+}
+
+// ===================== CARTE DI PLASTICA DEI FIORI (v5.59.0) =====================
+// Le carte trasparenti che avvolgono i vasi, buttate per terra in qualche corridoio della serra,
+// con due operai che ne parlano (fumetto che cambia frase) e un cartello giallo.
+function buildSleevesAndTalk(root, anim, col, buildPerson) {
+  const sleeveM = new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.55, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false });
+  const printM = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, transparent: true, opacity: 0.6, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  const spots = [[12.2, -6.5, 5], [-12.3, -10, 4], [3.2, -2.5, 3], [-19.6, 2.5, 3], [19.6, -12, 4]];
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const [x, z, n] of spots) {
+    for (let i = 0; i < n; i += 1) {
+      const geo = new THREE.CircleGeometry(0.32 + rnd() * 0.12, 3 + Math.floor(rnd() * 3));
+      const s = new THREE.Mesh(geo, i % 3 ? sleeveM : printM);
+      s.rotation.x = -Math.PI / 2 + (rnd() - 0.5) * 0.25;
+      s.rotation.z = rnd() * Math.PI * 2;
+      s.position.set(x + (rnd() - 0.5) * 1.6, 0.05 + i * 0.004, z + (rnd() - 0.5) * 1.6);
+      root.add(s);
+      // Una carta ancora arrotolata a cono
+      if (i === 0) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 7, 1, true), sleeveM);
+        cone.rotation.z = Math.PI / 2;
+        cone.position.set(x + 0.4, 0.12, z - 0.3);
+        root.add(cone);
+      }
+    }
+  }
+  // Cartello giallo
+  const signTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = '#facc15';
+    g.fillRect(0, 0, 128, 160);
+    g.fillStyle = '#111827';
+    g.font = 'bold 54px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('⚠', 64, 64);
+    g.font = 'bold 17px sans-serif';
+    g.fillText('ATTENZIONE', 64, 100);
+    g.fillText('CARTE A TERRA', 64, 124);
+    g.font = '13px sans-serif';
+    g.fillText('si scivola!', 64, 146);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const signM = new THREE.MeshStandardMaterial({ map: signTex, side: THREE.DoubleSide });
+  const sign = new THREE.Group();
+  sign.position.set(11.0, 0, -4.6);
+  for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.65), signM);
+    p.position.set(0, 0.36, s * 0.12);
+    p.rotation.x = s * 0.18;
+    sign.add(p);
+  }
+  root.add(sign);
+  col(10.7, 11.3, -4.85, -4.35);
+  // Due operai che ne parlano
+  const a = buildPerson({ shirt: 0x65a30d, pants: 0x292524, hair: 0xd1d5db });
+  a.position.set(11.6, 0, -7.6);
+  a.rotation.y = Math.PI / 2;
+  const b = buildPerson({ shirt: 0x0ea5e9, pants: 0x374151, hair: 0x9ca3af });
+  b.position.set(13.1, 0, -7.6);
+  b.rotation.y = -Math.PI / 2;
+  root.add(a, b);
+  col(11.3, 11.9, -7.9, -7.3);
+  col(12.8, 13.4, -7.9, -7.3);
+  // Fumetto
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const draw = (i) => {
+    const [who, line] = SLEEVE_TALK[i];
+    ctx.clearRect(0, 0, 512, 160);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(6, 6, 500, 118, 22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(240, 122);
+    ctx.lineTo(256, 154);
+    ctx.lineTo(276, 122);
+    ctx.fill();
+    ctx.fillStyle = '#166534';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(who, 24, 42);
+    ctx.fillStyle = '#111827';
+    ctx.font = '24px sans-serif';
+    const words = line.split(' ');
+    let row = '';
+    let y = 76;
+    for (const w of words) {
+      if (ctx.measureText(row + w).width > 460) {
+        ctx.fillText(row, 24, y);
+        row = '';
+        y += 30;
+      }
+      row += w + ' ';
+    }
+    ctx.fillText(row, 24, y);
+    tex.needsUpdate = true;
+  };
+  draw(0);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
+  sprite.scale.set(2.4, 0.75, 1);
+  sprite.position.set(11.6, 2.75, -7.6);
+  root.add(sprite);
+  anim.bubble = { sprite, draw, idx: 0, t: 0, ax: 13.1, bx: 11.6 };
+}
+
+// ===================== ASCENSORE E PIANO DI SOPRA (v5.59.0) =====================
+function buildElevatorAndUpstairs(zone, root, friggitoraTemplate) {
+  const steelM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
+  const frameM = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 });
+  const btnM = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xfbbf24, emissiveIntensity: 0.9 });
+  const ez = UPSTAIRS.elevatorZ;
+  const label = (text, sub) => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#fbbf24';
+    g.font = 'bold 26px sans-serif';
+    g.textAlign = 'center';
+    g.fillText(text, 128, 30);
+    g.fillStyle = '#e2e8f0';
+    g.font = '16px sans-serif';
+    g.fillText(sub, 128, 54);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.5 });
+  };
+  /** Porte d'acciaio sul muro (faceX = la faccia del muro, dir = verso dove guardano). */
+  const doors = (faceX, y0, dir, interactable, text, sub) => {
+    const meshes = [];
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.5, 2.2), frameM);
+    fr.position.set(faceX + dir * 0.03, y0 + 1.25, ez);
+    root.add(fr);
+    for (const s of [-1, 1]) {
+      const d = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.25, 0.92), steelM);
+      d.position.set(faceX + dir * 0.07, y0 + 1.13, ez + s * 0.47);
+      root.add(d);
+      meshes.push(d);
+    }
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.16), frameM);
+    panel.position.set(faceX + dir * 0.06, y0 + 1.2, ez + 1.35);
+    root.add(panel);
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), btnM);
+    btn.position.set(faceX + dir * 0.09, y0 + 1.22, ez + 1.35);
+    root.add(btn);
+    meshes.push(panel, btn);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 1.6), label(text, sub));
+    sign.position.set(faceX + dir * 0.06, y0 + 2.8, ez);
+    sign.rotation.y = 0;
+    // Il cartello è una scatola: la faccia giusta guarda verso dir
+    root.add(sign);
+    meshes.push(sign);
+    zone._interact(meshes, interactable);
+  };
+  doors(
+    39.87,
+    0,
+    -1,
+    {
+      stationType: 'maffucci_elevator',
+      name: 'Ascensore',
+      getPrompt: (gs, isTouch = false) => (isTouch ? '🛗 Sali al 1° piano' : '[E] o [Click] 🛗 Prendi l’ascensore per il 1° piano'),
+      interact: () => zone.callbacks.onElevator?.('up'),
+    },
+    'ASCENSORE',
+    '1° PIANO'
+  );
+
+  // --- Il piano di sopra: una stanza sul tetto degli uffici, sopra la reception ---
+  const Y = UPSTAIRS.floorY;
+  const minX = 30.4;
+  const maxX = 39.8;
+  const minZ = -13.5;
+  const maxZ = -3.1;
+  const H = 3.1;
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85, flatShading: true });
+  const up = new THREE.Group();
+  root.add(up);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX, 0.1, maxZ - minZ), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.6 }));
+  floor.position.set((minX + maxX) / 2, Y - 0.05, (minZ + maxZ) / 2);
+  up.add(floor);
+  const wall = (w, d, x, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), wallM);
+    m.position.set(x, Y + H / 2, z);
+    up.add(m);
+  };
+  wall(maxX - minX, 0.2, (minX + maxX) / 2, minZ);
+  wall(maxX - minX, 0.2, (minX + maxX) / 2, maxZ);
+  wall(0.2, maxZ - minZ, minX, (minZ + maxZ) / 2);
+  wall(0.2, maxZ - minZ, maxX, (minZ + maxZ) / 2);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX + 0.4, 0.25, maxZ - minZ + 0.4), new THREE.MeshStandardMaterial({ color: 0x166534 }));
+  roof.position.set((minX + maxX) / 2, Y + H + 0.12, (minZ + maxZ) / 2);
+  up.add(roof);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX - 0.2, maxZ - minZ - 0.2), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff7e0, emissiveIntensity: 0.55 }));
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.set((minX + maxX) / 2, Y + H - 0.02, (minZ + maxZ) / 2);
+  up.add(ceil);
+  // Finestre (dentro e fuori)
+  const winM = new THREE.MeshStandardMaterial({ color: 0xbfe3f5, emissive: 0xbfe3f5, emissiveIntensity: 0.45 });
+  for (const x of [32.5, 37.5]) {
+    for (const z of [minZ, maxZ]) {
+      for (const off of [-0.11, 0.11]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.02), winM);
+        w.position.set(x, Y + 1.7, z + off);
+        up.add(w);
+      }
+    }
+  }
+  // Collisioni del piano di sopra (floor: 1)
+  const c1 = (a, b, cc, d) => zone._col(a, b, cc, d, { floor: 1 });
+  c1(minX - 0.1, maxX + 0.1, minZ - 0.1, minZ + 0.1);
+  c1(minX - 0.1, maxX + 0.1, maxZ - 0.1, maxZ + 0.1);
+  c1(minX - 0.1, minX + 0.1, minZ, maxZ);
+  c1(maxX - 0.1, maxX + 0.1, minZ, maxZ);
+  // Tappeto rosso dall'ascensore alla statua
+  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.4), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 1 }));
+  carpet.rotation.x = -Math.PI / 2;
+  carpet.position.set(35.6, Y + 0.01, ez);
+  up.add(carpet);
+  // Ascensore di sopra (scende)
+  doors(
+    maxX - 0.1,
+    Y,
+    -1,
+    {
+      stationType: 'maffucci_elevator',
+      name: 'Ascensore',
+      getPrompt: (gs, isTouch = false) => (isTouch ? '🛗 Scendi' : '[E] o [Click] 🛗 Scendi al piano terra'),
+      interact: () => zone.callbacks.onElevator?.('down'),
+    },
+    'ASCENSORE',
+    'PIANO TERRA'
+  );
+  // Statua d'oro della Friggitora
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0x8a5a00, emissiveIntensity: 0.45, roughness: 0.18, metalness: 0.92, flatShading: true });
+  const marbleM = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, flatShading: true });
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.95, 1.0, 10), marbleM);
+  pedestal.position.set(32.0, Y + 0.5, ez);
+  up.add(pedestal);
+  const statueHit = [pedestal];
+  if (friggitoraTemplate) {
+    const statue = friggitoraTemplate.clone(true);
+    statue.position.set(32.0, Y + 1.0, ez);
+    statue.rotation.set(0, Math.PI / 2, 0);
+    statue.scale.setScalar(1.15);
+    statue.visible = true;
+    statue.traverse((o) => {
+      o.visible = true;
+      if (o.isMesh) {
+        o.material = goldM;
+        o.userData.interactable = undefined;
+        statueHit.push(o);
+      }
+    });
+    up.add(statue);
+  } else {
+    const fig = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1.1, 4, 8), goldM);
+    fig.position.set(32.0, Y + 1.9, ez);
+    up.add(fig);
+    statueHit.push(fig);
+  }
+  // Targa e cordoni
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.9), label('LA FRIGGITORA', 'a chi ha sfamato la serra'));
+  plaque.position.set(32.83, Y + 0.62, ez);
+  up.add(plaque);
+  statueHit.push(plaque);
+  const postM = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 });
+  const ropeM = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 });
+  const posts = [[33.6, ez - 1.4], [33.6, ez + 1.4], [31.0, ez - 1.6], [31.0, ez + 1.6]];
+  for (const [x, z] of posts) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.95, 8), postM);
+    p.position.set(x, Y + 0.48, z);
+    up.add(p);
+  }
+  for (const [[ax, az], [bx, bz]] of [[posts[0], posts[2]], [posts[1], posts[3]]]) {
+    const len = Math.hypot(bx - ax, bz - az);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len, 6), ropeM);
+    r.rotation.z = Math.PI / 2;
+    r.rotation.y = -Math.atan2(bz - az, bx - ax);
+    r.position.set((ax + bx) / 2, Y + 0.85, (az + bz) / 2);
+    up.add(r);
+  }
+  c1(30.6, 33.65, ez - 1.65, ez + 1.65);
+  zone._interact(statueHit, {
+    stationType: 'maffucci_statue',
+    name: 'Statua della Friggitora',
+    getPrompt: (gs, isTouch = false) => (isTouch ? '🗿 Guarda la statua' : '[E] o [Click] 🗿 Guarda la statua d’oro della Friggitora'),
+    interact: () => zone.callbacks.onStatue?.(),
+  });
+  // Piante e luci d'oro
+  for (const [x, z] of [[30.9, minZ + 0.6], [30.9, maxZ - 0.6], [39.2, minZ + 0.6], [39.2, maxZ - 0.6]]) {
+    const plant = buildPottedPlant(1.0);
+    plant.position.set(x, Y, z);
+    up.add(plant);
+    c1(x - 0.35, x + 0.35, z - 0.35, z + 0.35);
+  }
+  const spotM = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xfff3c4, emissiveIntensity: 1.2 });
+  for (const z of [ez - 1.1, ez + 1.1]) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), spotM);
+    s.position.set(33.2, Y + H - 0.25, z);
+    up.add(s);
   }
 }

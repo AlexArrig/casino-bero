@@ -173,6 +173,36 @@ export class PcModal {
       `);
     }
 
+    // v5.59.0: RLCS su Rocket League 2 (invito da Capo della Serra) e Commando Versilia
+    const rlcs = gs.getRlcsStatus?.();
+    if (rlcs) {
+      activityCards.push(`
+        <button type="button" class="decision-card rl" data-action="rlcs" ${rlcs.ready ? '' : 'disabled'}>
+          <div class="decision-head">
+            <span>🏆 RLCS · Rocket League 2 · ⏱️ +60m</span>
+            <span class="decision-tag">${rlcs.doneThisWeek ? 'GIOCATI' : 'BETA ' + rlcs.code}</span>
+          </div>
+          <div class="decision-desc">
+            I primi RLCS della storia su RL2, in beta. Quarti, semifinale e finale: premi ${rlcs.prizes.map((p) => `${p.name} ${formatNum(p.prize)} €`).join(' · ')}. Più alto il tuo rank su RL, meglio giochi.${rlcs.champion ? ` · 🏆 Campione ${rlcs.champion} ${rlcs.champion === 1 ? 'volta' : 'volte'}` : ''}${rlcs.doneThisWeek ? ' · Torna la settimana prossima.' : ''}
+          </div>
+        </button>
+      `);
+    }
+    if (!sleepy) {
+      const sh = gs.getShooterStatus();
+      activityCards.push(`
+        <button type="button" class="decision-card raid" data-action="shooter">
+          <div class="decision-head">
+            <span>🎯 Commando Versilia · ⏱️ +20m</span>
+            <span class="decision-tag">SPARATUTTO</span>
+          </div>
+          <div class="decision-desc">
+            Sparatutto in prima persona: ondate di soldati nel deposito delle serre, armi da comprare nell'Armeria. Record: <strong>${sh.bestWave}</strong> ondate.
+          </div>
+        </button>
+      `);
+    }
+
     const playableConsoles = CONSOLES.filter(
       // Lo Steam Deck apre Aviator, che non ha limite giornaliero.
       (c) => gs.hasConsole(c.id) && !sleepy && (c.id === 'steamdeck' || gs.getConsolePlaysLeft(c.id) > 0)
@@ -318,6 +348,27 @@ export class PcModal {
         if (action === 'toggle-ac') {
           this.gameState.toggleAcHeater();
           this.render();
+          return;
+        }
+        if (action === 'rlcs') {
+          const res = this.gameState.playRlcs();
+          if (!res.ok) {
+            this._log = res.message;
+            this._logTone = 'loss';
+          } else {
+            const path = res.rounds.map((r) => `${r.won ? '✅' : '❌'} ${r.name} ${r.score}`).join(' · ');
+            this._log = res.champion
+              ? `🏆 CAMPIONE RLCS SU RL2! ${path} · +${formatNum(res.prize)} €`
+              : res.prize > 0
+                ? `🚗 RLCS: ${path} · +${formatNum(res.prize)} €`
+                : `🚗 RLCS: ${path}. Fuori subito, la beta ha ancora qualche bug.`;
+            this._logTone = res.prize > 0 ? 'win' : 'loss';
+          }
+          this.render();
+          return;
+        }
+        if (action === 'shooter') {
+          this.callbacks.onOpenShooter?.();
           return;
         }
         if (action === 'rocket-league') {

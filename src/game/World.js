@@ -10,7 +10,8 @@ import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
-import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL } from './entities/MaffucciZone.js';
+import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, buildPerson } from './entities/MaffucciZone.js';
+import { FRIENDS } from './LifeCatalog.js';
 import { RoyalWing, ROYAL_DOOR } from './entities/RoyalWing.js';
 import { MaffucciRoute, MAFFUCCI_GATE } from './entities/MaffucciRoute.js';
 import { formatNum } from './utils/MoneyFormat.js';
@@ -153,6 +154,7 @@ export class World {
     this._buildMaffucciZone();
     this._buildRoyalWing();
     this._spawnGameStations();
+    this._buildLifeExtras();
 
     this.particles = new ParticleSystem(this.scene);
     this.particles.init(this._extras.steamPosition);
@@ -804,8 +806,10 @@ export class World {
       onCouncil: () => this.callbacks.onMaffucciCouncil?.(),
       onGoHome: () => this.callbacks.onMaffucciGoHome?.(),
       onCapoOffice: (kind) => this.callbacks.onCapoOffice?.(kind),
+      onElevator: (dir) => this.callbacks.onMaffucciElevator?.(dir),
+      onStatue: () => this.callbacks.onFriggitoraStatue?.(),
     });
-    this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup });
+    this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup, friggitoraTemplate: this._extras?._momGroup });
     this.root.add(this._maffucci.group);
     this.interactableMeshes.push(...this._maffucci.interactableMeshes);
     // Strada vera casa → Maffucci (v5.36.0)
@@ -1428,8 +1432,159 @@ export class World {
     return this._dadGroup.position;
   }
 
+  // === AMICI IN VISITA E SIMULATORE DI GUIDA (v5.59.0) ===
+  // Un modello per ognuno degli amici del Berò (si vede solo chi è in visita, in Cucina) e la
+  // postazione del Simulatore di Guida in Sala Giochi (dopo l'acquisto nel Negozio).
+  _buildLifeExtras() {
+    this._friendNpcs = {};
+    const spot = { x: -2.6, z: 3.6 };
+    for (const f of FRIENDS) {
+      const npc = buildPerson({ ...f.look });
+      npc.position.set(spot.x, 0, spot.z);
+      npc.visible = false;
+      const tag = this._friendTag(f.name);
+      tag.position.y = 2.25;
+      npc.add(tag);
+      const meshes = [];
+      npc.traverse((o) => {
+        if (o.isMesh && o !== tag) meshes.push(o);
+      });
+      const interactable = {
+        stationType: 'friend',
+        name: f.name,
+        getPrompt: (gs, isTouch = false) => (isTouch ? `💬 Parla con ${f.name}` : `[E] o [Click] 💬 Parla con ${f.name}`),
+        interact: () => this.callbacks.onFriend?.(f.id),
+      };
+      for (const m of meshes) {
+        m.userData.interactable = interactable;
+        this.interactableMeshes.push(m);
+      }
+      this.root.add(npc);
+      this._friendNpcs[f.id] = npc;
+    }
+    this.colliders.push({ minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) });
+    this._buildSimRig();
+  }
+
+  _friendTag(name) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(15,23,42,0.85)';
+    g.beginPath();
+    g.roundRect(4, 8, 248, 48, 20);
+    g.fill();
+    g.fillStyle = '#fde68a';
+    g.font = 'bold 30px sans-serif';
+    g.textAlign = 'center';
+    g.fillText(`🍻 ${name}`, 128, 44);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+    s.scale.set(1.2, 0.3, 1);
+    return s;
+  }
+
+  _buildSimRig() {
+    const rig = new THREE.Group();
+    rig.position.set(-12.6, 0, 8.4);
+    rig.rotation.y = Math.PI / 2; // lo schermo guarda +X, il sedile verso -X
+    const blackM = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5, metalness: 0.4 });
+    const redM = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6, flatShading: true });
+    const add = (geo, m, x, y, z, parent = rig) => {
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    const base = add(new THREE.BoxGeometry(0.9, 0.12, 2.0), blackM, 0, 0.06, 0);
+    const seat = add(new THREE.BoxGeometry(0.6, 0.18, 0.6), redM, 0, 0.45, 0.45);
+    const back = add(new THREE.BoxGeometry(0.6, 0.85, 0.16), redM, 0, 0.85, 0.8);
+    back.rotation.x = -0.25;
+    add(new THREE.BoxGeometry(0.12, 0.35, 0.12), blackM, 0, 0.27, 0.45);
+    const column = add(new THREE.BoxGeometry(0.1, 0.75, 0.1), blackM, 0, 0.45, -0.25);
+    const wheel = add(new THREE.TorusGeometry(0.17, 0.03, 8, 20), blackM, 0, 0.85, -0.18);
+    wheel.rotation.x = -0.35;
+    add(new THREE.BoxGeometry(0.4, 0.06, 0.3), blackM, 0, 0.2, -0.65);
+    // Tre schermi
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 160;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 0, 160);
+    grd.addColorStop(0, '#60a5fa');
+    grd.addColorStop(0.55, '#93c5fd');
+    grd.addColorStop(0.56, '#374151');
+    grd.addColorStop(1, '#1f2937');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = '#f8fafc';
+    g.lineWidth = 4;
+    g.setLineDash([18, 14]);
+    g.beginPath();
+    g.moveTo(256, 160);
+    g.lineTo(256, 92);
+    g.stroke();
+    g.fillStyle = '#facc15';
+    g.font = 'bold 26px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('SIMULATORE DEL BERÒ', 256, 40);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const scrM = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.7 });
+    const scr = add(new THREE.BoxGeometry(1.5, 0.48, 0.05), scrM, 0, 1.1, -0.85);
+    const sideL = add(new THREE.BoxGeometry(0.6, 0.48, 0.05), blackM, -0.98, 1.1, -0.7);
+    sideL.rotation.y = 0.6;
+    const sideR = add(new THREE.BoxGeometry(0.6, 0.48, 0.05), blackM, 0.98, 1.1, -0.7);
+    sideR.rotation.y = -0.6;
+    add(new THREE.BoxGeometry(0.08, 1.1, 0.08), blackM, 0, 0.55, -0.9);
+    this.root.add(rig);
+    this._simRig = rig;
+    rig.visible = false;
+    const interactable = {
+      stationType: 'driving_sim',
+      name: 'Simulatore di Guida',
+      getPrompt: (gs, isTouch = false) => (isTouch ? '🏎️ Simulatore di Guida' : '[E] o [Click] 🏎️ Siediti al Simulatore di Guida'),
+      interact: () => this.callbacks.onDrivingSim?.(),
+    };
+    for (const m of [base, seat, back, column, wheel, scr, sideL, sideR]) {
+      m.userData.interactable = interactable;
+      this.interactableMeshes.push(m);
+    }
+    this.colliders.push({ minX: -13.75, maxX: -11.45, minZ: 7.9, maxZ: 8.9, isActive: () => rig.visible });
+  }
+
+  /** Solo letto King e simulatore: leggero, chiamato a ogni stateChange. */
+  syncLifeUnlocks(gameState) {
+    this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
+    this._syncLife(gameState);
+  }
+
+  _syncLife(gameState) {
+    if (this._simRig) this._simRig.visible = Boolean(gameState.hasDrivingSim?.());
+  }
+
+  _updateLife(dt, gameState, playerPos) {
+    if (!this._friendNpcs || !gameState) return;
+    const visit = gameState.getFriendVisit?.();
+    const id = visit?.friend?.id || null;
+    if (id !== this._activeFriend) {
+      for (const [fid, npc] of Object.entries(this._friendNpcs)) npc.visible = fid === id;
+      this._activeFriend = id;
+    }
+    const npc = id ? this._friendNpcs[id] : null;
+    if (!npc) return;
+    if (playerPos) npc.rotation.y = Math.atan2(playerPos.x - npc.position.x, playerPos.z - npc.position.z);
+    const arm = npc.userData.arms?.[1];
+    if (arm) arm.rotation.x = Math.sin(this._time * 2.2) > 0.6 ? -2.6 + Math.sin(this._time * 12) * 0.3 : 0;
+  }
+
   syncUnlocks(gameState) {
     if (!gameState) return;
+    this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
+    this._syncLife(gameState);
     const ownsJeep = Boolean(gameState.jeep?.owned);
     const atMechanic = gameState.isJeepAtMechanic();
     if (this._jeepGroup) {
@@ -1711,7 +1866,7 @@ export class World {
     this._drawSlotJackpotBoard(jp.amount, jp.unlocked);
   }
 
-  resolveCollisions(x, z, radius) {
+  resolveCollisions(x, z, radius, floor = 0) {
     const inMaffucci = x > 300 && this._maffucci;
     const b = inMaffucci
       ? MAFFUCCI_BOUNDS
@@ -1721,6 +1876,7 @@ export class World {
 
     for (const box of inMaffucci ? this._maffucci.colliders : this.colliders) {
       if (box.isActive && !box.isActive()) continue;
+      if ((box.floor || 0) !== floor) continue; // v5.59.0: piano di sopra del Maffucci
       const closestX = Math.max(box.minX, Math.min(nextX, box.maxX));
       const closestZ = Math.max(box.minZ, Math.min(nextZ, box.maxZ));
       const dx = nextX - closestX;
@@ -1753,6 +1909,7 @@ export class World {
 
   update(dt, gameState, playerPos = null) {
     this._time += dt;
+    this._updateLife(dt, gameState, playerPos);
 
     for (const entity of this.entities) {
       if (typeof entity.update === 'function') {

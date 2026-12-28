@@ -769,6 +769,10 @@ export class HUD {
           key: 'L',
         });
       }
+      // v5.59.0: amico in visita, RLCS su RL2
+      const friendVisit = gameState.getFriendVisit?.();
+      if (friendVisit) items.push({ action: 'friend', label: `🍻 ${friendVisit.friend.name} è passato a trovarti · in Cucina`, tone: 'win' });
+      if (gameState.getRlcsStatus?.()?.ready) items.push({ action: 'rlcs', label: '🏆 RLCS su Rocket League 2 · al PC', tone: 'gold' });
       const capo = gameState.getCapoStatus?.();
       if (capo?.windowNow) items.push({ action: 'capo-window', label: `👀 Il Consiglio è in serra adesso · vai al Maffucci`, tone: 'win' });
       if (capo?.councilPending) items.push({ action: 'capo-council', label: capo.daysLeft ? `🏛️ Il Consiglio ti aspetta · scade tra ${capo.daysLeft} ${capo.daysLeft === 1 ? 'giorno' : 'giorni'}` : '🏛️ Il Consiglio ti aspetta · scade stasera!', tone: capo.daysLeft ? 'gold' : 'win' });

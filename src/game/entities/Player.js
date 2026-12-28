@@ -16,6 +16,8 @@ export class Player {
     // Il giocatore si sveglia in Camera di Berò guardando verso il PC 3-schermi e la porta della Cucina-Casinò
     this.position = new THREE.Vector3(-0.3, 0, 12.2);
     this.eyeHeight = 1.68;
+    /** Quota del pavimento su cui stai (v5.59.0: piano di sopra degli uffici del Maffucci). */
+    this.floorY = 0;
     this.radius = 0.45;
     this.walkSpeed = 4.5;
     this.sprintSpeed = 8.3;
@@ -81,7 +83,7 @@ export class Player {
     for (let d = 0.2; d <= this._orbitDist + 1e-6; d += 0.1) {
       const x = this.position.x - dirX * d;
       const z = this.position.z - dirZ * d;
-      const r = this.world.resolveCollisions(x, z, 0.2);
+      const r = this.world.resolveCollisions(x, z, 0.2, this.floorLevel);
       if (Math.abs(r.x - x) > 0.01 || Math.abs(r.z - z) > 0.01) break;
       dist = d;
     }
@@ -98,6 +100,7 @@ export class Player {
   }
 
   teleportToBedroom() {
+    this.floorY = 0;
     this.position.set(-0.3, 0, 12.2);
     this.verticalVelocity = 0;
     this.isGrounded = true;
@@ -108,8 +111,14 @@ export class Player {
   }
 
   /** "Va' qui" del Quest Log: davanti a un gioco, già girato verso di lui. */
-  teleportTo(x, z, yaw) {
-    this.position.set(x, 0, z);
+  /** Piano su cui stai: 0 a terra, 1 al piano di sopra. */
+  get floorLevel() {
+    return this.floorY > 1 ? 1 : 0;
+  }
+
+  teleportTo(x, z, yaw, floorY = 0) {
+    this.floorY = floorY;
+    this.position.set(x, floorY, z);
     this.verticalVelocity = 0;
     this.isGrounded = true;
     this.yaw = yaw;
@@ -119,6 +128,7 @@ export class Player {
   }
 
   teleportToKitchen() {
+    this.floorY = 0;
     this.position.set(0, 0, 4.6);
     this.verticalVelocity = 0;
     this.isGrounded = true;
@@ -161,11 +171,11 @@ export class Player {
       this.isGrounded = false;
     }
 
-    if (!this.isGrounded || this.position.y > 0) {
+    if (!this.isGrounded || this.position.y > this.floorY) {
       this.verticalVelocity -= this.gravity * dt;
       this.position.y += this.verticalVelocity * dt;
-      if (this.position.y <= 0) {
-        this.position.y = 0;
+      if (this.position.y <= this.floorY) {
+        this.position.y = this.floorY;
         this.verticalVelocity = 0;
         this.isGrounded = true;
       }
@@ -206,7 +216,8 @@ export class Player {
       const resolved = this.world.resolveCollisions(
         this.position.x + dx,
         this.position.z + dz,
-        this.radius
+        this.radius,
+        this.floorLevel
       );
       this.position.x = resolved.x;
       this.position.z = resolved.z;

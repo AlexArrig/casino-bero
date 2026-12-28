@@ -198,6 +198,8 @@ import {
   MANDATE_FIXED_KEYS,
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
+import { lifeMethods } from './LifeState.js';
+import { KING_BED } from './LifeCatalog.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -839,6 +841,7 @@ export class GameState {
     this.legend = this._sanitizeLegend(saved?.legend);
     this.maffucci = this._sanitizeMaffucci(saved?.maffucci);
     this.capo = this._sanitizeCapo(saved?.capo);
+    this.life = this._sanitizeLife(saved?.life);
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -1121,6 +1124,7 @@ export class GameState {
       legend: this.legend,
       maffucci: this.maffucci,
       capo: this.capo,
+      life: this.life,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -1471,6 +1475,12 @@ export class GameState {
     return this.dayPhase !== DayPhase.MORNING && this.currentMinutes >= this.getBedtimeMinutes();
   }
 
+  /** Quota del risultato esatto con la squadra del Berò (stesso ritorno di sempre). */
+  getJuveExactOdds(juveGoals, oppGoals) {
+    const base = getJuveExactScoreOdds(juveGoals, oppGoals);
+    return Math.max(1.05, Math.round(base * this.getJuveExactOddsScale(juveGoals, oppGoals) * 20) / 20);
+  }
+
   isJuventusMatchActive() {
     return Boolean(
       this.juveMatch &&
@@ -1620,14 +1630,15 @@ export class GameState {
     let oppGoals = 0;
     let outcome = 'draw';
 
-    if (roll < 0.48) {
+    const juveProbs = this.getJuveMatchProbs();
+    if (roll < juveProbs.win) {
       outcome = 'win';
       const winScores = [
         [1, 0], [2, 0], [2, 1], [2, 1], [1, 0],
         [3, 1], [3, 0], [3, 2], [4, 1],
       ];
       [juveGoals, oppGoals] = randomFrom(winScores);
-    } else if (roll < 0.7) {
+    } else if (roll < juveProbs.win + juveProbs.draw) {
       outcome = 'draw';
       const drawScores = [[0, 0], [1, 1], [1, 1], [2, 2]];
       [juveGoals, oppGoals] = randomFrom(drawScores);
@@ -1665,14 +1676,14 @@ export class GameState {
       (this.hasPatronPurchase('juve_shares') ? 2 : 1) * Math.max(0.1, 1 + this.getLegendBonus('juve') / 100);
 
     if (mode === '1x2' && betStake > 0) {
-      betOdds = JUVE_1X2_ODDS[pick1x2] || 2.1;
+      betOdds = this.getJuve1x2Odds(JUVE_1X2_ODDS)[pick1x2] || 2.1;
       betLabel = pick1x2 === '1' ? '1 (Vittoria Juve)' : pick1x2 === 'X' ? 'X (Pareggio)' : `2 (Vittoria ${opp})`;
       betWon = actual1x2 === pick1x2;
       if (betWon) {
         payout = Math.round(betStake * betOdds * mercMult * effortMult * acMult * juveShareMult);
       }
     } else if (mode === 'exact' && betStake > 0) {
-      betOdds = getJuveExactScoreOdds(exactJuve, exactOpp);
+      betOdds = this.getJuveExactOdds(exactJuve, exactOpp);
       betLabel = `Risultato Esatto ${exactJuve}-${exactOpp}`;
       betWon = juveGoals === exactJuve && oppGoals === exactOpp;
       if (betWon) {
@@ -1727,6 +1738,7 @@ export class GameState {
       summary = `😤 SCONFITTA! Juventus ${juveGoals} - ${oppGoals} ${opp} (-15% morale oggi). ${blame.headline}${betPart}`;
     }
 
+    const juveSeason = this._juveAfterMatch(outcome); // Juventus del Berò (v5.59.0)
     // La partita dura 105 minuti (2 tempi + intervallo)
     this.advanceClock(105);
     this._saveLocal();
@@ -1757,6 +1769,7 @@ export class GameState {
       betStake,
       betWon,
       betOdds,
+      juveSeason,
       payout,
       scorers,
       blame,
@@ -1871,7 +1884,8 @@ export class GameState {
       const m = getPatronMegaItemById(id);
       if (m) pct += m.bonusPct;
     }
-    return Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
+    const capped = Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
+    return capped + (this.hasKingBed?.() ? KING_BED.bonusPct : 0); // Letto King: +5% fuori dal tetto (v5.59.0)
   }
 
   getPassiveMultiplier() {
@@ -2555,6 +2569,7 @@ export class GameState {
       legend: this._nextLegend({ forAscension: nextAsc }),
       maffucci: this.maffucci,
       capo: this.capo,
+      life: this.life,
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -3029,6 +3044,7 @@ export class GameState {
       this._emit('sound', 'missionPassed');
       this._emit('confetti');
       this._emit('maffucciChapter', { num: ch.num, reward, isCapo: this.maffucci.isCapo });
+      if (this.maffucci.isCapo) setTimeout(() => this._maybeRl2Invite(), 2500);
       this.notify(`🌱 Maffucci · Capitolo ${ch.num} completato: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
     }
     if (advanced) {
@@ -3510,6 +3526,11 @@ export class GameState {
   /** Mattino da Capo: in ufficio (conta come turno, il Consiglio ti vede tutto il giorno). */
   capoGoToOffice() {
     if (!this._ensureCapoStarted()) return { ok: false };
+    const slip = this._rollCapoSlip(); // v5.59.0: carte di plastica dei fiori
+    if (slip) {
+      this._emit('stateChange');
+      return slip;
+    }
     // Si va in ufficio col mezzo che hai (v5.53.0: prima contava sempre la Jeep).
     const vehicle = this.jeep?.owned && !this.isJeepAtMechanic?.() ? 'jeep' : this.scooterOwned ? 'liberty' : 'bus';
     const out = this.applyWorkShiftOutcome('worked', 0, vehicle);
@@ -4888,6 +4909,7 @@ export class GameState {
       legend: this._nextLegend({ legendary: nextStars === ASCENSION_MIN_PRESTIGE }),
       maffucci: this.maffucci,
       capo: this.capo,
+      life: this.life,
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
@@ -8418,6 +8440,7 @@ export class GameState {
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
     this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
+    this._lifeNewDay(); // v5.59.0: amici che passano, dividendi della Juve
 
     // Affinità Friggitora Lv.3+: indizio WhatsApp gratis automatico sul Pranzo nei giorni dispari!
     if (this.getNpcLevel('friggitora') >= 3 && this.dayNumber % 2 === 1 && this.momAwayDaysLeft <= 0) {
@@ -9030,3 +9053,6 @@ export class GameState {
     this._listeners.clear();
   }
 }
+
+// v5.59.0: eventi del Capo, amici, Letto King, Juventus, Simulatore e Commando Versilia.
+Object.assign(GameState.prototype, lifeMethods);

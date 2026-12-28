@@ -1,4 +1,4 @@
-import { getJuveExactScoreOdds, JUVE_1X2_ODDS, JUVE_COACH } from '../game/data/juveSquad2026.js';
+import { JUVE_1X2_ODDS as BASE_1X2_ODDS, JUVE_COACH } from '../game/data/juveSquad2026.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const EXACT_PRESETS = [
@@ -151,6 +151,9 @@ export class JuveMatchModal {
       `;
     } else if (gs.isJuventusMatchActive()) {
       const safeStake = this._mode === 'none' ? 0 : Math.min(Math.max(0, this._stake), maxBet);
+      // v5.59.0: le quote seguono la Juve che dirigi (rinforzi e tattica), con lo stesso ritorno di sempre.
+      const JUVE_1X2_ODDS = gs.getJuve1x2Odds(BASE_1X2_ODDS);
+      const getJuveExactScoreOdds = (j, o) => gs.getJuveExactOdds(j, o);
       const currentOdds =
         this._mode === '1x2'
           ? JUVE_1X2_ODDS[this._pick1x2] || 2.1

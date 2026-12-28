@@ -17,7 +17,23 @@ export const RECORD_GAMES = [
   { id: 'scratch', icon: '🎟️', name: 'Gratta e Vinci IP', metric: 'Miglior biglietto', unit: '€' },
   { id: 'meals', icon: '🍝', name: 'Piatti Friggitora', metric: 'Miglior vincita pasto', unit: '€' },
   { id: 'polpocoin', icon: '🐙', name: 'PolpoCoin', metric: 'Miglior profitto vendita', unit: '€' },
+  // v5.59.0: giro più veloce al Simulatore di Guida (score = LAP_TIME_BASE − millisecondi) e Commando Versilia
+  { id: 'sim_versilia', icon: '🌊', name: 'Circuito della Versilia', metric: 'Giro più veloce', unit: 'time' },
+  { id: 'sim_apuane', icon: '⛰️', name: 'Anello delle Apuane', metric: 'Giro più veloce', unit: 'time' },
+  { id: 'sim_forte', icon: '🏁', name: 'Gran Premio del Forte', metric: 'Giro più veloce', unit: 'time' },
+  { id: 'shooter', icon: '🎯', name: 'Commando Versilia', metric: 'Ondate superate', unit: 'wave' },
 ];
+
+/** I tempi sul giro si salvano come LAP_TIME_BASE − ms, così il server tiene il più alto = il più veloce. */
+export const LAP_TIME_BASE = 10000000;
+
+export function formatLapTime(ms) {
+  const t = Math.max(0, Math.round(ms));
+  const m = Math.floor(t / 60000);
+  const s = Math.floor((t % 60000) / 1000);
+  const mm = t % 1000;
+  return `${m}:${String(s).padStart(2, '0')}.${String(mm).padStart(3, '0')}`;
+}
 
 export const RECORD_GAME_IDS = new Set(RECORD_GAMES.map((g) => g.id));
 
@@ -29,6 +45,8 @@ export function formatRecordScore(gameId, score) {
   const meta = getRecordGameMeta(gameId);
   const val = Math.round(Number(score) || 0);
   if (meta.unit === 'pt') return `${formatNum(val)} pt`;
+  if (meta.unit === 'time') return formatLapTime(LAP_TIME_BASE - Number(score));
+  if (meta.unit === 'wave') return `${formatNum(val)} ondate`;
   if (meta.unit === 'x') return `${Number(score).toFixed(2)}x`;
   return `${formatNum(val)} €`;
 }
@@ -59,4 +77,8 @@ export const LEDGER_CATEGORIES = [
   { id: 'juve', icon: '⚫', label: 'Scommesse Juventus' },
   { id: 'console', icon: '🎮', label: 'PC & Console' },
   { id: 'work', icon: '🚜', label: 'Lavoro & Indennità' },
+  { id: 'friends', icon: '🍻', label: 'Uscite con gli amici' },
+  { id: 'juveClub', icon: '⚫', label: 'Juventus del Berò' },
+  { id: 'sim', icon: '🏎️', label: 'Simulatore di Guida' },
+  { id: 'shooter', icon: '🎯', label: 'Commando Versilia' },
 ];

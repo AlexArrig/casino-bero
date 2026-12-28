@@ -112,14 +112,14 @@ export class MaffucciZone {
     this._parkedJeep = null;
   }
 
-  init({ scooterTemplate = null, jeepTemplate = null } = {}) {
+  init({ scooterTemplate = null, jeepTemplate = null, friggitoraTemplate = null } = {}) {
     this._buildGround();
     this._buildRoad();
     this._buildGreenhouse();
     this._buildOffices();
     this._buildParking(scooterTemplate, jeepTemplate);
     this._buildLights();
-    this._life = buildMaffucciLife(this, { buildPerson });
+    this._life = buildMaffucciLife(this, { buildPerson, friggitoraTemplate });
   }
 
   /** Collider in coordinate mondo a partire da coordinate locali. */

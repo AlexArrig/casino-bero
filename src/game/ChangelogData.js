@@ -1,9 +1,23 @@
-export const APP_VERSION = '5.58.0';
+export const APP_VERSION = '5.59.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.58.0',
+    version: '5.59.0',
     tag: 'ATTUALE',
+    title: '🚀 La vita del Capo: RL2, Juventus, simulatore e amici',
+    changes: [
+      '🚀 Da Capo della Serra ti arriva il codice beta di Rocket League 2 e l’invito ai primi RLCS su RL2: dal PC giochi quarti, semifinale e finale una volta a settimana. Più alto il tuo rank su RL, meglio vai.',
+      '🌸 In serra ci sono carte di plastica dei fiori per terra, con un cartello giallo e due operai che parlano di quanto sono pericolose. Andando in ufficio da Capo può capitare di scivolarci sopra: 10 giorni di infortunio.',
+      '🛗 Negli uffici del Maffucci c’è un ascensore che porta al 1° piano, dove ti aspetta una sorpresa d’oro. Salendo a volte ti ricordi che sei in ufficio, tiri un pugno al metallo e ti rompi la mano: 3 settimane di infortunio.',
+      '⚫⚪ Juventus del Berò: con le quote comprate nelle Ascensioni passate ora la dirigi da remoto (app Juventus nel telefono). Compri altre quote, scegli la tattica, fai un acquisto a settimana sul mercato, da Presidente rifai lo stadio e al 100% la Juve è tua. Dividendi ogni lunedì, stagione con lo Scudetto. Le quote delle scommesse seguono la squadra, con lo stesso ritorno di sempre.',
+      '🏎️ Simulatore di Guida (Negozio, scheda Camera): postazione in Sala Giochi, gare da Formula su 3 circuiti contro 5 avversari, 3 giri, guidi tu con W/S/A/D o i tasti a schermo. Giro più veloce nella classifica del gruppo, una per circuito.',
+      '🎯 Commando Versilia al PC: sparatutto in prima persona a ondate, con 5 armi da comprare nell’Armeria (pistola, mitraglietta, fucile a pompa, fucile d’assalto, precisione). Premi per le prime partite del giorno e record delle ondate.',
+      '🛏️ Letto King del Berò (Negozio, scheda Camera): baldacchino d’oro, coperta rossa e corona, +5% fisso che vale anche oltre il tetto dei bonus.',
+      '🍻 Gli amici del Berò passano a trovarti: Alex, Diego, Sandro, Mauro e Tommaso compaiono in Cucina il pomeriggio o la sera con una proposta (gelato a Viareggio, un divano da spostare, una partita…). Due scelte, ognuna con le sue conseguenze.',
+    ],
+  },
+  {
+    version: '5.58.0',
     title: '🌿 Il Maffucci prende vita',
     changes: [
       '🛣️ Strada per la serra: tolta la casa che sbarrava l’ultimo tratto prima del Maffucci (un muro marrone in mezzo alla strada). Ora nessun edificio sta sopra l’asfalto.',

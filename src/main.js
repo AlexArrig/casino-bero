@@ -57,6 +57,12 @@ import { CapoStakeModal } from './ui/CapoStakeModal.js';
 import { getRoyalPref, setRoyalPref } from './ui/GameSheetFit.js';
 import { RoyalGamesModal } from './ui/RoyalGamesModal.js';
 import { WinterGamesModal } from './ui/WinterGamesModal.js';
+import { StoryEventModal } from './ui/StoryEventModal.js';
+import { JuveClubModal } from './ui/JuveClubModal.js';
+import { RacingModal } from './ui/RacingModal.js';
+import { ShooterModal } from './ui/ShooterModal.js';
+import { UPSTAIRS } from './game/entities/MaffucciLife.js';
+import { MAFFUCCI_ORIGIN } from './game/entities/MaffucciZone.js';
 import { formatNum } from './game/utils/MoneyFormat.js';
 import { ScuseModal } from './ui/ScuseModal.js';
 
@@ -141,6 +147,13 @@ async function bootstrap() {
   let capoStakeModal = null;
   let royalGamesModal = null;
   let winterGamesModal = null;
+  let storyEventModal = null;
+  let openDrivingSim = () => {};
+  let openShooter = () => {};
+  let openJuveClub = () => {};
+  let juveClubModal = null;
+  let racingModal = null;
+  let shooterModal = null;
   let scuseModal = null;
   let slotModal = null;
   let barGamesModal = null;
@@ -224,6 +237,10 @@ async function bootstrap() {
     }
     if (capoStakeModal?.isOpen) capoStakeModal.close();
     if (winterGamesModal?.isOpen) winterGamesModal.close();
+    if (storyEventModal?.isOpen) storyEventModal.close();
+    if (juveClubModal?.isOpen) juveClubModal.close();
+    if (racingModal?.isOpen) racingModal.close();
+    if (shooterModal?.isOpen) shooterModal.close();
     if (royalGamesModal?.isOpen) {
       royalGamesModal._token += 1;
       royalGamesModal._busy = false;
@@ -632,6 +649,7 @@ async function bootstrap() {
       onDone: () => {
         hideDriveOverlay();
         const a = world.getMaffucciArrival();
+        player.floorY = 0;
         player.position.set(a.x, 0, a.z);
         player.yaw = a.yaw;
         player.pitch = -0.04;
@@ -655,6 +673,7 @@ async function bootstrap() {
       onDone: () => {
         hideDriveOverlay();
         // Si scende in garage, davanti alla porta della Cucina.
+        player.floorY = 0;
         player.position.set(12.6, 0, -2.3);
         player.yaw = Math.PI / 2;
         player.pitch = -0.04;
@@ -744,6 +763,32 @@ async function bootstrap() {
       const r = kind === 'wait' ? gameState.capoWaitForCouncil() : gameState.capoSignPapers();
       if (r?.message) gameState.notify(r.message, r.ok ? 'win' : 'info');
     },
+    // v5.59.0: ascensore degli uffici del Maffucci, statua della Friggitora, amici, simulatore
+    onMaffucciElevator: (dir) => {
+      const goingUp = dir === 'up';
+      if (goingUp === player.floorY > 1) return; // stai già a quel piano
+      const r = gameState.useMaffucciElevator(goingUp);
+      if (r?.punched) {
+        player.teleportTo(MAFFUCCI_ORIGIN.x + UPSTAIRS.downX - 1.4, UPSTAIRS.elevatorZ, Math.PI / 2, 0);
+        return;
+      }
+      if (goingUp) player.teleportTo(MAFFUCCI_ORIGIN.x + UPSTAIRS.upX - 1.6, UPSTAIRS.elevatorZ, Math.PI / 2, UPSTAIRS.floorY);
+      else player.teleportTo(MAFFUCCI_ORIGIN.x + UPSTAIRS.downX - 1.4, UPSTAIRS.elevatorZ, Math.PI / 2, 0);
+    },
+    onFriggitoraStatue: () => {
+      const r = gameState.visitFriggitoraStatue();
+      if (r?.message) gameState.notify(r.message, 'win');
+    },
+    onFriend: () => {
+      if (blockIfJuveLive()) return;
+      if (!gameState.getFriendVisit()) return;
+      input.exitPointerLock();
+      input.resetInputs();
+      closeAllModals();
+      gameState.setMode(GameMode.MODAL);
+      storyEventModal.openFriend();
+    },
+    onDrivingSim: () => openDrivingSim(),
     onOpenAviator: () => openConsoleMiniGame('aviator', false),
     onToggleAcHeater: () => {
       if (blockIfJuveLive()) return;
@@ -862,6 +907,7 @@ async function bootstrap() {
     onOpenShop: () => openStation('shop'),
     onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
     onSleep: handleBedInteraction,
+    onOpenShooter: () => openShooter(),
   });
   pcModal.init();
 
@@ -877,6 +923,7 @@ async function bootstrap() {
     onOpenMenu: () => openStation('pranzo'),
     onOpenWardrobe: () => openWardrobe('shirt'),
     onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+    onOpenSim: () => openDrivingSim(),
     onRadioBought: () => {
       sound.setRadioUnlocked(true);
       sound.selectRadioStation('bero_campione');
@@ -985,6 +1032,44 @@ async function bootstrap() {
     onGuestHand: (text) => lobbyClient?.sendBankHand(gameState.getCourtHost()?.id, text),
   });
   winterGamesModal.init();
+  // v5.59.0: eventi della nuova vita, Juventus del Berò, Simulatore di Guida, Commando Versilia
+  storyEventModal = new StoryEventModal(modalContainer, gameState, {
+    onOpen: () => {
+      input.exitPointerLock();
+      input.resetInputs();
+      gameState.setMode(GameMode.MODAL);
+    },
+    onClose: () => resumeExploration(),
+  });
+  storyEventModal.init();
+  gameState.on('lifeEvent', (ev) => storyEventModal.push(ev));
+  setInterval(() => {
+    storyEventModal.flush();
+    gameState._maybeRl2Invite?.(); // Capo di prima della v5.59.0: l'invito arriva comunque
+  }, 1500);
+  juveClubModal = new JuveClubModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  juveClubModal.init();
+  racingModal = new RacingModal(modalContainer, gameState, cloudSync, { onClose: () => resumeExploration() });
+  racingModal.init();
+  shooterModal = new ShooterModal(modalContainer, gameState, cloudSync, { onClose: () => resumeExploration() });
+  shooterModal.init();
+  const openLifeModal = (modal) => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    modal.open();
+  };
+  openDrivingSim = () => {
+    if (!gameState.hasDrivingSim()) return;
+    openLifeModal(racingModal);
+  };
+  openShooter = () => openLifeModal(shooterModal);
+  openJuveClub = () => {
+    if (!gameState.isJuveClubUnlocked()) return;
+    openLifeModal(juveClubModal);
+  };
   const openCapoGame = (id) => {
     const ok = id === 'guestBank' ? gameState.isCourtGuest() : gameState.isCapoActive();
     if (!ok || blockIfJuveLive()) return;
@@ -1164,6 +1249,10 @@ async function bootstrap() {
         openJuveMatch();
         return;
       }
+      if (app === 'juveClub') {
+        openJuveClub();
+        return;
+      }
       if (app !== 'auth' && blockIfJuveLive()) {
         resumeExploration();
         return;
@@ -1279,6 +1368,8 @@ async function bootstrap() {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
+        else if (action === 'friend') gameState.notify('🍻 Vai in Cucina e premi [E] sul tuo amico.', 'info');
+        else if (action === 'rlcs') openStation('pc');
         else if (action === 'capo-council') openScuse('council');
         else if (action === 'capo-window') openMaffucci({ type: 'travel' });
         else if (action === 'maffucci') {
@@ -1645,6 +1736,8 @@ async function bootstrap() {
 
   gameState.on('stateChange', () => {
     hud.syncState(gameState);
+    gameState.checkFriendArrival?.();
+    world.syncLifeUnlocks?.(gameState);
     if (bettingModal.isOpen) bettingModal.render();
     if (shopModal.isOpen) shopModal.render();
     if (pcModal.isOpen) pcModal.render();

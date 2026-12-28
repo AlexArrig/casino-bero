@@ -862,6 +862,14 @@ export class BeroBedroom {
     });
   }
 
+  /** v5.59.0: mostra il Letto King al posto di quello normale. */
+  setKingBed(on) {
+    if (!this._kingBed || this._kingBedOn === on) return;
+    this._kingBedOn = on;
+    this._kingBed.visible = on;
+    for (const m of this._bedStd) m.visible = !on;
+  }
+
   _buildBedAndNightstand() {
     // Letto di Berò sul lato Ovest della camera (x = -3.8, z = 11.4)
     const bed = new THREE.Group();
@@ -945,6 +953,57 @@ export class BeroBedroom {
     };
 
     for (const mesh of [frame, headboard, mattress, blanket, nightstand, alarmClock]) {
+      mesh.userData.interactable = bedInteractable;
+      this.interactableMeshes.push(mesh);
+    }
+
+    // === LETTO KING (v5.59.0) ===
+    // Stesso posto e stesso ingombro del letto normale: baldacchino d'oro, testiera di velluto,
+    // coperta rossa e corona. Si accende con setKingBed(true) dopo l'acquisto nel Negozio.
+    this._bedStd = [frame, headboard, mattress, blanket, pillow];
+    const king = new THREE.Group();
+    king.position.set(0, 0, 0.05);
+    king.visible = false;
+    const goldM = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28, emissive: 0x3a2800, emissiveIntensity: 0.35 });
+    const velvetM = new THREE.MeshStandardMaterial({ color: 0x5b0f2e, roughness: 0.9, flatShading: true });
+    const redM = new THREE.MeshStandardMaterial({ color: 0xb4122d, roughness: 0.8, flatShading: true });
+    const kb = (geo, m, x, y, z) => {
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      king.add(mesh);
+      return mesh;
+    };
+    const kFrame = kb(new THREE.BoxGeometry(2.36, 0.36, 2.0), woodMat, 0.02, 0.18, 0);
+    const kHead = kb(new THREE.BoxGeometry(0.2, 1.7, 2.06), velvetM, -1.12, 0.85, 0);
+    for (let i = -2; i <= 2; i += 1) kb(new THREE.SphereGeometry(0.05, 6, 5), goldM, -1.01, 1.0 + (i % 2 ? 0.3 : 0), i * 0.38);
+    const kMatt = kb(new THREE.BoxGeometry(2.24, 0.28, 1.9), mattressMat, 0.04, 0.5, 0);
+    const kBlanket = kb(new THREE.BoxGeometry(1.5, 0.31, 1.94), redM, 0.42, 0.52, 0);
+    kb(new THREE.BoxGeometry(0.12, 0.33, 1.96), goldM, 1.18, 0.52, 0);
+    for (const z of [-0.45, 0.45]) {
+      const p = kb(new THREE.BoxGeometry(0.42, 0.16, 0.8), mattressMat, -0.74, 0.72, z);
+      p.rotation.z = -0.15;
+    }
+    for (const [x, z] of [[-1.12, -0.98], [-1.12, 0.98], [1.15, -0.98], [1.15, 0.98]]) kb(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 8), goldM, x, 1.3, z);
+    for (const z of [-0.98, 0.98]) kb(new THREE.BoxGeometry(2.36, 0.08, 0.08), goldM, 0.02, 2.6, z);
+    for (const x of [-1.12, 1.15]) kb(new THREE.BoxGeometry(0.08, 0.08, 2.04), goldM, x, 2.6, 0);
+    const canopyM = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    kb(new THREE.BoxGeometry(2.3, 0.04, 2.0), canopyM, 0.02, 2.66, 0);
+    // Corona sulla testiera
+    const crown = new THREE.Group();
+    crown.position.set(-1.12, 1.95, 0);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 10, 1, true), goldM);
+    crown.add(ring);
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 5), goldM);
+      tip.position.set(Math.cos(a) * 0.2, 0.14, Math.sin(a) * 0.2);
+      crown.add(tip);
+    }
+    king.add(crown);
+    bed.add(king);
+    this._kingBed = king;
+    for (const mesh of [kFrame, kHead, kMatt, kBlanket]) {
       mesh.userData.interactable = bedInteractable;
       this.interactableMeshes.push(mesh);
     }

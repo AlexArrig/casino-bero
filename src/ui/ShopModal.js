@@ -1,3 +1,4 @@
+import { KING_BED, DRIVING_SIM } from '../game/LifeCatalog.js';
 import {
   AC_HEATER_POWERUP,
   CONSOLES,
@@ -137,6 +138,20 @@ export class ShopModal {
       items.push({
         key: `console-${c.id}`, tab: 'room', icon: c.icon, name: c.name, bonus: `+${c.bonusPct}%${discount(c.price, price)}`,
         desc: c.description, price, owned: gs.hasConsole(c.id), action: 'buy-console', id: c.id, ratio: c.bonusPct / Math.max(1, price),
+      });
+    }
+    // v5.59.0: Letto King (+5% fisso oltre il tetto) e Simulatore di Guida
+    {
+      const price = gs.getKingBedPrice();
+      items.push({
+        key: 'king-bed', tab: 'room', icon: KING_BED.icon, name: KING_BED.name, bonus: `+${KING_BED.bonusPct}% fisso`,
+        desc: KING_BED.description, price, owned: gs.hasKingBed(), action: 'buy-king-bed', ratio: KING_BED.bonusPct / Math.max(1, price),
+      });
+      const simPrice = gs.getDrivingSimPrice();
+      items.push({
+        key: 'driving-sim', tab: 'room', icon: DRIVING_SIM.icon, name: DRIVING_SIM.name, bonus: 'Gare e classifica',
+        desc: DRIVING_SIM.description, price: simPrice, owned: gs.hasDrivingSim(), action: 'buy-driving-sim', ratio: 0,
+        ownedAction: { action: 'open-sim', label: 'Gioca 🏎️' },
       });
     }
     for (const u of ROOM_UPGRADES) {
@@ -412,6 +427,12 @@ export class ShopModal {
           case 'buy-patron-mega': return buy(() => gs.buyPatronMegaItem(btn.dataset.id));
           case 'allowance': return buy(() => gs.refillEmergencyChips());
           case 'buy-wardrobe': return buy(() => gs.buyWardrobe());
+          case 'buy-king-bed': return buy(() => gs.buyKingBed());
+          case 'buy-driving-sim': return buy(() => gs.buyDrivingSim());
+          case 'open-sim':
+            this.close?.();
+            this.callbacks.onOpenSim?.();
+            return;
           case 'open-wardrobe':
             this.isOpen = false;
             this.root.classList.add('hidden');
