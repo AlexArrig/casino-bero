@@ -1,7 +1,7 @@
-// Leggenda del Patron (v5.32.0) — dall'Ascensione 🔱 V in su.
+// Leggenda del Patron (v5.32.0) — dall'Ascensione 🔱 III in su (v5.38.0).
 // A ogni Prestigio (e a ogni Ascensione) scegli 1 Reliquia su 3 e l'Editto del prossimo Atto
 // su 2. Le Reliquie sono permanenti (restano anche dopo l'Ascensione) e salgono fino al
-// livello 5; arrivando al Prestigio 10 la scelta è tra 3 Reliquie Leggendarie.
+// livello 5; arrivando al Prestigio 5 la scelta è tra 3 Reliquie Leggendarie.
 // Gli Editti cambiano le regole di un solo Atto: un vantaggio forte e uno svantaggio.
 //
 // Tipi di effetto (somma di Reliquie + Editto, letti con gs.getLegendBonus(tipo)):
@@ -17,7 +17,7 @@
 //   ascPts     🪙 in più a ogni Ascensione
 //   actPts     🪙 in più alla fine dell'Atto (solo Editti)
 
-export const LEGEND_MIN_ASCENSION = 5;
+export const LEGEND_MIN_ASCENSION = 3; // v5.38.0: il III dei 5 gradi (prima il V dei 10)
 export const RELIC_MAX_LEVEL = 5;
 export const RELIC_REROLL_COST = 1;
 export const RELIC_UPGRADE_COST = 2;
@@ -50,7 +50,7 @@ export const RELICS = [
   { id: 'relic_coin', icon: '🪙', name: 'Moneta del Polpo', perLevel: { ascPts: 1 } },
 ];
 
-/** Reliquie Leggendarie: si scelgono solo arrivando al Prestigio 10, una volta ciascuna. */
+/** Reliquie Leggendarie: si scelgono solo arrivando al Prestigio 5, una volta ciascuna. */
 export const LEGENDARY_RELICS = [
   { id: 'legend_crown', icon: '👑', name: 'Corona dei Dieci Atti', effects: { dish: 30, chapter: 60 } },
   { id: 'legend_hourglass', icon: '🌌', name: 'Clessidra Eterna', effects: { storyDays: -20 } },

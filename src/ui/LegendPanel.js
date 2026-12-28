@@ -93,7 +93,7 @@ export function legendCollectionHtml(gs) {
       const lv = gs.legend?.relics?.[r.id] || 0;
       const legendary = LEGENDARY_RELICS.includes(r);
       if (!lv) {
-        return `<div class="legend-relic locked"><span class="legend-card-icon">${legendary ? '❔' : r.icon}</span><div><strong>${legendary ? 'Reliquia Leggendaria' : r.name}</strong><small>${legendary ? 'Si sceglie arrivando al Prestigio 10' : 'Non ancora trovata'}</small></div></div>`;
+        return `<div class="legend-relic locked"><span class="legend-card-icon">${legendary ? '❔' : r.icon}</span><div><strong>${legendary ? 'Reliquia Leggendaria' : r.name}</strong><small>${legendary ? 'Si sceglie arrivando al Prestigio 5' : 'Non ancora trovata'}</small></div></div>`;
       }
       const max = legendary ? 1 : RELIC_MAX_LEVEL;
       const canUp = !legendary && lv < max;
@@ -112,7 +112,7 @@ export function legendCollectionHtml(gs) {
   return `
     <div class="shop-section-title" style="margin-top:10px">🌌 Leggenda del Patron — Reliquie ${owned.length}/${all.length}</div>
     <div class="morning-subcard">
-      Dall’Ascensione 🔱 ${toRoman(LEGEND_MIN_ASCENSION)} ogni Prestigio ti fa scegliere <strong>1 Reliquia su 3</strong> e <strong>l’Editto del nuovo Atto</strong>. Arrivando al <strong>Prestigio 10</strong> la scelta è tra Reliquie <strong>Leggendarie</strong>. Spendi i 🪙 per cambiare le Reliquie proposte o potenziarle.
+      Dall’Ascensione 🔱 ${toRoman(LEGEND_MIN_ASCENSION)} ogni Prestigio ti fa scegliere <strong>2 Reliquie</strong> e <strong>l’Editto del nuovo Atto</strong>. Arrivando al <strong>Prestigio 5</strong> la scelta è tra Reliquie <strong>Leggendarie</strong>. Spendi i 🪙 per cambiare le Reliquie proposte o potenziarle.
       ${totalTxt.length ? `<br/>✨ <strong>Effetti attivi (Grado ${toRoman(asc)}):</strong> ${totalTxt.join(' · ')}` : ''}
     </div>
     <div class="legend-relics">${rows}</div>

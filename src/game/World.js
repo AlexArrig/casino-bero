@@ -1519,9 +1519,71 @@ export class World {
     });
     slot.init();
     this.root.add(slot.group);
+    this._buildSlotJackpotBoard();
     this.entities.push(slot);
     this.interactableMeshes.push(...slot.interactableMeshes);
     this.colliders.push(slot.getColliderBounds());
+  }
+
+  // === BIG JACKPOT 3D (v5.38.0) ===
+  // Tabellone luminoso sopra la Slot Friggitora con il Big Jackpot che cresce a ogni giro perso.
+  _buildSlotJackpotBoard() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 300;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.7), mat);
+    board.position.set(-24.62, 2.85, -4.0);
+    board.rotation.y = Math.PI / 2;
+    this.root.add(board);
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.82, 2.56),
+      new THREE.MeshStandardMaterial({ color: 0xb8860b, metalness: 0.7, roughness: 0.35, emissive: 0x3a2800 })
+    );
+    frame.position.set(-24.68, 2.85, -4.0);
+    this.root.add(frame);
+    this._slotJp = { canvas, texture, amount: -1, t: 0 };
+  }
+
+  _drawSlotJackpotBoard(amount, unlocked) {
+    const { canvas, texture } = this._slotJp;
+    const ctx = canvas.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    g.addColorStop(0, '#2a0a12');
+    g.addColorStop(1, '#5a1020');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#f4c44e';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '800 54px system-ui, sans-serif';
+    ctx.fillText('💰 BIG JACKPOT 💰', canvas.width / 2, 82);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#f4c44e';
+    ctx.shadowBlur = 24;
+    ctx.font = '900 118px system-ui, sans-serif';
+    ctx.fillText(`${amount.toLocaleString('it-IT')} €`, canvas.width / 2, 205);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fcd34d';
+    ctx.font = '600 34px system-ui, sans-serif';
+    ctx.fillText(unlocked ? 'Fai 💰💰💰 per vincerlo!' : 'Cresce con ogni giro perso · si vince al Rank 10', canvas.width / 2, 262);
+    texture.needsUpdate = true;
+  }
+
+  _updateSlotJackpotBoard(dt, gameState) {
+    if (!this._slotJp || !gameState?.getSlotBigJackpot) return;
+    this._slotJp.t -= dt;
+    if (this._slotJp.t > 0) return;
+    this._slotJp.t = 0.5;
+    const jp = gameState.getSlotBigJackpot();
+    const key = `${jp.amount}|${jp.unlocked}`;
+    if (key === this._slotJp.amount) return;
+    this._slotJp.amount = key;
+    this._drawSlotJackpotBoard(jp.amount, jp.unlocked);
   }
 
   resolveCollisions(x, z, radius) {
@@ -1645,6 +1707,7 @@ export class World {
     this.particles?.update(dt);
     this._updateDayLighting(gameState, dt);
     this._updateSurpriseParty(dt, gameState, playerPos);
+    this._updateSlotJackpotBoard(dt, gameState);
     this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive);
     if (this._inMaffucci) this._maffucci?.update(dt, gameState, playerPos);
     this._syncLightProxies();

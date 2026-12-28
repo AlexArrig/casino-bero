@@ -4,10 +4,10 @@ export const JEEP_PREMIUM_PAINTS = [
   { id: 'chameleon', name: 'Camaleonte Neon', hex: '#a855f7', price: 5000, metalness: 0.85, roughness: 0.18 },
   {
     id: 'sabbia_diamante',
-    name: 'Sabbia Diamante ⭐4',
+    name: 'Sabbia Diamante ⭐2',
     hex: '#e4d6c1',
     price: 0,
-    requiresPrestige: 4,
+    requiresPrestige: 2,
     metalness: 0.92,
     roughness: 0.11,
   },

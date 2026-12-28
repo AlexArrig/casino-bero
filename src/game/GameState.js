@@ -106,6 +106,7 @@ import {
 import {
   ASCENSION_MIN_PRESTIGE,
   getAscensionEconomyMultiplier,
+  legacyAscension,
   getAscensionRank,
   getHouseThemeById,
   getPatronMegaItemById,
@@ -151,6 +152,8 @@ const INITIAL_MONEY = 150;
 export const MAX_PLAYS_PER_CONSOLE_DAY = 3;
 export const MAX_RL_PLAYS_DAY = 4;
 export const MAX_PASSIVE_BONUS_PCT = 75;
+/** 2 = 5 Prestigi, 5 Ascensioni, 5 Atti (v5.38.0). */
+export const PROGRESSION_VERSION = 2;
 export const BASE_MEAL_STAKES = [50, 100, 300];
 export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
@@ -738,6 +741,9 @@ export class GameState {
     if (!this.claimedChapters.includes('cap1')) this.claimedChapters.unshift('cap1');
     this.prestigeStars = Math.max(0, Math.round(Number(saved?.prestigeStars) || 0));
     this.ascensionLevel = Math.max(0, Math.round(Number(saved?.ascensionLevel) || 0));
+    this.progressionVersion = Number(saved?.progressionVersion) || 0;
+    if (saved && this.progressionVersion < PROGRESSION_VERSION) this._migrateToFiveActs();
+    this.progressionVersion = PROGRESSION_VERSION;
     this.patronPoints = Math.max(0, Math.round(Number(saved?.patronPoints) || 0));
     this.patronTalents = Array.isArray(saved?.patronTalents) ? [...new Set(saved.patronTalents)] : [];
     this.activePacts = Array.isArray(saved?.activePacts)
@@ -809,6 +815,16 @@ export class GameState {
     this.vacations = Array.isArray(saved?.vacations) ? [...saved.vacations] : [];
     this.dayTripsVisited = Array.isArray(saved?.dayTripsVisited) ? [...saved.dayTripsVisited] : [];
     this.slotJackpotSince = Number.isFinite(saved?.slotJackpotSince) ? saved.slotJackpotSince : null;
+    // Big Jackpot (v5.38.0): parte accumulata dalle puntate perse, in € a Prestigio 0.
+    // I vecchi salvataggi ripartono da quanto era cresciuto col tempo di gioco.
+    if (Number.isFinite(saved?.slotJackpotPool)) {
+      this.slotJackpotPool = Math.max(0, saved.slotJackpotPool);
+    } else if (Number.isFinite(this.slotJackpotSince)) {
+      const steps = Math.floor(Math.max(0, (Number(saved?.playtimeSeconds) || 0) - this.slotJackpotSince) / SLOT_BIG_JACKPOT.legacyStepSeconds);
+      this.slotJackpotPool = Math.min(SLOT_BIG_JACKPOT.legacyMaxSteps, steps) * SLOT_BIG_JACKPOT.legacyGrowPerStep;
+    } else {
+      this.slotJackpotPool = 0;
+    }
     this.slotBigJackpots = Number(saved?.slotBigJackpots) || 0;
     this.crazyWheel = saved?.crazyWheel && typeof saved.crazyWheel === 'object' ? { ...saved.crazyWheel } : null;
     this.inpsTripFines = saved?.inpsTripFines ?? 0;
@@ -993,6 +1009,7 @@ export class GameState {
       dayTripsVisited: this.dayTripsVisited,
       crazyWheel: this.crazyWheel,
       slotJackpotSince: this.slotJackpotSince,
+      slotJackpotPool: this.slotJackpotPool,
       slotBigJackpots: this.slotBigJackpots,
       inpsTripFines: this.inpsTripFines,
       vipTitles: this.vipTitles,
@@ -1036,6 +1053,7 @@ export class GameState {
       ledger: this.ledger,
       gameRankXp: this.gameRankXp,
       storyVersion: STORY_VERSION,
+      progressionVersion: PROGRESSION_VERSION,
       storyStats: this.storyStats,
       ascStats: this.ascStats,
       netWorthHistory: this.netWorthHistory,
@@ -1274,7 +1292,7 @@ export class GameState {
   }
 
   getPolpoFeeRate() {
-    if (this.hasPrestige(2) || this.dailyEvent?.id === 'polpo_zero_fee') return 0;
+    if (this.hasPrestige(1) || this.dailyEvent?.id === 'polpo_zero_fee') return 0;
     return 0.03;
   }
 
@@ -1287,7 +1305,7 @@ export class GameState {
   }
 
   isMercoldiBis() {
-    return this.hasPrestige(4) && getWeekdayIndex(this.dayNumber) === 4;
+    return this.hasPrestige(2) && getWeekdayIndex(this.dayNumber) === 4;
   }
 
   isFriggitoraDebuffedToday() {
@@ -1295,13 +1313,13 @@ export class GameState {
   }
 
   getMercoldiMultiplier() {
-    if (this.isMercoldi()) return this.hasPrestige(4) ? 1.4 : 1.25;
+    if (this.isMercoldi()) return this.hasPrestige(2) ? 1.4 : 1.25;
     if (this.isMercoldiBis()) return 1.25;
     return 1;
   }
 
   getMercoldiBadgeLabel() {
-    if (this.isMercoldi()) return this.hasPrestige(4) ? '🎺 MERCOLDÌ P4 1.40x!' : '🎺 MERCOLDÌ 1.25x!';
+    if (this.isMercoldi()) return this.hasPrestige(2) ? '🎺 MERCOLDÌ P2 1.40x!' : '🎺 MERCOLDÌ 1.25x!';
     if (this.isMercoldiBis()) return '🎺 MERCOLDÌ BIS 1.25x!';
     return '';
   }
@@ -1314,7 +1332,7 @@ export class GameState {
   }
 
   hasLateBedtime() {
-    return this.isWeekend() || Boolean(this.leaveType) || this.hasPrestige(5);
+    return this.isWeekend() || Boolean(this.leaveType) || this.hasPrestige(3);
   }
 
   getBedtimeMinutes() {
@@ -1349,8 +1367,8 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
     this.notify(
-      this.hasPrestige(5)
-        ? '🦉 NOTTATA REALE (P5)! +3 ore bonus fino alle 05:00 SENZA malus morale domani!'
+      this.hasPrestige(3)
+        ? '🦉 NOTTATA REALE (P3)! +3 ore bonus fino alle 05:00 SENZA malus morale domani!'
         : '🦉 NOTTATA ATTIVATA! +3 ore bonus fino alle 05:00! (Se vai a letto alle 05:00, domani -20% morale e sveglia alle 13:30!)',
       'info'
     );
@@ -1711,8 +1729,8 @@ export class GameState {
   getMaxPassiveBonusPct() {
     return (
       MAX_PASSIVE_BONUS_PCT +
-      (this.prestigeStars || 0) * 10 +
-      (this.ascensionLevel || 0) * 50 +
+      (this.prestigeStars || 0) * 20 +
+      legacyAscension(this.ascensionLevel || 0) * 50 +
       Math.max(0, this.getLegendBonus('passiveCap'))
     );
   }
@@ -1912,7 +1930,7 @@ export class GameState {
   // === RANK PER GIOCO ===
 
   getMaxGameRank() {
-    return maxGameRank(this.ascensionLevel || 0);
+    return maxGameRank(legacyAscension(this.ascensionLevel || 0));
   }
 
   /** Perk Maestro del gioco (Rank 10). */
@@ -1979,8 +1997,8 @@ export class GameState {
   getEffortMultiplier() {
     const lazyMult = this.lazyPenaltyActive ? 0.75 : 1;
     const flowMult = this.isFlowActive() ? 1.15 : 1;
-    const prestigeMult = 1 + (this.prestigeStars || 0) * 0.1;
-    const ascensionMult = 1 + (this.ascensionLevel || 0) * 0.5;
+    const prestigeMult = 1 + (this.prestigeStars || 0) * 0.2;
+    const ascensionMult = 1 + legacyAscension(this.ascensionLevel || 0) * 0.5;
     let pactBonus = 0;
     for (const pid of this.activePacts || []) {
       const p = getPolpoPactById(pid);
@@ -1992,12 +2010,13 @@ export class GameState {
 
   getPrestigeEconomyMultiplier() {
     const p = Math.max(0, Math.floor(Number(this.prestigeStars) || 0));
-    const prestigeMult = p <= 0 ? 1 : p === 1 ? 1.5 : p;
+    // 5 Prestigi (v5.38.0): ogni stella vale due delle vecchie → ×2, ×4, ×6, ×8, ×10.
+    const prestigeMult = p <= 0 ? 1 : p * 2;
     const ascMult = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
     return prestigeMult * ascMult;
   }
 
-  // === ASCENSIONE DEL PATRON (Prestigio 10+), TALENTI & PATTI DEL POLPO ===
+  // === ASCENSIONE DEL PATRON (Prestigio 5+), TALENTI & PATTI DEL POLPO ===
 
   hasAscension(level = 1) {
     return (this.ascensionLevel || 0) >= level;
@@ -2018,7 +2037,7 @@ export class GameState {
     return `🔱 ${toRoman(this.ascensionLevel)}`;
   }
 
-  // === LEGGENDA DEL PATRON (Ascensione V+): Reliquie permanenti ed Editti dell'Atto ===
+  // === LEGGENDA DEL PATRON (Ascensione III+): Reliquie permanenti ed Editti dell'Atto ===
 
   isLegendUnlocked() {
     return (this.ascensionLevel || 0) >= LEGEND_MIN_ASCENSION;
@@ -2089,7 +2108,8 @@ export class GameState {
     const legendaryLeft = (L.pending?.legendaryLeft || 0) + (legendary ? 1 : 0);
     next.pending = {
       relicOptions: rollRelicOptions(next.relics, { legendary: legendaryLeft > 0 }),
-      relicLeft: 1 + carried,
+      // 5 Prestigi per grado: 2 Reliquie a Prestigio (prima 1 su 10 Prestigi).
+      relicLeft: 2 + carried,
       legendaryLeft,
       legendary: legendaryLeft > 0,
       edictOptions: rollEdictOptions(L.edict || ''),
@@ -2108,8 +2128,8 @@ export class GameState {
     const stars = this.prestigeStars || 0;
     const fullGrades = asc - LEGEND_MIN_ASCENSION;
     const ascensions = asc - LEGEND_MIN_ASCENSION + 1;
-    const legendary = fullGrades + (stars >= 10 ? 1 : 0);
-    return { total: ascensions + fullGrades * 10 + stars, legendary };
+    const legendary = fullGrades + (stars >= ASCENSION_MIN_PRESTIGE ? 1 : 0);
+    return { total: ascensions + fullGrades * ASCENSION_MIN_PRESTIGE * 2 + stars * 2, legendary };
   }
 
   /** Chi è già a Ascensione V+ quando arriva la Leggenda recupera tutte le Reliquie. */
@@ -2371,7 +2391,7 @@ export class GameState {
 
   buyPatronMegaItem(itemId) {
     if (!this.hasAscension(1)) {
-      this.notify('Sblocca prima l’Ascensione del Patron (Prestigio 10+)!', 'error');
+      this.notify(`Sblocca prima l’Ascensione del Patron (Prestigio ${ASCENSION_MIN_PRESTIGE}+)!`, 'error');
       return { ok: false, message: 'Richiede Ascensione 🔱 I.' };
     }
     const item = getPatronMegaItemById(itemId);
@@ -2417,10 +2437,11 @@ export class GameState {
     const nextAsc = (this.ascensionLevel || 0) + 1;
     const rank = getAscensionRank(nextAsc);
     const completedPactsBonus = (this.activePacts || []).reduce(
-      (sum, pid) => sum + (getPolpoPactById(pid)?.extraPatronPoints || 0),
+      (sum, pid) => sum + (getPolpoPactById(pid)?.extraPatronPoints || 0) * 2,
       0
     );
-    const earnedPoints = 2 + completedPactsBonus + Math.max(0, Math.round(this.getLegendBonus('ascPts')));
+    // 5 Ascensioni (v5.38.0): ogni grado vale due dei vecchi, quindi punti doppi.
+    const earnedPoints = 4 + completedPactsBonus + Math.max(0, Math.round(this.getLegendBonus('ascPts')));
     const validNewPacts = Array.isArray(selectedPacts)
       ? [...new Set(selectedPacts.filter((id) => Boolean(getPolpoPactById(id))))]
       : [];
@@ -2454,6 +2475,7 @@ export class GameState {
       personalRecords: { ...this.personalRecords },
       gameRankXp: { ...(this.gameRankXp || {}) },
       storyVersion: STORY_VERSION,
+      progressionVersion: PROGRESSION_VERSION,
       storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
@@ -2615,6 +2637,27 @@ export class GameState {
 
   /** Pulsanti da evidenziare (⭐) per i requisiti mancanti del capitolo in corso. */
   /**
+   * Da 10 a 5 Prestigi/Ascensioni/Atti (v5.38.0). Ogni nuovo Atto unisce due Atti vecchi:
+   * il Prestigio diventa la metà per difetto, così si resta nell'Atto unito che si stava già
+   * giocando. Nella seconda metà (vecchio Prestigio dispari) i capitoli fatti restano; nella
+   * prima metà se ne tiene la metà. L'Ascensione diventa la metà per eccesso (il grado k vale
+   * il vecchio 2k − 1). Soldi, Talenti, Punti, Reliquie, Rank e Ricettario non cambiano.
+   */
+  _migrateToFiveActs() {
+    const oldP = this.prestigeStars || 0;
+    const oldA = this.ascensionLevel || 0;
+    const secondHalf = oldP % 2 === 1;
+    this.prestigeStars = Math.floor(oldP / 2);
+    this.ascensionLevel = Math.ceil(oldA / 2);
+    if (!secondHalf) {
+      const done = ['cap2', 'cap3', 'cap4', 'cap5'].filter((id) => this.claimedChapters.includes(id)).length;
+      const keep = Math.floor(done / 2);
+      this.claimedChapters = ['cap1', ...['cap2', 'cap3', 'cap4', 'cap5'].slice(0, keep)];
+    }
+    this._migratedFrom = { prestige: oldP, ascension: oldA };
+  }
+
+  /**
    * Missioni agili (v5.37.0): true se il capitolo in corso (o una Prova del Patron non ancora
    * chiusa) ha da fare un requisito con una di queste chiavi. Serve ad alzare la probabilità
    * degli eventi a fortuna solo quando servono per andare avanti.
@@ -2675,7 +2718,7 @@ export class GameState {
   }
 
   getMaffucciCooldownDays() {
-    return this.hasPrestige(5) ? 1 : MAFFUCCI_COOLDOWN_DAYS;
+    return this.hasPrestige(4) ? 1 : MAFFUCCI_COOLDOWN_DAYS;
   }
 
   getMaffucciCooldownLeft() {
@@ -3221,15 +3264,15 @@ export class GameState {
       prestigeStars: nextStars,
       ascensionLevel: this.ascensionLevel || 0,
       patronPoints: (this.patronPoints || 0) + actPts,
-      legend: this._nextLegend({ legendary: nextStars === 10 }),
+      legend: this._nextLegend({ legendary: nextStars === ASCENSION_MIN_PRESTIGE }),
       maffucci: this.maffucci,
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
       ascStats: { ...(this.ascStats || {}) },
-      money: Math.round((nextStars >= 3 ? 1500 : INITIAL_MONEY) * ascEcon * startCashMult),
-      hasSpeedShoes: nextStars >= 3 || this.hasAscension(1),
+      money: Math.round((nextStars >= 2 ? 1500 : INITIAL_MONEY) * ascEcon * startCashMult),
+      hasSpeedShoes: nextStars >= 2 || this.hasAscension(1),
       hasRadio: Boolean(this.hasRadio),
       hasWardrobe: Boolean(this.hasWardrobe),
       maffucciCardLastUsedDay: 0,
@@ -3242,6 +3285,7 @@ export class GameState {
       personalRecords: { ...this.personalRecords },
       gameRankXp: { ...(this.gameRankXp || {}) },
       storyVersion: STORY_VERSION,
+      progressionVersion: PROGRESSION_VERSION,
       storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,
@@ -3276,7 +3320,7 @@ export class GameState {
   }
 
   _ensurePrestige4DailyHint() {
-    if (!this.hasPrestige(4) || this.momAwayDaysLeft > 0) return;
+    if (!this.hasPrestige(2) || this.momAwayDaysLeft > 0) return;
     const keys = ['pranzo', 'merenda', 'cena'];
     if (keys.some((k) => this.mealProgress?.[k]?.hintRevealed)) return;
     const pick = keys[this.dayNumber % keys.length];
@@ -4468,8 +4512,8 @@ export class GameState {
       const ascTag = this.getAscensionLabel();
       return base ? `${ascTag} · ${base}` : `${ascTag} PATRON`;
     }
-    if (this.hasPrestige(5)) {
-      return base ? `👑 P5 · ${base}` : '👑 LEGGENDA P5';
+    if (this.hasPrestige(3)) {
+      return base ? `👑 P3 · ${base}` : '👑 LEGGENDA P3';
     }
     return base;
   }
@@ -5202,6 +5246,8 @@ export class GameState {
     this.recordLedger('slots', { spent: bet, won: payout, play: true, rankPlays: rankPlay ? undefined : 0 });
     if (payout > 0) {
       this.submitRecord('slots', payout, `${comboTxt} (puntata ${bet}€)`);
+    } else {
+      this._feedSlotBigJackpot(bet);
     }
     this.advanceClock(GAME_MINUTES.slots);
     return {
@@ -5219,19 +5265,22 @@ export class GameState {
 
   // === BIG JACKPOT DELLA SLOT (Perk Maestro, v5.24.0) ===
 
-  /** Valore attuale del Big Jackpot personale: cresce col tempo di gioco, si azzera quando lo vinci. */
+  /** Valore attuale del Big Jackpot: base + parte accumulata dalle puntate perse. */
   getSlotBigJackpot() {
-    const play = Math.floor(this.playtimeSeconds || 0);
-    if (!Number.isFinite(this.slotJackpotSince) || this.slotJackpotSince > play) this.slotJackpotSince = play;
-    const steps = Math.min(SLOT_BIG_JACKPOT.maxSteps, Math.floor((play - this.slotJackpotSince) / SLOT_BIG_JACKPOT.stepSeconds));
-    const secsToNext = steps >= SLOT_BIG_JACKPOT.maxSteps ? null : SLOT_BIG_JACKPOT.stepSeconds - ((play - this.slotJackpotSince) % SLOT_BIG_JACKPOT.stepSeconds);
+    const pool = Math.min(SLOT_BIG_JACKPOT.maxExtra, Math.max(0, this.slotJackpotPool || 0));
     return {
-      amount: this.getScaledPrice(SLOT_BIG_JACKPOT.base + SLOT_BIG_JACKPOT.growPerStep * steps),
-      step: this.getScaledPrice(SLOT_BIG_JACKPOT.growPerStep),
-      stepMinutes: Math.round(SLOT_BIG_JACKPOT.stepSeconds / 60),
-      secsToNext,
-      maxed: steps >= SLOT_BIG_JACKPOT.maxSteps,
+      amount: this.getScaledPrice(SLOT_BIG_JACKPOT.base + pool),
+      maxed: pool >= SLOT_BIG_JACKPOT.maxExtra,
+      unlocked: this.hasMasterPerk('slots'),
     };
+  }
+
+  /** Ogni giro perso alla slot mette una parte della puntata nel Big Jackpot. */
+  _feedSlotBigJackpot(bet) {
+    const mult = Math.max(1, this.getPrestigeEconomyMultiplier());
+    const add = (Math.max(0, bet) * SLOT_BIG_JACKPOT.lossShare) / mult;
+    this.slotJackpotPool = Math.min(SLOT_BIG_JACKPOT.maxExtra, (this.slotJackpotPool || 0) + add);
+    this._emit('slotJackpotChange', this.getSlotBigJackpot());
   }
 
   /** Estrazione del Big Jackpot per un giro di slot (solo al Rank 10). Restituisce i € vinti o 0. */
@@ -5241,8 +5290,10 @@ export class GameState {
     if (Math.random() >= SLOT_BIG_JACKPOT.chance) return 0;
     const jp = this.getSlotBigJackpot();
     const won = Math.max(1, Math.round(jp.amount * share));
-    this.slotJackpotSince = Math.floor(this.playtimeSeconds || 0);
+    // Si vince solo la propria quota: il resto (puntata non massima) resta nel jackpot.
+    this.slotJackpotPool = Math.max(0, ((SLOT_BIG_JACKPOT.base + (this.slotJackpotPool || 0)) * (1 - share)) - SLOT_BIG_JACKPOT.base);
     this.slotBigJackpots = (this.slotBigJackpots || 0) + 1;
+    this._emit('slotJackpotChange', this.getSlotBigJackpot());
     return won;
   }
 
@@ -5333,6 +5384,7 @@ export class GameState {
     }
     this.recordLedger('slots', { spent: bet, won: payout, play: true, rankPlays: rankPlay ? undefined : 0 });
     if (payout > 0) this.submitRecord('slots', payout, `Slot Avanzata: ${hits.length} linee (puntata ${bet}€)`);
+    else this._feedSlotBigJackpot(bet);
     this.advanceClock(GAME_MINUTES.slots);
     const tris = hits.filter((h) => h.kind === 'tris');
     const outcome = payout <= 0 ? 'loss' : tris.length ? 'tris' : 'pair';
@@ -5347,7 +5399,7 @@ export class GameState {
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
-    // Commissione del Polpo: 3% (0% nei giorni "Polpo Generoso" o da Prestigio ⭐2!)
+    // Commissione del Polpo: 3% (0% nei giorni "Polpo Generoso" o da Prestigio ⭐1!)
     const feeRate = this.getPolpoFeeRate();
     const netEuro = spend * (1 - feeRate);
     const boughtUnits = netEuro / this.polpo.price;
@@ -5573,13 +5625,13 @@ export class GameState {
       ['gold_tycoon', this.hasEndgameUpgrade('gold_statue')],
       ['millionaire_100k', (this.money || 0) >= 100000],
       ['prestige_1', (this.prestigeStars || 0) >= 1],
-      ['prestige_3', (this.prestigeStars || 0) >= 3],
-      ['prestige_5', (this.prestigeStars || 0) >= 5],
-      ['prestige_10', (this.prestigeStars || 0) >= 10 || (this.ascensionLevel || 0) >= 1],
+      ['prestige_3', (this.prestigeStars || 0) >= 2 || (this.ascensionLevel || 0) >= 1],
+      ['prestige_5', (this.prestigeStars || 0) >= 3 || (this.ascensionLevel || 0) >= 1],
+      ['prestige_10', (this.prestigeStars || 0) >= ASCENSION_MIN_PRESTIGE || (this.ascensionLevel || 0) >= 1],
       ['ascension_1', (this.ascensionLevel || 0) >= 1],
       ['ascension_2', (this.ascensionLevel || 0) >= 2],
-      ['ascension_5', (this.ascensionLevel || 0) >= 5],
-      ['ascension_10', (this.ascensionLevel || 0) >= 10],
+      ['ascension_5', (this.ascensionLevel || 0) >= 3],
+      ['ascension_10', (this.ascensionLevel || 0) >= 5],
       ['legend_relic_5', Object.keys(this.legend?.relics || {}).length >= 5],
       ['legend_legendary', Object.keys(this.legend?.relics || {}).some((id) => isLegendaryRelic(id))],
       ['legend_relic_max', Object.values(this.legend?.relics || {}).some((lv) => lv >= RELIC_MAX_LEVEL)],
@@ -6046,7 +6098,7 @@ export class GameState {
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
     const pay = Math.round((basePay + vehicleExtra + overtimeExtra) * effortMult);
     // Missione "Prenditi giorni di ferie": ogni turno matura un giorno intero.
-    const vacGain = this.questNeeds('daysOff') ? 1 : this.hasPrestige(3) ? 0.5 : 0.25;
+    const vacGain = this.questNeeds('daysOff') ? 1 : this.hasPrestige(2) ? 0.5 : 0.25;
     this.daysWorked += 1;
     this.vacationDays = Math.round(((this.vacationDays || 0) + vacGain) * 100) / 100;
     this.adjustDadSuspicion(-22);
@@ -6183,7 +6235,7 @@ export class GameState {
   // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===
 
   triggerDadVisit() {
-    if (this.hasPrestige(5) && !this.hasActivePact('dad_fury')) return false; // A Prestigio 5 il Babbo si arrende (tranne col Patto Babbo Furia!)
+    if (this.hasPrestige(4) && !this.hasActivePact('dad_fury')) return false; // A Prestigio 4 il Babbo si arrende (tranne col Patto Babbo Furia!)
     if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
       return false;
     }
@@ -6299,7 +6351,7 @@ export class GameState {
   _maybeTriggerMontyDebuff(chance = 0.07) {
     const MONTY_LOSS_SHARE = 0.08;
     const MONTY_LOSS_CAP = 500;
-    if (this.hasPrestige(3)) {
+    if (this.hasPrestige(2)) {
       return { triggered: false, loss: 0, banner: '' };
     }
     if (this.todayFlags.montyTriggeredToday) {
@@ -6602,7 +6654,7 @@ export class GameState {
           this.jeep.daysSinceLastBreakdown >= 10;
         if (shouldBreak) {
           const rawRepairDays = 2 + Math.floor(Math.random() * 6); // da 2 a 7 giorni
-          const repairDays = this.hasPrestige(3)
+          const repairDays = this.hasPrestige(2)
             ? Math.max(1, Math.ceil(rawRepairDays / 2))
             : rawRepairDays;
           const reason = randomFrom(JEEP_BREAKDOWN_REASONS);
@@ -6613,7 +6665,7 @@ export class GameState {
           this.jeep.totalBreakdowns = (this.jeep.totalBreakdowns || 0) + 1;
           this.bills.jeepDue += repairBill;
           unlocksDirty = true;
-          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} ${repairDays === 1 ? 'giorno' : 'giorni'}${this.hasPrestige(3) ? ' (Meccanico Amico P3: tempi dimezzati!)' : ''} (fattura officina: ${repairBill} €).`;
+          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} ${repairDays === 1 ? 'giorno' : 'giorni'}${this.hasPrestige(2) ? ' (Meccanico Amico P3: tempi dimezzati!)' : ''} (fattura officina: ${repairBill} €).`;
         }
       }
     }
@@ -6680,7 +6732,7 @@ export class GameState {
     if (this.getNpcLevel('friggitora') >= 3 && this.dayNumber % 2 === 1 && this.momAwayDaysLeft <= 0) {
       this.mealProgress.pranzo.hintRevealed = true;
     }
-    // Prestigio 4+: 1 indizio gratuito garantito ogni giorno!
+    // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
 
     // Talento Ascensione "Socio IP & Polpo": rendita passiva automatica ogni mattina!
@@ -6695,12 +6747,12 @@ export class GameState {
       );
     }
 
-    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30 (a P5 nessun malus morale!)
+    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30 (a P3 nessun malus morale!)
     let allNighterWakeMsg = null;
     if (sleptAt5Am) {
       this.setClockMinutes(13 * 60 + 30);
       this.dayPhase = DayPhase.HOME_LUNCH;
-      const noMoraleMalus = this.hasPrestige(5);
+      const noMoraleMalus = this.hasPrestige(3);
       if (!noMoraleMalus) {
         this.todayFlags.dailyBonusPct -= 20;
       }
@@ -6721,11 +6773,11 @@ export class GameState {
         type: 'allnighter_wake',
         title: '👩 La Friggitora: "Nicola! Ti alzi o no?"',
         description: noMoraleMalus
-          ? `Hai tirato fino alle 05:00 da vera Leggenda P5! La Friggitora ti ha svegliato alle 13:30, ma sei freschissimo (nessun malus morale!)${leaveAllowanceTxt}`
+          ? `Hai tirato fino alle 05:00 da vera Leggenda P3! La Friggitora ti ha svegliato alle 13:30, ma sei freschissimo (nessun malus morale!)${leaveAllowanceTxt}`
           : `Hai tirato fino alle 05:00 di mattina! La Friggitora ti ha spalancato le persiane alle 13:30 urlando in corridoio. Oggi hai -20% di morale giornaliero (ma sei appena in tempo per il Pranzo!)${leaveAllowanceTxt}`,
       };
       allNighterWakeMsg = noMoraleMalus
-        ? '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (👑 P5: riposatissimo, zero malus morale!)'
+        ? '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (👑 P3: riposatissimo, zero malus morale!)'
         : '👩 La Friggitora (13:30): "Nicola! Ti alzi o no?" (-20% morale oggi per la nottata fino alle 05:00!)';
     }
 

@@ -92,6 +92,16 @@ async function bootstrap() {
   sound.setRadioUnlocked(Boolean(gameState.hasRadio));
   // ⭐ Missioni: evidenzia app e pulsanti che fanno avanzare il capitolo in corso.
   installQuestHighlighter(modalContainer, gameState);
+  // Passaggio a 5 Atti (v5.38.0): avviso una volta a chi aveva un salvataggio di prima.
+  if (gameState._migratedFrom && (gameState._migratedFrom.prestige > 0 || gameState._migratedFrom.ascension > 0)) {
+    const m = gameState._migratedFrom;
+    setTimeout(() => {
+      gameState.notify(
+        `📖 La storia ora ha 5 Atti, 5 Prestigi e 5 Ascensioni! Eri a Prestigio ${m.prestige}${m.ascension ? ` · 🔱 ${m.ascension}` : ''}: ora sei a Prestigio ${gameState.prestigeStars}${gameState.ascensionLevel ? ` · 🔱 ${gameState.ascensionLevel}` : ''}, con soldi, Talenti, Rank e Ricettario intatti.`,
+        'info'
+      );
+    }, 4000);
+  }
 
   let player = null;
   let bettingModal = null;

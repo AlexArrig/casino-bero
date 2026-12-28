@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.37.0';
+export const APP_VERSION = '5.38.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.38.0',
+    title: '📖 5 Atti, 5 Prestigi, 5 Ascensioni + Jackpot che cresce',
+    tag: 'ATTUALE',
+    changes: [
+      '📖 La storia è più compatta: 5 Atti da 5 capitoli invece di 10. Ogni Atto unisce due Atti di prima, con i requisiti più importanti di entrambi (massimo 5 a capitolo) e i premi sommati.',
+      '⭐ 5 Prestigi, ognuno vale due di prima: economia ×2, ×4, ×6, ×8, ×10 e +20% di bonus permanente a stella. P1 Carta del Maffucci + 0% commissioni PolpoCoin, P2 Mercoldì 1.40x e ferie doppie, P3 Corona Reale (02:00 e Nottata senza malus), P4 il Babbo si arrende, P5 apre l\'Ascensione.',
+      '🔱 5 gradi di Ascensione, ognuno vale due di prima: 4 Punti Patron a grado (Patti doppi), Leggenda del Patron dal grado III con 2 Reliquie a Prestigio, Leggendarie al Prestigio 5. Le Prove del Patron chiedono i Prestigi 1–4.',
+      '🔄 I salvataggi passano da soli: il Prestigio si dimezza restando nell\'Atto che stavi giocando (se eri nella seconda metà tieni i capitoli fatti, nella prima ne tieni metà), l\'Ascensione si dimezza per eccesso. Soldi, Talenti, Punti Patron, Reliquie, Rank e Ricettario restano uguali.',
+      '💰 Il Big Jackpot della Friggitora ora cresce con ogni giro perso alla slot (1,5% della puntata, fino a +20.000 € di base) e si vede da lontano: tabellone luminoso sopra la slot in Sala Giochi e banner grande nella slot.',
+    ],
+  },
+  {
     version: '5.37.0',
     title: '🎯 Missioni senza aspettare la fortuna',
-    tag: 'ATTUALE',
     changes: [
       '👨 Missione "Sfuggi al Babbo o all\'INPS": il Babbo arriva in pochi secondi (sempre una volta al giorno) e, se sei in malattia, l\'INPS bussa quasi subito.',
       '👩‍🍳 Missioni del Triplete e dei piatti indovinati: se sbagli, spesso la Friggitora cambia idea all\'ultimo e cucina proprio il tuo piatto (60% col Triplete, 35% con i piatti da indovinare).',

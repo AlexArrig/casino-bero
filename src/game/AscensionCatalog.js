@@ -1,6 +1,15 @@
-// Catalogo Ascensione del Patron (v5.0.0) — Sbloccabile da Prestigio 10+!
+// Catalogo Ascensione del Patron (v5.0.0) — Sbloccabile dal Prestigio 5 (v5.38.0: 5 gradi).
 
-export const ASCENSION_MIN_PRESTIGE = 10;
+export const ASCENSION_MIN_PRESTIGE = 5;
+
+/**
+ * Dalla v5.38.0 ogni grado vale due dei vecchi: il grado k corrisponde al vecchio 2k − 1
+ * (I = I, II = III, III = V, IV = VII, V = IX). Serve alle formule tarate sui vecchi gradi.
+ */
+export function legacyAscension(level = 0) {
+  const lv = Math.max(0, Math.floor(Number(level) || 0));
+  return lv <= 0 ? 0 : lv * 2 - 1;
+}
 
 export function toRoman(num) {
   const n = Math.max(0, Math.floor(Number(num) || 0));
@@ -33,16 +42,10 @@ export function toRoman(num) {
 
 export const ASCENSION_RANKS = [
   { level: 1, title: 'Patron di Camaiore', icon: '🔱', econMult: 10 },
-  { level: 2, title: 'Imperatore della Versilia', icon: '👑', econMult: 40 },
-  { level: 3, title: 'Divinità della Padella', icon: '🔥', econMult: 150 },
-  { level: 4, title: 'Leggenda Eterna', icon: '💎', econMult: 450 },
-  { level: 5, title: 'Supremo del Casinò Berò', icon: '🌟', econMult: 1200 },
-  // Dal grado VI l'economia sale sempre ×2,5 a grado (come prima), ma ogni grado ha il suo titolo.
-  { level: 6, title: 'Mito della Versilia', icon: '🌌', econMult: 3000 },
-  { level: 7, title: 'Oracolo della Friggitora', icon: '🔮', econMult: 7500 },
-  { level: 8, title: 'Signore del Pontile', icon: '⚓', econMult: 18750 },
-  { level: 9, title: 'Custode della Padella d’Oro', icon: '🍳', econMult: 46875 },
-  { level: 10, title: 'Leggenda Infinita del Berò', icon: '♾️', econMult: 117188 },
+  { level: 2, title: 'Imperatore della Versilia', icon: '👑', econMult: 150 },
+  { level: 3, title: 'Divinità della Padella', icon: '🔥', econMult: 1200 },
+  { level: 4, title: 'Oracolo della Friggitora', icon: '🔮', econMult: 7500 },
+  { level: 5, title: 'Leggenda Infinita del Berò', icon: '♾️', econMult: 46875 },
 ];
 
 export function getAscensionRank(level = 0) {
@@ -55,7 +58,8 @@ export function getAscensionRank(level = 0) {
     level: lv,
     title: `${last.title} ${toRoman(lv)}`,
     icon: last.icon,
-    econMult: Math.round(1200 * Math.pow(2.5, lv - 5)),
+    // Oltre il V: ×6,25 a grado (due vecchi gradi da ×2,5).
+    econMult: Math.round(last.econMult * Math.pow(6.25, lv - last.level)),
   };
 }
 

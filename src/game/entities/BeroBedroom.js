@@ -1926,7 +1926,7 @@ export class BeroBedroom {
     };
 
     // === RIPIANO SUPERIORE (y = 1.17): STATUE PRESTIGIO & ENDGAME ===
-    // 1. Statuetta 3D del Polpo d'Oro (Prestigio ⭐2) — baia sinistra (-0.50)
+    // 1. Statuetta 3D del Polpo d'Oro (Prestigio ⭐1) — baia sinistra (-0.50)
     const polpo = new THREE.Group();
     polpo.position.set(-0.5, 1.17, 0);
     const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.06, 12), marbleMat);
@@ -1955,8 +1955,8 @@ export class BeroBedroom {
     attachTrophyTooltip(polpo, 0.44, 0.5, 0.42, 0.24, {
       icon: '🐙',
       name: "Statuetta del Polpo d'Oro",
-      summary: 'Prestigio ⭐2 · 0% commissioni PolpoCoin',
-      detail: 'Sbloccata al Prestigio 2! Elimina per sempre le commissioni di compravendita su PolpoCoin.',
+      summary: 'Prestigio ⭐1 · 0% commissioni PolpoCoin',
+      detail: 'Sbloccata al Prestigio 1! Elimina per sempre le commissioni di compravendita su PolpoCoin.',
     });
 
     // 2. Corona Reale 3D Fluttuante (Prestigio ⭐⭐⭐⭐⭐ 5) — baia centrale (0.0)
@@ -1986,8 +1986,8 @@ export class BeroBedroom {
     attachTrophyTooltip(crownPed, 0.44, 0.5, 0.42, 0.24, {
       icon: '👑',
       name: 'Corona Reale del Berò',
-      summary: 'Prestigio ⭐5 · 02:00 ogni sera & Nottata senza malus',
-      detail: 'Sbloccata al Prestigio 5! Puoi stare sveglio fino alle 02:00 tutte le sere e fare Nottata senza malus morale.',
+      summary: 'Prestigio ⭐3 · 02:00 ogni sera & Nottata senza malus',
+      detail: 'Sbloccata al Prestigio 3! Puoi stare sveglio fino alle 02:00 tutte le sere e fare Nottata senza malus morale.',
     });
 
     // 3. Mini-Statua d'Oro del Berò (Endgame gold_statue) — baia destra (+0.50)
@@ -2135,7 +2135,7 @@ export class BeroBedroom {
       icon: '🔱',
       name: 'Stele Olografica del Patron',
       summary: 'Ascensione 🔱 I+ · Reliquia Eterna del Casinò',
-      detail: 'Simbolo del Grado di Ascensione del Patron: testimonia il superamento del Prestigio 10 e i talenti eterni sbloccati!',
+      detail: 'Simbolo del Grado di Ascensione del Patron: testimonia il superamento del Prestigio 5 e i talenti eterni sbloccati!',
     });
   }
 
@@ -2168,8 +2168,8 @@ export class BeroBedroom {
     if (this._sslCrestGroup) {
       this._sslCrestGroup.visible = Boolean(gameState.rocketLeague?.reachedSsl);
     }
-    const hasPolpo = gameState.hasPrestige ? gameState.hasPrestige(2) : false;
-    const hasCrown = gameState.hasPrestige ? gameState.hasPrestige(5) : false;
+    const hasPolpo = gameState.hasPrestige ? gameState.hasPrestige(1) : false;
+    const hasCrown = gameState.hasPrestige ? gameState.hasPrestige(3) : false;
     const hasGoldStatue = Boolean(gameState.hasEndgameUpgrade?.('gold_statue'));
     let hasAnyShopTrophy = false;
     for (const [id, mesh] of this._trophyMeshes.entries()) {

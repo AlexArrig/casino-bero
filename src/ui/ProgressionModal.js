@@ -3,6 +3,7 @@ import {
   getAscensionEconomyMultiplier,
   getAscensionRank,
   HOUSE_THEMES,
+  legacyAscension,
   PATRON_MEGA_ITEMS,
   PATRON_TALENT_BRANCHES,
   PATRON_TALENTS,
@@ -132,7 +133,7 @@ export class ProgressionModal {
           <div class="result-banner win">
             <div class="result-title">⭐ PRESTIGIO ${nextPrestigeNum} PRONTO! ${nextTier ? `${nextTier.icon} ${nextTier.title}` : `(Stelle attuali: ${gs.prestigeStars})`}</div>
             <div class="result-quote">
-              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+10% permanente & +10% al cap bonus totale ciascuna → cap ${75 + nextPrestigeNum * 10}%!)</strong>, <strong>Ricettario</strong> (con i premi da 15/40/75/110/150 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
+              Ricomincia dal Giorno 1 mantenendo <strong>Stelle Prestigio (+20% permanente & +20% al cap bonus totale ciascuna → cap ${75 + nextPrestigeNum * 20}%!)</strong>, <strong>Ricettario</strong> (con i premi da 15/40/75/110/150 piatti riscattabili di nuovo!), Carte e Obiettivi. I livelli degli <strong>NPC</strong> ripartono da Lv.1!
               ${
                 nextTier
                   ? `<br/>🎁 <strong>PREMIO PRESTIGIO ${nextPrestigeNum}:</strong> ${nextTier.shortUnlock}`
@@ -143,7 +144,7 @@ export class ProgressionModal {
           ${
             this._confirmPrestige
               ? `<div class="jeep-actions">
-                  <button type="button" class="btn-primary" data-action="confirm-prestige">⭐ CONFERMA PRESTIGIO ${nextPrestigeNum} (+${nextPrestigeNum * 10}%!)</button>
+                  <button type="button" class="btn-primary" data-action="confirm-prestige">⭐ CONFERMA PRESTIGIO ${nextPrestigeNum} (+${nextPrestigeNum * 20}%!)</button>
                   <button type="button" class="btn-secondary" data-action="cancel-prestige">Annulla</button>
                 </div>`
               : `<button type="button" class="btn-primary" data-action="ask-prestige">⭐ Attiva Prestigio #${nextPrestigeNum}${nextTier ? ` — ${nextTier.icon} ${nextTier.title}` : ''}</button>`
@@ -197,7 +198,7 @@ export class ProgressionModal {
         <div class="morning-subcard">
           🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
           ${gs.ascensionLevel > 0 ? `<br/>🔱 <strong>Ascensione:</strong> ${gs.getAscensionLabel()} (${getAscensionRank(gs.ascensionLevel)?.title}) · 🪙 <strong>${gs.patronPoints}</strong> Punti Patron${gs.activePacts?.length ? ` · 🔥 ${gs.activePacts.length} Patti attivi` : ''}` : ''}
-          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 10}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong> · Economia & Puntate piatti <strong>${econMultStr}</strong>: ${mealStakesStr})` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% · Puntate piatti: <strong>${mealStakesStr}</strong> (tutto moltiplicativo col Prestigio!)`}
+          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 20}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong> · Economia & Puntate piatti <strong>${econMultStr}</strong>: ${mealStakesStr})` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% · Puntate piatti: <strong>${mealStakesStr}</strong> (tutto moltiplicativo col Prestigio!)`}
           ${
             gs.hasMaffucciCard()
               ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o IP · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`
@@ -209,7 +210,7 @@ export class ProgressionModal {
         ${prestigeBlock}
         ${storyHeaderHtml}
         <div class="shop-list">${chHtml}</div>
-        <div class="shop-section-title" style="margin-top:6px">📖 La Storia del Berò — 10 Atti</div>
+        <div class="shop-section-title" style="margin-top:6px">📖 La Storia del Berò — ${STORY_ACTS.length} Atti</div>
         <div class="story-acts-roadmap">${actsRoadmapHtml}</div>
         <div class="shop-section-title" style="margin-top:6px">🌟 Percorso Prestigio — Le 5 Stelle del Berò</div>
         <div class="prestige-roadmap">${roadmapHtml}</div>
@@ -385,8 +386,8 @@ export class ProgressionModal {
       const nextEcon = getAscensionEconomyMultiplier(nextAsc);
       const canAsc = gs.canAscend();
       const progPct = Math.min(100, Math.round(((gs.prestigeStars || 0) / ASCENSION_MIN_PRESTIGE) * 100));
-      const completedPactBonus = (gs.activePacts || []).length;
-      const pointsPreview = 2 + completedPactBonus + Math.max(0, Math.round(gs.getLegendBonus('ascPts')));
+      const completedPactBonus = (gs.activePacts || []).length * 2;
+      const pointsPreview = 4 + completedPactBonus + Math.max(0, Math.round(gs.getLegendBonus('ascPts')));
 
       const pactsHtml = POLPO_PACTS.map((p) => {
         const picked = this._selectedPacts.includes(p.id);
@@ -510,7 +511,7 @@ export class ProgressionModal {
 
       bodyHtml = `
         <div class="morning-subcard">
-          🔱 <strong>Grado Ascensione:</strong> ${curAsc > 0 ? `<strong>🔱 ${toRoman(curAsc)} — ${curRank?.title}</strong> (Economia ×${getAscensionEconomyMultiplier(curAsc)} · +${curAsc * 50}% bonus permanente & cap!)` : 'Non ancora asceso'}
+          🔱 <strong>Grado Ascensione:</strong> ${curAsc > 0 ? `<strong>🔱 ${toRoman(curAsc)} — ${curRank?.title}</strong> (Economia ×${getAscensionEconomyMultiplier(curAsc)} · +${legacyAscension(curAsc) * 50}% bonus permanente & cap!)` : 'Non ancora asceso'}
           <br/>🪙 <strong>Punti Patron disponibili:</strong> <strong style="color:#fde047">${gs.patronPoints || 0} 🪙</strong> · Talenti sbloccati: <strong>${gs.patronTalents?.length || 0}/${PATRON_TALENTS.length}</strong>
         </div>
 
@@ -521,7 +522,7 @@ export class ProgressionModal {
                 <div class="result-title">🔱 ASCENDI A GRADO ${toRoman(nextAsc)} — ${nextRank?.icon || '🔱'} ${nextRank?.title || 'Patron'}!</div>
                 <div class="result-quote">
                   Azzera le stelle Prestigio (da P${gs.prestigeStars} → P0) per rinascere con:
-                  <strong>+${pointsPreview} 🪙 Punti Patron permanenti</strong>, <strong>Economia ×${nextEcon}</strong>, <strong>+${nextAsc * 50}% bonus & cap</strong>, <strong>Temi 3D Casa</strong>, <strong>Stele Olografica in Camera</strong>, <strong>Vernici Jeep 🔱</strong> e <strong>Mega-Acquisti da Milionari</strong>!
+                  <strong>+${pointsPreview} 🪙 Punti Patron permanenti</strong>, <strong>Economia ×${nextEcon}</strong>, <strong>+${legacyAscension(nextAsc) * 50}% bonus & cap</strong>, <strong>Temi 3D Casa</strong>, <strong>Stele Olografica in Camera</strong>, <strong>Vernici Jeep 🔱</strong> e <strong>Mega-Acquisti da Milionari</strong>!
                   Ricettario, Carte, Obiettivi, Radio e Talenti restano per sempre!
                 </div>
               </div>

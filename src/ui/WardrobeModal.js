@@ -344,7 +344,7 @@ export class WardrobeModal {
         ? av.h
         : (gs.ascensionLevel || 0) >= 1
           ? 'patron_halo'
-          : (gs.prestigeStars || 0) >= 5
+          : (gs.prestigeStars || 0) >= 3
             ? 'royal_crown'
             : 'none';
 

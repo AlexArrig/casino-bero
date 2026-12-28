@@ -1,5 +1,5 @@
-// Storia del Berò a Atti (v5.12.0).
-// Ogni Prestigio (0–9) è un Atto diverso con 5 capitoli: il Cap.1 è la scena d'apertura,
+// Storia del Berò a Atti (v5.12.0; dalla v5.38.0 5 Atti, ognuno unione di due dei 10 Atti di prima).
+// Ogni Prestigio (0–4) è un Atto diverso con 5 capitoli: il Cap.1 è la scena d'apertura,
 // i Cap.2–5 chiedono di fare cose (non solo di comprarle) in parti diverse del gioco.
 // Completare il Cap.5 sblocca il Prestigio successivo.
 // In Ascensione gli Atti si rifanno in versione Patron: le quantità crescono con il grado.
@@ -7,13 +7,14 @@
 // giorni, livelli NPC, storyStats). Fanno eccezione i Rank, che sono permanenti.
 
 import { RANKED_GAMES } from './GameBalance.js';
+import { legacyAscension, toRoman } from './AscensionCatalog.js';
 import { MAX_RECIPE_BOOK_DISHES } from './ExpansionCatalog.js';
 
 export const STORY_VERSION = 2;
 
 /** Quanto crescono le quantità nella versione Patron (Ascensione). */
 export function storyScale(ascensionLevel = 0) {
-  return 1 + 0.25 * Math.min(6, Math.max(0, Math.floor(ascensionLevel || 0)));
+  return 1 + 0.25 * Math.min(6, legacyAscension(ascensionLevel));
 }
 
 // --- Costruttori di requisiti -------------------------------------------------
@@ -86,6 +87,7 @@ const days = (base) => {
   const target = (gs) => Math.max(1, Math.ceil(base * (gs.getStoryDaysMultiplier?.() ?? 1)));
   return {
     key: 'days',
+    base,
     label: (gs) => `Vivi almeno ${target(gs)} giorni in questo giro`,
     progress: (gs) => `${Math.min(target(gs), gs.dayNumber || 1)}/${target(gs)}`,
     check: (gs) => (gs.dayNumber || 1) >= target(gs),
@@ -138,7 +140,8 @@ const won = (baseEuro) => {
 
 // --- Gli Atti ---------------------------------------------------------------------
 
-export const STORY_ACTS = [
+/** I 10 Atti di prima: dalla v5.38.0 si uniscono a coppie in STORY_ACTS. */
+const LEGACY_ACTS = [
   {
     act: 1,
     prestige: 0,
@@ -223,7 +226,7 @@ export const STORY_ACTS = [
         unlockText: 'Il Babbo non sospetta ancora niente.',
         story: 'Una strisciata per la benzina, una bolletta pagata per non dare nell’occhio.',
         reqs: [
-          story('maffucci', 'Usa la Carta del Maffucci {n} volte', 2),
+          story('maffucci', 'Usa la Carta del Maffucci o paga la benzina alla famiglia {n} volte', 2),
           bills('Paga {n} bollette', 1),
           counter('work', 'Fai {n} giorni in serra (anche in malattia o infortunio)', 2, (gs) => gs.getStorySerraDays()),
           days(3),
@@ -263,7 +266,7 @@ export const STORY_ACTS = [
         story: 'Bollette in ordine, carta usata con giudizio, e il Babbo ancora all’oscuro. Quasi.',
         reqs: [
           bills('Paga {n} bollette', 4),
-          story('maffucci', 'Usa la Carta del Maffucci {n} volte', 4),
+          story('maffucci', 'Usa la Carta del Maffucci o paga la benzina alla famiglia {n} volte', 4),
           ranks(3, 2),
           newDishes(10),
           days(9),
@@ -703,7 +706,55 @@ export const STORY_ACTS = [
   },
 ];
 
-/** Atto del giro corrente: Prestigio 0–9, oltre il 9 si ripete l’ultimo. */
+/** Requisiti non di giorni presi per capitolo, più i giorni. */
+const MAX_REQS_PER_CHAPTER = 5;
+
+/**
+ * Unisce due capitoli nella stessa posizione: requisiti dell'Atto più avanti (B) per primi,
+ * poi quelli del primo Atto (A) non già presenti, fino a 5; giorni = il massimo dei due;
+ * premio = somma dei due.
+ */
+function mergeChapters(a, b) {
+  const reqs = [];
+  const keys = new Set();
+  for (const r of [...b.reqs, ...a.reqs]) {
+    if (r.key === 'days' || keys.has(r.key) || reqs.length >= MAX_REQS_PER_CHAPTER) continue;
+    keys.add(r.key);
+    reqs.push(r);
+  }
+  const dayReqs = [...a.reqs, ...b.reqs].filter((r) => r.key === 'days');
+  if (dayReqs.length) reqs.push(dayReqs.reduce((m, r) => (r.base > m.base ? r : m)));
+  return { ...a, rewardEuro: (a.rewardEuro || 0) + (b.rewardEuro || 0), reqs };
+}
+
+export const STORY_ACTS = [];
+for (let i = 0; i < LEGACY_ACTS.length; i += 2) {
+  const A = LEGACY_ACTS[i];
+  const B = LEGACY_ACTS[i + 1] || A;
+  const num = i / 2 + 1;
+  const last = i + 2 >= LEGACY_ACTS.length;
+  const nextA = LEGACY_ACTS[i + 2];
+  const chapters = A.chapters.map((ch, j) => mergeChapters(ch, B.chapters[j] || ch));
+  const final = chapters[chapters.length - 1];
+  final.unlockText = last
+    ? `Sblocca il Prestigio ⭐${num} e il portale dell’Ascensione del Patron!`
+    : `Sblocca il Prestigio ⭐${num} e l’Atto ${toRoman(num + 1)}: ${nextA.name}!`;
+  if (last) {
+    final.name = B.chapters[B.chapters.length - 1].name;
+    final.icon = B.chapters[B.chapters.length - 1].icon;
+    final.story = B.chapters[B.chapters.length - 1].story;
+  }
+  STORY_ACTS.push({
+    act: num,
+    prestige: num - 1,
+    name: last ? B.name : A.name,
+    icon: last ? B.icon : A.icon,
+    intro: last ? B.intro : A.intro,
+    chapters,
+  });
+}
+
+/** Atto del giro corrente: Prestigio 0–4, oltre il 4 si ripete l’ultimo. */
 export function getStoryAct(prestigeStars = 0) {
   const p = Math.max(0, Math.floor(prestigeStars || 0));
   return STORY_ACTS[Math.min(STORY_ACTS.length - 1, p)];

@@ -1,5 +1,6 @@
 import {
   GAME_MINUTES,
+  MASTER_RANK,
   RANK_PERKS,
   SLOT_ADVANCED,
   SLOT_RULES,
@@ -409,15 +410,14 @@ export class SlotModal {
     `;
   }
 
-  /** Contatore del Big Jackpot personale (Perk Maestro del Rank 10). */
+  /** Big Jackpot ben in vista: cresce con ogni giro perso, si vince al Rank 10 con 💰💰💰. */
   _bigJackpotHtml() {
     const gs = this.gameState;
-    if (!gs.hasMasterPerk?.('slots')) return '';
     const jp = gs.getSlotBigJackpot();
-    const next = jp.maxed
-      ? 'al massimo'
-      : `+${jp.step.toLocaleString('it-IT')} € ogni ${jp.stepMinutes} minuti di gioco · prossimo tra ${Math.ceil(jp.secsToNext / 60)} min`;
-    return `<div class="slot-bigjp"><span>💰 BIG JACKPOT</span><strong>${jp.amount.toLocaleString('it-IT')} €</strong><small>${next} · 💰💰💰 per vincerlo (intero con la puntata massima)</small></div>`;
+    const sub = jp.unlocked
+      ? `💰💰💰 per vincerlo · intero con la puntata massima${jp.maxed ? ' · al massimo' : ''}`
+      : `🔒 Si vince dal Rank ${MASTER_RANK} delle Slot · cresce con ogni giro a vuoto`;
+    return `<div class="slot-bigjp ${jp.unlocked ? '' : 'locked'}"><span>💰 BIG JACKPOT DELLA FRIGGITORA</span><strong data-ref="bigJpAmount">${jp.amount.toLocaleString('it-IT')} €</strong><small>${sub}</small></div>`;
   }
 
   _batchResultHtml() {

@@ -6879,10 +6879,12 @@ body.mobile-ui .chat-log {
 .master-perk b { font-weight: 800; }
 .gold-pocket { box-shadow: 0 0 0 2px #f4c44e, 0 0 12px rgba(244, 196, 78, 0.9) !important; background: linear-gradient(135deg, #fde68a, #b45309) !important; color: #1a1020 !important; }
 .mines-count { font-weight: 900; color: #fde68a; text-shadow: 0 1px 2px #000; }
-.slot-bigjp { margin: 6px 0; padding: 8px 10px; border-radius: 12px; text-align: center; border: 2px solid #f4c44e; background: linear-gradient(135deg, rgba(244, 196, 78, 0.22), rgba(180, 83, 9, 0.25)); box-shadow: 0 0 18px rgba(244, 196, 78, 0.35); }
+.slot-bigjp { margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; text-align: center; border: 2px solid #f4c44e; background: linear-gradient(135deg, rgba(244, 196, 78, 0.22), rgba(180, 83, 9, 0.25)); box-shadow: 0 0 18px rgba(244, 196, 78, 0.35); }
 .slot-bigjp span { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; color: #fde68a; }
-.slot-bigjp strong { display: block; font-size: 1.6rem; color: #fff; font-variant-numeric: tabular-nums; }
+.slot-bigjp strong { display: block; font-size: 2.3rem; text-shadow: 0 0 14px rgba(244, 196, 78, 0.8); animation: bigjp-pulse 1.6s ease-in-out infinite; color: #fff; font-variant-numeric: tabular-nums; }
 .slot-bigjp small { display: block; font-size: 0.72rem; opacity: 0.8; }
+.slot-bigjp.locked { filter: saturate(0.75); }
+@keyframes bigjp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .bj-peek { width: 100%; text-align: center; font-size: 0.9rem; padding: 4px; border-radius: 8px; background: rgba(244, 196, 78, 0.15); color: #fde68a; }
 .cw-win-line { margin-top: 4px; font-weight: 800; color: #fde68a; }
 

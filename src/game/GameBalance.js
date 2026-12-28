@@ -708,7 +708,7 @@ export function rollCrazyWheel(excludeGame = '', random = Math.random) {
 export const MASTER_RANK = 10;
 export const MASTER_PERKS = {
   mines: { icon: '👃', name: 'Naso da Friggitora', desc: 'sulle prime 3 padelle scoperte rischiando vedi quante patate bollenti hai accanto' },
-  slots: { icon: '🍳', name: 'Big Jackpot', desc: '💰💰💰 vince il Big Jackpot personale, che cresce col tempo di gioco' },
+  slots: { icon: '🍳', name: 'Big Jackpot', desc: '💰💰💰 vince il Big Jackpot, che cresce con ogni giro perso alla slot' },
   plinko: { icon: '🥇', name: 'Patata d’Oro', desc: 'ogni tanto parte una patata dorata che vale doppio dove cade' },
   roulette: { icon: '🟡', name: 'Pallina d’Oro', desc: 'a ogni giro 3 caselle a caso diventano d’oro: se la pallina ci finisce, la vincita vale doppio' },
   blackjack: { icon: '👀', name: 'Sbirciata', desc: 'una volta per mano vedi la prossima carta del mazzo' },
@@ -728,13 +728,17 @@ export const BIG_JACKPOT_SYMBOL = { id: 'BIGJP', label: '💰', name: 'Big Jackp
 
 export const hasMasterRank = (rank) => (Number(rank) || 0) >= MASTER_RANK;
 
-// Big Jackpot della Slot (Perk Maestro): personale, cresce col tempo di gioco.
+// Big Jackpot della Slot (Perk Maestro): personale, cresce con le puntate perse alla slot.
 export const SLOT_BIG_JACKPOT = {
   base: 5000, // € a Prestigio 0, scalati con getScaledPrice
-  growPerStep: 250, // € (scalati) aggiunti a ogni passo
-  stepSeconds: 600, // ogni 10 minuti di gioco
-  maxSteps: 80, // tetto: base + 80 passi
+  // Dalla v5.38.0 cresce con le puntate perse alla slot (una parte di ogni giro a vuoto).
+  lossShare: 0.015,
+  maxExtra: 20000, // tetto della parte accumulata (€ a Prestigio 0, come il vecchio massimo)
   chance: 1 / 2500, // per giro con la puntata massima (non scritto in gioco)
+  // Vecchia crescita a tempo: serve solo per convertire i salvataggi.
+  legacyGrowPerStep: 250,
+  legacyStepSeconds: 600,
+  legacyMaxSteps: 80,
 };
 
 /** Padelle vicine (8 direzioni) nella griglia 5×5 della Padella Bomba. */

@@ -7,6 +7,7 @@
 
 import { RANKED_GAMES } from './GameBalance.js';
 import { storyScale } from './StoryCatalog.js';
+import { legacyAscension } from './AscensionCatalog.js';
 
 const fmt = (v) => Math.round(v).toLocaleString('it-IT');
 
@@ -31,7 +32,7 @@ function asc(key, label, base, { weekly = false } = {}) {
 }
 
 function ranks(baseRank, count) {
-  const r = (gs) => Math.min(gs.getMaxGameRank(), baseRank + Math.floor((gs.ascensionLevel || 0) / 2));
+  const r = (gs) => Math.min(gs.getMaxGameRank(), baseRank + Math.floor(legacyAscension(gs.ascensionLevel || 0) / 2));
   const read = (gs) => RANKED_GAMES.filter((g) => gs.getGameRank(g.key) >= r(gs)).length;
   return {
     key: `ranks_${baseRank}_${count}`,
@@ -60,7 +61,7 @@ export const PATRON_TRIALS = [
     basePrice: 15000,
     perk: 'Ogni nuovo Prestigio di questa Ascensione parte col Liberty 150S e la Jeep Avenger già pagata.',
     reqs: [
-      prestigeAt(2),
+      prestigeAt(1),
       asc('vacation', 'Fai {n} Vacanze da Sogno in questa Ascensione', 3, { weekly: true }),
       asc('wash', 'Lava la Jeep {n} volte in questa Ascensione', 4),
     ],
@@ -74,7 +75,7 @@ export const PATRON_TRIALS = [
     basePrice: 30000,
     perk: 'Le vincite sui piatti della Friggitora pagano ×1,25.',
     reqs: [
-      prestigeAt(4),
+      prestigeAt(2),
       asc('mealWin', 'Indovina {n} piatti in questa Ascensione', 40),
       asc('triplete', 'Fai il Triplete {n} volte in questa Ascensione', 2, { weekly: true }),
     ],
@@ -88,7 +89,7 @@ export const PATRON_TRIALS = [
     basePrice: 60000,
     perk: 'Le scommesse sulla Juventus e la Schedina del weekend pagano il doppio.',
     reqs: [
-      prestigeAt(6),
+      prestigeAt(3),
       asc('juve', 'Guarda {n} partite della Juventus in questa Ascensione', 3, { weekly: true }),
       asc('schedina', 'Gioca {n} Schedine del weekend in questa Ascensione', 2, { weekly: true }),
       ranks(6, 3),
@@ -103,7 +104,7 @@ export const PATRON_TRIALS = [
     basePrice: 120000,
     perk: 'Nella storia gli Atti chiedono il 30% di giorni in meno e i premi dei capitoli raddoppiano.',
     reqs: [
-      prestigeAt(8),
+      prestigeAt(4),
       trialsDone(['viareggio_yacht', 'friggitora_michelin', 'juve_shares']),
       ranks(7, 6),
     ],
