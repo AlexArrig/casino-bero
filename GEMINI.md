@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.60.1`
+- **Versione attuale:** `v5.60.2`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.60.1) + script build/deploy
+├── package.json                  # Versione corrente (5.60.2) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── docs/capo-della-serra.md     # Progetto del post-promozione a fasi (Fase 1 in v5.46.0, Fase 2 in v5.47.0, Fase 3 in v5.48.0, Fase 4 in v5.49.0, Fase 5 in v5.50.0: completo): Stagioni del Capo, Dudu, Reggia e Ala Reale, nuovi giochi
 ├── public/                       # Audio soundtrack MP3, voci del Berò in audio/voci/ (inps.mp3: `sound` 'inps' a inizio malattia/infortunio/incidente, volume legato alla barra della musica), emblema SSL, asset statici

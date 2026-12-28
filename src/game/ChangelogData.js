@@ -1,9 +1,16 @@
-export const APP_VERSION = '5.60.1';
+export const APP_VERSION = '5.60.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.60.1',
+    version: '5.60.2',
+    title: '🎵 Nuove canzoni nella Radio del Berò',
     tag: 'ATTUALE',
+    changes: [
+      '🎵 Nuova canzone nella Radio del Berò: “Il Mistero di Piano di Mòmmio”.',
+    ],
+  },
+  {
+    version: '5.60.1',
     title: '🔧 Simulatore e Commando in officina',
     changes: [
       '🏎️🎯 Simulatore di Guida e Commando Versilia tolti per un po’: vanno rifatti meglio. Non si comprano né si giocano, e spariscono anche i loro obiettivi, i premi dell’Armadio e i Record. Chi li aveva comprati li ritrova quando tornano.',

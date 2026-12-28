@@ -89,5 +89,12 @@
     "name": "Dio Be!",
     "subtitle": "Dio beeeeeee · Soundtrack Casinò Berò",
     "src": "./audio/dio-be.mp3"
+  },
+  {
+    "id": "il_mistero_di_piano_di_mommio",
+    "icon": "🎤",
+    "name": "Il Mistero di Piano di Mòmmio",
+    "subtitle": "Chi è stato non si sa.. · Soundtrack Casinò Berò",
+    "src": "./audio/il-mistero-di-piano-di-mommio.mp3"
   }
 ]
