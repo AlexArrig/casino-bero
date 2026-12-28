@@ -206,7 +206,9 @@ export const AVIATOR_RULES = {
   rocketUntil: 3,
   // Più aerei, incasso automatico e Volo d'Oro (v5.33.0). Ogni aereo è una puntata con il suo
   // punto di crash (indipendente). Nel Volo d'Oro (rivelato al decollo, mai prima di puntare)
-  // tutti gli aerei arrivano almeno a goldMin. Regala un po' a chi incassa presto: voluto.
+  // tutti gli aerei arrivano almeno a goldMin. Dalla v5.45.3 non si fermano più tutti a goldMin:
+  // volano come un volo normale che di sicuro supera goldMin (metà oltre 2 × goldMin), così il
+  // regalo vale uguale per chi incassa a goldMin e per chi aspetta di più.
   planesBase: 2,
   extraPlaneAtRanks: [4, 8],
   goldChance: 0.07,
@@ -240,13 +242,23 @@ export function aviatorGoldChance(rank = 1) {
   return Math.min(AVIATOR_RULES.maxGoldChance, AVIATOR_RULES.goldChance + AVIATOR_RULES.goldPerRank * (r - 1));
 }
 
-/** Un volo con n aerei: { gold, crashes } (nel Volo d'Oro ogni aereo arriva almeno a goldMin). */
+/**
+ * Crash di un aereo del Volo d'Oro (v5.45.3): la stessa curva dei voli normali, ma presa solo
+ * sopra goldMin (P(oltre x) = goldMin / x). Prima ogni crash sotto goldMin diventava goldMin
+ * e più di metà degli aerei si fermava esattamente a 2,00x.
+ */
+export function aviatorGoldCrashPoint(random = Math.random) {
+  const u = random();
+  const c = AVIATOR_RULES.goldMin / Math.max(1e-9, 1 - u);
+  return Math.min(AVIATOR_RULES.maxMult, Math.max(AVIATOR_RULES.goldMin, Math.round(c * 100) / 100));
+}
+
+/** Un volo con n aerei: { gold, crashes } (nel Volo d'Oro ogni aereo supera goldMin). */
 export function aviatorFlight(random = Math.random, rank = 1, planes = 1) {
   const gold = random() < aviatorGoldChance(rank);
   const crashes = [];
   for (let i = 0; i < Math.max(1, planes); i += 1) {
-    const c = aviatorCrashPoint(random, rank);
-    crashes.push(gold ? Math.max(AVIATOR_RULES.goldMin, c) : c);
+    crashes.push(gold ? aviatorGoldCrashPoint(random) : aviatorCrashPoint(random, rank));
   }
   return { gold, crashes };
 }

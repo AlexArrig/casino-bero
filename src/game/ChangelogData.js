@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.45.2';
+export const APP_VERSION = '5.45.3';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.2',
+    version: '5.45.3',
     tag: 'ATTUALE',
+    title: '✨ Volo d’Oro davvero fortunato',
+    changes: [
+      '✈️ Nel Volo d’Oro gli aerei non si fermano più tutti a 2x: superano sempre 2x e poi volano liberi. Prima il 55% si fermava esattamente a 2,00x, ora quasi mai (0,2%).',
+      '🚀 Un aereo d’oro su due supera 4x, uno su cinque supera 10x.',
+      '⚖️ Il regalo ora vale uguale per tutti: il ritorno nei Voli d’Oro è 2x sia per chi incassa a 2x sia per chi aspetta di più (prima chi aspettava oltre 2x non guadagnava niente).',
+    ],
+  },
+  {
+    version: '5.45.2',
     title: '💶 Saldo sempre in vista nei giochi',
     changes: [
       '💶 In alto in ogni gioco c’è il riquadro del Saldo: Aviator, Slot, Roulette, Blackjack, Poker, tutti i giochi della Sala, i piatti, la Ruota Pazza, la Sala VIP, il Gratta e la Juve.',

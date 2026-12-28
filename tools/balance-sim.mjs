@@ -673,12 +673,13 @@ for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: 
 for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false, target: st === 'medio' ? POKER_RULES.targetRtpRank5 : undefined });
 add('poker', 'medio · rank 1', pokerRtp('medio', 1), { seconds: '—', bonus: false, target: POKER_RULES.targetRtpRank1 });
 add('poker', 'medio · rank 10', pokerRtp('medio', 10), { seconds: '—', inModel: false, bonus: false });
-// Volo d'Oro (v5.33.0): chi incassa entro goldMin riceve di più, voluto. Obiettivo = tavolo nei voli
-// normali + c nei Voli d'Oro.
+// Volo d'Oro (v5.33.0, rifatto in v5.45.3): ogni aereo supera goldMin e poi vola come un volo
+// normale, quindi nei Voli d'Oro rende min(c, goldMin) qualunque sia il punto d'incasso c.
+// Obiettivo = tavolo nei voli normali + min(c, goldMin) nei Voli d'Oro.
 for (const c of [1.5, 2, 5, 20]) {
   const g = aviatorGoldChance(1);
   const base = tableRtp(GAME_MINUTES.aviator);
-  const target = c <= AVIATOR_RULES.goldMin ? (1 - g) * base + g * c : base;
+  const target = (1 - g) * base + g * Math.min(c, AVIATOR_RULES.goldMin);
   add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—', target });
 }
 // Versilia: Gratta e Vinci d’Oro IP (1/giorno), Ruota VIP (1/sett.), High-Roller (1/giorno).
