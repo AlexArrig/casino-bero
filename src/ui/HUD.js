@@ -791,12 +791,17 @@ export class HUD {
           key: 'T',
         });
       }
-      if (gameState.canPlayPolpoInvitational?.() && !gameState.isOnMedicalLeave?.()) {
+      // Il Torneo sta nella Sala VIP (📱 Sala VIP): niente tasto V, che apre IP e Officina.
+      if (
+        gameState.canPlayPolpoInvitational?.() &&
+        gameState.isVipLoungeUnlocked?.() &&
+        !gameState.isOnMedicalLeave?.()
+      ) {
         items.push({
           action: 'versilia-vip',
-          label: '🐙 Torneo del Polpo (+2.200€)!',
+          label: '🐙 Torneo del Polpo · 📱 Sala VIP',
           tone: 'purple',
-          key: 'V',
+          key: '',
         });
       } else if (gameState.isJeepAtMechanic?.() && !gameState.todayFlags?.mechanicHaggledToday && !sleepy) {
         items.push({

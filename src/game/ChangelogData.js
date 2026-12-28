@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.42.0';
+export const APP_VERSION = '5.42.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.42.1',
+    title: '🐙 Torneo del Polpo nel Da Fare',
+    tag: 'ATTUALE',
+    changes: [
+      '🛠️ Corretto: la voce "Torneo del Polpo" del Da Fare indicava il tasto V, che apre IP e Officina. Il Torneo sta nella 📱 Sala VIP: ora la voce lo dice e cliccandola si apre la Sala VIP.',
+      '🔒 La voce compare solo quando la Sala VIP è aperta (Capitolo 3 e Jeep Avenger).',
+    ],
+  },
+  {
     version: '5.42.0',
     title: '🎡 Ruota Pazza più veloce',
-    tag: 'ATTUALE',
     changes: [
       '⚡ La girata della Ruota Pazza dura circa 6 secondi invece di 12: estrazione dei moltiplicatori, Giro Pazzo e ruota dei giochi più rapidi.',
       '⏭️ Nuovo pulsante "Salta" durante la girata: mostra subito il risultato.',
