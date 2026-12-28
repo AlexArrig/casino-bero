@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.40.1`
+- **Versione attuale:** `v5.41.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.40.1) + script build/deploy
+├── package.json                  # Versione corrente (5.41.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -77,6 +77,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 │                                 # + export class LobbyRoom extends DurableObject (WebSocket Hub)
 └── src/
     ├── main.js                   # Bootstrap, game loop, wiring modali, LobbyClient & RemotePlayersManager
+    │                             # (`onGlobalKeyDown`: Tab/P telefono apri-chiudi, Esc chiude la schermata o mette in pausa)
     ├── style.css                 # Stili completi HUD, modali, mobile compact HUD, PokerStars, online badge
     ├── core/
     │   ├── Engine.js             # Renderer Three.js, ACESFilmic, resize, deterministic dt loop

@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.40.1';
+export const APP_VERSION = '5.41.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.41.0',
+    title: '⌨️ Tab per il telefono, Esc per la pausa',
+    tag: 'ATTUALE',
+    changes: [
+      '📱 Ora anche Tab apre il telefono, come P. Con il telefono aperto, Tab o P lo richiudono.',
+      '⏸️ Esc mette sempre in pausa, anche quando il mouse non è agganciato al gioco. Con una schermata aperta, Esc prima la chiude.',
+    ],
+  },
+  {
     version: '5.40.1',
     title: '🛠️ Atto I senza la Carta del Maffucci',
-    tag: 'ATTUALE',
     changes: [
       '💳 Corretto: nell\'Atto I i capitoli 2 e 5 chiedevano di usare la Carta del Maffucci, che si sblocca solo al Prestigio 1. Ora quel requisito non c\'è più prima del Prestigio 1.',
       '🧳 Al suo posto il capitolo 2 chiede di indovinare 3 piatti della Friggitora e il capitolo 5 di fare 3 Vacanze o Gite in giornata.',

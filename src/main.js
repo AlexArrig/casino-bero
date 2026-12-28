@@ -1586,12 +1586,29 @@ async function bootstrap() {
 
   const onGlobalKeyDown = (event) => {
     if (event.repeat) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '') || event.target?.isContentEditable;
     if (event.code === 'Escape' && gameState.mode === GameMode.MODAL) {
       closeActiveModal();
       return;
     }
+    // Tab e P aprono il telefono (v5.41.0); con il telefono già aperto lo richiudono.
+    const phoneKey = event.code === 'Tab' || event.code === 'KeyP';
+    if (phoneKey && !typing && gameState.mode === GameMode.MODAL && phoneModal.isOpen) {
+      event.preventDefault();
+      closeActiveModal();
+      return;
+    }
+    if (event.code === 'Tab' && !typing && (gameState.mode === GameMode.PLAYING || gameState.mode === GameMode.PAUSED)) {
+      event.preventDefault();
+    }
     if (gameState.mode === GameMode.PLAYING) {
-      if (event.code === 'KeyP') openPhone('home');
+      if (chatPanel?.isOpen) return;
+      if (event.code === 'Escape') {
+        // Esc mette in pausa anche quando il mouse non è agganciato al gioco.
+        input.exitPointerLock();
+        input.resetInputs();
+        gameState.setMode(GameMode.PAUSED);
+      } else if (phoneKey) openPhone('home');
       else if (event.code === 'KeyM') {
         const firstOpen =
           MEAL_SLOTS.find((s) => !gameState.mealProgress[s.id]?.resolved)?.id || 'pranzo';

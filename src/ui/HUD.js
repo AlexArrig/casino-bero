@@ -43,7 +43,7 @@ export class HUD {
           <div class="control-item"><strong>WASD / Frecce</strong>Esplora Camera, Cucina & Garage</div>
           <div class="control-item"><strong>Mouse</strong>Guardati intorno</div>
           <div class="control-item"><strong>E / Click</strong>PC, Letto, Tavoli, Garage, Slot</div>
-          <div class="control-item"><strong>P / M / B</strong>Telefono · Menù · Negozio</div>
+          <div class="control-item"><strong>Tab o P / M / B</strong>Telefono · Menù · Negozio</div>
         `;
 
     this.container.innerHTML = `
@@ -90,7 +90,7 @@ export class HUD {
                 `<button type="button" class="emote-btn" data-emote="${em.id}" title="${em.name} (Tasto ${em.key})"><span>${em.icon}</span><small>${em.name}</small></button>`
             ).join('')}
           </div>
-          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · E Interagisci · 1-5 Emote · Invio Chat · P Telefono · Esc Pausa</div>
+          <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · E Interagisci · 1-5 Emote · Invio Chat · Tab/P Telefono · Esc Pausa</div>
           <div class="gta-radar-wrap hidden" data-ref="radarWrap">
             <canvas width="128" height="128" class="gta-radar-canvas" data-ref="radarCanvas"></canvas>
             <div class="gta-radar-n">N</div>
@@ -259,7 +259,7 @@ export class HUD {
     el.classList.toggle('gamepad-connected', Boolean(connected));
     el.textContent = connected
       ? '🎮 Pad: Stick Muovi/Guarda · A/✕ Salta · X/▢ Interagisci · Y/△ Telefono · B/○ Indietro · Start Pausa'
-      : 'WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · P Telefono · Esc Pausa';
+      : 'WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · Tab/P Telefono · Esc Pausa';
   }
 
   setInpsAlert(active, timeLeft = 0) {
