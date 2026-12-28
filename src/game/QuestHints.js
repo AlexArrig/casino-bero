@@ -86,6 +86,36 @@ const HINTS = {
 };
 
 /** Indizio per la chiave di un requisito ({ hint, targets }) oppure null. */
+/**
+ * "Va' qui" (v5.40.0): punto davanti a ogni gioco o oggetto, dove il Berò viene portato dal
+ * Quest Log. yaw come in Player: 0 guarda verso −Z, π/2 verso −X, π verso +Z, −π/2 verso +X.
+ */
+export const QUEST_PLACES = {
+  slots: { x: -22.6, z: -4.0, yaw: Math.PI / 2 },
+  race: { x: -22.6, z: 0.0, yaw: Math.PI / 2 },
+  foosball: { x: -22.4, z: 4.0, yaw: Math.PI / 2 },
+  mines: { x: -22.6, z: 8.0, yaw: Math.PI / 2 },
+  plinko: { x: -22.6, z: 12.0, yaw: Math.PI / 2 },
+  darts: { x: -20.8, z: 10.4, yaw: Math.PI },
+  briscola: { x: -16.0, z: 10.6, yaw: Math.PI },
+  dice: { x: -11.2, z: 10.6, yaw: Math.PI },
+  roulette: { x: -12.5, z: -5.2, yaw: 0 },
+  blackjack: { x: -23.0, z: -5.2, yaw: 0 },
+  poker: { x: -17.8, z: -4.6, yaw: 0 },
+  aviator: { x: -3.4, z: 8.6, yaw: Math.PI / 2 },
+  pc: { x: 2.9, z: 10.6, yaw: -Math.PI / 2 },
+  tv: { x: -3.0, z: 8.6, yaw: 0 },
+};
+const KEY_PLACES = { story_tv: 'tv', story_discord: 'pc', story_nerd: 'pc', story_rl: 'pc', story_wow: 'pc' };
+
+/** Luogo di "Va' qui" per un requisito (o null). */
+export function questPlaceFor(key) {
+  if (!key) return null;
+  if (KEY_PLACES[key]) return KEY_PLACES[key];
+  if (key.startsWith('plays_') && QUEST_PLACES[key.slice(6)]) return key.slice(6);
+  return null;
+}
+
 export function questHintFor(key) {
   if (!key) return null;
   if (HINTS[key]) return HINTS[key];

@@ -56,6 +56,17 @@ export class Player {
     this._syncCamera(0);
   }
 
+  /** "Va' qui" del Quest Log: davanti a un gioco, già girato verso di lui. */
+  teleportTo(x, z, yaw) {
+    this.position.set(x, 0, z);
+    this.verticalVelocity = 0;
+    this.isGrounded = true;
+    this.yaw = yaw;
+    this.pitch = -0.08;
+    this._bobTimer = 0;
+    this._syncCamera(0);
+  }
+
   teleportToKitchen() {
     this.position.set(0, 0, 4.6);
     this.verticalVelocity = 0;

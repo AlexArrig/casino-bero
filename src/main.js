@@ -12,6 +12,7 @@ import { LobbyClient } from './core/LobbyClient.js';
 import { registerCustomDishes } from './game/DailyMenuSystem.js';
 import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
+import { QUEST_PLACES } from './game/QuestHints.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
 import { RemotePlayersManager } from './game/entities/RemotePlayersManager.js';
@@ -1093,6 +1094,17 @@ async function bootstrap() {
           input.requestPointerLock();
         }
       },
+      onQuestGo: (placeId) => {
+        const place = QUEST_PLACES[placeId];
+        if (!place || !player) return;
+        if (gameState.mode !== GameMode.PLAYING || gameState.atMaffucci || world.isDriving?.()) return;
+        if (gameState.dadAlert?.active || gameState.inpsAlert?.active) {
+          gameState.notify('🏃 Prima scappa a letto: niente scorciatoie adesso!', 'error');
+          return;
+        }
+        player.teleportTo(place.x, place.z, place.yaw);
+        gameState.emitSound?.('click');
+      },
       onTodoAction: (action, mealId) => {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
@@ -1103,6 +1115,7 @@ async function bootstrap() {
           if (!gameState.atMaffucci && req?.key === 'arrived') openMaffucci({ type: 'travel' });
           else if (req) gameState.notify(`👉 ${req.hint}`, 'info');
         } else if (action === 'surprise-dark') gameState.notify('🕯️ Le luci sono tutte spente… ma in Cucina brilla qualcosa. Vai a vedere!', 'info');
+        else if (action === 'claim-all') gameState.claimAllRewards();
         else if (action === 'progression') openProgression('chapters');
         else if (action === 'recipes') openProgression('recipes');
         else if (action === 'tv-tg') openTvHub('tg');

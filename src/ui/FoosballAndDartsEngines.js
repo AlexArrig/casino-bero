@@ -190,7 +190,7 @@ export class FoosballTableEngine {
         this.callbacks.onSound?.('loss');
         this._banner = { text: `😤 GOL AVVERSARIO! (${this._playerScore}–${this._aiScore})`, color: '#f87171', until: now + 950 };
         this.callbacks.onScoreChange?.(this._playerScore, this._aiScore, 'ai');
-        if (this._aiScore >= this._targetGoals) {
+        if (this._aiScore >= (mode.goals || this._targetGoals)) {
           this._running = false;
           this.callbacks.onMatchEnd?.(false, this._playerScore, this._aiScore);
         } else {
@@ -208,7 +208,7 @@ export class FoosballTableEngine {
         this.callbacks.onSound?.('win');
         this._banner = { text: `⚽ GOOOL DEL BERÒ! (${this._playerScore}–${this._aiScore})`, color: '#4ade80', until: now + 950 };
         this.callbacks.onScoreChange?.(this._playerScore, this._aiScore, 'player');
-        if (this._playerScore >= this._targetGoals) {
+        if (this._playerScore >= (mode.goals || this._targetGoals)) {
           this._running = false;
           this.callbacks.onMatchEnd?.(true, this._playerScore, this._aiScore);
         } else {

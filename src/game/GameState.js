@@ -11,7 +11,7 @@ import {
   rollRelicOptions,
   rollEdictOptions,
 } from './LegendCatalog.js';
-import { questHintFor } from './QuestHints.js';
+import { questHintFor, questPlaceFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
   BIG_JACKPOT_SYMBOL,
@@ -602,7 +602,7 @@ export class GameState {
   /** Prove del Patron del grado in corso (solo da Ascensione I in su). */
   getPatronTrialStatuses() {
     return PATRON_TRIALS.map((t) => {
-      const reqs = t.reqs.map((r) => ({ label: r.label(this), progress: r.progress(this), done: Boolean(r.check(this)) }));
+      const reqs = t.reqs.map((r) => ({ key: r.key, label: r.label(this), progress: r.progress(this), done: Boolean(r.check(this)) }));
       const done = this.hasPatronPurchase(t.itemId);
       const allMet = reqs.every((r) => r.done);
       return { ...t, reqs, done, allMet, price: this.getScaledPrice(t.basePrice), item: getPatronMegaItemById(t.itemId) };
@@ -2613,6 +2613,7 @@ export class GameState {
       const reqs = ch.reqs.map((r) => ({
         key: r.key,
         hint: questHintFor(r.key)?.hint || '',
+        place: questPlaceFor(r.key),
         label: typeof r.label === 'function' ? r.label(this) : r.label,
         progress: typeof r.progress === 'function' ? r.progress(this) : '',
         done: Boolean(r.check(this)),
@@ -2635,7 +2636,6 @@ export class GameState {
     });
   }
 
-  /** Pulsanti da evidenziare (⭐) per i requisiti mancanti del capitolo in corso. */
   /**
    * Da 10 a 5 Prestigi/Ascensioni/Atti (v5.38.0). Ogni nuovo Atto unisce due Atti vecchi:
    * il Prestigio diventa la metà per difetto, così si resta nell'Atto unito che si stava già
@@ -2682,6 +2682,28 @@ export class GameState {
     return 0;
   }
 
+  /**
+   * Missioni da mostrare in cima a un gioco (v5.40.0): requisiti ancora da fare del capitolo in
+   * corso e delle Prove del Patron aperte che si fanno giocando qui (partite a questo gioco,
+   * Rank in più giochi, giochi diversi provati).
+   */
+  getGameQuestLines(game) {
+    const fits = (key) => key === `plays_${game}` || key?.startsWith('ranks_') || key?.startsWith('tried_');
+    const lines = [];
+    const quest = this.getNextChapterQuest();
+    if (quest.type === 'chapter') {
+      for (const r of quest.reqs) if (!r.done && fits(r.key)) lines.push({ source: `Cap.${quest.chapter.num}`, label: r.label, progress: r.progress });
+    }
+    if ((this.ascensionLevel || 0) >= 1) {
+      for (const t of this.getPatronTrialStatuses()) {
+        if (t.done) continue;
+        for (const r of t.reqs) if (!r.done && fits(r.key)) lines.push({ source: t.name || 'Prova del Patron', label: r.label, progress: r.progress });
+      }
+    }
+    return lines;
+  }
+
+  /** Pulsanti da evidenziare (⭐) per i requisiti mancanti del capitolo in corso. */
   getQuestTargets() {
     const quest = this.getNextChapterQuest();
     const out = new Set();
@@ -3249,6 +3271,49 @@ export class GameState {
     return this.claimedChapters.includes('cap5');
   }
 
+  /** Premi pronti da riscattare: capitoli, traguardi del Ricettario e sfide settimanali. */
+  countClaimableRewards() {
+    const chapters = this.getChapterStatuses().filter((c) => c.claimable).length;
+    const recipes = this.getRecipeMilestonesStatus().filter((m) => m.claimable).length;
+    const weekly = this.getWeeklyChallenges().filter((c) => !c.claimed && c.progress >= c.target).length;
+    return chapters + recipes + weekly;
+  }
+
+  /**
+   * Raccogli tutto (v5.40.0): riscatta insieme tutti i premi pronti, con un solo avviso.
+   * I capitoli si riscattano in fila (riscattarne uno può rendere pronto il successivo).
+   */
+  claimAllRewards() {
+    const startMoney = this.money;
+    const done = [];
+    const realNotify = this.notify;
+    const kept = [];
+    // Gli avvisi dei singoli premi diventano una riga sola; restano quelli degli oggetti sbloccati.
+    this.notify = (msg, tone) => {
+      if (/^👔/.test(String(msg))) kept.push([msg, tone]);
+    };
+    try {
+      for (let guard = 0; guard < 10; guard += 1) {
+        const ch = this.getChapterStatuses().find((c) => c.claimable);
+        if (!ch || !this.claimChapter(ch.id).ok) break;
+        done.push(`${ch.icon} Cap.${ch.num}`);
+      }
+      for (const m of this.getRecipeMilestonesStatus().filter((x) => x.claimable)) {
+        if (this.claimRecipeMilestone(m.count).ok) done.push(`📖 ${m.title}`);
+      }
+      for (const c of this.getWeeklyChallenges().filter((x) => !x.claimed && x.progress >= x.target)) {
+        if (this.claimWeeklyChallenge(c.id).ok) done.push(`🎯 ${c.title}`);
+      }
+    } finally {
+      this.notify = realNotify;
+    }
+    if (!done.length) return { ok: false, message: 'Nessun premio pronto da raccogliere.' };
+    const gained = this.money - startMoney;
+    this.notify(`🎁 Raccolti ${done.length} premi (+${gained.toLocaleString('it-IT')} €): ${done.join(' · ')}`, 'win');
+    for (const [msg, tone] of kept) this.notify(msg, tone);
+    return { ok: true, count: done.length, gained };
+  }
+
   triggerPrestige() {
     if (!this.canPrestige()) {
       return { ok: false, message: 'Completa prima il Capitolo 5 dell’Atto in corso!' };
@@ -3308,7 +3373,7 @@ export class GameState {
       ? ` ${unlockedTier.icon} ${unlockedTier.title}: ${unlockedTier.shortUnlock}!`
       : '';
     this.notify(
-      `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 10}% permanente su tutto · Cap bonus salito a ${this.getMaxPassiveBonusPct()}%!)${tierTxt}`,
+      `⭐ PRESTIGIO ${nextStars} ATTIVATO! (+${nextStars * 20}% permanente su tutto · Cap bonus salito a ${this.getMaxPassiveBonusPct()}%!)${tierTxt}`,
       'win'
     );
     if (actPts > 0 && closedEdict) {
@@ -6235,7 +6300,9 @@ export class GameState {
   // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===
 
   triggerDadVisit() {
-    if (this.hasPrestige(4) && !this.hasActivePact('dad_fury')) return false; // A Prestigio 4 il Babbo si arrende (tranne col Patto Babbo Furia!)
+    // A Prestigio 4 il Babbo si arrende (tranne col Patto Babbo Furia), ma torna finché la
+    // missione "Sfuggi al Babbo o all'INPS" è da fare: altrimenti servirebbe per forza la malattia.
+    if (this.hasPrestige(4) && !this.hasActivePact('dad_fury') && !this.questNeeds('dad')) return false;
     if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
       return false;
     }

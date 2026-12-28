@@ -1,10 +1,23 @@
-export const APP_VERSION = '5.39.0';
+export const APP_VERSION = '5.40.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.40.0',
+    title: '✨ Meno attese, meno clic',
+    tag: 'ATTUALE',
+    changes: [
+      '📍 "Va\' qui" nel Quest Log: sotto le missioni dei giochi (e di PC e TV) un pulsante porta il Berò davanti al posto giusto, già girato verso il gioco. Non funziona mentre scappi dal Babbo o dall\'INPS.',
+      '📜 In cima a ogni gioco c\'è la riga "Missione" con le partite che mancano (capitolo in corso e Prove del Patron), senza aprire il Quest Log.',
+      '🔁 Padella, Briscola, Balilla e Freccette: a fine partita il pulsante diventa "Rigioca subito", con la stessa puntata.',
+      '⏩ Briscola: quando il mazzo è finito e ti resta una carta sola, la gioca da sola.',
+      '⚡ Balilla: nuova modalità Golden Gol, vince chi segna per primo (4 minuti di gioco invece di 10, quota 1.85x).',
+      '🎁 Raccogli tutto: con 2 o più premi pronti (capitoli, Ricettario, sfide settimanali) nel Da Fare c\'è un pulsante che li incassa tutti insieme.',
+      '👨 Corretto: dal Prestigio 4 il Babbo si arrende, ma ora torna finché hai la missione "Sfuggi al Babbo o all\'INPS" (prima serviva per forza la malattia).',
+    ],
+  },
+  {
     version: '5.39.0',
     title: '🏳️ Arrenditi a Briscola e Balilla',
-    tag: 'ATTUALE',
     changes: [
       '🏳️ Nuovo pulsante "Arrenditi" durante le partite di Briscola e Balilla: la partita finisce subito persa, perdi la puntata e passano i minuti della partita.',
       '✅ La partita arresa conta come giocata: vale per le missioni "Gioca N partite" e per il Rank del gioco.',

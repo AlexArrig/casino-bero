@@ -174,6 +174,8 @@ export const FOOSBALL_RULES = { aiSpeed: 0.45 };
 export const FOOSBALL_MODES = {
   easy: { id: 'easy', label: '🧸 Facile', aiSpeed: 0.3, aiLag: 0.35, ballScale: 0.85, autoGoal: 0.1, mult: 1.1 },
   medium: { id: 'medium', label: '⚽ Media', aiSpeed: FOOSBALL_RULES.aiSpeed, aiLag: 0, ballScale: 1, autoGoal: 0, mult: FOOSBALL_MULT },
+  // Golden Gol (v5.40.0): come Media ma vince chi segna per primo. Partita corta, quota tarata dal simulatore.
+  golden: { id: 'golden', label: '⚡ Golden Gol', aiSpeed: FOOSBALL_RULES.aiSpeed, aiLag: 0, ballScale: 1, autoGoal: 0, mult: 1.85, goals: 1, minutes: 4 },
 };
 export const foosballMode = (id) => FOOSBALL_MODES[id] || FOOSBALL_MODES.medium;
 // Tarati (v5.14.0) sulla mira a mouse: il giocatore medio mira al Triplo 20 senza

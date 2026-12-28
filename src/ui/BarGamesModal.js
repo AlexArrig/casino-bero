@@ -286,7 +286,10 @@ export class BarGamesModal {
   /** Aggiorna il riquadro del rank senza ridisegnare il gioco (Plinko gira dal vivo). */
   _refreshRankBadge() {
     const el = this.root?.querySelector('.game-rank-badge');
-    if (el) el.outerHTML = rankBadgeHtml(this.gameState, this.gameType);
+    if (!el) return;
+    // La riga Missione sta subito sopra il riquadro: si ridisegnano insieme.
+    if (el.previousElementSibling?.classList.contains('game-quest-lines')) el.previousElementSibling.remove();
+    el.outerHTML = rankBadgeHtml(this.gameState, this.gameType);
   }
 
   /** Quota mostrata col rank già dentro (Mercoldì e bonus di progressione inclusi). */
@@ -551,7 +554,7 @@ export class BarGamesModal {
             </div>
             ${this._stakeBarHtml(false)}
             <button type="button" class="btn-primary" data-action="mines-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-              🍳 Prepara le 25 Padelle (${this._validStake()} € · ⏱️ +${GAME_MINUTES.mines}m)
+              ${m.result ? '🔁 Rigioca subito' : '🍳 Prepara le 25 Padelle'} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.mines}m)
             </button>
           `
       }
@@ -1175,6 +1178,21 @@ export class BarGamesModal {
     if (this._briscolaEngine) {
       this._briscolaEngine.setState(b);
     }
+    this._autoPlayLastBriscola();
+  }
+
+  /** Avanti veloce (v5.40.0): con il mazzo finito e una sola carta in mano, la gioca da sola. */
+  _autoPlayLastBriscola() {
+    const b = this._briscola;
+    if (!b.active || b.turn !== 'player' || b.deck.length > 0 || b.playerHand.length !== 1 || b._autoLast) return;
+    b._autoLast = true;
+    const logEl = this.root?.querySelector('[data-ref="briscLog"]');
+    if (logEl) logEl.textContent = `${b.log || ''} ⏩ Ultima carta: la gioco io!`.trim();
+    this._addTimer(() => {
+      b._autoLast = false;
+      if (!this.isOpen || !b.active || b.turn !== 'player' || b.playerHand.length !== 1) return;
+      this._playBriscolaCard(0);
+    }, 700);
   }
 
   _buildBriscolaBody() {
@@ -1202,7 +1220,7 @@ export class BarGamesModal {
           </div>
           ${this._stakeBarHtml(false)}
           <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-            🃏 Dai le Carte vs ${oppName} (${this._validStake()} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
+            ${b.result ? '🔁 Rigioca subito' : '🃏 Dai le Carte'} vs ${oppName} (${this._validStake()} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
           </button>
         </div>
         ${b.result ? `<div class="result-banner ${b.result.tone}"><div class="result-title">${b.result.title}</div><div class="result-quote">${b.result.text}</div></div>` : ''}
@@ -1807,12 +1825,12 @@ export class BarGamesModal {
           </div>
           ${this._stakeBarHtml(false)}
           <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-            ⚽ Metti la Pallina vs ${oppName} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.foosball}m)
+            ${f.result ? '🔁 Rigioca subito' : '⚽ Metti la Pallina'} vs ${oppName} (${this._validStake()} € · ⏱️ +${foosballMode(f.mode).minutes || GAME_MINUTES.foosball}m)
           </button>
         </div>
         ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
         <div class="game-note">
-          ⚽ Al meglio dei 3 gol: muovi le stecche rosse col mouse/dito (o <code>W/S</code>), clicca o premi <code>Spazio</code> per tirare. Vinci <strong>${this._rankQuote(mode.mult, mode.id === 'easy' ? 'easy' : undefined)}x</strong>!${mode.id === 'easy' ? ' 🧸 In Facile l’avversario è lento e distratto, e ogni tanto un tuo tiro parte dritto in porta da solo ✨.' : ''}
+          ⚽ ${mode.goals === 1 ? '⚡ Golden Gol: vince chi segna per primo!' : 'Al meglio dei 3 gol:'} Muovi le stecche rosse col mouse/dito (o <code>W/S</code>), clicca o premi <code>Spazio</code> per tirare. Vinci <strong>${this._rankQuote(mode.mult, mode.id === 'easy' ? 'easy' : undefined)}x</strong>!${mode.id === 'easy' ? ' 🧸 In Facile l’avversario è lento e distratto, e ogni tanto un tuo tiro parte dritto in porta da solo ✨.' : ''}
         </div>
       `;
     }
@@ -1887,7 +1905,7 @@ export class BarGamesModal {
             text: `${oppName} ha fatto rullata illegale (-${f.bet} €)!`,
           };
     }
-    gs.advanceClock(GAME_MINUTES.foosball);
+    gs.advanceClock(foosballMode(f.mode).minutes || GAME_MINUTES.foosball);
     this._addTimer(() => {
       if (this.isOpen) this.render();
     }, 650);
@@ -1903,7 +1921,7 @@ export class BarGamesModal {
         <div class="game-action-bar">
           ${this._stakeBarHtml(false)}
           <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-            🎯 Prendi le 3 Freccette (${this._validStake()} € · ⏱️ +${GAME_MINUTES.darts}m)
+            ${d.result ? '🔁 Rigioca subito' : '🎯 Prendi le 3 Freccette'} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.darts}m)
           </button>
         </div>
         ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}

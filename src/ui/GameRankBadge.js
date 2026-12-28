@@ -9,6 +9,15 @@ function playsWord(key, n) {
   return n === 1 ? 'partita' : 'partite';
 }
 
+/** Righe "Missione" del gioco (capitolo in corso e Prove del Patron): niente Quest Log da aprire. */
+export function gameQuestHtml(gameState, key) {
+  const lines = gameState?.getGameQuestLines?.(key) || [];
+  if (!lines.length) return '';
+  return `<div class="game-quest-lines">${lines
+    .map((l) => `<div class="game-quest-line">📜 <b>Missione</b> · ${l.label}${l.progress ? ` <strong>${l.progress}</strong>` : ''} <small>(${l.source})</small></div>`)
+    .join('')}</div>`;
+}
+
 export function rankBadgeHtml(gameState, key, mode) {
   const info = gameState?.getGameRankInfo?.(key, mode);
   if (!info) return '';
@@ -39,6 +48,7 @@ export function rankBadgeHtml(gameState, key, mode) {
       ? `<div class="cw-badge">🎡 Ruota Pazza ×${cw.mult}: ancora ${cw.winsLeft} ${cw.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'} oggi</div>`
       : '';
   return `
+    ${gameQuestHtml(gameState, key)}
     <div class="game-rank-badge" title="${info.boosted ? '⚡ Gioco in promozione: il rank sale più in fretta' : ''}">
       <div class="game-rank-row">
         <strong>🏅 Rank ${info.rank}/${info.max}</strong>

@@ -7057,3 +7057,32 @@ body.mobile-ui .chat-log {
   opacity: 0.85;
 }
 .game-surrender-btn:hover { opacity: 1; }
+
+/* Missione in cima ai giochi (v5.40.0) */
+.game-quest-lines { display: flex; flex-direction: column; gap: 4px; margin: 0 0 6px; }
+.game-quest-line {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  background: rgba(253, 224, 71, 0.1);
+  color: #fef9c3;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+.game-quest-line strong { color: #fde047; }
+.game-quest-line small { opacity: 0.7; }
+
+/* Va' qui dal Quest Log (v5.40.0) */
+.quest-go {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(253, 224, 71, 0.18);
+  border: 1px solid rgba(253, 224, 71, 0.6);
+  color: #fde047;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quest-go:hover { background: rgba(253, 224, 71, 0.32); }

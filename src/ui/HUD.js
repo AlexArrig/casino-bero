@@ -236,6 +236,11 @@ export class HUD {
 
     this._onQuestClick = (event) => {
       event.stopPropagation();
+      const go = event.target.closest?.('[data-go]');
+      if (go) {
+        this.callbacks.onQuestGo?.(go.dataset.go);
+        return;
+      }
       this.callbacks.onTodoAction?.('progression', null);
     };
     this._elements.questPanel?.addEventListener('click', this._onQuestClick);
@@ -627,7 +632,7 @@ export class HUD {
         </div>
         <div class="quest-hud-sub">${nt ? `${nt.icon} ${nt.title}` : 'Hai completato l’Atto!'}</div>
         <div class="quest-hud-list">
-          <div class="quest-hud-req done">🌟 +${quest.nextPrestige * 10}% permanente su tutto</div>
+          <div class="quest-hud-req done">🌟 +${quest.nextPrestige * 20}% permanente su tutto</div>
           ${
             nt
               ? `<div class="quest-hud-req highlight">${nt.icon} ${nt.shortUnlock}</div>`
@@ -653,7 +658,7 @@ export class HUD {
         (r) => `
           <div class="quest-hud-req ${r.done ? 'done' : ''}">
             <span class="quest-hud-icon">${r.done ? '✅' : '⬜'}</span>
-            <span class="quest-hud-text">${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}${!r.done && r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}</span>
+            <span class="quest-hud-text">${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}${!r.done && r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}${!r.done && r.place ? `<span class="quest-go" role="button" data-go="${r.place}">📍 Va' qui</span>` : ''}</span>
           </div>
         `
       )
@@ -700,6 +705,11 @@ export class HUD {
         key: '',
       });
     } else {
+      // Raccogli tutto: con 2 o più premi pronti, un pulsante solo in cima.
+      const claimCount = gameState.countClaimableRewards?.() || 0;
+      if (claimCount >= 2) {
+        items.push({ action: 'claim-all', label: `🎁 Raccogli tutto (${claimCount} premi)`, tone: 'win', key: '' });
+      }
       if (gameState.hasClaimableChapter?.()) {
         items.push({
           action: 'progression',

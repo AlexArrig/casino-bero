@@ -660,6 +660,7 @@ add('briscolaFast', 'lampo 16', briscolaRtp(true));
 // Giochi di abilità: l'obiettivo vale per il giocatore "medio"; novizio e bravo sono di riferimento.
 for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const sk of Object.keys(SKILLS)) add('foosball', `${sk} · facile`, foosballRtp(sk, 'easy'), { seconds: '—', inModel: false });
+for (const sk of Object.keys(SKILLS)) add('foosball', `${sk} · golden gol`, foosballRtp(sk, 'golden'), { seconds: '—', inModel: false });
 for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
 for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false });
 // Poker: il rank cambia i bot. Rank 1 deve stare in pari; oltre il rank 7 i bot non si allargano più.
