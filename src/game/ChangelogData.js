@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.45.6';
+export const APP_VERSION = '5.45.7';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.6',
+    version: '5.45.7',
     tag: 'ATTUALE',
+    title: '📜 Capitoli più corti',
+    changes: [
+      '✂️ I requisiti dei capitoli sono più leggeri: le quantità valgono circa il 70% di prima (es. 50 mani di Poker → 35, 20 giri di Slot → 14), i giorni minimi l’80%, le vincite del giro il 70%. Se eri a metà, qualche requisito potrebbe essere già fatto!',
+      '🍝 Con la missione “Indovina i piatti” la Friggitora non cucina più quasi sempre un piatto mai visto: tornano spesso i piatti che conosci.',
+      '🎮 “Prova N giochi diversi”: sotto la missione ora c’è l’elenco dei giochi che mancano.',
+    ],
+  },
+  {
+    version: '5.45.6',
     title: '🔉 Voce del Berò al volume giusto',
     changes: [
       '🎚️ La voce dell’INPS ora segue la barra del volume della musica, come la Radio.',

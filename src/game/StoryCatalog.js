@@ -21,7 +21,14 @@ export function storyScale(ascensionLevel = 0) {
 // --- Costruttori di requisiti -------------------------------------------------
 // Ogni requisito: { key, label(gs, s), progress(gs, s), check(gs, s) } con s = storyScale.
 
-const n = (base, s) => Math.max(1, Math.ceil(base * s));
+// Capitoli più corti (v5.45.7): le quantità oltre 2 valgono il 70% (arrotondate, minimo 2),
+// i giorni minimi l'80%, le vincite del giro il 70%, i giochi da provare l'80%.
+const STORY_EFFORT = 0.7;
+const STORY_DAYS_EFFORT = 0.8;
+const n = (base, s) => {
+  const t = base * s;
+  return t <= 2 ? Math.max(1, Math.ceil(t)) : Math.max(2, Math.round(t * STORY_EFFORT));
+};
 const fmt = (v) => formatNum(Math.round(v));
 
 // Le etichette si scrivono al plurale: con quantità 1 passano al singolare.
@@ -85,7 +92,7 @@ const vacTrips = (gs) => Math.max(gs.vacations?.length || 0, gs.getStoryStat?.('
 const vacOrTrips = (gs) => vacTrips(gs) + (gs.getStoryStat?.('dayTrip') || 0);
 // Le Chiavi della Versilia (Prova del Patron) riducono i giorni del 30%.
 const days = (base) => {
-  const target = (gs) => Math.max(1, Math.ceil(base * (gs.getStoryDaysMultiplier?.() ?? 1)));
+  const target = (gs) => Math.max(1, Math.ceil(base * STORY_DAYS_EFFORT * (gs.getStoryDaysMultiplier?.() ?? 1)));
   return {
     key: 'days',
     base,
@@ -120,17 +127,24 @@ const ranks = (rank, count) => {
     check: (gs, s) => read(gs, s) >= count,
   };
 };
-const gamesTried = (count) => {
+const gamesTried = (baseCount) => {
+  const count = Math.max(2, Math.round(baseCount * 0.8));
   const read = (gs) => RANKED_GAMES.filter((g) => gs.getStoryPlays(g.key) > 0).length;
+  // v5.45.7: l'indizio dice quali giochi mancano ancora.
+  const missing = (gs) => RANKED_GAMES.filter((g) => !(gs.getStoryPlays(g.key) > 0));
   return {
     key: `tried_${count}`,
+    hint: (gs) => {
+      const m = missing(gs);
+      return m.length ? `Mancano: ${m.map((g) => `${g.icon} ${g.name}`).join(' · ')}` : '';
+    },
     label: () => `Prova ${count} giochi diversi della Sala Giochi`,
     progress: (gs) => `${Math.min(count, read(gs))}/${count}`,
     check: (gs) => read(gs) >= count,
   };
 };
 const won = (baseEuro) => {
-  const target = (gs) => gs.getScaledPrice(baseEuro);
+  const target = (gs) => Math.round(gs.getScaledPrice(baseEuro) * STORY_EFFORT);
   return {
     key: `won_${baseEuro}`,
     label: (gs) => `Vinci almeno ${fmt(target(gs))} € in questo giro`,
@@ -796,6 +810,7 @@ export function getStoryChapters(prestigeStars = 0, ascensionLevel = 0) {
       label: (gs) => r.label(gs, s),
       progress: (gs) => r.progress(gs, s),
       check: (gs) => r.check(gs, s),
+      hint: r.hint ? (gs) => r.hint(gs, s) : undefined,
     })),
   }));
   return { act, scale: s, patron, chapters: [intro, ...rest] };

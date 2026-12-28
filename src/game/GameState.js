@@ -2617,7 +2617,7 @@ export class GameState {
       const prevClaimed = idx === 0 || this.claimedChapters.includes(chapters[idx - 1].id);
       const reqs = ch.reqs.map((r) => ({
         key: r.key,
-        hint: questHintFor(r.key)?.hint || '',
+        hint: (typeof r.hint === 'function' ? r.hint(this) : '') || questHintFor(r.key)?.hint || '',
         place: questPlaceFor(r.key),
         label: typeof r.label === 'function' ? r.label(this) : r.label,
         progress: typeof r.progress === 'function' ? r.progress(this) : '',
@@ -4222,8 +4222,18 @@ export class GameState {
       {
         extraCandidate: this.hasActivePact('secret_menu'),
         boostSurprisePizza: this.hasPatronTalent('starred_chef'),
+        favorNewWinner: !this._mealGuessQuestActive(),
       }
     );
+  }
+
+  /** Missione di indovinare i piatti in corso, senza una di scoprirne di nuovi (v5.45.7). */
+  _mealGuessQuestActive() {
+    try {
+      return this.questNeeds('meal_wins', 'asc_mealWin', 'story_triplete', 'asc_triplete') && !this.questNeeds('new_dishes');
+    } catch {
+      return false;
+    }
   }
 
   getMoveSpeedMultiplier() {

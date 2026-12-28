@@ -183,6 +183,9 @@ export function generateGameDayMenu(
     !momAway && Array.isArray(discoveredDishes) ? new Set(discoveredDishes) : null;
   const boostPizza = Boolean(options?.boostSurprisePizza);
   const extraCandidate = Boolean(options?.extraCandidate);
+  // v5.45.7: con la missione "Indovina i piatti" il vincitore non preferisce più i piatti mai visti,
+  // così tornano i piatti che il giocatore conosce (restano però tra i candidati).
+  const favorNewWinner = options?.favorNewWinner !== false;
   const candidateCount = extraCandidate ? CANDIDATES_PER_MEAL + 1 : CANDIDATES_PER_MEAL;
   const oddsBonusMult = extraCandidate ? 1.4 : 1;
   const surprisePizzaTonight = !momAway && isSurprisePizzaDinnerDay(dayNumber, runSeed, boostPizza);
@@ -214,7 +217,7 @@ export function generateGameDayMenu(
         }
         // Regola: alta probabilità di piatti ancora non scoperti nel Ricettario
         if (discoveredSet && !discoveredSet.has(d.id)) {
-          w *= 5.0;
+          w *= favorNewWinner ? 5.0 : 1.5;
         }
         return w;
       });
@@ -254,7 +257,7 @@ export function generateGameDayMenu(
       if (!momAway && weekday === 6 && slot.id === 'pranzo' && c.id === 'spaghetti-vongole-p') {
         w *= 3.2;
       }
-      if (discoveredSet && !discoveredSet.has(c.id)) {
+      if (favorNewWinner && discoveredSet && !discoveredSet.has(c.id)) {
         w *= 4.5;
       }
       return w;
