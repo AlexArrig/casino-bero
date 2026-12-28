@@ -24,9 +24,11 @@ export const DUDU_MAX = 20;
  */
 export const DUDU_TRAITS = {
   original: { icon: '⭐', name: 'Il Dudu vero', desc: 'L’originale. Con lui in serra gli altri Dudu lavorano di più.', prod: 12, teamBonus: 0.1 },
-  slow_precise: { icon: '🐢', name: 'Lento ma preciso', desc: 'Va piano, ma non sbaglia mai un vaso.', prod: 9 },
+  // v5.57.0: niente lavoro preferito, ma rende bene ovunque (prima 9 piante senza bonus: il peggiore).
+  slow_precise: { icon: '🐢', name: 'Lento ma preciso', desc: 'Va piano, ma non sbaglia mai un vaso: rende bene in qualunque lavoro.', prod: 13 },
   forklift_king: { icon: '🚜', name: 'Re del muletto', desc: 'Sui bancali vale doppio.', prod: 9, bestTask: 'pallets' },
-  sleepy: { icon: '😴', name: 'Dormiglione', desc: 'Produce poco, ma dorme benissimo. Il Berò lo stima tantissimo.', prod: 6 },
+  // v5.57.0: prima 6 piante e basta.
+  sleepy: { icon: '😴', name: 'Dormiglione', desc: 'Dorme in serra al posto tuo: nessuno nota che manchi, il Sospetto scende un po’ ogni giorno.', prod: 10, suspicion: 1 },
   chatty: { icon: '📣', name: 'Chiacchierone', desc: 'Racconta a tutti che il Berò c’era: il Sospetto scende un po’ ogni giorno.', prod: 8, suspicion: 2 },
   green_thumb: { icon: '🌸', name: 'Pollice verde', desc: 'Annaffiando vale doppio.', prod: 9, bestTask: 'water' },
   window_wizard: { icon: '🪟', name: 'Mago delle finestre', desc: 'Alle finestre del tetto vale doppio.', prod: 9, bestTask: 'vents' },
@@ -51,7 +53,8 @@ export const CAPO_RETIREMENTS = [
 /** Medaglie per assumere il prossimo Dudu (Dudu Due arriva gratis con il Cap.2). */
 export function duduHireCost(currentCount) {
   // v5.50.0: dal decimo Dudu costa sempre 10 Medaglie (prima saliva fino a 19).
-  return Math.min(10, Math.max(2, currentCount));
+  // v5.57.0: tetto a 8 (Privilegi e livelli si contendono le Medaglie, e la Stagione d'Oro chiede 20 Dudu).
+  return Math.min(8, Math.max(2, currentCount));
 }
 
 /** Effetti della giornata sul Sospetto (0–100). */
@@ -146,6 +149,8 @@ export function capoWeekQuota(weekIndex = 0, mandate = 1, bestDaily = 0) {
 
 /** Utili della Serra (euro base, poi scalati) per una settimana in quota. */
 export const CAPO_WEEK_PROFIT = 4000;
+/** v5.57.0: gli utili crescono con la squadra (+8% a ogni Dudu oltre il primo) e con i Mandati (come i capitoli). */
+export const CAPO_WEEK_PROFIT_PER_DUDU = 0.08;
 export const CAPO_WEEK_MEDALS = 2;
 /** Paga in più da Capo per un giorno in ufficio (euro base, poi scalati). */
 export const CAPO_OFFICE_PAY = 300;

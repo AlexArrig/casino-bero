@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.56.0';
+export const APP_VERSION = '5.57.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.56.0',
+    version: '5.57.0',
     tag: 'ATTUALE',
+    title: '⚖️ Capo della Serra ribilanciato',
+    changes: [
+      '💼 Gli utili della settimana crescono con la squadra: +8% per ogni Dudu oltre il primo (×2,5 con 20 Dudu) e +50% a ogni Mandato, come i premi dei capitoli. Prima restavano sempre uguali.',
+      '🐢 Lento ma preciso ora fa 13 piante in qualunque lavoro (prima 9, il più debole di tutti).',
+      '😴 Dormiglione ora fa 10 piante e dorme in serra al posto tuo: il Sospetto scende un po’ ogni giorno (prima 6 piante e basta).',
+      '🤝 Assumere un Dudu costa al massimo 8 Medaglie invece di 10: ora che le Medaglie servono anche per Privilegi e livelli, la Stagione d’Oro (16 e poi 20 Dudu) arriva prima.',
+    ],
+  },
+  {
+    version: '5.56.0',
     title: '🏛️ Privilegi del Capo, Dudu che crescono e premi di Stagione',
     changes: [
       '🏛️ Privilegi del Capo: nell’app Serra si spendono le Medaglie per vantaggi permanenti. 🚗 Autista del Capo (viaggio al Maffucci fino a 6 minuti invece di 25), 📞 Informatore (l’ora esatta del Consiglio), 🗂️ Timbro di presenza (fino a 2 giorni a casa a settimana contano come visita in serra), ⏱️ Alibi pronto (fino a +12 secondi con l’Ispettore), 💼 Rimborsi spese (utili della settimana fino a +50%) e ☕ Caffè del Re (fino a +10% morale ogni mattina). Restano per sempre, anche tra Prestigio, Ascensione e Mandati.',

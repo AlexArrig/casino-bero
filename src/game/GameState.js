@@ -156,6 +156,7 @@ import {
   CAPO_BERO_PROD,
   CAPO_SIGN_SUSPICION,
   CAPO_WEEK_HISTORY,
+  CAPO_WEEK_PROFIT_PER_DUDU,
   CAPO_PRIVILEGES,
   capoPrivilege,
   DUDU_LEVELS,
@@ -3818,7 +3819,10 @@ export class GameState {
     let medals = 0;
     if (ok) {
       const ratio = Math.min(1.5, c.weekProd / Math.max(1, quota));
-      profit = Math.round(this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * (recall ? 0.5 : 1) * (1 + this.getCapoPrivilegeValue('expenses') / 100));
+      const team = 1 + CAPO_WEEK_PROFIT_PER_DUDU * Math.max(0, c.dudus.length - 1);
+      profit = Math.round(
+        this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * team * mandateRewardScale(c.mandate) * (recall ? 0.5 : 1) * (1 + this.getCapoPrivilegeValue('expenses') / 100)
+      );
       medals = recall ? 0 : CAPO_WEEK_MEDALS;
       this._capoStat('weeksOk');
     } else {
