@@ -6947,3 +6947,59 @@ body.mobile-ui .chat-log {
 .av-plane-state.small { font-size: 0.8em; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aviator-stage.gold { box-shadow: 0 0 0 2px #fde047, 0 0 22px rgba(253, 224, 71, 0.55); }
 .aviator-stage.gold .aviator-status { color: #fde047; }
+
+/* === IL MAFFUCCI (v5.35.0, dev) === */
+.maffucci-line {
+  background: rgba(22, 101, 52, 0.18);
+  border-left: 3px solid #4ade80;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.maffucci-chapter {
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.maffucci-chapter.done { color: #fde68a; text-align: center; }
+.maffucci-ch-title { font-weight: 800; color: #86efac; margin-bottom: 6px; }
+.maffucci-req { font-size: 0.92em; opacity: 0.92; margin: 3px 0; }
+.maffucci-req span { opacity: 0.7; }
+.maffucci-req.done { opacity: 0.6; text-decoration: line-through; }
+.maffucci-bar {
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+.maffucci-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+  transition: width 0.05s linear;
+}
+.maffucci-go-btn { margin-bottom: 10px; }
+.drive-overlay {
+  position: fixed;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 60;
+  pointer-events: none;
+}
+.drive-card {
+  background: rgba(10, 14, 24, 0.82);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #ecfdf5;
+  font-weight: 800;
+  padding: 10px 18px;
+  border-radius: 999px;
+}
+.drive-overlay .drive-skip { pointer-events: auto; }

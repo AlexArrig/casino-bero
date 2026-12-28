@@ -187,6 +187,7 @@ export class AuthModal {
                     u.ascensionLevel > 0 ? `🔱${u.ascensionLevel}` : '',
                     u.prestigeStars > 0 ? `⭐${u.prestigeStars}` : '',
                     u.hasRecovery ? '🔑' : '',
+                    u.dev ? '🧪 DEV' : '',
                   ]
                     .filter(Boolean)
                     .join(' ');
@@ -199,9 +200,14 @@ export class AuthModal {
                           <div class="shop-item-desc">Saldo: ${Math.round(u.money || 0).toLocaleString('it-IT')} €</div>
                         </div>
                       </div>
-                      <button type="button" class="shop-buy-btn" data-action="admin-pick" data-user="${escapeHtml(u.username)}">
-                        ${selected ? 'Scelto ✓' : 'Seleziona'}
-                      </button>
+                      <div style="display:flex;gap:6px;flex:0 0 auto">
+                        <button type="button" class="shop-buy-btn" data-action="admin-dev" data-user="${escapeHtml(u.username)}" data-dev="${u.dev ? '0' : '1'}" title="Contenuti in sviluppo">
+                          ${u.dev ? '🧪 Togli dev' : '🧪 Dai dev'}
+                        </button>
+                        <button type="button" class="shop-buy-btn" data-action="admin-pick" data-user="${escapeHtml(u.username)}">
+                          ${selected ? 'Scelto ✓' : 'Seleziona'}
+                        </button>
+                      </div>
                     </div>
                   `;
                 })
@@ -453,6 +459,20 @@ export class AuthModal {
           this._adminSelectedUser = btn.dataset.user || '';
           this.errorMsg = '';
           this.render();
+          return;
+        }
+        if (action === 'admin-dev') {
+          const target = btn.dataset.user || '';
+          const dev = btn.dataset.dev === '1';
+          this.cloudSync.adminSetDev(target, dev).then((res) => {
+            if (res.ok) {
+              const u = this._adminUsers.find((x) => x.username.toLowerCase() === target.toLowerCase());
+              if (u) u.dev = res.dev;
+              this.gameState.notify(`🧪 ${res.username}: contenuti dev ${res.dev ? 'attivi' : 'spenti'}.`, 'info');
+              if (target.toLowerCase() === (this.cloudSync.getUsername() || '').toLowerCase()) this.cloudSync.refreshFlags();
+            } else this.errorMsg = res.error;
+            this.render();
+          });
           return;
         }
         if (action === 'admin-refresh') {

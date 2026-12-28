@@ -10,6 +10,7 @@ const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let recordsTableReady = false;
 let ascensionColReady = false;
 let recoveryTableReady = false;
+let flagsTableReady = false;
 
 function isAdminUser(user) {
   return Boolean(user?.username && user.username.toLowerCase() === ADMIN_USERNAME_LOWER);
@@ -63,6 +64,29 @@ async function storeNewRecoveryCode(db, userId, now) {
     .bind(userId, codeHash, codeSalt, now)
     .run();
   return plainCode;
+}
+
+// Flag per utente (v5.35.0): "dev" = accesso ai contenuti in sviluppo. L'admin è sempre dev.
+async function ensureFlagsTable(db) {
+  if (flagsTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS user_flags (
+        user_id TEXT PRIMARY KEY,
+        dev INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      )`
+    )
+    .run();
+  flagsTableReady = true;
+}
+
+async function getUserFlags(db, user) {
+  if (!user) return { isAdmin: false, dev: false };
+  await ensureFlagsTable(db);
+  const row = await db.prepare('SELECT dev FROM user_flags WHERE user_id = ?1').bind(user.id).first();
+  const isAdmin = isAdminUser(user);
+  return { isAdmin, dev: isAdmin || Boolean(row?.dev) };
 }
 
 async function ensureAscensionColumn(db) {
@@ -1049,6 +1073,41 @@ export default {
         });
       }
 
+      // GET /api/auth/flags: flag dell'utente collegato (admin, dev)
+      if (pathname === '/api/auth/flags' && request.method === 'GET') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        return jsonResponse({ ok: true, ...(await getUserFlags(db, user)) });
+      }
+
+      // POST /api/admin/set-dev (Riservato esclusivamente a AlexArrig!)
+      if (pathname === '/api/admin/set-dev' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Non autenticato' }, 401);
+        if (!isAdminUser(user)) {
+          return jsonResponse({ ok: false, error: 'Accesso riservato all’admin AlexArrig.' }, 403);
+        }
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+        const targetUsername = validateUsername(parsed.data.username);
+        if (!targetUsername) return jsonResponse({ ok: false, error: 'Username non valido.' }, 400);
+        const target = await db
+          .prepare('SELECT id, username FROM users WHERE LOWER(username) = LOWER(?1)')
+          .bind(targetUsername)
+          .first();
+        if (!target) return jsonResponse({ ok: false, error: `Utente ${targetUsername} non trovato.` }, 404);
+        const dev = parsed.data.dev ? 1 : 0;
+        await ensureFlagsTable(db);
+        await db
+          .prepare(
+            `INSERT INTO user_flags (user_id, dev, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(user_id) DO UPDATE SET dev = excluded.dev, updated_at = excluded.updated_at`
+          )
+          .bind(target.id, dev, Date.now())
+          .run();
+        return jsonResponse({ ok: true, username: target.username, dev: Boolean(dev) });
+      }
+
       // GET /api/admin/users (Riservato esclusivamente a AlexArrig!)
       if (pathname === '/api/admin/users' && request.method === 'GET') {
         const user = await getAuthenticatedUser(request, db);
@@ -1058,16 +1117,19 @@ export default {
         }
         await ensureAscensionColumn(db);
         await ensureRecoveryTable(db);
+        await ensureFlagsTable(db);
         const { results } = await db
           .prepare(
             `SELECT u.username, u.created_at,
                     COALESCE(l.money, 0) AS money,
                     COALESCE(l.prestige_stars, 0) AS prestige_stars,
                     COALESCE(l.ascension_level, 0) AS ascension_level,
-                    CASE WHEN r.user_id IS NOT NULL THEN 1 ELSE 0 END AS has_recovery
+                    CASE WHEN r.user_id IS NOT NULL THEN 1 ELSE 0 END AS has_recovery,
+                    COALESCE(f.dev, 0) AS dev
              FROM users u
              LEFT JOIN leaderboard l ON l.user_id = u.id
              LEFT JOIN recovery_codes r ON r.user_id = u.id
+             LEFT JOIN user_flags f ON f.user_id = u.id
              ORDER BY COALESCE(l.money, 0) DESC, u.created_at DESC
              LIMIT 100`
           )
@@ -1082,6 +1144,7 @@ export default {
             prestigeStars: r.prestige_stars || 0,
             ascensionLevel: r.ascension_level || 0,
             hasRecovery: Boolean(r.has_recovery),
+            dev: Boolean(r.dev),
           })),
         });
       }

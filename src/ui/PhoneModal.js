@@ -66,7 +66,7 @@ const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
   { id: 'fun', icon: '📺', label: 'Svago', hint: 'TV & Radio', apps: ['tv', 'radio'] },
-  { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud & Opzioni', apps: ['auth', 'settings'] },
+  { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud & Opzioni', apps: ['auth', 'settings', 'dev'] },
 ];
 
 export class PhoneModal {
@@ -521,6 +521,8 @@ export class PhoneModal {
       radio: { id: 'radio', icon: '📻', label: 'Radio', sub: escapeHtml(radioName), badge: gs.hasRadio ? '' : 'NEW', soft: true },
       auth: { id: 'auth', icon: '☁️', label: 'Cloud', sub: username ? escapeHtml(username) : 'Accedi' },
       settings: { id: 'settings', icon: '⚙️', label: 'Opzioni', sub: 'UI, Audio & Reset' },
+      // Contenuti in sviluppo (v5.35.0): solo con il flag dev dal pannello admin.
+      dev: gs.devMode ? { id: 'dev', icon: '🧪', label: 'Dev', sub: 'Contenuti in arrivo', soft: true } : null,
     };
   }
 

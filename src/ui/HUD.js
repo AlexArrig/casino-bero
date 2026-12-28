@@ -739,6 +739,11 @@ export class HUD {
           key: 'L',
         });
       }
+      const maff = gameState.getMaffucciStatus?.();
+      if (maff && !maff.done) {
+        const req = maff.reqs.find((r) => !r.done);
+        if (req) items.push({ action: 'maffucci', label: `🌱 Maffucci · ${req.label} (${req.progress})`, tone: 'gold' });
+      }
       if (gameState.getSurprisePartyStage?.() === 'dark') {
         items.push({ action: 'surprise-dark', label: '🕯️ Luci spente… vai in Cucina', tone: 'gold' });
       }

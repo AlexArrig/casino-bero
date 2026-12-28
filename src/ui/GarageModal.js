@@ -296,9 +296,24 @@ export class GarageModal {
       `;
     }
 
+    // Il Maffucci (v5.35.0, dev): dopo la chiamata del Capo della Serra si parte da qui.
+    if (gs.isMaffucciArcOpen?.()) {
+      const body = this.root.querySelector('.modal-body');
+      body?.insertAdjacentHTML(
+        'afterbegin',
+        `<button type="button" class="btn-primary big-tap-btn maffucci-go-btn" data-action="maffucci-trip">🌱 Vai al Maffucci (Serra & Uffici)</button>`
+      );
+    }
+
     this.root.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
+        if (action === 'maffucci-trip') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenMaffucci?.();
+          return;
+        }
         if (action === 'close') {
           this.close();
           return;

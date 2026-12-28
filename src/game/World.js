@@ -9,6 +9,7 @@ import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
+import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, MAFFUCCI_ORIGIN, MAFFUCCI_ROAD } from './entities/MaffucciZone.js';
 
 function createCarpetTexture() {
   const canvas = document.createElement('canvas');
@@ -146,6 +147,7 @@ export class World {
     this._buildDadNpc();
     this._buildKitchenExtras();
     this._buildSurpriseParty();
+    this._buildMaffucciZone();
     this._spawnGameStations();
 
     this.particles = new ParticleSystem(this.scene);
@@ -755,6 +757,103 @@ export class World {
     });
   }
 
+  // === IL MAFFUCCI (v5.35.0, DEV) ===
+  // Zona lontana (x ≈ 500): collisioni e confini propri, luce da esterno e viaggio in motorino/Jeep.
+  _buildMaffucciZone() {
+    this._maffucci = new MaffucciZone({
+      onTask: (id) => this.callbacks.onMaffucciTask?.(id),
+      onTalk: (id) => this.callbacks.onMaffucciTalk?.(id),
+      onReception: () => this.callbacks.onMaffucciReception?.(),
+      onCouncilDoor: () => this.callbacks.onMaffucciCouncilDoor?.(),
+      onCouncil: () => this.callbacks.onMaffucciCouncil?.(),
+      onGoHome: () => this.callbacks.onMaffucciGoHome?.(),
+    });
+    this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup });
+    this.root.add(this._maffucci.group);
+    this.interactableMeshes.push(...this._maffucci.interactableMeshes);
+    this._drive = null;
+    // Mezzo che guida durante il viaggio (copie del Liberty e della Jeep del garage).
+    this._driveScooter = this._scooterGroup ? this._scooterGroup.clone(true) : null;
+    this._driveJeep = this._jeepGroup ? this._jeepGroup.clone(true) : null;
+    for (const v of [this._driveScooter, this._driveJeep]) {
+      if (!v) continue;
+      v.visible = false;
+      this.root.add(v);
+    }
+  }
+
+  isInMaffucci(pos) {
+    return Boolean(pos && pos.x > 300);
+  }
+
+  getMaffucciArrival() {
+    return MAFFUCCI_ARRIVAL;
+  }
+
+  /**
+   * Viaggio in mezzo: la camera segue il Liberty o la Jeep lungo la strada del Maffucci.
+   * toMaffucci = true: arrivo al parcheggio; false: partenza verso casa. Chiama onDone alla fine.
+   */
+  startMaffucciDrive({ vehicle = 'scooter', toMaffucci = true, onDone } = {}) {
+    const model = vehicle === 'jeep' ? this._driveJeep : this._driveScooter;
+    const { startX, endX, z } = MAFFUCCI_ROAD;
+    const ox = MAFFUCCI_ORIGIN.x;
+    this._maffucci?.setParkedVehicle(toMaffucci ? null : null);
+    this._drive = {
+      model,
+      vehicle,
+      fromX: ox + (toMaffucci ? startX : endX),
+      toX: ox + (toMaffucci ? endX : startX),
+      z: z + (toMaffucci ? 1.6 : -1.6),
+      t: 0,
+      duration: 9,
+      onDone,
+      toMaffucci,
+    };
+    if (model) {
+      model.visible = true;
+      // Il modello del garage guarda -X (Jeep) / è ruotato (Liberty): lo orientiamo sulla strada.
+      model.rotation.set(0, toMaffucci ? Math.PI / 2 : -Math.PI / 2, 0);
+    }
+    return true;
+  }
+
+  skipMaffucciDrive() {
+    if (this._drive) this._drive.t = this._drive.duration;
+  }
+
+  isDriving() {
+    return Boolean(this._drive);
+  }
+
+  /** Aggiorna il viaggio e la camera. Restituisce true finché si guida. */
+  updateMaffucciDrive(dt, camera) {
+    const d = this._drive;
+    if (!d) return false;
+    d.t = Math.min(d.duration, d.t + dt);
+    const k = d.t / d.duration;
+    const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const x = d.fromX + (d.toX - d.fromX) * ease;
+    const dir = Math.sign(d.toX - d.fromX) || 1;
+    if (d.model) {
+      d.model.position.set(x, 0, d.z);
+      if (d.vehicle === 'scooter') d.model.rotation.z = Math.sin(d.t * 3) * 0.03;
+    }
+    if (camera) {
+      const back = d.vehicle === 'jeep' ? 9 : 6;
+      camera.position.set(x - dir * back, d.vehicle === 'jeep' ? 3.6 : 2.6, d.z + 2.2);
+      camera.lookAt(x + dir * 6, 1.1, d.z);
+    }
+    if (d.t >= d.duration) {
+      if (d.model) d.model.visible = false;
+      this._drive = null;
+      if (d.toMaffucci) this._maffucci?.setParkedVehicle(d.vehicle);
+      d.onDone?.();
+      return false;
+    }
+    return true;
+  }
+
   // === FESTA A SORPRESA (v5.34.0) ===
   // Torta su piedistallo al centro della Cucina e 20 copie della Friggitora (stesso modello dei
   // fornelli) in due cerchi. Si vede solo quando GameState.getSurprisePartyStage() è attivo.
@@ -1353,16 +1452,14 @@ export class World {
   }
 
   resolveCollisions(x, z, radius) {
-    let nextX = Math.max(
-      this.westX + radius + 0.15,
-      Math.min(this.garageEastX - radius - 0.15, x)
-    );
-    let nextZ = Math.max(
-      this.kitchenNorthZ + radius + 0.15,
-      Math.min(this.bedroomSouthZ - radius - 0.15, z)
-    );
+    const inMaffucci = x > 300 && this._maffucci;
+    const b = inMaffucci
+      ? MAFFUCCI_BOUNDS
+      : { minX: this.westX, maxX: this.garageEastX, minZ: this.kitchenNorthZ, maxZ: this.bedroomSouthZ };
+    let nextX = Math.max(b.minX + radius + 0.15, Math.min(b.maxX - radius - 0.15, x));
+    let nextZ = Math.max(b.minZ + radius + 0.15, Math.min(b.maxZ - radius - 0.15, z));
 
-    for (const box of this.colliders) {
+    for (const box of inMaffucci ? this._maffucci.colliders : this.colliders) {
       if (box.isActive && !box.isActive()) continue;
       const closestX = Math.max(box.minX, Math.min(nextX, box.maxX));
       const closestZ = Math.max(box.minZ, Math.min(nextZ, box.maxZ));
@@ -1475,6 +1572,8 @@ export class World {
     this.particles?.update(dt);
     this._updateDayLighting(gameState, dt);
     this._updateSurpriseParty(dt, gameState, playerPos);
+    this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive);
+    if (this._inMaffucci) this._maffucci?.update(dt, gameState, playerPos);
     this._syncLightProxies();
   }
 
@@ -1510,6 +1609,12 @@ export class World {
       targetWarm = 46;
     }
 
+    // Al Maffucci si è all'aperto: cielo, più luce e meno nebbia.
+    if (this._inMaffucci) {
+      this._targetBgColor.copy(this._targetSkyColor);
+      targetHemi = Math.max(targetHemi, 1.25);
+      targetDir = Math.max(targetDir, 1.1);
+    }
     // Festa a sorpresa: casa al buio finché non entri in Cucina.
     if (gameState?.getSurprisePartyStage?.() === 'dark') {
       this._targetBgColor.setHex(0x030206);
@@ -1523,6 +1628,11 @@ export class World {
     }
     if (this.scene.fog && this.scene.fog.color) {
       this.scene.fog.color.lerp(this._targetBgColor, lerpRate);
+      if (this.scene.fog.isFogExp2) {
+        if (this._baseFogDensity == null) this._baseFogDensity = this.scene.fog.density;
+        const targetDensity = this._inMaffucci ? 0.0045 : this._baseFogDensity;
+        this.scene.fog.density += (targetDensity - this.scene.fog.density) * Math.min(1, dt * 4);
+      }
     }
     if (this._hemiLight) {
       this._hemiLight.intensity += (targetHemi - this._hemiLight.intensity) * lerpRate;

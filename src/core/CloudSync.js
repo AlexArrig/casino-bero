@@ -6,6 +6,8 @@ export class CloudSync {
     this.status = this.session ? 'saved' : 'guest';
     this._saveTimer = null;
     this._listeners = new Set();
+    // Flag dal server (v5.35.0): dev = contenuti in sviluppo. Letti da /api/auth/flags.
+    this.flags = { isAdmin: false, dev: false };
   }
 
   _loadSession() {
@@ -151,6 +153,42 @@ export class CloudSync {
     }
   }
 
+  isDev() {
+    return Boolean(this.isLoggedIn() && (this.flags.dev || this.isAdmin()));
+  }
+
+  async refreshFlags() {
+    if (!this.session?.token) {
+      this.flags = { isAdmin: false, dev: false };
+      return this.flags;
+    }
+    try {
+      const res = await fetch('/api/auth/flags', { headers: { Authorization: `Bearer ${this.session.token}` } });
+      const data = await res.json();
+      if (res.ok && data.ok) this.flags = { isAdmin: Boolean(data.isAdmin), dev: Boolean(data.dev) };
+    } catch {
+      // offline: restano quelli di prima
+    }
+    for (const handler of this._listeners) handler({ status: this.status, session: this.session, flags: this.flags });
+    return this.flags;
+  }
+
+  async adminSetDev(username, dev) {
+    if (!this.session?.token) return { ok: false, error: 'Non autenticato' };
+    try {
+      const res = await fetch('/api/admin/set-dev', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.session.token}` },
+        body: JSON.stringify({ username, dev: Boolean(dev) }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return { ok: false, error: data.error || 'Modifica fallita' };
+      return { ok: true, username: data.username, dev: data.dev };
+    } catch {
+      return { ok: false, error: 'Errore di rete' };
+    }
+  }
+
   async adminListUsers() {
     if (!this.session?.token) return { ok: false, users: [], error: 'Non autenticato' };
     try {
@@ -196,6 +234,7 @@ export class CloudSync {
     }
     this._persistSession({ token: data.token, username: data.username });
     this._setStatus('saved');
+    this.refreshFlags();
     return { ok: true, username: data.username, save: data.save };
   }
 
@@ -205,6 +244,7 @@ export class CloudSync {
       this._saveTimer = null;
     }
     const token = this.session?.token;
+    this.flags = { isAdmin: false, dev: false };
     this._persistSession(null);
     this._setStatus('guest');
 

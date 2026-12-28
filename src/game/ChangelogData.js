@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.34.3';
+export const APP_VERSION = '5.35.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.35.0',
+    title: '🌱 Il Maffucci (anteprima per i tester)',
+    tag: 'ATTUALE',
+    changes: [
+      '🧪 Nuovo profilo "dev": chi lo ha può provare i contenuti in arrivo prima di tutti, dall\'app 🧪 Dev nella cartella Sistema del telefono.',
+      '📞 Dopo l\'Ascensione V ti chiama il Capo della Serra: si licenzia e il Consiglio del Maffucci ti convoca per un colloquio.',
+      '🛵 Dal Garage prendi il Liberty o la Jeep e guidi fino al Maffucci, con serre, uffici e parcheggio.',
+      '🌿 5 nuovi capitoli: lavori in serra, chiacchiere con gli operatori e con le ragazze che invasano i fiori, la reception degli uffici e il tavolo del Consiglio da 20 posti.',
+      '👔 Il quinto capitolo finisce con te nominato Capo della Serra (il nuovo gioco da Capo arriva più avanti).',
+    ],
+  },
+  {
     version: '5.34.3',
     title: '😴 Gli aggiornamenti arrivano mentre dormi',
-    tag: 'ATTUALE',
     changes: [
       '😴 Niente più schermata di aggiornamento con il conto alla rovescia in mezzo alla partita: quando esce una nuova versione compare solo un piccolo avviso.',
       '🛏️ La nuova versione si installa da sola quando vai a dormire: salvataggio (anche sul cloud), ricarica e ti risvegli nel giorno nuovo.',

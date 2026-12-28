@@ -49,6 +49,7 @@ import { getEmoteById } from './game/AvatarCatalog.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 import { ChatPanel } from './ui/ChatPanel.js';
 import { installQuestHighlighter } from './ui/QuestHighlighter.js';
+import { MaffucciModal } from './ui/MaffucciModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -116,6 +117,7 @@ async function bootstrap() {
   let tvHubModal = null;
   let progressionModal = null;
   let birthdayModal = null;
+  let maffucciModal = null;
   let slotModal = null;
   let barGamesModal = null;
   let radioModal = null;
@@ -174,6 +176,7 @@ async function bootstrap() {
       radioModal,
       wardrobeModal,
       playerInspectModal,
+      maffucciModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -459,6 +462,76 @@ async function bootstrap() {
   // Aggiornamento in attesa (v5.34.3): si installa solo mentre il Berò dorme. Impostato più sotto.
   let installUpdateWhileSleeping = null;
 
+  // === IL MAFFUCCI (v5.35.0, DEV) ===
+  const maffucciQueue = [];
+  const openMaffucci = (view) => {
+    input.exitPointerLock();
+    input.resetInputs();
+    if (!maffucciModal?.isOpen) closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    maffucciModal?.open(view);
+  };
+  let driveOverlay = null;
+  const showDriveOverlay = (text) => {
+    driveOverlay?.remove();
+    driveOverlay = document.createElement('div');
+    driveOverlay.className = 'drive-overlay';
+    driveOverlay.innerHTML = `<div class="drive-card">${text}</div><button type="button" class="btn-secondary drive-skip">⏩ Salta il viaggio</button>`;
+    driveOverlay.querySelector('.drive-skip').addEventListener('click', () => world.skipMaffucciDrive());
+    document.body.appendChild(driveOverlay);
+  };
+  const hideDriveOverlay = () => {
+    driveOverlay?.remove();
+    driveOverlay = null;
+  };
+  const driveToMaffucci = (vehicle) => {
+    const res = gameState.travelToMaffucci(vehicle);
+    if (!res.ok) {
+      gameState.notify(res.message, 'error');
+      resumeExploration();
+      return;
+    }
+    closeAllModals();
+    input.exitPointerLock();
+    input.resetInputs();
+    gameState.setMode(GameMode.MODAL);
+    if (res.vehicle === 'jeep') sound.playHonk();
+    showDriveOverlay(res.vehicle === 'jeep' ? '🚙 In Jeep verso il Maffucci…' : '🛵 Col Liberty verso il Maffucci…');
+    world.startMaffucciDrive({
+      vehicle: res.vehicle,
+      toMaffucci: true,
+      onDone: () => {
+        hideDriveOverlay();
+        const a = world.getMaffucciArrival();
+        player.position.set(a.x, 0, a.z);
+        player.yaw = a.yaw;
+        player.pitch = -0.04;
+        if (maffucciQueue.length) openMaffucci(maffucciQueue.shift());
+        else resumeExploration();
+      },
+    });
+  };
+  const driveHomeFromMaffucci = () => {
+    const vehicle = gameState.maffucciVehicle || 'scooter';
+    if (!gameState.travelHomeFromMaffucci().ok) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    gameState.setMode(GameMode.MODAL);
+    showDriveOverlay('🏠 Si torna a casa…');
+    world.startMaffucciDrive({
+      vehicle,
+      toMaffucci: false,
+      onDone: () => {
+        hideDriveOverlay();
+        // Si scende in garage, davanti alla porta della Cucina.
+        player.position.set(12.6, 0, -2.3);
+        player.yaw = Math.PI / 2;
+        player.pitch = -0.04;
+        resumeExploration();
+      },
+    });
+  };
+
   const commitSleepToNextDay = () => {
     if (blockIfJuveLive()) {
       resumeExploration();
@@ -502,6 +575,27 @@ async function bootstrap() {
     onOpenGarage: openGarage,
     onOpenRadio: openRadio,
     onOpenWardrobe: () => openWardrobe('shirt'),
+    onMaffucciTask: (id) => openMaffucci({ type: 'task', id }),
+    onMaffucciTalk: (id) => {
+      const result = gameState.talkMaffucciPerson(id);
+      if (result.ok) openMaffucci({ type: 'talk', result });
+    },
+    onMaffucciReception: () => openMaffucci({ type: 'reception', result: gameState.maffucciReception() }),
+    onMaffucciCouncilDoor: () => {
+      if ((gameState.maffucci?.chapter || 1) < 5) gameState.notify('🔒 La Sala del Consiglio è chiusa: prima passa dalla reception.', 'info');
+    },
+    onMaffucciCouncil: () => {
+      if ((gameState.maffucci?.chapter || 1) < 5) {
+        gameState.notify('🔒 Non è ancora il tuo turno al Consiglio.', 'info');
+        return;
+      }
+      if (gameState.maffucci.isCapo) {
+        gameState.notify('👔 Il Consiglio ti saluta, Capo della Serra!', 'win');
+        return;
+      }
+      openMaffucci({ type: 'council' });
+    },
+    onMaffucciGoHome: () => driveHomeFromMaffucci(),
     onOpenAviator: () => openConsoleMiniGame('aviator', false),
     onToggleAcHeater: () => {
       if (blockIfJuveLive()) return;
@@ -656,6 +750,7 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
     onOpenShop: () => openStation('shop'),
     onOpenVersilia: (tab) => openVersilia(tab),
+    onOpenMaffucci: () => openMaffucci({ type: 'travel' }),
   });
   garageModal.init();
 
@@ -693,6 +788,34 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
   });
   juveModal.init();
+
+  maffucciModal = new MaffucciModal(modalContainer, gameState, {
+    onClose: () => {
+      if (maffucciQueue.length) {
+        setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
+        return;
+      }
+      resumeExploration();
+    },
+    onTravel: (vehicle) => driveToMaffucci(vehicle),
+  });
+  maffucciModal.init();
+  // I capitoli completati vanno in coda: compaiono quando chiudi il dialogo o finisci il viaggio.
+  gameState.on('maffucciChapter', ({ num, reward, isCapo }) => {
+    maffucciQueue.push({ type: 'chapter', num, reward, isCapo });
+    setTimeout(() => {
+      if (maffucciQueue.length && !maffucciModal.isOpen && !world.isDriving() && gameState.mode === GameMode.PLAYING) {
+        openMaffucci(maffucciQueue.shift());
+      }
+    }, 0);
+  });
+  // Chiamata del Capo della Serra: appena torni a giocare dopo l'Ascensione V (o la simulazione dev).
+  setInterval(() => {
+    if (gameState.mode === GameMode.PLAYING && gameState.shouldShowMaffucciCall() && !maffucciModal.isOpen) {
+      sound.playWhatsApp?.();
+      openMaffucci({ type: 'call' });
+    }
+  }, 3000);
 
   daySummaryModal = new DaySummaryModal(modalContainer, gameState, {
     onConfirmSleep: commitSleepToNextDay,
@@ -843,6 +966,7 @@ async function bootstrap() {
       else if (app === 'recipes') openProgression('recipes');
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
+      else if (app === 'dev' && gameState.devMode) openMaffucci({ type: 'dev' });
     },
   });
   phoneModal.init();
@@ -911,7 +1035,12 @@ async function bootstrap() {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
-        else if (action === 'surprise-dark') gameState.notify('🕯️ Le luci sono tutte spente… ma in Cucina brilla qualcosa. Vai a vedere!', 'info');
+        else if (action === 'maffucci') {
+          const st = gameState.getMaffucciStatus();
+          const req = st?.reqs.find((r) => !r.done);
+          if (!gameState.atMaffucci && req?.key === 'arrived') openMaffucci({ type: 'travel' });
+          else if (req) gameState.notify(`👉 ${req.hint}`, 'info');
+        } else if (action === 'surprise-dark') gameState.notify('🕯️ Le luci sono tutte spente… ma in Cucina brilla qualcosa. Vai a vedere!', 'info');
         else if (action === 'progression') openProgression('chapters');
         else if (action === 'recipes') openProgression('recipes');
         else if (action === 'tv-tg') openTvHub('tg');
@@ -936,7 +1065,10 @@ async function bootstrap() {
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
   let lastCloudUsername = cloudSync.getUsername() || '';
+  // Flag dev dal server (v5.35.0): sblocca i contenuti in sviluppo.
+  if (cloudSync.isLoggedIn()) cloudSync.refreshFlags();
   cloudSync.onStatusChange((payload) => {
+    gameState.setDevMode(cloudSync.isDev());
     hud.setCloudStatus(payload);
     const nextUser = payload?.session?.username || '';
     if (nextUser !== lastCloudUsername) {
@@ -1431,6 +1563,7 @@ async function bootstrap() {
         }
       }
     }
+    if (world.isDriving()) world.updateMaffucciDrive(dt, engine.camera);
     world.update(dt, gameState, player.position);
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
     remotePlayers.update(dt);
@@ -1471,6 +1604,7 @@ async function bootstrap() {
       const juveLive = gameState.isJuventusMatchActive();
       if (
         !juveLive &&
+        !gameState.atMaffucci &&
         gameState.leaveType === 'sick' &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
@@ -1481,6 +1615,7 @@ async function bootstrap() {
         gameState.triggerInpsVisit();
       } else if (
         !juveLive &&
+        !gameState.atMaffucci &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
         !gameState.todayFlags.dadTriggeredToday &&
@@ -1491,6 +1626,7 @@ async function bootstrap() {
         gameState.triggerDadVisit();
       } else if (
         !juveLive &&
+        !gameState.atMaffucci &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
         !gameState.todayFlags.microEventTriggeredToday &&

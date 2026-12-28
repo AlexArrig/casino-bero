@@ -122,6 +122,15 @@ import {
   getAvatarRewardsForChapter,
   sanitizeAvatarPayload,
 } from './AvatarCatalog.js';
+import {
+  MAFFUCCI_MIN_ASCENSION,
+  MAFFUCCI_TRAVEL_MIN,
+  MAFFUCCI_TASK_MIN,
+  MAFFUCCI_TASKS,
+  MAFFUCCI_PEOPLE,
+  MAFFUCCI_CHAPTERS,
+  getMaffucciChapter,
+} from './MaffucciCatalog.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -513,6 +522,10 @@ export class GameState {
     // Eventi live temporanei (Visita Fiscale INPS & Visita del Babbo)
     this.inpsAlert = { active: false, timeLeft: 0 };
     this.dadAlert = { active: false, timeLeft: 0 };
+    // Maffucci (v5.35.0): flag dev dal server e posizione "al Maffucci" (non salvati).
+    this.devMode = false;
+    this.atMaffucci = false;
+    this.maffucciVehicle = 'scooter';
 
     const saved = this._loadLocalSave();
     this._applySaveObject(saved, false);
@@ -735,6 +748,7 @@ export class GameState {
       ? [...new Set(saved.patronPurchases)]
       : [];
     this.legend = this._sanitizeLegend(saved?.legend);
+    this.maffucci = this._sanitizeMaffucci(saved?.maffucci);
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -999,6 +1013,7 @@ export class GameState {
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
       legend: this.legend,
+      maffucci: this.maffucci,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -2421,6 +2436,7 @@ export class GameState {
       houseTheme: nextTheme,
       patronPurchases: [],
       legend: this._nextLegend({ forAscension: nextAsc }),
+      maffucci: this.maffucci,
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -2714,6 +2730,267 @@ export class GameState {
    * Missione "Usa la Carta del Maffucci": la famiglia chiede la benzina se oggi la Carta non si può
    * usare in nessun modo, e in ogni caso almeno un giorno ogni 3 (v5.31.1). Un parente per ogni uso mancante, più 2-3 in più.
    */
+  // === IL MAFFUCCI (v5.35.0, contenuto DEV) ===
+  // Arco dopo l'Ascensione V: chiamata del Capo della Serra, viaggio in serra, 5 capitoli fino a
+  // diventare Capo della Serra. Finché è in sviluppo serve il flag dev (devMode, dal server).
+
+  _sanitizeMaffucci(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const map = (m) => {
+      const out = {};
+      if (m && typeof m === 'object') for (const [k, v] of Object.entries(m)) if (v) out[String(k).slice(0, 24)] = v === true ? true : Number(v) || true;
+      return out;
+    };
+    return {
+      devSim: Boolean(src.devSim),
+      callSeen: Boolean(src.callSeen),
+      chapter: Math.max(1, Math.min(MAFFUCCI_CHAPTERS.length + 1, Math.floor(Number(src.chapter) || 1))),
+      arrived: Math.max(0, Math.floor(Number(src.arrived) || 0)),
+      tasksDone: map(src.tasksDone),
+      taskDay: map(src.taskDay),
+      talked: map(src.talked),
+      info: map(src.info),
+      reception: Math.max(0, Math.floor(Number(src.reception) || 0)),
+      council: Math.max(0, Math.floor(Number(src.council) || 0)),
+      isCapo: Boolean(src.isCapo),
+    };
+  }
+
+  /** Flag dev del server (non salvato): lo imposta main.js da CloudSync. */
+  setDevMode(on) {
+    const next = Boolean(on);
+    if (this.devMode === next) return;
+    this.devMode = next;
+    this._emit('stateChange');
+  }
+
+  isMaffucciArcOpen() {
+    if (!this.devMode) return false;
+    const m = this.maffucci || this._sanitizeMaffucci(null);
+    return (this.ascensionLevel || 0) >= MAFFUCCI_MIN_ASCENSION || m.devSim;
+  }
+
+  shouldShowMaffucciCall() {
+    return this.isMaffucciArcOpen() && !this.maffucci.callSeen && this.dayPhase !== DayPhase.MORNING;
+  }
+
+  markMaffucciCallSeen() {
+    if (!this.maffucci.callSeen) {
+      this.maffucci.callSeen = true;
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+  }
+
+  getMaffucciProgress() {
+    const m = this.maffucci;
+    return {
+      arrived: m.arrived,
+      tasks: Object.keys(m.tasksDone).length,
+      talks: Object.keys(m.talked).length,
+      info: Object.keys(m.info).length,
+      reception: m.reception,
+      council: m.council,
+    };
+  }
+
+  /** Capitolo in corso con i requisiti e il loro avanzamento (null se l'arco non è aperto). */
+  getMaffucciStatus() {
+    if (!this.isMaffucciArcOpen()) return null;
+    const m = this.maffucci;
+    const prog = this.getMaffucciProgress();
+    const ch = getMaffucciChapter(m.chapter);
+    const reqs = ch
+      ? ch.reqs.map((r) => {
+          const have = Math.min(r.need, prog[r.key] || 0);
+          return { ...r, label: r.label.replace('{n}', r.need), have, done: have >= r.need, progress: `${have}/${r.need}` };
+        })
+      : [];
+    return {
+      chapter: m.chapter,
+      total: MAFFUCCI_CHAPTERS.length,
+      data: ch,
+      reqs,
+      isCapo: m.isCapo,
+      done: m.chapter > MAFFUCCI_CHAPTERS.length,
+      atMaffucci: Boolean(this.atMaffucci),
+    };
+  }
+
+  _checkMaffucciChapter() {
+    let advanced = false;
+    for (let guard = 0; guard < MAFFUCCI_CHAPTERS.length; guard += 1) {
+      const st = this.getMaffucciStatus();
+      if (!st || st.done || !st.reqs.every((r) => r.done)) break;
+      const ch = st.data;
+      const reward = this.getScaledPrice(ch.rewardEuro);
+      this.money += reward;
+      this.totalWon += reward;
+      this.maffucci.chapter += 1;
+      if (ch.num === MAFFUCCI_CHAPTERS.length) this.maffucci.isCapo = true;
+      advanced = true;
+      this._emit('chipsChange', { chips: this.money, delta: reward });
+      this._emit('sound', 'missionPassed');
+      this._emit('confetti');
+      this._emit('maffucciChapter', { num: ch.num, reward, isCapo: this.maffucci.isCapo });
+      this.notify(`🌱 Maffucci · Capitolo ${ch.num} completato: ${ch.icon} ${ch.name} (+${reward.toLocaleString('it-IT')} €)!`, 'win');
+    }
+    if (advanced) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+    return advanced;
+  }
+
+  getMaffucciVehicles() {
+    const out = [];
+    if (this.scooterOwned) out.push('scooter');
+    if (this.jeep?.owned && !this.isJeepAtMechanic()) out.push('jeep');
+    // In prova (dev) si può andare anche senza mezzi: si prende il Liberty "di prova".
+    if (!out.length && this.devMode) out.push('scooter');
+    return out;
+  }
+
+  canTravelToMaffucci() {
+    if (!this.isMaffucciArcOpen()) return { ok: false, message: 'Il Maffucci non ti ha ancora convocato.' };
+    if (this.atMaffucci) return { ok: false, message: 'Sei già al Maffucci.' };
+    if (this.dayPhase === DayPhase.MORNING) return { ok: false, message: 'Prima finisci la routine del mattino.' };
+    if (this.isJuventusMatchActive?.()) return { ok: false, message: 'Gioca la Juventus: dopo la partita!' };
+    if (this.currentMinutes + MAFFUCCI_TRAVEL_MIN * 2 > this.getBedtimeMinutes()) {
+      return { ok: false, message: 'È troppo tardi: la serra a quest’ora è chiusa.' };
+    }
+    if (!this.getMaffucciVehicles().length) return { ok: false, message: 'Ti serve il Liberty 150S o la Jeep Avenger.' };
+    return { ok: true };
+  }
+
+  travelToMaffucci(vehicle = 'scooter') {
+    const chk = this.canTravelToMaffucci();
+    if (!chk.ok) return chk;
+    const vehicles = this.getMaffucciVehicles();
+    const v = vehicles.includes(vehicle) ? vehicle : vehicles[0];
+    this.atMaffucci = true;
+    this.maffucciVehicle = v;
+    this.maffucci.arrived += 1;
+    this.markMaffucciCallSeen();
+    this.advanceClock(MAFFUCCI_TRAVEL_MIN);
+    this._checkMaffucciChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, vehicle: v };
+  }
+
+  travelHomeFromMaffucci() {
+    if (!this.atMaffucci) return { ok: false };
+    this.atMaffucci = false;
+    this.advanceClock(MAFFUCCI_TRAVEL_MIN);
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  getMaffucciTaskState(id) {
+    const t = MAFFUCCI_TASKS.find((x) => x.id === id);
+    if (!t) return null;
+    return {
+      ...t,
+      pay: this.getScaledPrice(t.pay),
+      doneToday: Number(this.maffucci.taskDay[id]) === this.dayNumber,
+      everDone: Boolean(this.maffucci.tasksDone[id]),
+    };
+  }
+
+  doMaffucciTask(id) {
+    const t = this.getMaffucciTaskState(id);
+    if (!t || !this.atMaffucci) return { ok: false, message: 'Qui non c’è niente da fare.' };
+    if (t.doneToday) return { ok: false, message: `${t.icon} L’hai già fatto oggi: torna domani.` };
+    this.maffucci.taskDay[id] = this.dayNumber;
+    this.maffucci.tasksDone[id] = true;
+    this.money += t.pay;
+    this.totalWon += t.pay;
+    this.advanceClock(MAFFUCCI_TASK_MIN);
+    this._emit('chipsChange', { chips: this.money, delta: t.pay });
+    this._emit('sound', 'win');
+    this.notify(`${t.icon} ${t.name}: fatto! +${t.pay.toLocaleString('it-IT')} €`, 'win');
+    this._checkMaffucciChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, pay: t.pay };
+  }
+
+  /** Due chiacchiere con chi lavora in serra. Dal Cap.3 chi sa qualcosa del Consiglio te lo dice. */
+  talkMaffucciPerson(id) {
+    const p = MAFFUCCI_PEOPLE.find((x) => x.id === id);
+    if (!p) return { ok: false };
+    const m = this.maffucci;
+    const times = Number(m.talked[id]) || 0;
+    m.talked[id] = times + 1;
+    const canTellInfo = m.chapter >= 3 && p.info;
+    const newInfo = canTellInfo && !m.info[id];
+    if (canTellInfo) m.info[id] = true;
+    const line = canTellInfo ? p.info : p.lines[times % p.lines.length];
+    this._checkMaffucciChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, person: p, line, newInfo };
+  }
+
+  maffucciReception() {
+    const m = this.maffucci;
+    if (m.chapter < 4) return { ok: false, message: '"Ha un appuntamento? No? Allora torni quando la chiamano."' };
+    if (!m.reception) m.reception = 1;
+    this._checkMaffucciChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, message: '"Signor Berò! La stavamo aspettando. Il Consiglio è riunito: salga pure in sala."' };
+  }
+
+  maffucciCouncil() {
+    const m = this.maffucci;
+    if (m.chapter < 5) return { ok: false, message: 'La porta della sala è chiusa: prima passa dalla reception.' };
+    if (!m.council) m.council = 1;
+    this._checkMaffucciChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  /** DEV: come se avessi appena fatto l'Ascensione V (apre l'arco senza toccare i tuoi progressi). */
+  devSimulateMaffucci() {
+    if (!this.devMode) return { ok: false, message: 'Serve il flag dev.' };
+    this.maffucci.devSim = true;
+    this.maffucci.callSeen = false;
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  /** DEV: soddisfa i requisiti del capitolo in corso (per provare quelli dopo). */
+  devSkipMaffucciChapter() {
+    if (!this.devMode || !this.isMaffucciArcOpen()) return { ok: false };
+    const m = this.maffucci;
+    const fill = (obj, ids, n) => ids.slice(0, n).forEach((id) => (obj[id] = obj[id] || true));
+    if (m.chapter === 1) m.arrived = Math.max(1, m.arrived);
+    if (m.chapter === 2) fill(m.tasksDone, MAFFUCCI_TASKS.map((t) => t.id), 4);
+    if (m.chapter === 3) {
+      fill(m.talked, MAFFUCCI_PEOPLE.map((p) => p.id), 6);
+      fill(m.info, MAFFUCCI_PEOPLE.filter((p) => p.info).map((p) => p.id), 5);
+    }
+    if (m.chapter === 4) m.reception = 1;
+    if (m.chapter === 5) m.council = 1;
+    this._checkMaffucciChapter();
+    return { ok: true };
+  }
+
+  devResetMaffucci() {
+    if (!this.devMode) return { ok: false, message: 'Serve il flag dev.' };
+    const keepSim = this.maffucci.devSim;
+    this.maffucci = this._sanitizeMaffucci({ devSim: keepSim });
+    this.atMaffucci = false;
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
   // === FESTA A SORPRESA (v5.34.0): missione "Festeggia (o schiva) il compleanno" ===
   // Al risveglio la casa è al buio e in Cucina c'è solo la torta; entrando si accendono le luci,
   // 20 Friggitore ballano e arriva il popup: è il TUO compleanno, il saldo raddoppia.
@@ -2919,6 +3196,7 @@ export class GameState {
       ascensionLevel: this.ascensionLevel || 0,
       patronPoints: (this.patronPoints || 0) + actPts,
       legend: this._nextLegend({ legendary: nextStars === 10 }),
+      maffucci: this.maffucci,
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
@@ -6430,6 +6708,8 @@ export class GameState {
     this._ensureQuestBill();
     this._ensureFamilyFuel();
     this._ensureSurpriseParty();
+    // Ci si risveglia sempre a casa.
+    this.atMaffucci = false;
     this._checkAchievements();
 
     if (allNighterWakeMsg) {
