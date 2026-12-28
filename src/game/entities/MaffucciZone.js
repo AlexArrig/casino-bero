@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 import { MAFFUCCI_PEOPLE, MAFFUCCI_TASKS } from '../MaffucciCatalog.js';
+import { DUDU_MAX, DUDU_TRAITS, duduName } from '../CapoCatalog.js';
+import { buildDudu, animateDudu, setDuduTag, faceDuduTag } from './DuduBuilder.js';
 import { formatNum } from '../utils/MoneyFormat.js';
 
 // === IL MAFFUCCI 3D (v5.35.0, contenuto DEV) ===
@@ -90,6 +92,7 @@ export class MaffucciZone {
     this.colliders = [];
     this.interactableMeshes = [];
     this._people = [];
+    this._peopleById = {};
     this._time = 0;
     this._councilDoor = null;
     this._parkedScooter = null;
@@ -301,6 +304,7 @@ export class MaffucciZone {
       vents: { x: -20.6, z: -10 },
       labels: { x: 0, z: -21.5 },
     };
+    this._taskPos = taskPos;
     for (const t of MAFFUCCI_TASKS) {
       const p = taskPos[t.id];
       const g = new THREE.Group();
@@ -394,6 +398,7 @@ export class MaffucciZone {
 
     // === PERSONE DELLA SERRA ===
     const spots = {
+      dudu: { x: -9.6, z: 2.6, ry: -2.4 },
       op_mirko: { x: 10.4, z: -18.8, ry: Math.PI / 2, shirt: 0xf97316, pants: 0x1e3a8a },
       op_sandro: { x: -11.4, z: 3.4, ry: -0.6, shirt: 0x0ea5e9, pants: 0x374151, hair: 0x9ca3af },
       op_gino: { x: 17.6, z: 4.6, ry: -2.6, shirt: 0x65a30d, pants: 0x292524, hair: 0xd1d5db },
@@ -404,7 +409,10 @@ export class MaffucciZone {
     for (const person of MAFFUCCI_PEOPLE) {
       const s = spots[person.id];
       if (!s) continue;
-      const npc = buildPerson({ shirt: s.shirt, pants: s.pants, hair: s.hair ?? 0x3f2a1d, longHair: s.longHair, apron: s.apron });
+      const npc = person.dudu
+        ? buildDudu(1, { withTag: false })
+        : buildPerson({ shirt: s.shirt, pants: s.pants, hair: s.hair ?? 0x3f2a1d, longHair: s.longHair, apron: s.apron });
+      this._peopleById[person.id] = npc;
       npc.position.set(s.x, 0, s.z);
       npc.rotation.y = s.ry;
       npc.userData.baseRy = s.ry;
@@ -427,7 +435,61 @@ export class MaffucciZone {
         getPrompt: (gs, isTouch = false) => (isTouch ? `🗣️ Parla con ${person.name}` : `[E] o [Click] 🗣️ Parla con ${person.name} (${person.role})`),
         interact: () => this.callbacks.onTalk?.(person.id),
       });
-      this._col(s.x - 0.35, s.x + 0.35, s.z - 0.35, s.z + 0.35);
+      this._col(s.x - 0.35, s.x + 0.35, s.z - 0.35, s.z + 0.35, { isActive: () => npc.visible });
+    }
+    this._buildDuduPool();
+  }
+
+  /**
+   * Dudu Due… Dudu Venti (v5.46.0): costruiti una volta sola e nascosti, si accendono con le
+   * assunzioni del Capo della Serra e si mettono al lavoro che gli hai dato dall'app Serra.
+   */
+  _buildDuduPool() {
+    this._dudus = [];
+    for (let n = 2; n <= DUDU_MAX; n += 1) {
+      const d = buildDudu(n, { look: n % 4 });
+      d.visible = false;
+      this.group.add(d);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.7), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.9;
+      d.add(hit);
+      this._interact([hit, d.userData.tag], {
+        stationType: 'maffucci_talk',
+        name: duduName(n),
+        getPrompt: (gs, isTouch = false) => (isTouch ? `🗣️ Parla con ${duduName(n)}` : `[E] o [Click] 🗣️ Parla con ${duduName(n)}`),
+        interact: () => this.callbacks.onTalkDudu?.(n),
+      });
+      const col = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, isActive: () => d.visible };
+      this.colliders.push(col);
+      d.userData.col = col;
+      this._dudus.push(d);
+    }
+  }
+
+  /** Dudu visibili, al loro lavoro, e colleghi andati via (uno a ogni Dudu assunto). */
+  syncCapo(gameState) {
+    if (!this._dudus) return;
+    const active = gameState?.isCapoActive?.();
+    const list = active ? gameState.capo?.dudus || [] : [];
+    const retired = new Set(active ? gameState.getCapoRetiredIds() : []);
+    for (const [id, npc] of Object.entries(this._peopleById)) npc.visible = !retired.has(id);
+    const perTask = {};
+    for (const d of this._dudus) {
+      const info = list.find((x) => x.n === d.userData.duduN);
+      d.visible = Boolean(info);
+      if (!info) continue;
+      const base = this._taskPos[info.task] || this._taskPos.water;
+      const k = (perTask[info.task] = (perTask[info.task] || 0) + 1);
+      const ang = k * 1.3;
+      const r = 1.9 + Math.floor((k - 1) / 4) * 0.9;
+      const x = base.x + Math.cos(ang) * r;
+      const z = base.z + Math.sin(ang) * r;
+      d.position.set(x, 0, z);
+      d.rotation.y = Math.atan2(base.x - x, base.z - z);
+      const wx = x + MAFFUCCI_ORIGIN.x;
+      Object.assign(d.userData.col, { minX: wx - 0.3, maxX: wx + 0.3, minZ: z - 0.3, maxZ: z + 0.3 });
+      const trait = DUDU_TRAITS[info.trait];
+      setDuduTag(d, duduName(info.n).toUpperCase(), trait ? `${trait.icon} ${trait.name}` : '');
     }
   }
 
@@ -682,6 +744,11 @@ export class MaffucciZone {
         arms[0].rotation.x = Math.sin(this._time * 2 + npc.position.z) * 0.35;
         arms[1].rotation.x = -Math.sin(this._time * 2 + npc.position.z) * 0.35;
       }
+    }
+    for (const d of this._dudus || []) {
+      if (!d.visible) continue;
+      animateDudu(d, this._time, 'work');
+      faceDuduTag(d, playerPos);
     }
   }
 }

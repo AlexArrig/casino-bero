@@ -397,6 +397,8 @@ export class HUD {
     drawRoomRect(-8.5, 11.5, -9.5, 6.5, 'rgba(92, 26, 48, 0.72)', 'rgba(244, 196, 78, 0.55)');
     drawRoomRect(-5.5, 5.5, 6.5, 14.5, 'rgba(30, 32, 68, 0.8)', 'rgba(56, 232, 255, 0.6)');
     drawRoomRect(11.5, 19.2, -5.8, 1.2, 'rgba(42, 46, 58, 0.8)', 'rgba(244, 196, 78, 0.5)');
+    // Ala Reale (v5.46.0): solo per il Capo della Serra.
+    if (gameState?.isCapoActive?.()) drawRoomRect(5.5, 14.5, 6.5, 14.5, 'rgba(91, 16, 32, 0.8)', 'rgba(250, 204, 21, 0.75)');
 
     // Puntini POI
     const drawDot = (wx, wz, color, r = 3.2) => {
@@ -749,6 +751,11 @@ export class HUD {
           tone: 'win',
           key: 'L',
         });
+      }
+      const capo = gameState.getCapoStatus?.();
+      if (capo?.chapter) {
+        const req = capo.reqs.find((r) => !r.done);
+        if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold' });
       }
       const maff = gameState.getMaffucciStatus?.();
       if (maff && !maff.done) {

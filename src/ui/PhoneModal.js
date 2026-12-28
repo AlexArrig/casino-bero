@@ -62,7 +62,8 @@ function escapeHtml(text) {
 const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '🍰', '🍲', '🍤'];
 
 // Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
-const PHONE_ROOT_APPS = ['menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
+// 'serra' (v5.46.0) compare solo da Capo della Serra.
+const PHONE_ROOT_APPS = ['serra', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
@@ -524,6 +525,10 @@ export class PhoneModal {
       settings: { id: 'settings', icon: '⚙️', label: 'Opzioni', sub: 'UI, Audio & Reset' },
       // Contenuti in sviluppo (v5.35.0): solo con il flag dev dal pannello admin.
       dev: gs.devMode ? { id: 'dev', icon: '🧪', label: 'Dev', sub: 'Contenuti in arrivo', soft: true } : null,
+      serra: gs.isCapoActive?.() ? (() => {
+        const st = gs.getCapoStatus();
+        return { id: 'serra', icon: '🌿', label: 'Serra', sub: `${formatNum(st.weekProd)}/${formatNum(st.quota)} · ${st.eye.icon}`, badge: st.canHire ? 'DUDU!' : '' };
+      })() : null,
     };
   }
 

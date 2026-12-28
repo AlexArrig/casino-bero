@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.45.7';
+export const APP_VERSION = '5.46.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.7',
+    version: '5.46.0',
     tag: 'ATTUALE',
+    title: '👑 Il Capo della Serra · Primavera (in prova)',
+    changes: [
+      '🧪 Contenuto in prova, per ora visibile solo agli account dev: la storia dopo l’Ascensione V.',
+      '📞 Nuova storia del Maffucci: l’Ex Capo della Serra viene licenziato perché mandava sempre tutti a casa, e il Consiglio promuove il Berò… perché ogni tanto si presenta.',
+      '🏢 Mattino da Capo: vai in ufficio (il Consiglio ti vede, la serra produce di più) oppure resta a casa “in riunione”. Il Sospetto del Consiglio sale se non ti fai mai vedere: Mirko ti dice in che momento passa il Consiglio in serra.',
+      '🧑‍🌾 Il sogno del Berò: Dudu Uno, il suo collega preferito, è il primo operaio. Con le 🎖️ Medaglie del Consiglio assumi Dudu Due, Dudu Tre… (fino a Venti), ognuno con il suo carattere e il lavoro preferito. A ogni Dudu assunto un vecchio collega va in pensione.',
+      '📱 Nuova app 🌿 Serra: quota della settimana, Sospetto, lavori dei Dudu e assunzioni. Ogni Domenica il bilancio della settimana: in quota arrivano utili e Medaglie.',
+      '🏰 La casa diventa la Reggia del Berò: arazzi, tappeto rosso e il portone d’oro in Cucina che apre l’Ala Reale con la Sala del Trono (trono, Lavagna della Serra e Dudu in trasferta). Per chi non è Capo il portone resta chiuso.',
+      '🌷 Stagione 1 · Primavera: 5 capitoli del Capo della Serra con premi in euro e Medaglie.',
+    ],
+  },
+  {
+    version: '5.45.7',
     title: '📜 Capitoli più corti',
     changes: [
       '✂️ I requisiti dei capitoli sono più leggeri: le quantità valgono circa il 70% di prima (es. 50 mani di Poker → 35, 20 giri di Slot → 14), i giorni minimi l’80%, le vincite del giro il 70%. Se eri a metà, qualche requisito potrebbe essere già fatto!',

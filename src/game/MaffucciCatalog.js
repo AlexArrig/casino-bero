@@ -1,6 +1,7 @@
 // === IL MAFFUCCI (v5.35.0, contenuto DEV) ===
-// Dopo l'Ascensione V il Capo della Serra vuole licenziarsi e il Consiglio del Maffucci convoca il
-// Berò per un colloquio di promozione. Si va alla serra con il Liberty o la Jeep e parte un arco
+// Dopo l'Ascensione V il Capo della Serra viene licenziato (mandava sempre tutti a casa e non
+// controllava mai nessuno) e il Consiglio del Maffucci convoca il Berò, perché "almeno ogni tanto
+// si presenta" (storia riscritta nella v5.46.0). Si va alla serra con il Liberty o la Jeep e parte un arco
 // di 5 capitoli: lavori in serra, chiacchiere con chi ci lavora, uffici e Consiglio.
 // Finché il contenuto è in sviluppo lo vede solo chi ha il flag "dev" (pannello admin).
 
@@ -20,9 +21,22 @@ export const MAFFUCCI_TASKS = [
 
 /**
  * Chi lavora in serra. `info` = cosa sa del Consiglio (conta per il Cap.3); chi non ha `info` fa solo due chiacchiere.
- * Nomi inventati, nessuna persona reale.
+ * Nomi inventati, tranne Dudu (il collega preferito del Berò, chiesto dall'utente: sempre in modo affettuoso).
  */
 export const MAFFUCCI_PEOPLE = [
+  {
+    id: 'dudu',
+    name: 'Dudu',
+    role: 'Serra · il collega preferito del Berò',
+    kind: 'operator',
+    dudu: true,
+    lines: [
+      'Berò! Ciao fratello! Oggi i gerani sono bellissimi, guarda qua.',
+      'A me la serra piace, sai? Si sta bene, c’è il sole, le piante crescono. Tu vieni ogni tanto, ma sei simpatico.',
+      'Se un giorno fai il Capo, io lavoro anche per te, tranquillo!',
+    ],
+    info: 'L’Ex Capo veniva, diceva “andate a casa ragazzi” e se ne andava per primo. Io però restavo: le piante mica si annaffiano da sole!',
+  },
   {
     id: 'op_mirko',
     name: 'Mirko',
@@ -30,7 +44,7 @@ export const MAFFUCCI_PEOPLE = [
     kind: 'operator',
     lines: [
       'Oh Berò! Allora è vero che ti hanno chiamato su in ufficio?',
-      'Il Capo della Serra lo vediamo una volta a settimana, e quando c’è ci manda tutti a casa.',
+      'L’Ex Capo della Serra lo vedevamo una volta a settimana, e quando c’era ci mandava tutti a casa. Alla fine l’hanno cacciato.',
     ],
     info: 'Il Consiglio si riunisce negli uffici, nella sala in fondo con il tavolo lungo. Venti sedie, sempre piene.',
   },
@@ -56,7 +70,7 @@ export const MAFFUCCI_PEOPLE = [
     role: 'Invasatura dei fiori',
     kind: 'potter',
     lines: ['Ciao Berò! Passami quel sacco di terriccio, dai.', 'Se diventi Capo ci metti la radio in serra? Quella col volume vero.'],
-    info: 'Il Consiglio vuole qualcuno che faccia lavorare la gente, non che la mandi a casa. Per questo hanno pensato a te.',
+    info: 'L’Ex Capo non controllava mai niente: in un anno non ha mai aperto il registro delle presenze. Quando il Consiglio l’ha aperto, l’unico nome che compariva ogni tanto era il tuo.',
   },
   {
     id: 'inv_sara',
@@ -81,8 +95,8 @@ export const MAFFUCCI_CHAPTERS = [
     id: 'm1',
     num: 1,
     icon: '📞',
-    name: 'La chiamata del Capo',
-    story: 'Il Capo della Serra ha chiamato: vuole licenziarsi. Il Consiglio del Maffucci ti aspetta per un colloquio.',
+    name: 'Il Capo è stato licenziato',
+    story: 'La segreteria del Maffucci ha chiamato: l’Ex Capo della Serra è stato licenziato in tronco e il Consiglio vuole vedere te.',
     rewardEuro: 4000,
     reqs: [{ key: 'arrived', label: 'Vai al Maffucci con il Liberty o la Jeep', need: 1, hint: '🚙 Garage del Berò › Vai al Maffucci' }],
   },
@@ -90,8 +104,8 @@ export const MAFFUCCI_CHAPTERS = [
     id: 'm2',
     num: 2,
     icon: '🌱',
-    name: 'Un turno da esempio',
-    story: 'Prima del colloquio fatti vedere al lavoro: in serra tutti devono sapere chi è il Berò.',
+    name: 'Ogni tanto si presenta',
+    story: 'Il Consiglio vuole essere sicuro che tu sappia almeno dove sono le serre. Fatti vedere: non serve esagerare.',
     rewardEuro: 6000,
     reqs: [{ key: 'tasks', label: 'Fai {n} lavori diversi in serra', need: 4, hint: '🌱 Serra del Maffucci › i punti con il cartello [E]' }],
   },
@@ -100,7 +114,7 @@ export const MAFFUCCI_CHAPTERS = [
     num: 3,
     icon: '🗣️',
     name: 'Le voci della serra',
-    story: 'Operatori e ragazze dell’invasatura sanno tutto. Fatti raccontare chi c’è nel Consiglio.',
+    story: 'Operatori e ragazze dell’invasatura sanno tutto: perché hanno cacciato l’Ex Capo, chi comanda nel Consiglio e chi è Dudu, il collega più simpatico della serra.',
     rewardEuro: 8000,
     reqs: [
       { key: 'talks', label: 'Parla con {n} persone in serra', need: 5, hint: '🌱 Serra del Maffucci › operatori e invasatura' },
@@ -111,17 +125,17 @@ export const MAFFUCCI_CHAPTERS = [
     id: 'm4',
     num: 4,
     icon: '🏢',
-    name: 'Gli uffici del Maffucci',
-    story: 'Hai le informazioni giuste. È ora di salire negli uffici e farsi annunciare.',
+    name: 'Il colloquio',
+    story: 'Negli uffici ti aspetta la segretaria del Consiglio. Ogni tua scusa, per lei, è "visione manageriale".',
     rewardEuro: 10000,
     reqs: [{ key: 'reception', label: 'Presentati alla reception degli uffici', need: 1, hint: '🏢 Uffici del Maffucci › Reception' }],
   },
   {
     id: 'm5',
     num: 5,
-    icon: '👔',
-    name: 'Il Consiglio del Maffucci',
-    story: 'Venti sedie, un tavolo lunghissimo e il Capo del Maffucci al centro. Il colloquio della vita.',
+    icon: '👑',
+    name: 'Promosso perché c’era',
+    story: 'Venti sedie, un tavolo lunghissimo e il Capo del Maffucci al centro. L’Ex Capo della Serra esce con lo scatolone: tocca a te.',
     rewardEuro: 25000,
     reqs: [{ key: 'council', label: 'Siediti al tavolo del Consiglio', need: 1, hint: '🏢 Uffici del Maffucci › Sala del Consiglio' }],
   },
@@ -131,22 +145,23 @@ export function getMaffucciChapter(num) {
   return MAFFUCCI_CHAPTERS.find((c) => c.num === num) || null;
 }
 
-/** Messaggio del Capo della Serra che apre l'arco. */
+/** Chiamata della segreteria del Consiglio che apre l'arco (v5.46.0). */
 export const MAFFUCCI_CALL = {
-  from: 'Il Capo della Serra',
-  title: '📞 Chiamata dal Capo della Serra',
+  from: 'Segreteria del Consiglio',
+  title: '📞 Chiamata dal Maffucci',
   text: [
-    'Berò, sono io. Ascoltami bene, che te lo dico una volta sola.',
-    'Mi licenzio. Basta, non ce la faccio più: il Consiglio dice che mando sempre tutti a casa e ha ragione.',
-    'Ma ho fatto il tuo nome. Il Consiglio del Maffucci ti convoca per un colloquio: cercano il nuovo Capo della Serra.',
-    'Prendi il motorino o la Jeep e vieni su in serra. Non farti aspettare.',
+    'Pronto, parlo con il signor Berò? Qui la segreteria del Consiglio del Maffucci.',
+    'Le comunico che l’Ex Capo della Serra è stato licenziato stamattina. Mandava sempre tutti a casa e non controllava mai nessuno.',
+    'Il Consiglio ha aperto il registro delle presenze. L’unico nome che compare, ogni tanto, è il suo.',
+    'La aspettiamo in serra con il motorino o con la Jeep. Si presenti: le viene così bene, ogni tanto.',
   ],
 };
 
 /** Discorso del Capo del Maffucci al Consiglio (Cap.5). */
 export const MAFFUCCI_COUNCIL_SPEECH = [
   'Siediti, Berò. Sai perché sei qui.',
-  'In questa serra sei il lavoratore migliore che abbiamo: lo dicono i bancali, lo dicono le ragazze dell’invasatura, lo dice Gino, che non lo dice mai di nessuno.',
-  'Il Capo della Serra di adesso manda tutti a casa. A noi non sta più bene.',
-  'Ci serve una persona che la serra la faccia vivere. Il Consiglio ha deciso: da oggi il Capo della Serra sei tu.',
+  'L’Ex Capo della Serra è appena uscito con il suo scatolone. Mandava tutti a casa e non controllava mai nessuno.',
+  'Abbiamo aperto il registro delle presenze. Non sei quello che c’è sempre… ma sei l’unico che ogni tanto si presenta.',
+  'Per noi basta e avanza. Il Consiglio ha deciso: da oggi il Capo della Serra sei tu. Fai rispettare la quota, e non farci pentire.',
+  '(Il Berò, tra sé: "Capo della Serra… finalmente posso non lavorare in grande. E se in serra ci fossero solo dei Dudu…")',
 ];

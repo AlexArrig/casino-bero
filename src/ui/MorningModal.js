@@ -70,7 +70,9 @@ export class MorningModal {
             </div>
           </div>
         `
-        : `
+        : gs.isCapoActive?.()
+          ? ''
+          : `
           <div class="morning-subcard">
             🚜 <strong>Turno in Serra di Fiori (7 giorni su 7):</strong> sei operatore di muletto senza giorno di riposo. Ogni turno lavorato maturi <strong>+0.25g di ferie</strong> (accumulate: <strong>${(gs.vacationDays || 0).toFixed(2)}g</strong>).
           </div>
@@ -123,7 +125,9 @@ export class MorningModal {
             }
             <button type="button" class="btn-secondary" data-action="cancel-vehicle">← Indietro</button>
           `
-          : `
+          : gs.isCapoActive?.()
+            ? this._capoMorningHtml(gs)
+            : `
           <button type="button" class="decision-card work" data-action="work">
             <div class="decision-head">
               <span>🚜 Vai a Lavoro (Muletto in Serra)</span>
@@ -300,6 +304,29 @@ export class MorningModal {
     this._bindEvents();
   }
 
+  /** Mattino da Capo della Serra (v5.46.0): ufficio o "riunione" a casa. Ferie come prima. */
+  _capoMorningHtml(gs) {
+    const st = gs.getCapoStatus();
+    const ferie =
+      (gs.vacationDays || 0) >= 1
+        ? `<button type="button" class="decision-card rl" data-action="ferie">
+            <div class="decision-head"><span>🏖️ Ferie anche da Capo</span><span class="decision-tag">12:30 · Hai ${gs.vacationDays.toFixed(2)}g</span></div>
+            <div class="decision-desc">Un giorno di ferie vero: il Consiglio non può dire niente (il Sospetto sale pochissimo).</div>
+          </button>`
+        : '';
+    return `
+      <div class="morning-subcard">👑 <strong>Sei il Capo della Serra.</strong> ${st ? `${st.eye.icon} ${st.eye.label} · settimana ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante.` : ''}<br>💬 ${st ? `${st.messenger}: “Oggi il Consiglio passa ${st.windowHint}.”` : ''}</div>
+      <button type="button" class="decision-card work" data-action="capo-office">
+        <div class="decision-head"><span>🏢 Vai in ufficio</span><span class="decision-tag">fino alle 16:30</span></div>
+        <div class="decision-desc">Il Consiglio ti vede tutto il giorno: il Sospetto scende molto e la serra produce di più. Pranzo dal lavoro.</div>
+      </button>
+      <button type="button" class="decision-card giaguaro" data-action="capo-home">
+        <div class="decision-head"><span>📵 Resta a casa (il Capo è “in riunione”)</span><span class="decision-tag">12:30</span></div>
+        <div class="decision-desc">I Dudu lavorano, tu no. Il Sospetto sale un po’: se vuoi, fatti vedere in serra quando passa il Consiglio (🚙 Garage › Vai al Maffucci).</div>
+      </button>
+      ${ferie}`;
+  }
+
   _bindEvents() {
     const buttons = this.root.querySelectorAll('[data-action]');
     for (const btn of buttons) {
@@ -325,6 +352,16 @@ export class MorningModal {
           return;
         }
 
+        if (action === 'capo-office') {
+          this.gameState.capoGoToOffice();
+          this.render();
+          return;
+        }
+        if (action === 'capo-home') {
+          this.gameState.capoStayHome();
+          this.render();
+          return;
+        }
         if (action === 'work') {
           const hasAnyVehicle =
             Boolean(this.gameState.scooterOwned) ||

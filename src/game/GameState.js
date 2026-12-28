@@ -133,6 +133,28 @@ import {
   MAFFUCCI_CHAPTERS,
   getMaffucciChapter,
 } from './MaffucciCatalog.js';
+import {
+  CAPO_SEASONS,
+  CAPO_TASKS,
+  CAPO_RETIREMENTS,
+  CAPO_SUSPICION,
+  CAPO_WINDOW_BANDS,
+  CAPO_WINDOW_MIN,
+  CAPO_BERO_PROD,
+  CAPO_WEEK_PROFIT,
+  CAPO_WEEK_MEDALS,
+  CAPO_OFFICE_PAY,
+  DUDU_TRAITS,
+  DUDU_MAX,
+  HIRE_TRAITS,
+  capoEye,
+  capoWeekQuota,
+  duduHireCost,
+  duduName,
+  getCapoSeason,
+  DUDU_LINES,
+  DUDU_ONE_LINES,
+} from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
 
 export const GameMode = Object.freeze({
@@ -758,6 +780,7 @@ export class GameState {
       : [];
     this.legend = this._sanitizeLegend(saved?.legend);
     this.maffucci = this._sanitizeMaffucci(saved?.maffucci);
+    this.capo = this._sanitizeCapo(saved?.capo);
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -939,10 +962,12 @@ export class GameState {
     if (emitEvents) {
       this._ensureQuestBill();
       this._ensureFamilyFuel();
+    this._ensureCapoStarted();
     } else if (typeof setTimeout === 'function') {
       setTimeout(() => {
         this._ensureQuestBill();
         this._ensureFamilyFuel();
+    this._ensureCapoStarted();
         this._ensureSurpriseParty();
       }, 2500);
     }
@@ -1037,6 +1062,7 @@ export class GameState {
       patronPurchases: this.patronPurchases,
       legend: this.legend,
       maffucci: this.maffucci,
+      capo: this.capo,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -1695,8 +1721,10 @@ export class GameState {
     const scaledDelta = this.hasPatronTalent('dilated_time')
       ? Math.max(1, Math.round(deltaMinutes * 0.5))
       : Math.max(0, Math.round(deltaMinutes));
+    const prevMinutes = this.currentMinutes;
     this.currentMinutes = Math.min(bedtime, this.currentMinutes + scaledDelta);
     this.clockText = formatMinutesToClock(this.currentMinutes);
+    if (this.atMaffucci && this.capo?.today?.visited) this._capoTrackPresence(prevMinutes, this.currentMinutes);
     if (this.currentMinutes >= 20 * 60) {
       this.dayPhase = DayPhase.EVENING;
     }
@@ -2464,6 +2492,7 @@ export class GameState {
       patronPurchases: [],
       legend: this._nextLegend({ forAscension: nextAsc }),
       maffucci: this.maffucci,
+      capo: this.capo,
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -2979,6 +3008,7 @@ export class GameState {
     this.markMaffucciCallSeen();
     this.advanceClock(MAFFUCCI_TRAVEL_MIN);
     this._checkMaffucciChapter();
+    if (this.isCapoActive()) this._capoTrackPresence(this.currentMinutes, this.currentMinutes);
     this._saveLocal();
     this._emit('stateChange');
     return { ok: true, vehicle: v };
@@ -3032,7 +3062,9 @@ export class GameState {
     const canTellInfo = m.chapter >= 3 && p.info;
     const newInfo = canTellInfo && !m.info[id];
     if (canTellInfo) m.info[id] = true;
-    const line = canTellInfo ? p.info : p.lines[times % p.lines.length];
+    let line = canTellInfo ? p.info : p.lines[times % p.lines.length];
+    // Da Capo, Dudu Uno parla da Dudu Uno (v5.46.0).
+    if (p.dudu && this.isCapoActive()) line = DUDU_ONE_LINES[times % DUDU_ONE_LINES.length];
     this._checkMaffucciChapter();
     this._saveLocal();
     this._emit('stateChange');
@@ -3091,6 +3123,452 @@ export class GameState {
     const keepSim = this.maffucci.devSim;
     this.maffucci = this._sanitizeMaffucci({ devSim: keepSim });
     this.atMaffucci = false;
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  // === IL CAPO CHE NON C'È (v5.46.0, DEV): la serra da Capo dopo il capitolo m5 ===
+  // Produzione (quota della settimana) e Sospetto del Consiglio; i Dudu lavorano da soli,
+  // il Berò si presenta il meno possibile. Progetto: docs/capo-della-serra.md.
+
+  _sanitizeCapo(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const int = (v, d = 0) => Math.max(0, Math.floor(Number(v) || d));
+    const stats = (o) => {
+      const out = {};
+      if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (Number(v)) out[String(k).slice(0, 24)] = Math.max(0, Math.floor(Number(v)));
+      return out;
+    };
+    const taskIds = CAPO_TASKS.map((t) => t.id);
+    let dudus = Array.isArray(src.dudus) ? src.dudus : [];
+    dudus = dudus
+      .filter((d) => d && typeof d === 'object')
+      .slice(0, DUDU_MAX)
+      .map((d, i) => ({
+        n: i + 1,
+        trait: i === 0 ? 'original' : DUDU_TRAITS[d.trait] && d.trait !== 'original' ? d.trait : HIRE_TRAITS[i % HIRE_TRAITS.length],
+        task: taskIds.includes(d.task) ? d.task : taskIds[i % taskIds.length],
+        look: int(d.look) % 4,
+      }));
+    if (!dudus.length) dudus = [{ n: 1, trait: 'original', task: 'water', look: 0 }];
+    const today = src.today && typeof src.today === 'object' ? src.today : {};
+    return {
+      started: Boolean(src.started),
+      season: Math.max(1, Math.min(CAPO_SEASONS.length, int(src.season, 1) || 1)),
+      chapter: Math.max(1, int(src.chapter, 1) || 1),
+      mandate: Math.max(1, int(src.mandate, 1) || 1),
+      weekStart: int(src.weekStart),
+      weekIndex: int(src.weekIndex),
+      weekProd: int(src.weekProd),
+      suspicion: Math.max(0, Math.min(100, Number.isFinite(Number(src.suspicion)) ? Number(src.suspicion) : CAPO_SUSPICION.start)),
+      medals: int(src.medals),
+      dudus,
+      seasonStats: stats(src.seasonStats),
+      stats: stats(src.stats),
+      today: {
+        day: int(today.day),
+        office: Boolean(today.office),
+        visited: Boolean(today.visited),
+        hit: Boolean(today.hit),
+        throne: Boolean(today.throne),
+        arrivedAt: int(today.arrivedAt),
+      },
+      window: src.window && typeof src.window === 'object' ? { day: int(src.window.day), band: String(src.window.band || ''), from: int(src.window.from), to: int(src.window.to) } : null,
+      lastWeek: src.lastWeek && typeof src.lastWeek === 'object' ? { ...src.lastWeek } : null,
+    };
+  }
+
+  /** Capo della Serra attivo: arco del Maffucci aperto (dev) e capitolo m5 fatto. */
+  isCapoActive() {
+    return Boolean(this.isMaffucciArcOpen() && this.maffucci?.isCapo);
+  }
+
+  /** Prima volta da Capo: parte la settimana e la Primavera. */
+  _ensureCapoStarted() {
+    if (!this.isCapoActive()) return false;
+    const c = this.capo;
+    if (!c.started) {
+      c.started = true;
+      c.weekStart = this.dayNumber;
+      c.weekIndex = 0;
+      c.weekProd = 0;
+      this._rollCapoWindow();
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+    if (c.today.day !== this.dayNumber) this._resetCapoToday();
+    if (!c.window || c.window.day !== this.dayNumber) this._rollCapoWindow();
+    return true;
+  }
+
+  _resetCapoToday() {
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0 };
+  }
+
+  _rollCapoWindow() {
+    const band = CAPO_WINDOW_BANDS[Math.floor(Math.random() * CAPO_WINDOW_BANDS.length)];
+    const span = Math.max(0, band.to - band.from - CAPO_WINDOW_MIN);
+    const from = band.from + Math.round((Math.random() * span) / 15) * 15;
+    this.capo.window = { day: this.dayNumber, band: band.id, from, to: from + CAPO_WINDOW_MIN };
+  }
+
+  /** Chi manda l'indizio: Mirko finché lavora in serra, poi Dudu Uno. */
+  getCapoMessenger() {
+    return this.getCapoRetiredIds().includes('op_mirko') ? duduName(1) : 'Mirko';
+  }
+
+  getCapoRetiredIds() {
+    return CAPO_RETIREMENTS.slice(0, Math.max(0, (this.capo?.dudus?.length || 1) - 1)).map((r) => r.id);
+  }
+
+  _capoStat(key, delta = 1) {
+    const c = this.capo;
+    c.seasonStats[key] = (c.seasonStats[key] || 0) + delta;
+    c.stats[key] = (c.stats[key] || 0) + delta;
+  }
+
+  /** Produzione di oggi dei Dudu (senza il Berò). */
+  getCapoDuduProduction() {
+    const dudus = this.capo?.dudus || [];
+    const hasOriginal = dudus.some((d) => d.trait === 'original');
+    let total = 0;
+    for (const d of dudus) {
+      const t = DUDU_TRAITS[d.trait] || DUDU_TRAITS.slow_precise;
+      let p = t.prod * (t.bestTask && t.bestTask === d.task ? 2 : 1);
+      if (hasOriginal && d.trait !== 'original') p *= 1 + DUDU_TRAITS.original.teamBonus;
+      total += p;
+    }
+    return Math.round(total);
+  }
+
+  getCapoWeekQuota() {
+    return capoWeekQuota(this.capo?.weekIndex || 0, this.capo?.mandate || 1);
+  }
+
+  /** Ora attuale dentro il passaggio del Consiglio di oggi? */
+  _capoInWindow(fromMin, toMin) {
+    const w = this.capo?.window;
+    if (!w || w.day !== this.dayNumber) return false;
+    return fromMin < w.to && toMin >= w.from;
+  }
+
+  /** Il Berò è al Maffucci tra `fromMin` e `toMin`: se incrocia il Consiglio, la presenza vale di più. */
+  _capoTrackPresence(fromMin, toMin) {
+    if (!this.atMaffucci || !this._ensureCapoStarted()) return;
+    const t = this.capo.today;
+    if (!t.visited) {
+      t.visited = true;
+      t.arrivedAt = fromMin;
+    }
+    if (!t.hit && this._capoInWindow(fromMin, toMin)) {
+      t.hit = true;
+      this._capoStat('windowHits');
+      this._emit('sound', 'win');
+      this.notify('👀 Il Consiglio è passato in serra e ti ha visto! Il Sospetto scende parecchio.', 'win');
+      this._checkCapoChapter();
+    }
+  }
+
+  /** Mattino da Capo: in ufficio (conta come turno, il Consiglio ti vede tutto il giorno). */
+  capoGoToOffice() {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    const out = this.applyWorkShiftOutcome('worked', 0, 'jeep');
+    const bonus = this.getScaledPrice(CAPO_OFFICE_PAY);
+    this.money += bonus;
+    this.totalWon += bonus;
+    this.capo.today.office = true;
+    this.capo.today.hit = true;
+    this._capoStat('office');
+    if (this.todayFlags.morningOutcome) {
+      this.todayFlags.morningOutcome.title = `🏢 GIORNATA IN UFFICIO DA CAPO (+${formatNum(bonus)} € in più)`;
+      this.todayFlags.morningOutcome.description =
+        'Poltrona, finestra sulla serra e tanta faccia da Capo. Il Consiglio ti ha visto tutto il giorno: il Sospetto scende molto. A casa alle 16:30.';
+    }
+    this._emit('chipsChange', { chips: this.money, delta: bonus });
+    this._checkCapoChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return out;
+  }
+
+  /** Mattino da Capo: resti a casa ("in riunione"). Niente telefonata del capo: il capo sei tu. */
+  capoStayHome() {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    const out = this.chooseGiaguaro();
+    if (this.todayFlags.morningOutcome) {
+      this.todayFlags.morningOutcome.title = '📵 IL CAPO È “IN RIUNIONE”';
+      this.todayFlags.morningOutcome.description = `Ti svegli alle 12:30. I Dudu lavorano, tu no: il Sospetto sale un po’. ${this.getCapoMessenger()} ti scrive quando passa il Consiglio.`;
+    }
+    this._saveLocal();
+    this._emit('stateChange');
+    return out;
+  }
+
+  /** Due chiacchiere con un Dudu assunto (v5.46.0). */
+  talkCapoDudu(n) {
+    const d = this.capo?.dudus?.find((x) => x.n === Number(n));
+    if (!d) return { ok: false };
+    const trait = DUDU_TRAITS[d.trait];
+    this._duduTalks = (this._duduTalks || 0) + 1;
+    const line = DUDU_LINES[(n + this._duduTalks) % DUDU_LINES.length];
+    return { ok: true, person: { name: duduName(n), role: trait ? `${trait.icon} ${trait.name}` : 'Serra' }, line, newInfo: false };
+  }
+
+  /** Assegna un lavoro a un Dudu (dall'app Serra). */
+  assignCapoDudu(n, taskId) {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    const d = this.capo.dudus.find((x) => x.n === Number(n));
+    if (!d || !CAPO_TASKS.some((t) => t.id === taskId)) return { ok: false };
+    if (d.task !== taskId) {
+      d.task = taskId;
+      this._capoStat('assign');
+    } else if (!this.capo.stats.assign) this._capoStat('assign');
+    this._checkCapoChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  getCapoHireCost() {
+    return duduHireCost(this.capo?.dudus?.length || 1);
+  }
+
+  /** Assume il prossimo Dudu (Medaglie, oppure gratis dal capitolo). Un collega lascia la serra. */
+  hireCapoDudu({ free = false } = {}) {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    const c = this.capo;
+    if (c.dudus.length >= DUDU_MAX) return { ok: false, message: 'La serra è già piena di Dudu!' };
+    const cost = this.getCapoHireCost();
+    if (!free && c.medals < cost) return { ok: false, message: `Servono ${cost} 🎖️ Medaglie del Consiglio.` };
+    if (!free) c.medals -= cost;
+    const n = c.dudus.length + 1;
+    const used = new Set(c.dudus.map((d) => d.trait));
+    const pool = HIRE_TRAITS.filter((t) => !used.has(t));
+    const trait = (pool.length ? pool : HIRE_TRAITS)[Math.floor(Math.random() * (pool.length || HIRE_TRAITS.length))];
+    const task = DUDU_TRAITS[trait].bestTask || CAPO_TASKS[n % CAPO_TASKS.length].id;
+    const dudu = { n, trait, task, look: Math.floor(Math.random() * 4) };
+    c.dudus.push(dudu);
+    this._capoStat('hires');
+    const retired = CAPO_RETIREMENTS[n - 2] || null;
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('capoHire', { dudu, name: duduName(n), trait: DUDU_TRAITS[trait], retired });
+    this._checkCapoChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, dudu, retired };
+  }
+
+  /** Trono della Reggia: una volta al giorno, un po' di morale. */
+  sitOnCapoThrone() {
+    if (!this._ensureCapoStarted()) return { ok: false, message: 'Il trono è del Capo della Serra.' };
+    const t = this.capo.today;
+    if (t.throne) return { ok: true, already: true, message: '👑 Sei già seduto sul trono oggi. Comodissimo.' };
+    t.throne = true;
+    this._capoStat('throne');
+    this.todayFlags.dailyBonusPct = (this.todayFlags.dailyBonusPct || 0) + 3;
+    this._emit('sound', 'win');
+    this._checkCapoChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, message: '👑 Ti siedi sul trono del Berò. Morale +3% oggi. Da qui la serra sembra lontanissima.' };
+  }
+
+  /** Fine giornata da Capo: produzione dei Dudu, Sospetto, e la Domenica il bilancio della settimana. */
+  _capoCloseDay(kind = null) {
+    if (!this.isCapoActive() || !this.capo.started) return;
+    const c = this.capo;
+    if (c.today.day !== this.dayNumber) this._resetCapoToday();
+    const t = c.today;
+    const outcome = kind || this.todayFlags?.morningOutcome?.type || '';
+    const excused = ['sick', 'injury', 'scooter_crash', 'ferie', 'vacation'].includes(outcome) || Boolean(this.leaveType);
+    let prod = this.getCapoDuduProduction();
+    let dSusp = 0;
+    if (t.office) {
+      prod += CAPO_BERO_PROD.office;
+      dSusp += CAPO_SUSPICION.office;
+    } else if (t.visited) {
+      prod += CAPO_BERO_PROD.visit;
+      dSusp += t.hit ? CAPO_SUSPICION.visitWindow : CAPO_SUSPICION.visit;
+    } else if (excused) {
+      dSusp += CAPO_SUSPICION.excused;
+    } else {
+      dSusp += CAPO_SUSPICION.absent;
+      this._capoStat('homeDays');
+    }
+    for (const d of c.dudus) dSusp -= DUDU_TRAITS[d.trait]?.suspicion || 0;
+    c.suspicion = Math.max(0, Math.min(100, c.suspicion + dSusp));
+    c.weekProd += prod;
+    this._capoStat('production', prod);
+    // Domenica sera (o dopo 7 giorni): bilancio della settimana.
+    const weekday = (Math.max(1, this.dayNumber) - 1) % 7;
+    if (weekday === 6 || this.dayNumber - c.weekStart >= 6) this._capoCloseWeek();
+    this._checkCapoChapter();
+  }
+
+  _capoCloseWeek() {
+    const c = this.capo;
+    const quota = this.getCapoWeekQuota();
+    const ok = c.weekProd >= quota;
+    const recall = c.suspicion >= CAPO_SUSPICION.weekRecall;
+    const calm = c.suspicion < CAPO_SUSPICION.calm;
+    let profit = 0;
+    let medals = 0;
+    if (ok) {
+      const ratio = Math.min(1.5, c.weekProd / Math.max(1, quota));
+      profit = Math.round(this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * (recall ? 0.5 : 1));
+      medals = recall ? 0 : CAPO_WEEK_MEDALS;
+      this._capoStat('weeksOk');
+    } else {
+      c.suspicion = Math.min(100, c.suspicion + 15);
+    }
+    if (calm) this._capoStat('weeksCalm');
+    if (profit) {
+      this.money += profit;
+      this.totalWon += profit;
+      this._emit('chipsChange', { chips: this.money, delta: profit });
+    }
+    c.medals += medals;
+    c.lastWeek = { week: c.weekIndex + 1, prod: c.weekProd, quota, ok, recall, calm, profit, medals };
+    c.weekIndex += 1;
+    c.weekStart = this.dayNumber + 1;
+    c.weekProd = 0;
+    this._emit('capoWeek', c.lastWeek);
+    this.notify(
+      ok
+        ? `🌿 Settimana in quota (${formatNum(c.lastWeek.prod)}/${formatNum(quota)} piante)! Utili della Serra +${formatNum(profit)} €${medals ? ` · +${medals} 🎖️` : ''}${recall ? ' · ⚠️ Richiamo del Consiglio: utili dimezzati' : ''}`
+        : `🥀 Quota mancata (${formatNum(c.lastWeek.prod)}/${formatNum(quota)} piante): il Consiglio non è contento e il Sospetto sale.`,
+      ok ? 'win' : 'error'
+    );
+  }
+
+  /** Stagione e capitolo del Capo con i requisiti (null se non sei Capo). */
+  getCapoStatus() {
+    if (!this.isCapoActive()) return null;
+    this._ensureCapoStarted();
+    const c = this.capo;
+    const season = getCapoSeason(c.season);
+    const ch = season?.chapters.find((x) => x.num === c.chapter) || null;
+    const read = (key) => (key === 'dudus' ? c.dudus.length : c.seasonStats[key] || 0);
+    const reqs = ch
+      ? ch.reqs.map((r) => {
+          const have = Math.min(r.need, read(r.key));
+          return { ...r, label: r.label.replace('{n}', formatNum(r.need)), have, done: have >= r.need, progress: `${formatNum(have)}/${formatNum(r.need)}` };
+        })
+      : [];
+    const eye = capoEye(c.suspicion);
+    const w = c.window;
+    const band = CAPO_WINDOW_BANDS.find((b) => b.id === w?.band);
+    return {
+      season,
+      chapter: ch,
+      chapters: season?.chapters || [],
+      chapterNum: c.chapter,
+      seasonDone: !ch,
+      reqs,
+      eye,
+      medals: c.medals,
+      dudus: c.dudus.map((d) => ({ ...d, name: duduName(d.n), trait: DUDU_TRAITS[d.trait] || DUDU_TRAITS.slow_precise, traitId: d.trait })),
+      duduProd: this.getCapoDuduProduction(),
+      weekProd: c.weekProd,
+      quota: this.getCapoWeekQuota(),
+      week: c.weekIndex + 1,
+      daysLeft: Math.max(0, 6 - ((Math.max(1, this.dayNumber) - 1) % 7)),
+      windowHint: band ? band.hint : '',
+      messenger: this.getCapoMessenger(),
+      today: { ...c.today },
+      hireCost: this.getCapoHireCost(),
+      canHire: c.dudus.length < DUDU_MAX && c.medals >= this.getCapoHireCost(),
+      lastWeek: c.lastWeek,
+      retired: this.getCapoRetiredIds(),
+    };
+  }
+
+  _checkCapoChapter() {
+    if (!this.isCapoActive()) return false;
+    let advanced = false;
+    for (let guard = 0; guard < 6; guard += 1) {
+      const st = this.getCapoStatus();
+      if (!st || st.seasonDone || !st.reqs.every((r) => r.done)) break;
+      const ch = st.chapter;
+      const reward = this.getScaledPrice(ch.rewardEuro);
+      this.money += reward;
+      this.totalWon += reward;
+      this.capo.medals += ch.medals || 0;
+      this.capo.chapter += 1;
+      advanced = true;
+      this._emit('chipsChange', { chips: this.money, delta: reward });
+      this._emit('sound', 'missionPassed');
+      this._emit('confetti');
+      const seasonDone = !st.season.chapters.some((x) => x.num === this.capo.chapter);
+      this._emit('capoChapter', { num: ch.num, reward, medals: ch.medals || 0, seasonDone });
+      this.notify(`👑 Capo della Serra · ${st.season.icon} ${st.season.name} · Cap.${ch.num}: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
+      if (ch.hireFree) this.hireCapoDudu({ free: true });
+    }
+    if (advanced) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+    return advanced;
+  }
+
+  /** DEV: diventa subito Capo della Serra (salta l'arco del Maffucci). */
+  devBecomeCapo() {
+    if (!this.devMode) return { ok: false, message: 'Serve il flag dev.' };
+    this.maffucci.devSim = true;
+    this.maffucci.callSeen = true;
+    this.maffucci.chapter = MAFFUCCI_CHAPTERS.length + 1;
+    this.maffucci.isCapo = true;
+    this._ensureCapoStarted();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  devSetCapoSuspicion(v) {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    this.capo.suspicion = Math.max(0, Math.min(100, Number(v) || 0));
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  devAddCapoMedals(n = 5) {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    this.capo.medals += n;
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  /** DEV: chiude subito la giornata del Capo (senza dormire) e, se serve, la settimana. */
+  devCapoCloseWeek() {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    this.capo.weekProd = Math.max(this.capo.weekProd, this.getCapoWeekQuota());
+    this._capoCloseWeek();
+    this._checkCapoChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  devSkipCapoChapter() {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    const st = this.getCapoStatus();
+    if (!st?.chapter) return { ok: false };
+    for (const r of st.chapter.reqs) {
+      if (r.key === 'dudus') while (this.capo.dudus.length < r.need) this.hireCapoDudu({ free: true });
+      else this.capo.seasonStats[r.key] = Math.max(this.capo.seasonStats[r.key] || 0, r.need);
+    }
+    this._checkCapoChapter();
+    return { ok: true };
+  }
+
+  devResetCapo() {
+    if (!this.devMode) return { ok: false };
+    this.capo = this._sanitizeCapo(null);
+    this._ensureCapoStarted();
     this._saveLocal();
     this._emit('stateChange');
     return { ok: true };
@@ -3278,6 +3756,7 @@ export class GameState {
     this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${formatNum(st.rewardEuro)} €)!`, 'win');
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureCapoStarted();
     return { ok: true, chapter: st };
   }
 
@@ -3345,6 +3824,7 @@ export class GameState {
       patronPoints: (this.patronPoints || 0) + actPts,
       legend: this._nextLegend({ legendary: nextStars === ASCENSION_MIN_PRESTIGE }),
       maffucci: this.maffucci,
+      capo: this.capo,
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
@@ -4951,6 +5431,7 @@ export class GameState {
       this.netWorthHistory = this.netWorthHistory.slice(-30);
     }
 
+    this._capoCloseDay('vacation');
     this.dayNumber += 1;
       if (this.jeep.owned && this.jeep.mechanicDaysLeft > 0) {
         this.jeep.mechanicDaysLeft = Math.max(0, this.jeep.mechanicDaysLeft - 1);
@@ -4995,6 +5476,7 @@ export class GameState {
     );
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureCapoStarted();
     this._checkAchievements();
     return { ok: true, vacation: vac, isNew };
   }
@@ -6838,6 +7320,7 @@ export class GameState {
       this.netWorthHistory = this.netWorthHistory.slice(-30);
     }
 
+    this._capoCloseDay();
     this.dayNumber += 1;
     this.setClockMinutes(7 * 60 + 30);
     this.dayPhase = DayPhase.MORNING;
@@ -6917,6 +7400,7 @@ export class GameState {
     this._emit('stateChange');
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureCapoStarted();
     this._ensureSurpriseParty();
     // Ci si risveglia sempre a casa.
     this.atMaffucci = false;

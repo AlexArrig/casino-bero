@@ -645,6 +645,10 @@ async function bootstrap() {
       const result = gameState.talkMaffucciPerson(id);
       if (result.ok) openMaffucci({ type: 'talk', result });
     },
+    onMaffucciTalkDudu: (n) => {
+      const result = gameState.talkCapoDudu(n);
+      if (result.ok) openMaffucci({ type: 'talk', result });
+    },
     onMaffucciReception: () => openMaffucci({ type: 'reception', result: gameState.maffucciReception() }),
     onMaffucciCouncilDoor: () => {
       if ((gameState.maffucci?.chapter || 1) < 5) gameState.notify('🔒 La Sala del Consiglio è chiusa: prima passa dalla reception.', 'info');
@@ -866,8 +870,24 @@ async function bootstrap() {
     },
     onTravel: (vehicle) => driveToMaffucci(vehicle),
     onKitchenPreview: () => world.syncUnlocks(gameState),
+    onCapoChanged: () => world.syncUnlocks(gameState),
   });
   maffucciModal.init();
+  // Capo della Serra (v5.46.0): capitoli, nuovi Dudu e bilanci della settimana in coda come i capitoli del Maffucci.
+  const queueCapoPopup = (view) => {
+    maffucciQueue.push(view);
+    setTimeout(() => {
+      if (maffucciQueue.length && !maffucciModal.isOpen && !world.isDriving() && gameState.mode === GameMode.PLAYING) {
+        openMaffucci(maffucciQueue.shift());
+      }
+    }, 0);
+  };
+  gameState.on('capoChapter', (data) => queueCapoPopup({ type: 'capoChapter', ...data }));
+  gameState.on('capoWeek', (data) => queueCapoPopup({ type: 'capoWeek', data }));
+  gameState.on('capoHire', (data) => {
+    world.syncUnlocks(gameState);
+    if (!maffucciModal._hiring) queueCapoPopup({ type: 'capoHire', data });
+  });
   // I capitoli completati vanno in coda: compaiono quando chiudi il dialogo o finisci il viaggio.
   gameState.on('maffucciChapter', ({ num, reward, isCapo }) => {
     maffucciQueue.push({ type: 'chapter', num, reward, isCapo });
@@ -1035,6 +1055,7 @@ async function bootstrap() {
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
       else if (app === 'dev' && gameState.devMode) openMaffucci({ type: 'dev' });
+      else if (app === 'serra' && gameState.isCapoActive()) openMaffucci({ type: 'serra' });
     },
   });
   phoneModal.init();
@@ -1114,6 +1135,7 @@ async function bootstrap() {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
+        else if (action === 'capo') openMaffucci({ type: 'serra' });
         else if (action === 'maffucci') {
           const st = gameState.getMaffucciStatus();
           const req = st?.reqs.find((r) => !r.done);
@@ -1458,6 +1480,7 @@ async function bootstrap() {
     if (cardsModal.isOpen) cardsModal.render();
     if (lifestyleModal.isOpen) lifestyleModal.render();
     if (juveModal.isOpen) juveModal.render();
+    world.syncCapo?.(gameState);
   });
 
   gameState.on('unlocksChanged', () => {

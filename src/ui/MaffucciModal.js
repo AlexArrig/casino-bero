@@ -1,5 +1,6 @@
 import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRAVEL_MIN } from '../game/MaffucciCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, duduName } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
 
@@ -48,6 +49,11 @@ export class MaffucciModal {
       this._timer = null;
     }
     const v = this.view;
+    // Popup aperto dall'app Serra: si torna lì.
+    if (v?.back) {
+      this.open({ type: v.back });
+      return;
+    }
     this.isOpen = false;
     this.root.classList.add('hidden');
     if (v?.type === 'call') this.gameState.markMaffucciCallSeen();
@@ -101,11 +107,54 @@ export class MaffucciModal {
       const shown = lines.slice(0, v.step + 1);
       const last = v.step >= lines.length - 1;
       this._sheet(
-        '📞 Chiamata in arrivo · Il Capo della Serra',
-        '📞 Il Capo della Serra',
+        '📞 Chiamata in arrivo · Maffucci',
+        `📞 ${esc(MAFFUCCI_CALL.from)}`,
         `${shown.map((l) => `<div class="maffucci-line">“${esc(l)}”</div>`).join('')}
          ${last ? `<div class="morning-subcard">🌱 <strong>Nuovo: il Maffucci.</strong> Vai in <strong>Garage</strong> e prendi il Liberty o la Jeep per andare alla serra.</div>` : ''}
-         <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo, Capo!' : '…'}</button>`
+         <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo subito (più o meno)!' : '…'}</button>`
+      );
+      return;
+    }
+    if (v.type === 'serra') {
+      this._renderSerra();
+      return;
+    }
+    if (v.type === 'capoHire') {
+      const r = v.data;
+      this._sheet(
+        '🤝 Nuovo Dudu in serra',
+        `🎉 Benvenuto ${esc(r.name)}!`,
+        `<div class="capo-dudu-hero">${this._duduBadge(r.dudu.n)}<div><strong>${r.trait.icon} ${esc(r.trait.name)}</strong><br><small>${esc(r.trait.desc)}</small></div></div>
+         ${r.retired ? `<div class="maffucci-line">👋 ${esc(r.retired.text)}</div>` : ''}
+         <div class="morning-subcard">Il sogno del Berò si avvicina: una serra con soli Dudu.</div>
+         <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
+      );
+      return;
+    }
+    if (v.type === 'capoWeek') {
+      const w = v.data;
+      this._sheet(
+        `🌿 Bilancio della settimana ${w.week}`,
+        w.ok ? '🌿 Settimana in quota!' : '🥀 Quota mancata',
+        `<div class="result-banner ${w.ok ? 'win' : 'loss'}"><div class="result-title">${formatNum(w.prod)} / ${formatNum(w.quota)} piante</div>
+           ${w.ok ? `<div class="result-quote">Utili della Serra +${formatNum(w.profit)} €${w.medals ? ` · +${w.medals} 🎖️ Medaglie del Consiglio` : ''}</div>` : '<div class="result-quote">Il Consiglio non è contento: il Sospetto sale.</div>'}</div>
+         ${w.recall ? '<div class="maffucci-line">⚠️ <strong>Richiamo del Consiglio:</strong> ti hanno visto troppo poco. Utili dimezzati e niente Medaglie.</div>' : ''}
+         ${w.calm ? '<div class="maffucci-line">😌 Il Consiglio è tranquillo: non ha capito niente. Perfetto.</div>' : ''}
+         <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
+      );
+      return;
+    }
+    if (v.type === 'capoChapter') {
+      const st = gs.getCapoStatus();
+      const season = st?.season;
+      const ch = season?.chapters.find((c) => c.num === v.num);
+      const next = season?.chapters.find((c) => c.num === v.num + 1);
+      this._sheet(
+        `👑 Capo della Serra · ${season ? `${season.icon} ${esc(season.name)}` : ''} · Cap.${v.num} completato`,
+        `${ch?.icon || '👑'} ${esc(ch?.name || '')}`,
+        `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €${v.medals ? ` · +${v.medals} 🎖️` : ''}</div></div>
+         ${next ? `<div class="maffucci-line">Prossimo: <strong>${next.icon} ${esc(next.name)}</strong> — ${esc(next.story)}</div>` : `<div class="maffucci-line">🌷 Hai finito la ${esc(season?.name || '')}!</div><div class="morning-subcard">${esc(CAPO_NEXT_SEASON_TEXT)}</div>`}
+         <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
       );
       return;
     }
@@ -116,10 +165,20 @@ export class MaffucciModal {
         '🧪 Pannello Dev',
         `<div class="morning-subcard">Qui provi quello che non è ancora uscito. I tuoi progressi veri (Prestigio, Ascensione, soldi) non cambiano.</div>
          ${this._chapterBox()}
-         <button type="button" class="btn-primary big-tap-btn" data-action="dev-sim">📞 Simula l’Ascensione V (chiamata del Capo della Serra)</button>
+         <button type="button" class="btn-primary big-tap-btn" data-action="dev-sim">📞 Simula l’Ascensione V (chiamata del Maffucci)</button>
          ${st ? '<button type="button" class="btn-primary" data-action="dev-travel">🌱 Vai al Maffucci adesso</button>' : ''}
          ${st && !st.done ? '<button type="button" class="btn-secondary" data-action="dev-skip">⏭️ Completa il capitolo in corso</button>' : ''}
          ${st ? '<button type="button" class="btn-secondary" data-action="dev-reset">♻️ Ricomincia l’arco del Maffucci</button>' : ''}
+         <div class="morning-subcard"><strong>👑 Capo della Serra (Fase 1)</strong><br><small>Prova la Primavera del Capo senza rifare l’arco.</small></div>
+         <div class="sort-row" style="grid-template-columns:repeat(2,1fr)">
+           <button type="button" class="btn-primary" data-action="dev-capo">👑 Diventa subito Capo</button>
+           ${gs.isCapoActive() ? '<button type="button" class="btn-primary" data-action="dev-serra">🌿 Apri l’app Serra</button>' : ''}
+           ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-skip">⏭️ Completa capitolo del Capo</button>' : ''}
+           ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-week">📅 Chiudi la settimana in quota</button>' : ''}
+           ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-medals">🎖️ +5 Medaglie</button>' : ''}
+           ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-reset">♻️ Ricomincia il Capo</button>' : ''}
+         </div>
+         ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(3,1fr)">${[0, 50, 90].map((x) => `<button type="button" class="stake-btn" data-action="dev-capo-susp" data-v="${x}">👁️ Sospetto ${x}</button>`).join('')}</div>` : ''}
          ${this._kitchenSimHtml()}
          <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
       );
@@ -197,8 +256,8 @@ export class MaffucciModal {
         `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €</div></div>
          ${
            v.isCapo
-             ? `<div class="maffucci-line">👔 Da oggi sei il <strong>Capo della Serra</strong> del Maffucci. Il tuo nuovo lavoro comincia domani mattina.</div>
-                <div class="morning-subcard">🚧 Il gioco da Capo della Serra è in arrivo (contenuto dev).</div>`
+             ? `<div class="maffucci-line">👔 Da oggi sei il <strong>Capo della Serra</strong> del Maffucci. Al mattino scegli tra 🏢 ufficio e 📵 “riunione” a casa.</div>
+                <div class="morning-subcard">🧑‍🌾 Dudu Uno è il tuo primo operaio. Apri l’app 🌿 Serra dal telefono per dargli un lavoro, e scopri l’👑 Ala Reale in Cucina (il portone d’oro).</div>`
              : next
                ? `<div class="maffucci-line">Prossimo: <strong>${next.icon} ${esc(next.name)}</strong> — ${esc(next.story)}</div>`
                : ''
@@ -206,6 +265,75 @@ export class MaffucciModal {
          <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
       );
     }
+  }
+
+  /** Tondo col numero del Dudu (come la maglia sulla schiena). */
+  _duduBadge(n) {
+    return `<span class="dudu-badge"><span>${n}</span></span>`;
+  }
+
+  /** App 🌿 Serra (v5.46.0): capitolo, settimana, Sospetto, passaggio del Consiglio e Dudu. */
+  _renderSerra() {
+    const gs = this.gameState;
+    const st = gs.getCapoStatus();
+    if (!st) {
+      this._sheet('🌿 Serra', '🌿 Serra del Maffucci', '<div class="morning-subcard">Diventa Capo della Serra per usare quest’app.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>');
+      return;
+    }
+    const pct = Math.min(100, Math.round((st.weekProd / Math.max(1, st.quota)) * 100));
+    const t = st.today;
+    const todayLine = t.office
+      ? '🏢 Oggi sei in ufficio: il Consiglio ti vede.'
+      : t.hit
+        ? '👀 Oggi il Consiglio ti ha visto in serra. Bravo, giusto il minimo.'
+        : t.visited
+          ? '🌱 Oggi sei passato in serra, ma il Consiglio non c’era.'
+          : '🛋️ Oggi non ti sei ancora fatto vedere.';
+    const chapterBox = st.chapter
+      ? `<div class="maffucci-chapter">
+          <div class="maffucci-ch-title">${st.season.icon} ${esc(st.season.name)} · Cap.${st.chapter.num}/${st.chapters.length} · ${st.chapter.icon} ${esc(st.chapter.name)}</div>
+          <div class="capo-story">${esc(st.chapter.story)}</div>
+          ${st.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${r.progress})</span>${r.done ? '' : `<small class="capo-hint">👉 ${esc(r.hint)}</small>`}</div>`).join('')}
+        </div>`
+      : `<div class="maffucci-chapter done">🌷 ${esc(st.season.name)} completata!<br><small>${esc(CAPO_NEXT_SEASON_TEXT)}</small></div>`;
+    const taskBtns = (d) =>
+      CAPO_TASKS.map(
+        (task) =>
+          `<button type="button" class="stake-btn ${d.task === task.id ? 'active' : ''} ${d.trait.bestTask === task.id ? 'capo-best' : ''}" data-action="capo-assign" data-n="${d.n}" data-task="${task.id}" title="${esc(task.name)}">${task.icon}</button>`
+      ).join('');
+    const duduRows = st.dudus
+      .map(
+        (d) => `<div class="capo-dudu">
+          ${this._duduBadge(d.n)}
+          <div class="capo-dudu-info"><strong>${esc(d.name)}</strong><small>${d.trait.icon} ${esc(d.trait.name)}</small></div>
+          <div class="capo-dudu-tasks">${taskBtns(d)}</div>
+        </div>`
+      )
+      .join('');
+    const next = st.dudus.length + 1;
+    this._sheet(
+      `👑 Capo della Serra · Mandato ${gs.capo.mandate}`,
+      '🌿 Serra del Maffucci',
+      `${chapterBox}
+       <div class="capo-grid">
+         <div class="morning-subcard capo-week">
+           <strong>🌿 Settimana ${st.week}</strong> · quota ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante
+           <div class="maffucci-bar"><div style="width:${pct}%"></div></div>
+           <small>I Dudu fanno circa ${formatNum(st.duduProd)} piante al giorno · bilancio ${st.daysLeft ? `tra ${st.daysLeft} ${st.daysLeft === 1 ? 'giorno' : 'giorni'}` : 'stasera'}</small>
+         </div>
+         <div class="morning-subcard capo-eye ${st.eye.tone}">
+           <span class="capo-eye-icon">${st.eye.icon}</span>
+           <div><strong>${esc(st.eye.label)}</strong><small>Sospetto del Consiglio</small></div>
+         </div>
+       </div>
+       <div class="maffucci-line">💬 <strong>${esc(st.messenger)}:</strong> “Capo, oggi il Consiglio passa ${esc(st.windowHint)}.”</div>
+       <div class="morning-subcard">${todayLine}</div>
+       <div class="capo-dudus-head"><strong>🧑‍🌾 I tuoi Dudu (${st.dudus.length})</strong><span>🎖️ ${formatNum(st.medals)} Medaglie</span></div>
+       <div class="capo-dudus">${duduRows}</div>
+       <small class="capo-legend">Tocca un lavoro per assegnarlo: 💧 annaffiare · 🚜 bancali · 🪟 finestre · 🏷️ cartellini. Il bordo giallo è il lavoro preferito di quel Dudu.</small>
+       <button type="button" class="btn-primary big-tap-btn" data-action="capo-hire" ${st.canHire ? '' : 'disabled'}>🤝 Assumi ${esc(duduName(next))} · ${st.hireCost} 🎖️</button>
+       <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
+    );
   }
 
   _runTask() {
@@ -268,6 +396,62 @@ export class MaffucciModal {
       this.callbacks.onKitchenPreview?.();
       this.gameState.notify(lv == null ? '🏠 Cucina vera (del tuo Prestigio).' : `🏠 Simulazione: cucina del Prestigio ${lv}.`, 'info');
       this.close();
+      return;
+    }
+    if (action === 'dev-capo') {
+      this.gameState.devBecomeCapo();
+      this.callbacks.onCapoChanged?.();
+      this.gameState.notify('👑 Sei il Capo della Serra (simulazione dev).', 'info');
+      this.open({ type: 'serra' });
+      return;
+    }
+    if (action === 'dev-serra') {
+      this.open({ type: 'serra' });
+      return;
+    }
+    if (action === 'dev-capo-skip') {
+      this.gameState.devSkipCapoChapter();
+      if (this.isOpen) this.render();
+      return;
+    }
+    if (action === 'dev-capo-week') {
+      this.gameState.devCapoCloseWeek();
+      if (this.isOpen) this.render();
+      return;
+    }
+    if (action === 'dev-capo-medals') {
+      this.gameState.devAddCapoMedals(5);
+      this.render();
+      return;
+    }
+    if (action === 'dev-capo-susp') {
+      this.gameState.devSetCapoSuspicion(Number(data.v));
+      this.gameState.notify(`👁️ Sospetto del Consiglio a ${data.v} (dev).`, 'info');
+      this.render();
+      return;
+    }
+    if (action === 'dev-capo-reset') {
+      this.gameState.devResetCapo();
+      this.gameState.notify('♻️ Capo della Serra ricominciato.', 'info');
+      this.render();
+      return;
+    }
+    if (action === 'capo-assign') {
+      this.gameState.assignCapoDudu(Number(data.n), data.task);
+      this.render();
+      return;
+    }
+    if (action === 'capo-hire') {
+      this._hiring = true;
+      const r = this.gameState.hireCapoDudu();
+      this._hiring = false;
+      if (!r.ok) {
+        if (r.message) this.gameState.notify(r.message, 'error');
+        return;
+      }
+      const st = this.gameState.getCapoStatus();
+      const d = st?.dudus.find((x) => x.n === r.dudu.n);
+      this.open({ type: 'capoHire', back: 'serra', data: { dudu: r.dudu, name: d?.name, trait: d?.trait, retired: r.retired } });
       return;
     }
     if (action === 'dev-reset') {

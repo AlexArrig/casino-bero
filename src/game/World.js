@@ -11,6 +11,7 @@ import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL } from './entities/MaffucciZone.js';
+import { RoyalWing, ROYAL_DOOR } from './entities/RoyalWing.js';
 import { MaffucciRoute, MAFFUCCI_GATE } from './entities/MaffucciRoute.js';
 import { formatNum } from './utils/MoneyFormat.js';
 
@@ -150,6 +151,7 @@ export class World {
     this._buildKitchenExtras();
     this._buildSurpriseParty();
     this._buildMaffucciZone();
+    this._buildRoyalWing();
     this._spawnGameStations();
 
     this.particles = new ParticleSystem(this.scene);
@@ -507,9 +509,19 @@ export class World {
     const westDiv = new THREE.Mesh(new THREE.BoxGeometry(westSegmentW, height, 0.28), dividerMat);
     westDiv.position.set(-1.6 - westSegmentW / 2, height / 2, this.dividerZ);
     this.root.add(westDiv);
-    const eastDiv = new THREE.Mesh(new THREE.BoxGeometry(eastSegmentW, height, 0.28), dividerMat);
-    eastDiv.position.set(1.6 + eastSegmentW / 2, height / 2, this.dividerZ);
-    this.root.add(eastDiv);
+    // v5.46.0: apertura del portone dell'Ala Reale (x 7,2 → 8,8), chiusa dal portone per chi non è Capo.
+    void eastSegmentW;
+    for (const [a, b] of [
+      [1.6, ROYAL_DOOR.minX],
+      [ROYAL_DOOR.maxX, this.eastKitchenX],
+    ]) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(b - a, height, 0.28), dividerMat);
+      seg.position.set((a + b) / 2, height / 2, this.dividerZ);
+      this.root.add(seg);
+    }
+    const royalLintel = new THREE.Mesh(new THREE.BoxGeometry(ROYAL_DOOR.maxX - ROYAL_DOOR.minX, height - 3.5, 0.28), dividerMat);
+    royalLintel.position.set((ROYAL_DOOR.minX + ROYAL_DOOR.maxX) / 2, 3.5 + (height - 3.5) / 2, this.dividerZ);
+    this.root.add(royalLintel);
     const topDoorWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, height - 3.4, 0.28), dividerMat);
     topDoorWall.position.set(0, 3.4 + (height - 3.4) / 2, this.dividerZ);
     this.root.add(topDoorWall);
@@ -518,10 +530,11 @@ export class World {
     this.colliders.push(
       // Divisorio Camera <-> Cucina (SOLO lato Cucina x >= -8.5, così la Sala Giochi si estende libera fino a z = 14.5!)
       { minX: this.arcadeDividerX, maxX: -1.65, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
-      { minX: 1.65, maxX: 19.5, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
+      { minX: 1.65, maxX: ROYAL_DOOR.minX, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
+      { minX: ROYAL_DOOR.maxX, maxX: 19.5, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
       // Muri laterali Camera (z > 6.5): intercapedine tra Sala Giochi (-8.5) e Camera (-5.5), più lato Est Camera (+5.5..19.5)
       { minX: this.arcadeDividerX, maxX: -5.45, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
-      { minX: 5.45, maxX: 19.5, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
+      // (v5.46.0) lo spazio a Est della Camera è l'Ala Reale: i suoi muri li mette RoyalWing.
       // Muro divisorio Est Sala Giochi (x = -8.5, apertura arco z in [-3.6, +0.6], continua fino a z = 14.5!)
       {
         minX: this.arcadeDividerX - 0.22,
@@ -762,10 +775,27 @@ export class World {
 
   // === IL MAFFUCCI (v5.35.0, DEV) ===
   // Zona lontana (x ≈ 500): collisioni e confini propri, luce da esterno e viaggio in motorino/Jeep.
+  /** Reggia del Berò (v5.46.0): Sala del Trono a Est della Camera + arredo da Re per il Capo. */
+  _buildRoyalWing() {
+    this._royal = new RoyalWing();
+    this._royal.init();
+    this.root.add(this._royal.group);
+    this.root.add(this._royal.decor);
+    this.colliders.push(...this._royal.colliders);
+    this.interactableMeshes.push(...this._royal.interactableMeshes);
+  }
+
+  /** Dudu e Reggia secondo lo stato del Capo (chiamato a ogni stateChange: è leggero). */
+  syncCapo(gameState) {
+    this._royal?.sync(gameState);
+    this._maffucci?.syncCapo?.(gameState);
+  }
+
   _buildMaffucciZone() {
     this._maffucci = new MaffucciZone({
       onTask: (id) => this.callbacks.onMaffucciTask?.(id),
       onTalk: (id) => this.callbacks.onMaffucciTalk?.(id),
+      onTalkDudu: (n) => this.callbacks.onMaffucciTalkDudu?.(n),
       onReception: () => this.callbacks.onMaffucciReception?.(),
       onCouncilDoor: () => this.callbacks.onMaffucciCouncilDoor?.(),
       onCouncil: () => this.callbacks.onMaffucciCouncil?.(),
@@ -1365,6 +1395,7 @@ export class World {
     this.applyHouseTheme(gameState.houseTheme || 'classic');
     this._kitchenPrestige?.apply(gameState.getKitchenPrestigeLevel?.() ?? 0, this._mealStations, this.particles);
     this._kitchenPrestige?.syncState(gameState);
+    this.syncCapo(gameState);
     this._bedroom?.syncConsoles(gameState);
     this._extras?.syncState(gameState);
   }
@@ -1734,6 +1765,7 @@ export class World {
     this._updateDayLighting(gameState, dt);
     this._updateSurpriseParty(dt, gameState, playerPos);
     this._updateSlotJackpotBoard(dt, gameState);
+    this._royal?.update(dt, playerPos);
     this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive);
     if (this._inMaffucci) this._maffucci?.update(dt, gameState, playerPos);
     this._syncLightProxies();
