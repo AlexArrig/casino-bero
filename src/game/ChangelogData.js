@@ -1,10 +1,20 @@
-export const APP_VERSION = '5.35.0';
+export const APP_VERSION = '5.36.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.36.0',
+    title: '🛣️ La strada vera fino al Maffucci (anteprima per i tester)',
+    tag: 'ATTUALE',
+    changes: [
+      '🗺️ Il viaggio verso il Maffucci segue la strada vera, in scala reale: circa 870 m dalla casa del Berò alla serra, lungo l\'Aurelia, con le case e gli edifici veri ai lati (dati © OpenStreetMap).',
+      '🚙 Adesso si guida davvero, col Liberty o con la Jeep: W/S gas e freno, A/D sterzo, Shift turbo. Da telefono ci sono i pulsanti a schermo.',
+      '🧭 Navigatore in alto con freccia, metri all\'arrivo e velocità; chi esce di strada viene rimesso sull\'asfalto.',
+      '⏩ Il pulsante "Salta il viaggio" resta, per chi ha fretta.',
+    ],
+  },
+  {
     version: '5.35.0',
     title: '🌱 Il Maffucci (anteprima per i tester)',
-    tag: 'ATTUALE',
     changes: [
       '🧪 Nuovo profilo "dev": chi lo ha può provare i contenuti in arrivo prima di tutti, dall\'app 🧪 Dev nella cartella Sistema del telefono.',
       '📞 Dopo l\'Ascensione V ti chiama il Capo della Serra: si licenzia e il Consiglio del Maffucci ti convoca per un colloquio.',

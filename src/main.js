@@ -472,15 +472,67 @@ async function bootstrap() {
     maffucciModal?.open(view);
   };
   let driveOverlay = null;
+  // Guida (v5.36.0): navigatore in alto, comandi touch in basso, Salta sempre disponibile.
+  const driveTouch = { x: 0, z: 0 };
+  let driveHudTick = 0;
   const showDriveOverlay = (text) => {
     driveOverlay?.remove();
     driveOverlay = document.createElement('div');
     driveOverlay.className = 'drive-overlay';
-    driveOverlay.innerHTML = `<div class="drive-card">${text}</div><button type="button" class="btn-secondary drive-skip">⏩ Salta il viaggio</button>`;
+    driveOverlay.innerHTML = `
+      <div class="drive-nav">
+        <div class="drive-arrow" data-ref="arrow">⬆</div>
+        <div class="drive-nav-text">
+          <strong>${text}</strong>
+          <span data-ref="dist">—</span>
+        </div>
+        <div class="drive-speed" data-ref="speed">0 km/h</div>
+      </div>
+      <div class="drive-help">${input.isTouchDevice ? 'Usa i pulsanti per guidare' : 'W/S gas e freno · A/D sterzo · Shift turbo'} · Mappa © OpenStreetMap</div>
+      ${
+        input.isTouchDevice
+          ? `<div class="drive-pad">
+              <div><button type="button" data-drive="left">◀</button><button type="button" data-drive="right">▶</button></div>
+              <div><button type="button" data-drive="brake">🛑</button><button type="button" data-drive="gas">⏫</button></div>
+            </div>`
+          : ''
+      }
+      <button type="button" class="btn-secondary drive-skip">⏩ Salta il viaggio</button>`;
     driveOverlay.querySelector('.drive-skip').addEventListener('click', () => world.skipMaffucciDrive());
+    const setPad = (key, on) => {
+      if (key === 'left') driveTouch.x = on ? -1 : driveTouch.x === -1 ? 0 : driveTouch.x;
+      if (key === 'right') driveTouch.x = on ? 1 : driveTouch.x === 1 ? 0 : driveTouch.x;
+      if (key === 'gas') driveTouch.z = on ? 1 : driveTouch.z === 1 ? 0 : driveTouch.z;
+      if (key === 'brake') driveTouch.z = on ? -1 : driveTouch.z === -1 ? 0 : driveTouch.z;
+    };
+    driveOverlay.querySelectorAll('[data-drive]').forEach((btn) => {
+      const key = btn.dataset.drive;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.setPointerCapture?.(e.pointerId);
+        setPad(key, true);
+      });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, () => setPad(key, false));
+    });
     document.body.appendChild(driveOverlay);
   };
+  const updateDriveOverlay = (dt) => {
+    driveHudTick += dt;
+    if (!driveOverlay || driveHudTick < 0.1) return;
+    driveHudTick = 0;
+    const hud = world.getDriveHud();
+    if (!hud) return;
+    const arrow = driveOverlay.querySelector('[data-ref="arrow"]');
+    // arrow > 0 = la strada gira a sinistra (verso di rotazione del mezzo)
+    if (arrow) arrow.style.transform = `rotate(${(-hud.arrow * 180) / Math.PI}deg)`;
+    const dist = driveOverlay.querySelector('[data-ref="dist"]');
+    if (dist) dist.textContent = hud.offRoute ? '↩️ Torna sulla strada giusta' : `${hud.remaining} m all'arrivo`;
+    const speed = driveOverlay.querySelector('[data-ref="speed"]');
+    if (speed) speed.textContent = `${hud.kmh} km/h`;
+  };
   const hideDriveOverlay = () => {
+    driveTouch.x = 0;
+    driveTouch.z = 0;
     driveOverlay?.remove();
     driveOverlay = null;
   };
@@ -1563,7 +1615,12 @@ async function bootstrap() {
         }
       }
     }
-    if (world.isDriving()) world.updateMaffucciDrive(dt, engine.camera);
+    if (world.isDriving()) {
+      const mv = input.getMoveVector();
+      const move = { x: mv.x || driveTouch.x, z: mv.z || driveTouch.z };
+      world.updateMaffucciDrive(dt, engine.camera, move, input.isSprinting());
+      updateDriveOverlay(dt);
+    }
     world.update(dt, gameState, player.position);
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
     remotePlayers.update(dt);

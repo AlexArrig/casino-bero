@@ -12,7 +12,7 @@ export const MAFFUCCI_BOUNDS = { minX: 470, maxX: 562, minZ: -30, maxZ: 40 };
 /** Dove scendi dal mezzo (coordinate mondo) e dove guardi. */
 export const MAFFUCCI_ARRIVAL = { x: 500 + 4, z: 26, yaw: 0 };
 /** Strada d'arrivo (coordinate locali della zona): dal fondo della strada al parcheggio. */
-export const MAFFUCCI_ROAD = { startX: -190, endX: -2, z: 30 };
+export const MAFFUCCI_ROAD = { startX: -60, endX: -2, z: 30 };
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...extra });
 

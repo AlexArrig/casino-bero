@@ -9,7 +9,8 @@ import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
-import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, MAFFUCCI_ORIGIN, MAFFUCCI_ROAD } from './entities/MaffucciZone.js';
+import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL } from './entities/MaffucciZone.js';
+import { MaffucciRoute, MAFFUCCI_GATE } from './entities/MaffucciRoute.js';
 
 function createCarpetTexture() {
   const canvas = document.createElement('canvas');
@@ -771,6 +772,10 @@ export class World {
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup });
     this.root.add(this._maffucci.group);
     this.interactableMeshes.push(...this._maffucci.interactableMeshes);
+    // Strada vera casa → Maffucci (v5.36.0)
+    this._route = new MaffucciRoute();
+    this._route.init();
+    this.root.add(this._route.group);
     this._drive = null;
     // Mezzo che guida durante il viaggio (copie del Liberty e della Jeep del garage).
     this._driveScooter = this._scooterGroup ? this._scooterGroup.clone(true) : null;
@@ -791,60 +796,128 @@ export class World {
   }
 
   /**
-   * Viaggio in mezzo: la camera segue il Liberty o la Jeep lungo la strada del Maffucci.
-   * toMaffucci = true: arrivo al parcheggio; false: partenza verso casa. Chiama onDone alla fine.
+   * Viaggio guidato (v5.36.0): si guida davvero sulla strada vera, dalla casa al Maffucci o al
+   * contrario. toMaffucci = true: arrivo al parcheggio della serra. Chiama onDone all'arrivo.
    */
   startMaffucciDrive({ vehicle = 'scooter', toMaffucci = true, onDone } = {}) {
     const model = vehicle === 'jeep' ? this._driveJeep : this._driveScooter;
-    const { startX, endX, z } = MAFFUCCI_ROAD;
-    const ox = MAFFUCCI_ORIGIN.x;
-    this._maffucci?.setParkedVehicle(toMaffucci ? null : null);
+    const route = this._route;
+    const spec = MaffucciRoute.driveSpec(vehicle);
+    const gate = MAFFUCCI_GATE;
+    let x;
+    let z;
+    let heading;
+    if (toMaffucci) {
+      [x, z] = route.path[0];
+      const [nx, nz] = route.path[1];
+      heading = Math.atan2(nx - x, nz - z);
+    } else {
+      x = gate.x;
+      z = gate.z - 1.6;
+      heading = -Math.PI / 2;
+    }
+    this._maffucci?.setParkedVehicle(null);
     this._drive = {
       model,
       vehicle,
-      fromX: ox + (toMaffucci ? startX : endX),
-      toX: ox + (toMaffucci ? endX : startX),
-      z: z + (toMaffucci ? 1.6 : -1.6),
+      spec,
+      x,
+      z,
+      heading,
+      speed: 0,
+      steer: 0,
       t: 0,
-      duration: 9,
       onDone,
       toMaffucci,
+      target: toMaffucci ? gate : { x: route.home[0], z: route.home[1] },
+      camPos: null,
+      finishing: false,
     };
     if (model) {
       model.visible = true;
-      // Il modello del garage guarda -X (Jeep) / è ruotato (Liberty): lo orientiamo sulla strada.
-      model.rotation.set(0, toMaffucci ? Math.PI / 2 : -Math.PI / 2, 0);
+      model.position.set(x, 0, z);
+      model.rotation.set(0, heading, 0);
     }
     return true;
   }
 
+  /** Salta il viaggio: si arriva subito. */
   skipMaffucciDrive() {
-    if (this._drive) this._drive.t = this._drive.duration;
+    if (this._drive) this._drive.finishing = true;
   }
 
   isDriving() {
     return Boolean(this._drive);
   }
 
-  /** Aggiorna il viaggio e la camera. Restituisce true finché si guida. */
-  updateMaffucciDrive(dt, camera) {
+  /** Dati per il navigatore: metri mancanti e direzione della strada (radianti rispetto al muso). */
+  getDriveHud() {
+    const d = this._drive;
+    if (!d) return null;
+    const route = this._route;
+    const p = route.progressAt(d.x, d.z);
+    const remaining = d.toMaffucci ? route.length - p.along : p.along;
+    // Punto 15 m più avanti sul percorso, nel verso del viaggio
+    const ahead = route.pointAt(p.along + (d.toMaffucci ? 15 : -15));
+    const nearEnd = Math.hypot(d.target.x - d.x, d.target.z - d.z) < 35;
+    const tx = nearEnd ? d.target.x : ahead[0];
+    const tz = nearEnd ? d.target.z : ahead[1];
+    let rel = Math.atan2(tx - d.x, tz - d.z) - d.heading;
+    rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    return {
+      remaining: Math.max(0, Math.round(remaining + Math.hypot(d.target.x - d.x, d.target.z - d.z) * (nearEnd ? 1 : 0))),
+      arrow: rel,
+      kmh: Math.round(Math.abs(d.speed) * 3.6),
+      offRoute: p.d > 25,
+    };
+  }
+
+  /**
+   * Guida: move.z gas/freno, move.x sterzo, boost = Shift. Restituisce true finché si guida.
+   */
+  updateMaffucciDrive(dt, camera, move = { x: 0, z: 0 }, boost = false) {
     const d = this._drive;
     if (!d) return false;
-    d.t = Math.min(d.duration, d.t + dt);
-    const k = d.t / d.duration;
-    const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    const x = d.fromX + (d.toX - d.fromX) * ease;
-    const dir = Math.sign(d.toX - d.fromX) || 1;
+    const s = d.spec;
+    d.t += dt;
+    const gas = d.finishing ? 0 : move.z || 0;
+    const steerIn = d.finishing ? 0 : move.x || 0;
+    const max = s.max * (boost ? 1.3 : 1);
+    if (gas > 0.05) d.speed = Math.min(max, d.speed + (d.speed < 0 ? s.brake : s.accel) * gas * dt);
+    else if (gas < -0.05) d.speed = Math.max(-s.reverse, d.speed + (d.speed > 0 ? -s.brake : -s.accel * 0.6) * -gas * dt);
+    else d.speed -= Math.sign(d.speed) * Math.min(Math.abs(d.speed), 2.2 * dt);
+    if (d.speed > max) d.speed = Math.max(max, d.speed - s.brake * dt);
+    d.steer += (steerIn - d.steer) * Math.min(1, dt * 6);
+    const grip = Math.min(1, Math.abs(d.speed) / 4);
+    d.heading -= d.steer * s.steer * grip * Math.sign(d.speed) * dt;
+    let nx = d.x + Math.sin(d.heading) * d.speed * dt;
+    let nz = d.z + Math.cos(d.heading) * d.speed * dt;
+    // Si resta sull'asfalto: fuori dal bordo si viene riportati dentro e si rallenta.
+    const road = this._route.distanceToRoad(nx, nz);
+    const limit = Math.max(0.8, road.hw - s.halfWidth + 1.1);
+    if (road.d > limit) {
+      const k = limit / road.d;
+      nx = road.cx + (nx - road.cx) * k;
+      nz = road.cz + (nz - road.cz) * k;
+      // Strisciare sul bordo frena forte (niente 60 all'ora contro il muro)
+      d.speed = Math.sign(d.speed) * Math.min(Math.abs(d.speed) * Math.max(0, 1 - dt * 1.5), 9);
+    }
+    d.x = nx;
+    d.z = nz;
     if (d.model) {
-      d.model.position.set(x, 0, d.z);
-      if (d.vehicle === 'scooter') d.model.rotation.z = Math.sin(d.t * 3) * 0.03;
+      d.model.position.set(d.x, 0, d.z);
+      d.model.rotation.set(0, d.heading, d.vehicle === 'scooter' ? d.steer * 0.18 * grip : 0);
     }
     if (camera) {
-      const back = d.vehicle === 'jeep' ? 9 : 6;
-      camera.position.set(x - dir * back, d.vehicle === 'jeep' ? 3.6 : 2.6, d.z + 2.2);
-      camera.lookAt(x + dir * 6, 1.1, d.z);
+      const back = s.back;
+      const want = new THREE.Vector3(d.x - Math.sin(d.heading) * back, s.height, d.z - Math.cos(d.heading) * back);
+      if (!d.camPos) d.camPos = want.clone();
+      d.camPos.lerp(want, Math.min(1, dt * 4));
+      camera.position.copy(d.camPos);
+      camera.lookAt(d.x + Math.sin(d.heading) * 6, 1.1, d.z + Math.cos(d.heading) * 6);
     }
-    if (d.t >= d.duration) {
+    const arrived = Math.hypot(d.target.x - d.x, d.target.z - d.z) < 9;
+    if (arrived || d.finishing) {
       if (d.model) d.model.visible = false;
       this._drive = null;
       if (d.toMaffucci) this._maffucci?.setParkedVehicle(d.vehicle);
