@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.44.0';
+export const APP_VERSION = '5.44.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.44.1',
+    tag: 'ATTUALE',
+    title: '🍳 Ristorante della Friggitora',
+    changes: [
+      '🪧 Ogni cucina ha la sua insegna animata del Ristorante della Friggitora: lampadine a rincorsa, fiamme sotto la padella e stelle che brillano (Trattoria, Osteria, Bistrot, Ristorante, Stellato, Regina).',
+      '🍽️ Prestigio 0: i tavoli dei piatti un pelo più avanti.',
+      '👩‍🍳 Prestigio 1–3: il bancone della Friggitora sta sempre in fondo, centrato sulla porta della Camera, con i piatti davanti.',
+      '⭐ Prestigio 4: il bancone dello stellato è più avanti, dietro c’è la cucina di servizio con forni, pentole, utensili appesi e mensole piene.',
+      '👑 Prestigio 5: due Friggitore sospese agli angoli danno ordini col pensiero, e sotto le copie corrono avanti e indietro al bancone.',
+    ],
+  },
+  {
     version: '5.44.0',
     title: '👩‍🍳 La cucina cresce con il Prestigio',
-    tag: 'ATTUALE',
     changes: [
       '⭐ Prestigio 0: la cucina di sempre, con i tavoli un po\' più indietro (il Pranzo non sta più sulla passatoia della Sala Giochi).',
       '🔁 Dipende solo dal Prestigio: a ogni Ascensione la cucina riparte da quella di sempre.',

@@ -1088,6 +1088,11 @@ export class World {
       momInteractable: this._extras?._momInteractable,
     });
     kp.init();
+    // Il cartello di sempre lascia il posto all'insegna animata del ristorante (v5.44.1).
+    if (this._extras?._momSign) {
+      this._extras._momSign.visible = false;
+      this._extras._momSign = null;
+    }
     this.root.add(kp.group);
     this.colliders.push(...kp.colliders);
     this.interactableMeshes.push(...kp.interactableMeshes);
@@ -1418,7 +1423,7 @@ export class World {
         name: 'Pranzo',
         subtitle: 'SCOMMETTI 13:30',
         accentColor: 0xd9384a,
-        position: new THREE.Vector3(-4.0, 0, -4.5), // v5.44.0: più indietro, fuori dalla passatoia
+        position: new THREE.Vector3(-4.3, 0, -4.1), // v5.44.0: più indietro, fuori dalla passatoia
         rotationY: 0.14,
         onOpen: openStation,
       }),
@@ -1427,7 +1432,7 @@ export class World {
         name: 'Merenda',
         subtitle: 'SPUNTINO 17:00',
         accentColor: 0xf4a236,
-        position: new THREE.Vector3(0, 0, -5.0),
+        position: new THREE.Vector3(0, 0, -4.4),
         rotationY: 0,
         onOpen: openStation,
       }),
@@ -1436,7 +1441,7 @@ export class World {
         name: 'Cena',
         subtitle: 'SCOMMETTI 20:30',
         accentColor: 0x2a9d6f,
-        position: new THREE.Vector3(4.0, 0, -4.5),
+        position: new THREE.Vector3(4.3, 0, -4.1),
         rotationY: -0.14,
         onOpen: openStation,
       }),
