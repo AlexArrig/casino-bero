@@ -531,7 +531,7 @@ export class World {
       // Divisorio Camera <-> Cucina (SOLO lato Cucina x >= -8.5, così la Sala Giochi si estende libera fino a z = 14.5!)
       { minX: this.arcadeDividerX, maxX: -1.65, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
       { minX: 1.65, maxX: ROYAL_DOOR.minX, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
-      { minX: ROYAL_DOOR.maxX, maxX: 19.5, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
+      { minX: ROYAL_DOOR.maxX, maxX: 14.5, minZ: this.dividerZ - 0.2, maxZ: this.dividerZ + 0.2 },
       // Muri laterali Camera (z > 6.5): intercapedine tra Sala Giochi (-8.5) e Camera (-5.5), più lato Est Camera (+5.5..19.5)
       { minX: this.arcadeDividerX, maxX: -5.45, minZ: this.dividerZ, maxZ: this.bedroomSouthZ },
       // (v5.46.0) lo spazio a Est della Camera è l'Ala Reale: i suoi muri li mette RoyalWing.
@@ -553,7 +553,8 @@ export class World {
       { minX: this.eastKitchenX - 0.2, maxX: this.eastKitchenX + 0.2, minZ: -0.4, maxZ: this.dividerZ },
       // Muri Nord e Sud del Garage (x > 11.5)
       { minX: this.eastKitchenX, maxX: this.garageEastX, minZ: this.kitchenNorthZ, maxZ: -5.8 },
-      { minX: this.eastKitchenX, maxX: this.garageEastX, minZ: 1.2, maxZ: this.dividerZ }
+      // (v5.48.0) a Sud del Garage c'è il Giardino d'Inverno (muri e porta in RoyalWing); a Est del Garage il vuoto.
+      { minX: this.garageEastX - 0.05, maxX: 22.7, minZ: this.kitchenNorthZ, maxZ: 1.1 }
     );
 
     // Insegna principale luminosa sulla parete Nord
@@ -620,10 +621,7 @@ export class World {
     northWall.position.set(gCenterX, gH / 2, -5.8);
     this.root.add(northWall);
 
-    const southWall = new THREE.Mesh(new THREE.PlaneGeometry(gW, gH), wallMat);
-    southWall.position.set(gCenterX, gH / 2, 1.2);
-    southWall.rotation.y = Math.PI;
-    this.root.add(southWall);
+    // Muro Sud: dalla v5.48.0 è il muro del Giardino d'Inverno (con la porta di vetro), lo fa RoyalWing.
 
     // Strisce gialle parcheggio VIP
     for (const lz of [-4.2, -0.4]) {
@@ -780,6 +778,9 @@ export class World {
     this._royal = new RoyalWing({
       onNap: (place) => this.callbacks.onCapoNap?.(place),
       onEnterBanquet: () => this.callbacks.onEnterBanquet?.(),
+      onEnterGarden: () => this.callbacks.onEnterGarden?.(),
+      onFakeWork: (place) => this.callbacks.onCapoFakeWork?.(place),
+      onRoyalGame: (id) => this.callbacks.onRoyalGame?.(id),
     });
     this._royal.init();
     this.root.add(this._royal.group);
@@ -800,6 +801,7 @@ export class World {
       onTalk: (id) => this.callbacks.onMaffucciTalk?.(id),
       onTalkDudu: (n) => this.callbacks.onMaffucciTalkDudu?.(n),
       onNap: (place) => this.callbacks.onCapoNap?.(place),
+      onFakeWork: (place) => this.callbacks.onCapoFakeWork?.(place),
       onReception: () => this.callbacks.onMaffucciReception?.(),
       onCouncilDoor: () => this.callbacks.onMaffucciCouncilDoor?.(),
       onCouncil: () => this.callbacks.onMaffucciCouncil?.(),
@@ -1650,7 +1652,7 @@ export class World {
     const inMaffucci = x > 300 && this._maffucci;
     const b = inMaffucci
       ? MAFFUCCI_BOUNDS
-      : { minX: this.westX, maxX: this.garageEastX, minZ: this.kitchenNorthZ, maxZ: this.bedroomSouthZ };
+      : { minX: this.westX, maxX: 22.5, minZ: this.kitchenNorthZ, maxZ: this.bedroomSouthZ };
     let nextX = Math.max(b.minX + radius + 0.15, Math.min(b.maxX - radius - 0.15, x));
     let nextZ = Math.max(b.minZ + radius + 0.15, Math.min(b.maxZ - radius - 0.15, z));
 

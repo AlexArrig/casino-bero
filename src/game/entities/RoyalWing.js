@@ -16,6 +16,10 @@ export const ROYAL_DOOR = { minX: 7.2, maxX: 8.8, z: 6.5 };
 /** Sala dei Banchetti (v5.47.0) e varco dalla Sala del Trono. */
 export const BANQUET_ROOM = { minX: 14.5, maxX: 22.5, minZ: 6.5, maxZ: 14.5 };
 export const BANQUET_DOOR = { minZ: 7.1, maxZ: 8.7 };
+/** Giardino d'Inverno (v5.48.0): tra Garage e Sala dei Banchetti. Porta verso il Garage e varco verso i Banchetti. */
+export const GARDEN_ROOM = { minX: 11.5, maxX: 22.5, minZ: 1.2, maxZ: 6.5 };
+export const GARDEN_GARAGE_DOOR = { minX: 12.4, maxX: 13.6 };
+export const GARDEN_GATE = { minX: 17.7, maxX: 19.3 };
 const H = 6.2;
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...extra });
@@ -132,6 +136,8 @@ export class RoyalWing {
     this._buildGuests();
     this._buildAlibiDesk();
     this._buildBanquet();
+    this._buildRoyalGames();
+    this._buildGarden();
     this._buildDecor();
   }
 
@@ -502,8 +508,13 @@ export class RoyalWing {
     this._interact([desk, screen], {
       stationType: 'royal_desk',
       name: 'Scrivania dell’Alibi',
-      getPrompt: (gs) => (gs.capoInspectorAlert?.active ? '📊 Sei alla Scrivania dell’Alibi!' : '📊 Scrivania dell’Alibi · qui ti fai trovare quando arriva l’Ispettore'),
-      interact: (gs) => gs.notify('📊 Un foglio Excel pieno di numeri. Quando arriva l’Ispettore, fatti trovare qui.', 'info'),
+      getPrompt: (gs, isTouch = false) =>
+        gs.capoInspectorAlert?.active ? '📊 Sei alla Scrivania dell’Alibi!' : isTouch ? '🕵️ Fingi di Lavorare' : '[E] o [Click] 🕵️ Fingi di Lavorare · qui ti fai trovare quando arriva l’Ispettore',
+      interact: (gs) => {
+        if (gs.capoInspectorAlert?.active) return;
+        if (gs.isCapoActive?.()) this.callbacks.onFakeWork?.('home');
+        else gs.notify('📊 Un foglio Excel pieno di numeri. Quando arriva l’Ispettore, fatti trovare qui.', 'info');
+      },
     });
   }
 
@@ -535,32 +546,31 @@ export class RoyalWing {
       return b;
     };
     // Muri: Nord (con il futuro varco verso il Giardino d'Inverno), Est, Sud. A Ovest c'è il muro della Sala del Trono.
-    box(w, H, 0.2, cx, H / 2, minZ + 0.1);
+    // Muro Nord con il varco verso il Giardino d'Inverno (v5.48.0)
+    const gg = GARDEN_GATE;
+    box(gg.minX - minX, H, 0.2, (minX + gg.minX) / 2, H / 2, minZ + 0.1);
+    box(maxX - gg.maxX, H, 0.2, (gg.maxX + maxX) / 2, H / 2, minZ + 0.1);
+    box(gg.maxX - gg.minX, H - 3.2, 0.2, (gg.minX + gg.maxX) / 2, 3.2 + (H - 3.2) / 2, minZ + 0.1);
+    box(gg.maxX - gg.minX + 0.5, 0.35, 0.3, (gg.minX + gg.maxX) / 2, 3.3, minZ + 0.1, gold);
     box(0.2, H, d, maxX - 0.1, H / 2, cz);
     box(w, H, 0.2, cx, H / 2, maxZ - 0.1);
     box(w - 0.4, 0.12, 0.05, cx, H - 0.3, maxZ - 0.22, gold);
     box(w - 0.4, 0.12, 0.05, cx, H - 0.3, minZ + 0.22, gold);
     this.colliders.push(
-      { minX: minX, maxX: maxX + 0.3, minZ: minZ - 0.3, maxZ: minZ + 0.25 },
+      { minX: minX, maxX: GARDEN_GATE.minX, minZ: minZ - 0.3, maxZ: minZ + 0.25 },
+      { minX: GARDEN_GATE.maxX, maxX: maxX + 0.3, minZ: minZ - 0.3, maxZ: minZ + 0.25 },
       { minX: maxX - 0.25, maxX: maxX + 0.3, minZ, maxZ },
       { minX, maxX, minZ: maxZ - 0.25, maxZ: maxZ + 0.3 }
     );
-    const giardino = constructionSign('🚧 GIARDINO D’INVERNO', 'in costruzione (Autunno)');
-    giardino.position.set(18.5, 2.0, minZ + 0.22);
-    this.group.add(giardino);
-    const games = constructionSign('🎰 GIOCHI REALI · BANCO DEL RE', 'in arrivo (Autunno)');
-    games.position.set(maxX - 0.22, 2.4, 9.0);
-    games.rotation.y = -Math.PI / 2;
-    this.group.add(games);
     // Tavola imbandita lungo x
     const tableM = mat(0x5b2a12, { roughness: 0.45 });
-    const table = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.1, 1.5), tableM);
-    table.position.set(18.6, 0.82, 11.2);
+    const table = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.1, 1.5), tableM);
+    table.position.set(18.2, 0.82, 11.2);
     this.group.add(table);
-    const cloth = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.02, 1.0), mat(0xfef3c7));
-    cloth.position.set(18.6, 0.88, 11.2);
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.02, 1.0), mat(0xfef3c7));
+    cloth.position.set(18.2, 0.88, 11.2);
     this.group.add(cloth);
-    for (const lx of [16.6, 20.6]) {
+    for (const lx of [16.5, 19.9]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 1.1), tableM);
       leg.position.set(lx, 0.4, 11.2);
       this.group.add(leg);
@@ -568,18 +578,18 @@ export class RoyalWing {
     const dishM = [mat(0xf97316), mat(0x84cc16), mat(0xef4444), mat(0xfacc15)];
     for (let i = 0; i < 8; i += 1) {
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.04, 12), mat(0xffffff));
-      plate.position.set(16.9 + (i % 4) * 1.15, 0.9, 11.2 + (i < 4 ? -0.45 : 0.45));
+      plate.position.set(16.65 + (i % 4) * 1.05, 0.9, 11.2 + (i < 4 ? -0.45 : 0.45));
       this.group.add(plate);
       const food = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), dishM[i % 4]);
       food.position.set(plate.position.x, 0.97, plate.position.z);
       this.group.add(food);
     }
-    for (const fx of [17.4, 19.8]) {
+    for (const fx of [17.2, 19.2]) {
       const cand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 8), mat(0xfef9c3, { emissive: 0xfde68a, emissiveIntensity: 0.9 }));
       cand.position.set(fx, 1.08, 11.2);
       this.group.add(cand);
     }
-    this.colliders.push({ minX: 16.2, maxX: 21.0, minZ: 10.35, maxZ: 12.05 });
+    this.colliders.push({ minX: 16.1, maxX: 20.3, minZ: 10.35, maxZ: 12.05 });
     // Chaise longue del Pisolino Furtivo (angolo Sud-Est)
     const napG = new THREE.Group();
     napG.position.set(21.2, 0, 13.0);
@@ -621,7 +631,7 @@ export class RoyalWing {
     });
     // Lampadario e una sola luce sempre accesa
     const crystalM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1c1, emissiveIntensity: 1.3, roughness: 0.1 });
-    for (const lx of [17.2, 20.0]) {
+    for (const lx of [17.0, 19.5]) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.06, 6, 12), gold);
       ring.rotation.x = Math.PI / 2;
       ring.position.set(lx, H - 1.1, 11.2);
@@ -640,7 +650,7 @@ export class RoyalWing {
     this._banquetSpots = [];
     for (let i = 0; i < 6; i += 1) {
       const side = i < 3 ? -1 : 1;
-      const sx = 17.2 + (i % 3) * 1.4;
+      const sx = 16.9 + (i % 3) * 1.3;
       const sz = 11.2 + side * 1.2;
       const holder = new THREE.Group();
       holder.position.set(sx, 0, sz);
@@ -650,6 +660,311 @@ export class RoyalWing {
       this.colliders.push({ minX: sx - 0.3, maxX: sx + 0.3, minZ: sz - 0.3, maxZ: sz + 0.3, isActive: () => holder.visible });
       this._guests.push({ holder, mode: 'cards', n: 0, dudu: null, banquet: true });
     }
+  }
+
+  /** Giochi Reali (v5.48.0): 3 cabinati d'oro sul muro Est, Tavolo del Re e Banco del Re. */
+  _buildRoyalGames() {
+    const gold = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
+    const capoOnly = (id, icon, name) => ({
+      stationType: `royal_${id}`,
+      name,
+      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? `${icon} ${name}` : `[E] o [Click] ${icon} ${name}`) : `🔒 ${name} · solo per il Capo della Serra`),
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onRoyalGame?.(id) : null),
+    });
+    const screenTex = (icon, title, sub, c1, c2) =>
+      canvasTex(256, 320, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, c1);
+        g.addColorStop(1, c2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(8, 8, w - 16, h - 16);
+        ctx.textAlign = 'center';
+        ctx.font = '110px serif';
+        ctx.fillText(icon, w / 2, 150);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 30px Georgia, serif';
+        ctx.fillText(title, w / 2, 220);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '22px Georgia, serif';
+        ctx.fillText(sub, w / 2, 262);
+      });
+    const cabinets = [
+      { id: 'slot', z: 7.7, icon: '🎰', name: 'Slot del Re', sub: '5 rulli · 9 linee', c1: '#7f1d1d', c2: '#2a0610' },
+      { id: 'roulette', z: 9.3, icon: '🎡', name: 'Roulette Imperiale', sub: 'due ruote', c1: '#14532d', c2: '#052e16' },
+      { id: 'aviator', z: 10.9, icon: '✈️', name: 'Aviator Reale', sub: 'fino a 6 aerei', c1: '#1e3a8a', c2: '#0b1435' },
+    ];
+    const x = BANQUET_ROOM.maxX - 0.55;
+    for (const c of cabinets) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.1, 1.0), mat(0x1c0a12, { roughness: 0.4 }));
+      body.position.set(x, 1.05, c.z);
+      this.group.add(body);
+      const tex = screenTex(c.icon, c.name.split(' ')[0].toUpperCase(), c.sub, c.c1, c.c2);
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.65 }));
+      screen.position.set(x - 0.36, 1.35, c.z);
+      screen.rotation.y = -Math.PI / 2;
+      this.group.add(screen);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.3, 5), gold);
+      crown.position.set(x, 2.28, c.z);
+      this.group.add(crown);
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.9), gold);
+      ledge.position.set(x - 0.45, 0.85, c.z);
+      this.group.add(ledge);
+      this.colliders.push({ minX: x - 0.55, maxX: x + 0.4, minZ: c.z - 0.52, maxZ: c.z + 0.52 });
+      this._interact([body, screen], capoOnly(c.id, c.icon, c.name));
+    }
+    // Tavolo del Re (Poker a 9 posti): tondo, panno rosso e bordo d'oro
+    const px = 16.6;
+    const pz = 9.0;
+    const felt = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.08, 24), mat(0x7f1d1d, { roughness: 0.9 }));
+    felt.position.set(px, 0.84, pz);
+    this.group.add(felt);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.06, 6, 24), gold);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(px, 0.88, pz);
+    this.group.add(rim);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 0.8, 10), gold);
+    foot.position.set(px, 0.4, pz);
+    this.group.add(foot);
+    for (let i = 0; i < 9; i += 1) {
+      const a = (i / 9) * Math.PI * 2;
+      const chip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), mat(i % 3 ? 0xfacc15 : 0x111827));
+      chip.position.set(px + Math.cos(a) * 0.55, 0.9, pz + Math.sin(a) * 0.55);
+      this.group.add(chip);
+    }
+    const pokerSign = constructionSign('👑 TAVOLO DEL RE', 'Poker a 9 posti', { warn: false });
+    pokerSign.scale.setScalar(0.6);
+    pokerSign.position.set(px, 2.3, pz);
+    pokerSign.rotation.y = -Math.PI / 2;
+    this.group.add(pokerSign);
+    this.colliders.push({ minX: px - 0.82, maxX: px + 0.82, minZ: pz - 0.82, maxZ: pz + 0.82 });
+    this._interact([felt, rim], capoOnly('poker', '♠️', 'Tavolo del Re'));
+    // Banco del Re (Blackjack, il Berò fa il banco): mezzaluna verde contro il muro Sud-Ovest
+    const bx = 15.5;
+    const bz = 13.55;
+    const half = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.08, 20, 1, false, Math.PI / 2, Math.PI), mat(0x166534, { roughness: 0.9 }));
+    half.position.set(bx, 0.86, bz);
+    this.group.add(half);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.82, 0.5), mat(0x3b1a0a));
+    base.position.set(bx, 0.41, bz + 0.2);
+    this.group.add(base);
+    const bankSign = constructionSign('♠️ BANCO DEL RE', 'il banco è il Berò', { warn: false });
+    bankSign.scale.setScalar(0.65);
+    bankSign.position.set(bx, 2.2, BANQUET_ROOM.maxZ - 0.22);
+    bankSign.rotation.y = Math.PI;
+    this.group.add(bankSign);
+    this.colliders.push({ minX: bx - 0.88, maxX: bx + 0.88, minZ: bz - 0.88, maxZ: BANQUET_ROOM.maxZ });
+    this._interact([half, base], capoOnly('bank', '♠️', 'Banco del Re'));
+  }
+
+  /** Giardino d'Inverno (v5.48.0): serra di vetro tra Garage e Sala dei Banchetti. */
+  _buildGarden() {
+    const { minX, maxX, minZ, maxZ } = GARDEN_ROOM;
+    const w = maxX - minX;
+    const d = maxZ - minZ;
+    const cx = (minX + maxX) / 2;
+    const cz = (minZ + maxZ) / 2;
+    const GH = 4.4;
+    const floorTex = canvasTex(256, 256, (ctx, cw, chh) => {
+      ctx.fillStyle = '#b45f3c';
+      ctx.fillRect(0, 0, cw, chh);
+      ctx.strokeStyle = 'rgba(60, 25, 10, 0.5)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i <= 4; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(i * 64, 0);
+        ctx.lineTo(i * 64, chh);
+        ctx.moveTo(0, i * 64);
+        ctx.lineTo(cw, i * 64);
+        ctx.stroke();
+      }
+    });
+    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(w / 2, d / 2);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(cx, 0.004, cz);
+    floor.receiveShadow = true;
+    this.group.add(floor);
+    // Tetto di vetro con i montanti
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide })
+    );
+    glass.rotation.x = Math.PI / 2;
+    glass.position.set(cx, GH, cz);
+    this.group.add(glass);
+    const frameM = mat(0xf8fafc, { roughness: 0.4 });
+    for (let fx = minX + 1.1; fx < maxX; fx += 1.1) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, d), frameM);
+      bar.position.set(fx, GH - 0.04, cz);
+      this.group.add(bar);
+    }
+    const wallG = mat(0x2f4f3a, { roughness: 0.85 });
+    const wallT = mat(0x5b1020, { roughness: 0.8 });
+    const box = (sx, sy, sz, x, y, z, m = wallG) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
+      b.position.set(x, y, z);
+      this.group.add(b);
+      return b;
+    };
+    const DOOR_H = 3.0;
+    // Muro Nord (verso il Garage) con la porta di vetro
+    const gd = GARDEN_GARAGE_DOOR;
+    box(gd.minX - minX, GH, 0.2, (minX + gd.minX) / 2, GH / 2, minZ);
+    box(maxX - gd.maxX, GH, 0.2, (gd.maxX + maxX) / 2, GH / 2, minZ);
+    box(gd.maxX - gd.minX, GH - DOOR_H, 0.2, (gd.minX + gd.maxX) / 2, DOOR_H + (GH - DOOR_H) / 2, minZ);
+    // Muro Est, muro Ovest (lato giardino del muro della Cucina) e muro Sud verso la Sala del Trono
+    box(0.2, GH, d, maxX - 0.1, GH / 2, cz);
+    box(0.18, GH, d, minX + 0.11, GH / 2, cz);
+    box(BANQUET_ROOM.minX - minX, H, 0.1, (minX + BANQUET_ROOM.minX) / 2, H / 2, maxZ - 0.05);
+    box(BANQUET_ROOM.minX - minX, H, 0.1, (minX + BANQUET_ROOM.minX) / 2, H / 2, maxZ + 0.05, wallT);
+    this.colliders.push(
+      { minX, maxX: gd.minX, minZ: minZ - 0.25, maxZ: minZ + 0.25 },
+      { minX: gd.maxX, maxX: maxX + 0.3, minZ: minZ - 0.25, maxZ: minZ + 0.25 },
+      { minX: maxX - 0.25, maxX: maxX + 0.3, minZ, maxZ },
+      { minX: minX - 0.2, maxX: minX + 0.25, minZ, maxZ }
+    );
+    // Porta di vetro verso il Garage: si apre solo per il Capo della Serra
+    const doorM = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.2 });
+    const doorW = gd.maxX - gd.minX;
+    this._gardenDoor = [];
+    for (const side of [-1, 1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(side < 0 ? gd.minX : gd.maxX, 0, minZ);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(doorW / 2, DOOR_H, 0.06), doorM);
+      panel.position.set((-side * doorW) / 4, DOOR_H / 2, 0);
+      pivot.add(panel);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.05, DOOR_H, 0.08), mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 }));
+      edge.position.set(-side * (doorW / 2 - 0.03), DOOR_H / 2, 0);
+      pivot.add(edge);
+      this.group.add(pivot);
+      this._gardenDoor.push({ pivot, side });
+      this._interact(panel, {
+        stationType: 'garden_door',
+        name: 'Giardino d’Inverno',
+        getPrompt: (gs) => (gs.isCapoActive?.() ? '🌿 Giardino d’Inverno del Berò' : '🔒 Giardino d’Inverno · solo per il Capo della Serra'),
+        interact: (gs) => {
+          if (!gs.isCapoActive?.()) gs.notify('🔒 Il Giardino d’Inverno è del Capo della Serra.', 'info');
+        },
+      });
+    }
+    this.colliders.push({ minX: gd.minX, maxX: gd.maxX, minZ: minZ - 0.2, maxZ: minZ + 0.2, isActive: () => !this._open });
+    const gardenSign = constructionSign('🌿 GIARDINO D’INVERNO', 'del Berò', { warn: false });
+    gardenSign.scale.setScalar(0.6);
+    gardenSign.position.set((gd.minX + gd.maxX) / 2, DOOR_H + 0.45, minZ - 0.12);
+    gardenSign.rotation.y = Math.PI;
+    this.group.add(gardenSign);
+    // Fontana
+    const stone = mat(0xe7e5e4, { roughness: 0.5 });
+    const fx = 16.6;
+    const fz = 3.9;
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.5, 18), stone);
+    basin.position.set(fx, 0.25, fz);
+    this.group.add(basin);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.85, 18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.35, roughness: 0.1 }));
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(fx, 0.505, fz);
+    this.group.add(water);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.1, 10), stone);
+    column.position.set(fx, 0.8, fz);
+    this.group.add(column);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.2, 0.18, 14), stone);
+    bowl.position.set(fx, 1.38, fz);
+    this.group.add(bowl);
+    this._fountainJet = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.6, transparent: true, opacity: 0.8 }));
+    this._fountainJet.position.set(fx, 1.6, fz);
+    this.group.add(this._fountainJet);
+    this.colliders.push({ minX: fx - 1.0, maxX: fx + 1.0, minZ: fz - 1.0, maxZ: fz + 1.0 });
+    // Aiuole e vasi lungo i muri
+    const leafM = [mat(0x15803d), mat(0x16a34a), mat(0x65a30d)];
+    const flowerM = [mat(0xf472b6), mat(0xfacc15), mat(0xf97316), mat(0xa78bfa)];
+    const potM = mat(0xc2410c, { roughness: 0.9 });
+    const plant = (x, z, s = 1, i = 0) => {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * s, 0.16 * s, 0.35 * s, 10), potM);
+      pot.position.set(x, 0.175 * s, z);
+      this.group.add(pot);
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32 * s, 0), leafM[i % 3]);
+      bush.position.set(x, 0.55 * s, z);
+      this.group.add(bush);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s, 6, 5), flowerM[i % 4]);
+      fl.position.set(x + 0.12 * s, 0.78 * s, z - 0.08 * s);
+      this.group.add(fl);
+    };
+    let k = 0;
+    for (let px = 14.2; px < 20.6; px += 1.15) plant(px, minZ + 0.45, 1, k++);
+    for (let pz = 2.2; pz < 6.2; pz += 1.05) plant(minX + 0.45, pz, 1.1, k++);
+    for (const px of [14.6, 16.4, 20.8]) plant(px, maxZ - 0.45, 1.2, k++);
+    this.colliders.push(
+      { minX: 13.9, maxX: 20.9, minZ: minZ, maxZ: minZ + 0.75 },
+      { minX: minX, maxX: minX + 0.8, minZ: 1.9, maxZ: maxZ }
+    );
+    // Amaca del Pisolino Furtivo (angolo Nord-Est)
+    const wood = mat(0x7c4a21);
+    const hx = 21.35;
+    for (const hz of [1.95, 5.05]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.9, 8), wood);
+      post.position.set(hx, 0.95, hz);
+      this.group.add(post);
+    }
+    const cloth = mat(0xf59e0b, { roughness: 0.95 });
+    const hammock = [];
+    for (let i = 0; i < 9; i += 1) {
+      const t = i / 8;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.07, 0.36), cloth);
+      seg.position.set(hx, 1.3 - Math.sin(t * Math.PI) * 0.5, 2.25 + t * 2.5);
+      seg.rotation.x = Math.cos(t * Math.PI) * 0.55;
+      this.group.add(seg);
+      hammock.push(seg);
+    }
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.32), mat(0xfde68a));
+    pillow.position.set(hx, 1.1, 2.55);
+    this.group.add(pillow);
+    hammock.push(pillow);
+    this.colliders.push({ minX: hx - 0.5, maxX: maxX, minZ: 1.8, maxZ: 5.2 });
+    this._interact(hammock, {
+      stationType: 'capo_nap',
+      name: 'Pisolino Furtivo',
+      getPrompt: (gs, isTouch = false) =>
+        gs.isCapoActive?.() ? (isTouch ? '😴 Amaca del Pisolino' : '[E] o [Click] 😴 Pisolino sull’amaca') : '🔒 Pisolino Furtivo · solo per il Capo della Serra',
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onNap?.('home') : null),
+    });
+    // Torre di Bancali in arrivo (Inverno): bancali impilati e cartello
+    const palletM = mat(0xc69c6d);
+    for (let i = 0; i < 4; i += 1) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.14, 0.8), palletM);
+      p.position.set(12.75, 0.07 + i * 0.16, 5.6);
+      p.rotation.y = (i % 2 ? 0.08 : -0.06) * (i + 1);
+      this.group.add(p);
+    }
+    this.colliders.push({ minX: 12.2, maxX: 13.3, minZ: 5.15, maxZ: maxZ });
+    const torre = constructionSign('🚜 TORRE DI BANCALI', 'in arrivo (Inverno)');
+    torre.scale.setScalar(0.6);
+    torre.position.set(12.75, 1.5, maxZ - 0.12);
+    torre.rotation.y = Math.PI;
+    this.group.add(torre);
+    // Dudu che annaffiano (fino a 2)
+    for (const [sx, sz, ry] of [
+      [14.6, 2.5, Math.PI],
+      [19.6, 5.5, 0.4],
+    ]) {
+      const holder = new THREE.Group();
+      holder.position.set(sx, 0, sz);
+      holder.rotation.y = ry;
+      holder.visible = false;
+      this.group.add(holder);
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.22, 8), mat(0x22c55e));
+      can.position.set(0.28, 0.75, 0.2);
+      holder.add(can);
+      this.colliders.push({ minX: sx - 0.3, maxX: sx + 0.3, minZ: sz - 0.3, maxZ: sz + 0.3, isActive: () => holder.visible });
+      this._guests.push({ holder, mode: 'work', n: 0, dudu: null, garden: true });
+    }
+    // Una sola luce sempre accesa
+    const light = new THREE.PointLight(0xe8ffe8, 26, 14, 1.4);
+    light.position.set(cx, GH - 0.8, cz);
+    this.group.add(light);
   }
 
   /** Arredo da Re nelle stanze di sempre (solo decorazioni, nessuna collisione). */
@@ -698,7 +1013,7 @@ export class RoyalWing {
     const st = capo ? gameState.getCapoStatus() : null;
     this._drawBoard(st);
     // Ospiti: i Dudu dal Due in su, i più recenti nella Sala del Trono (3), gli altri a tavola nei Banchetti (6).
-    const list = capo ? (gameState.capo?.dudus || []).filter((d) => d.n >= 2).slice(-9).reverse() : [];
+    const list = capo ? (gameState.capo?.dudus || []).filter((d) => d.n >= 2).slice(-this._guests.length).reverse() : [];
     this._guests.forEach((g, i) => {
       const info = list[i];
       g.holder.visible = Boolean(info);
@@ -722,6 +1037,19 @@ export class RoyalWing {
       const inside = playerPos.x > b.minX + 0.3 && playerPos.x < b.maxX && playerPos.z > b.minZ && playerPos.z < b.maxZ;
       if (inside && !this._inBanquet) this.callbacks.onEnterBanquet?.();
       this._inBanquet = inside;
+      const gr = GARDEN_ROOM;
+      const inGarden = playerPos.x > gr.minX + 0.3 && playerPos.x < gr.maxX && playerPos.z > gr.minZ + 0.3 && playerPos.z < gr.maxZ;
+      if (inGarden && !this._inGarden) this.callbacks.onEnterGarden?.();
+      this._inGarden = inGarden;
+    }
+    for (const { pivot, side } of this._gardenDoor || []) {
+      const want = (this._open ? 1 : 0) * side * 1.45;
+      pivot.rotation.y += (want - pivot.rotation.y) * Math.min(1, dt * 3);
+    }
+    if (this._fountainJet) {
+      const t = this._time * 3;
+      this._fountainJet.position.y = 1.6 + Math.abs(Math.sin(t)) * 0.25;
+      this._fountainJet.scale.setScalar(0.8 + Math.abs(Math.cos(t)) * 0.4);
     }
     const target = this._open ? 1 : 0;
     for (const { pivot, side } of this._doorPanels || []) {

@@ -1,6 +1,6 @@
-import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
+import { evaluateBestHand, PokerEngine, ROYAL_POKER_BOTS } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerLuckyEvery, pokerTables } from '../game/GameBalance.js';
+import { GAME_MINUTES, POKER_RULES, POKER_ROYAL, pokerBotShift, pokerLuckyEvery, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
@@ -67,8 +67,10 @@ export class PokerModal {
     registerGameSheet(this.root);
   }
 
-  open() {
+  open({ royal = false } = {}) {
     this._clearBotTimer();
+    // Tavolo del Re (v5.48.0): 9 posti, buy-in alto, Mano fortunata più frequente.
+    this.royal = Boolean(royal) && this.gameState.isCapoActive?.();
     this.engine = null;
     this._celebratedHand = false;
     this._raiseSliderVal = 0;
@@ -120,9 +122,11 @@ export class PokerModal {
       smallBlind: sb,
       bigBlind: bb,
       botShift: pokerBotShift(this.gameState.getGameRank('poker')),
-      luckyEvery: pokerLuckyEvery(this.gameState.getGameRank('poker')),
+      luckyEvery: Math.max(4, Math.round(pokerLuckyEvery(this.gameState.getGameRank('poker')) * (this.royal ? POKER_ROYAL.luckFactor : 1))),
       handsSinceLucky: this.gameState.pokerLuckHands || 0,
+      extraBots: this.royal ? ROYAL_POKER_BOTS : [],
     });
+    if (this.royal) this.gameState.trackCapoRoyal?.('poker');
     this._startHand();
   }
 
@@ -223,7 +227,7 @@ export class PokerModal {
       return;
     }
 
-    const tables = pokerTables(this.gameState.getGameBetPresets(), money);
+    const tables = this.royal ? [this._royalTable(money)] : pokerTables(this.gameState.getGameBetPresets(), money);
     const tiersHtml = tables.map((t) => {
       const canJoin = money >= t.buyIn;
       return `
@@ -257,8 +261,8 @@ export class PokerModal {
       <div class="modal-sheet ps-lobby-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
-            <h2 class="modal-title">♠️ BeròStars Poker</h2>
+            <div class="modal-kicker">No-Limit Texas Hold'em · ${this.royal ? '9 posti · 👑 Sala dei Banchetti' : '6-Max'} · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
+            <h2 class="modal-title">${this.royal ? '👑 Tavolo del Re' : '♠️ BeròStars Poker'}</h2>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-poker-records', this._showRecords)}
@@ -280,7 +284,8 @@ export class PokerModal {
               ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+50 €)</button>`
               : ''
           }
-          <div class="game-note">Tavolo da 6 con <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima), 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista. Quando ti alzi, le fiches tornano nel saldo.</div>
+          ${this.royal ? '<div class="game-note">Tavolo da 9: ai soliti 5 si siedono <strong>👴 Il Consigliere</strong>, <strong>🕵️ L’Ispettore</strong> e <strong>🧑‍🌾 Dudu Uno</strong>. Al Tavolo del Re la Mano fortunata arriva più spesso.</div>' : ''}
+          <div class="game-note" ${this.royal ? 'hidden' : ''}>Tavolo da 6 con <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima), 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista. Quando ti alzi, le fiches tornano nel saldo.</div>
           `
           }
         </div>
@@ -310,13 +315,21 @@ export class PokerModal {
           this._sitDown(this.gameState.money, Math.max(1, Math.floor(mbb / 2)), mbb);
           return;
         }
-        const tier = pokerTables(this.gameState.getGameBetPresets(), this.gameState.money).find((t) => t.id === id);
+        const tier = (this.royal ? [this._royalTable(this.gameState.money)] : pokerTables(this.gameState.getGameBetPresets(), this.gameState.money)).find((t) => t.id === id);
         if (tier) {
           this._sessionBuyIn = tier.buyIn;
           this._sitDown(tier.buyIn, tier.sb, tier.bb);
         }
       });
     });
+  }
+
+  _royalTable(money) {
+    const stake = this.gameState.getMaxRoyalBet();
+    const share = Math.round((Math.max(0, money) * POKER_ROYAL.shareOfMoney) / 1000) * 1000;
+    const buyIn = Math.max(stake * POKER_RULES.buyInPerStake, share);
+    const bb = Math.max(2, Math.round(buyIn / POKER_RULES.bigBlindsPerBuyIn));
+    return { id: 'royal', name: 'Tavolo del Re', stake, buyIn, bb, sb: Math.max(1, Math.floor(bb / 2)) };
   }
 
   _renderTable() {
@@ -546,7 +559,7 @@ export class PokerModal {
           </button>
         </div>
 
-        <div class="ps-arena">
+        <div class="ps-arena ${this.royal ? 'royal' : ''}">
           <div class="ps-table-rail">
             <div class="ps-table-felt">
               <div class="ps-bet-line"></div>

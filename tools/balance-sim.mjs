@@ -43,6 +43,12 @@ import {
   foosballMode,
   aviatorClimbSpeed,
   napCatchPoint,
+  FAKE_WORK,
+  fakeWorkWindow,
+  royalSlotSpin,
+  royalRouletteSpin,
+  ROYAL_ROULETTE,
+  AVIATOR_ROYAL,
   aviatorCrashPoint,
   aviatorFlight,
   aviatorGoldChance,
@@ -70,6 +76,7 @@ import {
   POKER_RULES,
   rankWinMultiplier,
 } from '../src/game/GameBalance.js';
+import { playKingBankRound, kingBankPayout } from '../src/game/KingBankEngine.js';
 import { DartsBoardEngine, FoosballTableEngine, dartsScatter, dartsSway } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
 
@@ -688,6 +695,51 @@ for (const c of [1.5, 2, 5, 15]) {
   let won = 0;
   for (let i = 0; i < N; i += 1) if (napCatchPoint(rand) >= c) won += c;
   add('nap', `svegliati a ${c}x`, { rtp: won / N }, { seconds: '—', target: tableRtp(GAME_MINUTES.nap), bonus: false });
+}
+// Capo della Serra · Autunno (v5.48.0)
+// Fingi di Lavorare: tempo di reazione (media, scarto, errori) del novizio / medio / bravo.
+const FAKE_WORK_SKILLS = { novizio: [0.72, 0.2, 0.06], medio: [0.56, 0.14, 0.03], bravo: [0.44, 0.09, 0.012] };
+const gaussFw = () => {
+  let u = 0;
+  while (!u) u = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+};
+for (const [sk, [m, sd, err]] of Object.entries(FAKE_WORK_SKILLS)) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) {
+    let s = 0;
+    for (let p = 0; p < FAKE_WORK.passes; p += 1) {
+      if (rand() < err || Math.max(0.2, m + sd * gaussFw()) > fakeWorkWindow(p)) break;
+      s += 1;
+    }
+    won += FAKE_WORK.pays[s];
+  }
+  add('fakeWork', sk, { rtp: won / N }, { seconds: '—', inModel: sk === 'medio', bonus: false });
+}
+{
+  let won = 0;
+  for (let i = 0; i < N; i += 1) won += kingBankPayout(100, playKingBankRound(rand, 100).bankNet) / 100;
+  add('kingBank', 'il Berò fa il banco (3 bot)', { rtp: won / N }, { seconds: '—', bonus: false });
+}
+{
+  let won = 0;
+  for (let i = 0; i < N; i += 1) won += royalSlotSpin(rand).mult;
+  add('royalSlot', 'Slot del Re 5×5 · 9 linee', { rtp: won / N }, { seconds: '—', bonus: false });
+}
+for (const bet of Object.keys(ROYAL_ROULETTE.bets)) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) won += royalRouletteSpin(rand, bet).mult;
+  add('roulette', `Imperiale · ${bet}`, { rtp: won / N }, { seconds: '—', bonus: false });
+}
+// Aviator Reale: Volo della Corona (crownMin) prima del Volo d'Oro.
+for (const c of [1.5, 3, 10]) {
+  const g = aviatorGoldChance(1);
+  const cr = AVIATOR_ROYAL.crownChance;
+  const base = tableRtp(GAME_MINUTES.aviator);
+  const target = (1 - cr) * ((1 - g) * base + g * Math.min(c, AVIATOR_RULES.goldMin)) + cr * Math.min(c, AVIATOR_ROYAL.crownMin);
+  let won = 0;
+  for (let i = 0; i < N; i += 1) if (aviatorFlight(rand, 1, 1, { royal: true }).crashes[0] >= c) won += c;
+  add('aviator', `Reale · incassa a ${c}x`, { rtp: won / N }, { seconds: '—', target });
 }
 // Versilia: Gratta e Vinci d’Oro IP (1/giorno), Ruota VIP (1/sett.), High-Roller (1/giorno).
 const lv3Ratio = IP_SCRATCH.marikaLv3Cost / IP_SCRATCH.baseCost;

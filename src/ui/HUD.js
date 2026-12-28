@@ -414,6 +414,7 @@ export class HUD {
     if (gameState?.isCapoActive?.()) {
       drawRoomRect(5.5, 14.5, 6.5, 14.5, 'rgba(91, 16, 32, 0.8)', 'rgba(250, 204, 21, 0.75)');
       drawRoomRect(14.5, 22.5, 6.5, 14.5, 'rgba(20, 60, 40, 0.8)', 'rgba(250, 204, 21, 0.75)');
+      drawRoomRect(11.5, 22.5, 1.2, 6.5, 'rgba(22, 78, 50, 0.75)', 'rgba(134, 239, 172, 0.7)');
     }
 
     // Puntini POI

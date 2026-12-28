@@ -11,10 +11,11 @@ import {
   aviatorFlight,
   aviatorPlanesForRank,
   aviatorRocket,
+  AVIATOR_ROYAL,
 } from '../game/GameBalance.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 // Aviator: colori degli aerei, incasso automatico e numero di aerei salvati (v5.33.0).
-const AVIATOR_COLORS = ['#ff2a55', '#38bdf8', '#a3e635', '#c084fc'];
+const AVIATOR_COLORS = ['#ff2a55', '#38bdf8', '#a3e635', '#c084fc', '#facc15', '#fb923c'];
 const AVIATOR_PLANES_KEY = 'bero_aviator_planes_v1';
 const AVIATOR_AUTO_KEY = 'bero_aviator_auto_v1';
 function readAviatorPref(key, fallback) {
@@ -129,6 +130,8 @@ export class ConsoleGameModal {
   }
 
   _getPresets() {
+    // Aviator Reale (v5.48.0): c'è anche la puntata del Re.
+    if (this.royal && this.consoleId === 'aviator') return this.gameState.getRoyalBetPresets();
     return this.gameState.getGameBetPresets();
   }
 
@@ -164,8 +167,9 @@ export class ConsoleGameModal {
     registerGameSheet(this.root);
   }
 
-  open(consoleId) {
+  open(consoleId, { royal = false } = {}) {
     this._stopLoops();
+    this.royal = Boolean(royal) && this.gameState.isCapoActive?.();
     // Aviator è un gioco fisso: lo Steam Deck lo apre ovunque, senza limite giornaliero.
     this.consoleId = consoleId === 'steamdeck' ? 'aviator' : consoleId;
     consoleId = this.consoleId;
@@ -209,12 +213,13 @@ export class ConsoleGameModal {
     const presets = this._getPresets();
     const money = this.gameState.money;
     const freeFallback = money < presets[0];
+    const royalStake = (i) => this.royal && this.consoleId === 'aviator' && i === presets.length - 1;
     const buttons = freeFallback
       ? `<button type="button" class="stake-btn active" data-stake="0" ${locked ? 'disabled' : ''}>Gratis (0 € · premio mini)</button>`
       : presets
           .map(
-            (amt) =>
-              `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`
+            (amt, i) =>
+              `<button type="button" class="stake-btn ${royalStake(i) ? 'royal' : ''} ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${royalStake(i) ? '👑 ' : ''}${formatNum(amt)} €</button>`
           )
           .join('');
 
@@ -241,7 +246,7 @@ export class ConsoleGameModal {
     const label =
       rawPayout > 0 ? `${consoleMeta?.icon || '🎮'} ${title}` : `${consoleMeta?.icon || '🎮'} ${title} (-${formatNum(stake)} €)`;
     const res = isAviator
-      ? this.gameState.recordAviatorRound(stake, rawPayout, null, { planes })
+      ? this.gameState.recordAviatorRound(stake, rawPayout, null, { planes, royal: this.royal })
       : this.gameState.recordConsoleMiniGame(this.consoleId, stake, rawPayout, label);
     const ledgerCat = isAviator ? 'aviator' : 'console';
     if (res.ok) this.gameState.recordLedger(ledgerCat, { spent: res.stake, won: res.payout || 0, play: true });
@@ -312,7 +317,7 @@ export class ConsoleGameModal {
       el.addEventListener('click', () => this.close())
     );
     this.root.querySelector('[data-action="replay"]')?.addEventListener('click', () => {
-      this.open(this.consoleId);
+      this.open(this.consoleId, { royal: this.royal });
     });
     this.root.querySelector('[data-action="aviator-records"]')?.addEventListener('click', () => this._renderAviatorRecords());
   }
@@ -336,7 +341,7 @@ export class ConsoleGameModal {
       </div>
     `;
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
-    this.root.querySelector('[data-action="aviator-back"]')?.addEventListener('click', () => this.open('aviator'));
+    this.root.querySelector('[data-action="aviator-back"]')?.addEventListener('click', () => this.open('aviator', { royal: this.royal }));
     const mount = this.root.querySelector('[data-ref="aviatorRecordsMount"]');
     if (mount) mountGameRecordsCard(mount, 'aviator', this.gameState);
   }
@@ -711,15 +716,21 @@ export class ConsoleGameModal {
 
     // Più aerei, incasso automatico e Volo d'Oro (v5.33.0).
     const rank = this.gameState.getGameRank('aviator');
-    const maxPlanes = aviatorPlanesForRank(rank);
-    let nPlanes = Math.max(1, Math.min(maxPlanes, Number(readAviatorPref(AVIATOR_PLANES_KEY, maxPlanes)) || maxPlanes));
+    const royal = Boolean(this.royal);
+    const extraRoyal = royal ? AVIATOR_ROYAL.extraPlanes : 0;
+    const maxPlanes = Math.min(royal ? AVIATOR_ROYAL.maxPlanes : 99, aviatorPlanesForRank(rank) + extraRoyal);
+    const planeSlots = royal ? AVIATOR_ROYAL.maxPlanes : AVIATOR_RULES.planesBase + AVIATOR_RULES.extraPlaneAtRanks.length;
+    const planesKey = royal ? `${AVIATOR_PLANES_KEY}_royal` : AVIATOR_PLANES_KEY;
+    let nPlanes = Math.max(1, Math.min(maxPlanes, Number(readAviatorPref(planesKey, maxPlanes)) || maxPlanes));
     const savedAuto = readAviatorPref(AVIATOR_AUTO_KEY, []);
-    const autos = Array.from({ length: 4 }, (_, i) => {
+    const autos = Array.from({ length: AVIATOR_COLORS.length }, (_, i) => {
       const v = Number(Array.isArray(savedAuto) ? savedAuto[i] : 0);
       return AVIATOR_RULES.autoTargets.includes(v) ? v : 0;
     });
     let planes = [];
     let gold = false;
+    let crown = false;
+    const goldText = () => (crown ? '👑 VOLO DELLA CORONA! Tutti almeno a 3x' : '✨ VOLO D’ORO! Tutti almeno a 2x');
     let lastCrashTs = 0;
     const baseStake = () => (this.stake > 0 ? this.stake : 15);
     const planePay = (m) => Math.round(baseStake() * m * aviatorPayMult);
@@ -759,18 +770,18 @@ export class ConsoleGameModal {
       const totalStake = this.stake * nPlanes;
       const canPay = this.stake <= 0 || this.gameState.canAfford(totalStake);
       const aliveNow = alivePlanes().length;
-      const planeCountHtml = Array.from({ length: AVIATOR_RULES.planesBase + AVIATOR_RULES.extraPlaneAtRanks.length }, (_, k) => {
+      const planeCountHtml = Array.from({ length: planeSlots }, (_, k) => {
         const n = k + 1;
-        const lockedAt = n > maxPlanes ? AVIATOR_RULES.extraPlaneAtRanks[n - AVIATOR_RULES.planesBase - 1] : 0;
+        const lockedAt = n > maxPlanes ? AVIATOR_RULES.extraPlaneAtRanks[n - AVIATOR_RULES.planesBase - extraRoyal - 1] || 10 : 0;
         const cantPay = this.stake > 0 && !this.gameState.canAfford(this.stake * n);
-        return `<button type="button" class="stake-btn ${nPlanes === n ? 'active' : ''}" data-planes="${n}" ${flying || lockedAt || cantPay ? 'disabled' : ''}>${lockedAt ? `🔒 Rank ${lockedAt}` : `${'✈️'.repeat(n)}`}</button>`;
+        return `<button type="button" class="stake-btn ${nPlanes === n ? 'active' : ''}" data-planes="${n}" ${flying || lockedAt || cantPay ? 'disabled' : ''}>${lockedAt ? `🔒 Rank ${lockedAt}` : n > 3 ? `${n} ✈️` : `${'✈️'.repeat(n)}`}</button>`;
       }).join('');
       this.root.innerHTML = `
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">🕹️ Cabinato in Camera · ⏱️ +${GAME_MINUTES.aviator}m ad aereo · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
-              <h2 class="modal-title">✈️ Aviator del Berò</h2>
+              <div class="modal-kicker">${royal ? '👑 Sala dei Banchetti' : '🕹️ Cabinato in Camera'} · ⏱️ +${GAME_MINUTES.aviator}m ad aereo · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
+              <h2 class="modal-title">${royal ? '✈️ Aviator Reale' : '✈️ Aviator del Berò'}</h2>
               <div class="modal-sub">Fai decollare fino a ${maxPlanes} aerei: ognuno è una puntata e vola via per conto suo. Incassa PRIMA che scappino!</div>
             </div>
             <div class="modal-header-actions">
@@ -789,15 +800,15 @@ export class ConsoleGameModal {
             <div class="av-plane-rows ${(flying || crashed ? planes.length : nPlanes) > 1 ? 'two' : ''}" data-ref="planeRows">${Array.from({ length: flying || crashed ? planes.length : nPlanes }, (_, i) => `<div data-ref="prow-${i}">${planeRowHtml(i)}</div>`).join('')}</div>
 
             ${aviatorHistoryHtml()}
-            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''} ${gold && flying ? 'gold' : ''}" data-ref="aviatorStage">
+            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''} ${gold && flying ? 'gold' : ''} ${crown && flying ? 'gold crown' : ''}" data-ref="aviatorStage">
               <canvas class="aviator-canvas" data-ref="aviatorCanvas"></canvas>
               <div class="aviator-overlay">
                 <div class="aviator-status" data-ref="aviatorStatus">
-                  ${crashed ? '✈️ VOLATI VIA!' : flying ? (gold ? '✨ VOLO D’ORO! Tutti almeno a 2x' : 'IN VOLO...') : 'PRONTO AL DECOLLO'}
+                  ${crashed ? '✈️ VOLATI VIA!' : flying ? (gold || crown ? goldText() : 'IN VOLO...') : 'PRONTO AL DECOLLO'}
                 </div>
                 <div class="aviator-mult" data-ref="mult">${mult.toFixed(2)}x</div>
                 <div class="aviator-pot" data-ref="pot">
-                  ${flying ? `In volo: ${aliveNow}/${planes.length}` : 'Ogni tanto arriva il ✨ Volo d’Oro: tutti gli aerei almeno a 2x!'}
+                  ${flying ? `In volo: ${aliveNow}/${planes.length}` : royal ? 'Ogni tanto arriva il 👑 Volo della Corona: tutti gli aerei almeno a 3x!' : 'Ogni tanto arriva il ✨ Volo d’Oro: tutti gli aerei almeno a 2x!'}
                 </div>
               </div>
             </div>
@@ -819,7 +830,7 @@ export class ConsoleGameModal {
       this.root.querySelectorAll('[data-planes]').forEach((b) =>
         b.addEventListener('click', () => {
           nPlanes = Number(b.dataset.planes) || 1;
-          saveAviatorPref(AVIATOR_PLANES_KEY, nPlanes);
+          saveAviatorPref(planesKey, nPlanes);
           draw();
         })
       );
@@ -857,7 +868,7 @@ export class ConsoleGameModal {
               : `✈️${i + 1} volato via a ${p.crash.toFixed(2)}x`
           )
           .join(' · ');
-        this._finishGame(totalStake, raw, title, `${gold ? '✨ Volo d’Oro! ' : ''}${lines}`, { planes: planes.length });
+        this._finishGame(totalStake, raw, title, `${crown ? '👑 Volo della Corona! ' : gold ? '✨ Volo d’Oro! ' : ''}${lines}`, { planes: planes.length });
       };
 
       const updateRow = (i) => {
@@ -890,8 +901,9 @@ export class ConsoleGameModal {
       this.root.querySelector('[data-action="fly"]')?.addEventListener('click', () => {
         const n = nPlanes;
         if (this.stake > 0 && !this.gameState.canAfford(this.stake * n)) return;
-        const flight = aviatorFlight(Math.random, rank, n);
+        const flight = aviatorFlight(Math.random, rank, n, { royal });
         gold = flight.gold;
+        crown = Boolean(flight.crown);
         planes = flight.crashes.map((crash, i) => ({ crash, auto: autos[i] || 0, cashedAt: 0, crashed: false, crashTs: 0 }));
         flying = true;
         crashed = false;
@@ -901,7 +913,7 @@ export class ConsoleGameModal {
         // Razzo: estratto a parte, non dice niente su dove voleranno via gli aerei.
         rocket = aviatorRocket();
         lastTs = performance.now();
-        this.gameState.emitSound(gold ? 'jackpot' : 'click');
+        this.gameState.emitSound(gold || crown ? 'jackpot' : 'click');
         draw();
 
         const liveCanvas = this.root.querySelector('[data-ref="aviatorCanvas"]');
@@ -912,7 +924,7 @@ export class ConsoleGameModal {
         const stageEl = this.root.querySelector('[data-ref="aviatorStage"]');
         if (rocket) {
           stageEl?.classList.add('rocket');
-          if (statusEl) statusEl.textContent = gold ? '🚀✨ RAZZO D’ORO!' : '🚀 RAZZO! IN VOLO...';
+          if (statusEl) statusEl.textContent = crown ? '🚀👑 RAZZO DELLA CORONA!' : gold ? '🚀✨ RAZZO D’ORO!' : '🚀 RAZZO! IN VOLO...';
         }
 
         const tick = (now) => {
@@ -923,7 +935,7 @@ export class ConsoleGameModal {
           const speed = aviatorClimbSpeed(mult, rocket);
           if (rocket && mult >= AVIATOR_RULES.rocketUntil && stageEl?.classList.contains('rocket')) {
             stageEl.classList.remove('rocket');
-            if (statusEl) statusEl.textContent = gold ? '✨ VOLO D’ORO! Tutti almeno a 2x' : 'IN VOLO...';
+            if (statusEl) statusEl.textContent = gold || crown ? goldText() : 'IN VOLO...';
           }
           mult = Math.min(MAX_AVIATOR_MULT, mult + dt * speed);
 

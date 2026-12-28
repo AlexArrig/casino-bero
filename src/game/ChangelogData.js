@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.47.0';
+export const APP_VERSION = '5.48.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.47.0',
+    version: '5.48.0',
     tag: 'ATTUALE',
+    title: '🍂 Il Capo della Serra · Autunno (in prova)',
+    changes: [
+      '🧪 Contenuto in prova, per ora visibile solo agli account dev.',
+      '🍂 Terza Stagione del Capo: l’Autunno, con 5 capitoli nuovi. Chi aveva finito l’Estate ci passa da solo.',
+      '🌿 Si apre il Giardino d’Inverno: una serra di vetro tra il Garage e la Sala dei Banchetti, con fontana, aiuole, Dudu che annaffiano e un’amaca per il Pisolino Furtivo. Dal Garage c’è una porta di vetro, dai Banchetti un varco: l’Ala Reale ora si gira ad anello.',
+      '🕵️ Fingi di Lavorare: l’Ispettore passa 10 volte davanti alla porta e guarda qualcosa. Premi l’azione giusta (telefono, Excel o vaso) prima che finisca il tempo, ma non prima che guardi. Più passaggi reggi, più vinci. Alla Scrivania dell’Alibi o nell’ufficio del Capo al Maffucci (lì conta come presenza in serra).',
+      '♠️ Banco del Re: stavolta il banco è il Berò. Metti il fondo e 3 ospiti puntano contro di te a Blackjack; al Banco del Re il loro Blackjack paga 6 a 5.',
+      '👑 Giochi Reali nella Sala dei Banchetti, con lo stesso rank dei giochi di sempre e una puntata in più, quella del Re (il MAX × 3): Slot del Re (5 rulli, 9 linee e il Jackpot della Reggia), Roulette Imperiale (due ruote e la Doppietta Imperiale), Aviator Reale (2 aerei in più, fino a 6, e il raro Volo della Corona: tutti almeno a 3x) e Tavolo del Re (Poker a 9 posti con il Consigliere, l’Ispettore e Dudu Uno, Mano fortunata più frequente).',
+      '🛠️ La chaise longue del Pisolino nella Sala dei Banchetti ora si raggiunge davvero: prima un muro invisibile la teneva lontana.',
+    ],
+  },
+  {
+    version: '5.47.0',
     title: '☀️ Il Capo della Serra · Estate (in prova)',
     changes: [
       '🧪 Contenuto in prova, per ora visibile solo agli account dev.',

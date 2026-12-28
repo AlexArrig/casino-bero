@@ -7229,3 +7229,96 @@ button.excuse-card { cursor: pointer; }
   .council-row { grid-template-columns: 1fr; }
   .excuse-hand, .excuse-hand.deck { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* === Capo della Serra · Autunno (v5.48.0) === */
+/* Tavolo del Re: 9 posti */
+.ps-arena.royal .ps-table-rail { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.78), inset 0 2px 3px rgba(255, 255, 255, 0.22), 0 0 0 3px rgba(250, 204, 21, 0.7); }
+.ps-arena.royal .ps-table-felt { background: radial-gradient(ellipse at 50% 42%, #7f1d1d 0%, #5b1020 54%, #2a0610 100%); box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.68), inset 0 0 0 3px #d4a62a; }
+.ps-arena.royal .ps-seat:not(.seat-0) { scale: 0.84; }
+.ps-arena.royal .ps-seat.seat-1 { left: 2px; right: auto; top: auto; bottom: 46px; transform: none; }
+.ps-arena.royal .ps-seat.seat-2 { left: -6px; right: auto; top: 38%; bottom: auto; transform: translateY(-50%); }
+.ps-arena.royal .ps-seat.seat-3 { left: 10%; right: auto; top: 0; bottom: auto; transform: none; }
+.ps-arena.royal .ps-seat.seat-4 { left: 37%; right: auto; top: -6px; bottom: auto; transform: translateX(-50%); }
+.ps-arena.royal .ps-seat.seat-5 { left: 63%; right: auto; top: -6px; bottom: auto; transform: translateX(-50%); }
+.ps-arena.royal .ps-seat.seat-6 { right: 10%; left: auto; top: 0; bottom: auto; transform: none; }
+.ps-arena.royal .ps-seat.seat-7 { right: -6px; left: auto; top: 38%; bottom: auto; transform: translateY(-50%); }
+.ps-arena.royal .ps-seat.seat-8 { right: 2px; left: auto; top: auto; bottom: 46px; transform: none; }
+.ps-arena.royal .seat-1 .ps-bet-chip,
+.ps-arena.royal .seat-2 .ps-bet-chip { right: -46px; left: auto; top: 12px; bottom: auto; transform: none; }
+.ps-arena.royal .seat-3 .ps-bet-chip,
+.ps-arena.royal .seat-4 .ps-bet-chip,
+.ps-arena.royal .seat-5 .ps-bet-chip,
+.ps-arena.royal .seat-6 .ps-bet-chip { bottom: -24px; top: auto; left: 50%; right: auto; transform: translateX(-50%); }
+.ps-arena.royal .seat-7 .ps-bet-chip,
+.ps-arena.royal .seat-8 .ps-bet-chip { left: -46px; right: auto; top: 12px; bottom: auto; transform: none; }
+.ps-arena.royal .seat-6 .ps-dealer-btn,
+.ps-arena.royal .seat-7 .ps-dealer-btn,
+.ps-arena.royal .seat-8 .ps-dealer-btn { left: -14px; top: 26px; }
+.ps-arena.royal .seat-3 .ps-dealer-btn,
+.ps-arena.royal .seat-4 .ps-dealer-btn,
+.ps-arena.royal .seat-5 .ps-dealer-btn { right: -20px; left: auto; bottom: 2px; top: auto; }
+
+/* Puntata del Re */
+.stake-btn.royal { border-color: rgba(250, 204, 21, 0.7); color: #fde68a; }
+.stake-btn.royal.active { background: linear-gradient(180deg, #facc15, #b45309); color: #1c1003; }
+
+/* Fingi di Lavorare */
+.fw-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px; border-radius: 14px; background: linear-gradient(180deg, #1e293b, #0f172a); border: 1px solid rgba(148, 163, 184, 0.3); min-height: 150px; justify-content: center; }
+.fw-stage.cue { background: linear-gradient(180deg, #7f1d1d, #3b0a12); border-color: #f87171; }
+.fw-stage.ok { background: linear-gradient(180deg, #14532d, #052e16); border-color: #4ade80; }
+.fw-door { font-size: 54px; line-height: 1; }
+.fw-door.cue { animation: fw-pop 0.18s ease-out; }
+.fw-line { font-weight: 700; text-align: center; min-height: 1.3em; }
+.fw-line.cue { font-size: 1.15em; color: #fde68a; }
+.fw-timer { width: 80%; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.fw-timer.idle { visibility: hidden; }
+.fw-timer-fill { height: 100%; background: linear-gradient(90deg, #f87171, #facc15); transform-origin: left center; }
+.fw-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fw-act { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 12px; border: 1px solid rgba(250, 204, 21, 0.45); background: linear-gradient(180deg, #312e81, #1e1b4b); color: #fff; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.fw-act:active { transform: scale(0.96); }
+.fw-act-icon { font-size: 28px; }
+.fw-act kbd { font-size: 10px; opacity: 0.6; }
+.fw-ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.fw-ladder-step { display: flex; flex-direction: column; align-items: center; padding: 4px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); font-size: 12px; }
+.fw-ladder-step b { font-size: 11px; opacity: 0.7; }
+.fw-ladder-step.reached { background: rgba(74, 222, 128, 0.25); outline: 1px solid #4ade80; }
+@keyframes fw-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+
+/* Slot del Re */
+.rs-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px; border-radius: 14px; background: linear-gradient(180deg, #3b0a12, #1c0408); border: 2px solid #d4a62a; }
+.rs-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1.9; font-size: 22px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); }
+.rs-grid.spinning .rs-cell { filter: blur(1px); }
+.rs-cell.hit { background: rgba(250, 204, 21, 0.35); outline: 2px solid #facc15; }
+.rs-pays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-size: 11px; }
+.rs-pay { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 3px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+.rs-pay > span { font-size: 16px; }
+.rs-note { display: block; opacity: 0.75; line-height: 1.35; }
+
+/* Roulette Imperiale */
+.rr-wheels { display: flex; justify-content: center; gap: 24px; padding: 8px 0; }
+.rr-wheel { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 44px; background: conic-gradient(#b91c1c 0 24%, #111 24% 48%, #b91c1c 48% 72%, #111 72% 96%, #15803d 96% 100%); border: 4px solid #d4a62a; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+.rr-wheel span { background: rgba(0, 0, 0, 0.55); border-radius: 50%; width: 62px; height: 62px; display: flex; align-items: center; justify-content: center; }
+.rr-wheel.spin { animation: rr-spin 0.45s linear infinite; }
+.rr-wheel.hit { box-shadow: 0 0 0 4px #facc15, 0 0 24px rgba(250, 204, 21, 0.7); }
+.rr-bets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rr-bet.active { outline: 2px solid #facc15; }
+@keyframes rr-spin { to { transform: rotate(360deg); } }
+
+/* Banco del Re */
+.kb-table { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 16px; background: radial-gradient(ellipse at 50% 30%, #166534, #052e16); border: 2px solid #d4a62a; }
+.kb-dealer { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kb-seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kb-seat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.kb-name { font-size: 12px; font-weight: 700; text-align: center; }
+.kb-cards { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; min-height: 44px; }
+.kb-card { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 30px; height: 42px; border-radius: 5px; background: #fff; color: #111; font-weight: 800; font-size: 13px; line-height: 1; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); animation: fw-pop 0.18s ease-out; }
+.kb-card small { font-size: 12px; }
+.kb-card.red { color: #dc2626; }
+.kb-card.back { background: linear-gradient(135deg, #7f1d1d, #3b0a12); color: #facc15; }
+.kb-card.empty { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+.kb-total { font-weight: 800; min-height: 1.2em; }
+.kb-res { font-size: 11px; font-weight: 700; }
+.kb-res.win { color: #4ade80; }
+.kb-res.loss { color: #f87171; }
+
+.royal-rank { font-size: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.3); }

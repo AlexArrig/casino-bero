@@ -48,6 +48,9 @@ export const GAME_MINUTES = {
   aviator: 5, // un volo: ~5-8 s reali
   poker: 5, // una mano: ~15-20 s reali (v5.43.0: era 8)
   nap: 10, // Pisolino Furtivo del Capo (v5.47.0): un pisolino vero, ~8-15 s reali
+  fakeWork: 6, // Fingi di Lavorare (v5.48.0): 10 passaggi dell'Ispettore, ~20 s reali
+  kingBank: 6, // Banco del Re (v5.48.0): una mano di Blackjack con 3 bot, ~10 s reali
+  royalSlot: 4, // Slot del Re 5×5 (v5.48.0)
   // Uscite in Versilia (1 al giorno / 1 a settimana): il tempo comprende il viaggio.
   ipScratch: 15,
   vipWheel: 20,
@@ -255,13 +258,15 @@ export function aviatorGoldCrashPoint(random = Math.random) {
 }
 
 /** Un volo con n aerei: { gold, crashes } (nel Volo d'Oro ogni aereo supera goldMin). */
-export function aviatorFlight(random = Math.random, rank = 1, planes = 1) {
-  const gold = random() < aviatorGoldChance(rank);
+export function aviatorFlight(random = Math.random, rank = 1, planes = 1, { royal = false } = {}) {
+  // Aviator Reale (v5.48.0): prima si estrae il Volo della Corona, poi il Volo d'Oro.
+  const crown = royal && random() < AVIATOR_ROYAL.crownChance;
+  const gold = !crown && random() < aviatorGoldChance(rank);
   const crashes = [];
   for (let i = 0; i < Math.max(1, planes); i += 1) {
-    crashes.push(gold ? aviatorGoldCrashPoint(random) : aviatorCrashPoint(random, rank));
+    crashes.push(crown ? aviatorCrownCrashPoint(random) : gold ? aviatorGoldCrashPoint(random) : aviatorCrashPoint(random, rank));
   }
-  return { gold, crashes };
+  return { gold, crown, crashes };
 }
 
 // Velocità di salita del moltiplicatore (x al secondo): 1x → 2x in ~2,6 s (v5.29.0, era ~4,5 s),
@@ -301,6 +306,150 @@ export function napCatchPoint(random = Math.random) {
 export function napClimbSpeed(mult) {
   return 0.2 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.24;
 }
+
+// -----------------------------------------------------------------------------
+// Capo della Serra · Autunno (v5.48.0): Fingi di Lavorare, Banco del Re, giochi Reali
+// -----------------------------------------------------------------------------
+// Puntata Reale: nei giochi Reali c'è una puntata in più, il MAX di oggi × ROYAL_STAKE_MULT.
+export const ROYAL_STAKE_MULT = 3;
+
+// Fingi di Lavorare: l'Ispettore passa 10 volte davanti alla porta e guarda una cosa
+// (telefono, Excel, vaso). Dopo un'attesa a caso compare il segnale: bisogna premere l'azione
+// giusta entro la finestra, che si stringe a ogni passaggio. Premere prima del segnale,
+// sbagliare o essere lenti = beccato. Si vince in base ai passaggi superati (tabella pays,
+// tarata sul giocatore "medio" del simulatore: obiettivo tableRtp(fakeWork)).
+export const FAKE_WORK = {
+  passes: 10,
+  windowStart: 1.2, // secondi per rispondere al primo passaggio
+  windowEnd: 0.5, // ...e all'ultimo
+  cueDelayMin: 0.7,
+  cueDelayMax: 1.8,
+  actions: [
+    { id: 'phone', icon: '📞', label: 'Alza il telefono', cue: 'guarda il telefono' },
+    { id: 'excel', icon: '📊', label: 'Apri Excel', cue: 'guarda il monitor' },
+    { id: 'vase', icon: '🪴', label: 'Prendi un vaso', cue: 'guarda le piante' },
+  ],
+  // Moltiplicatore della puntata per passaggi superati (0..10).
+  pays: [0, 0, 0, 0, 0, 0.3, 0.55, 0.85, 1.25, 1.75, 2.3],
+  officeCaughtSuspicion: 3,
+};
+export function fakeWorkWindow(pass) {
+  const t = Math.max(0, Math.min(FAKE_WORK.passes - 1, pass)) / (FAKE_WORK.passes - 1);
+  return FAKE_WORK.windowStart - (FAKE_WORK.windowStart - FAKE_WORK.windowEnd) * t;
+}
+
+// Banco del Re: il Berò fa il banco a Blackjack contro 3 bot. Il fondo del banco è la puntata,
+// ogni bot punta fondo / bots. Il banco sta su 17; il Blackjack dei bot paga 6 a 5 (il Re è il
+// Re). Il guadagno atteso del banco segue tableRtp(kingBank) sul fondo, tarato nel simulatore
+// con botMistake (quante volte un bot "si emoziona" e chiede carta su 15-16 quando non dovrebbe).
+export const KING_BANK = {
+  bots: 3,
+  naturalPays: 1.2,
+  dealerStandAt: 17,
+  botMistake: 0.12,
+  names: [
+    { id: 'turista', icon: '🧳', name: 'Il Turista Tedesco' },
+    { id: 'notaio', icon: '🎩', name: 'Il Notaio di Lido' },
+    { id: 'zia', icon: '👵', name: 'La Zia del Consigliere' },
+  ],
+};
+
+// Slot del Re: 5 rulli × 5 file, 9 linee (5 orizzontali, 2 diagonali, 2 a V). Su ogni linea paga
+// la fila di 3, 4 o 5 simboli uguali da sinistra. 5 Padelle d'Oro = Jackpot della Reggia.
+// La scala è calcolata in modo esatto per tableRtp(royalSlot), poi arrotondata a 0,5.
+export const ROYAL_SLOT = { reels: 5, rows: 5, runMult: { 3: 1, 4: 3, 5: 12 } };
+export const ROYAL_SLOT_LINES = [
+  [0, 0, 0, 0, 0],
+  [1, 1, 1, 1, 1],
+  [2, 2, 2, 2, 2],
+  [3, 3, 3, 3, 3],
+  [4, 4, 4, 4, 4],
+  [0, 1, 2, 3, 4],
+  [4, 3, 2, 1, 0],
+  [0, 1, 2, 1, 0],
+  [4, 3, 2, 3, 4],
+];
+{
+  const totalW = SLOT_SYMBOLS.reduce((a, s) => a + s.weight, 0);
+  let ev = 0;
+  for (const s of SLOT_SYMBOLS) {
+    const p = s.weight / totalW;
+    const m = ROYAL_SLOT.runMult;
+    ev += s.payout3 * (p ** 3 * (1 - p) * m[3] + p ** 4 * (1 - p) * m[4] + p ** 5 * m[5]);
+  }
+  const scale = tableRtp(GAME_MINUTES.royalSlot) / ev;
+  ROYAL_SLOT.pays = Object.fromEntries(
+    SLOT_SYMBOLS.map((s) => [s.id, Object.fromEntries([3, 4, 5].map((k) => [k, Math.max(0.5, Math.round(s.payout3 * scale * ROYAL_SLOT.runMult[k] * 2) / 2)]))])
+  );
+}
+/** Un giro della Slot del Re: griglia [rullo][fila], linee vincenti e moltiplicatore totale sulla puntata. */
+export function royalSlotSpin(random = Math.random) {
+  const totalW = SLOT_SYMBOLS.reduce((a, s) => a + s.weight, 0);
+  const pick = () => {
+    let r = random() * totalW;
+    for (const s of SLOT_SYMBOLS) {
+      r -= s.weight;
+      if (r < 0) return s.id;
+    }
+    return SLOT_SYMBOLS[SLOT_SYMBOLS.length - 1].id;
+  };
+  const grid = Array.from({ length: ROYAL_SLOT.reels }, () => Array.from({ length: ROYAL_SLOT.rows }, pick));
+  const wins = [];
+  let mult = 0;
+  ROYAL_SLOT_LINES.forEach((line, li) => {
+    const first = grid[0][line[0]];
+    let run = 1;
+    while (run < ROYAL_SLOT.reels && grid[run][line[run]] === first) run += 1;
+    if (run < 3) return;
+    const pay = ROYAL_SLOT.pays[first][run] / ROYAL_SLOT_LINES.length;
+    mult += pay;
+    wins.push({ line: li, symbol: first, run, pay });
+  });
+  const jackpot = wins.some((w) => w.symbol === 'PAN' && w.run === 5);
+  return { grid, wins, mult, jackpot };
+}
+
+// Roulette Imperiale: due ruote da 25 tasche girano insieme e la puntata si divide a metà.
+// Ogni ruota paga la sua quota; se tutte e due fanno il tuo colore arriva la Doppietta
+// Imperiale (bonus × la puntata intera). Quota e bonus sono calcolati per avere tableRtp(roulette).
+export const ROYAL_ROULETTE = { wheelShare: 0.8 };
+{
+  const rtp = tableRtp(GAME_MINUTES.roulette);
+  ROYAL_ROULETTE.bets = Object.fromEntries(
+    Object.entries(ROULETTE_POCKETS).map(([id, pockets]) => {
+      const p = pockets / ROULETTE_TOTAL;
+      const quote = Math.floor(((rtp * ROYAL_ROULETTE.wheelShare) / p) * 20) / 20;
+      const bonus = Math.round(((rtp - p * quote) / (p * p)) * 20) / 20;
+      return [id, { quote, bonus }];
+    })
+  );
+}
+/** Un tiro della Roulette Imperiale: colori delle due ruote e moltiplicatore sulla puntata intera. */
+export function royalRouletteSpin(random = Math.random, bet = 'red') {
+  const roll = () => {
+    const r = random() * ROULETTE_TOTAL;
+    if (r < ROULETTE_POCKETS.red) return 'red';
+    if (r < ROULETTE_POCKETS.red + ROULETTE_POCKETS.black) return 'black';
+    return 'green';
+  };
+  const wheels = [roll(), roll()];
+  const spec = ROYAL_ROULETTE.bets[bet];
+  const hits = wheels.filter((c) => c === bet).length;
+  const doppietta = hits === 2;
+  const mult = (hits * spec.quote) / 2 + (doppietta ? spec.bonus : 0);
+  return { wheels, hits, doppietta, mult };
+}
+
+// Aviator Reale: 2 aerei in più del tuo rank (fino a 6) e il Volo della Corona, raro: tutti gli
+// aerei superano crownMin (stessa curva presa sopra la soglia, come il Volo d'Oro della v5.45.3).
+export const AVIATOR_ROYAL = { extraPlanes: 2, maxPlanes: 6, crownChance: 0.035, crownMin: 3 };
+export function aviatorCrownCrashPoint(random = Math.random) {
+  const c = AVIATOR_ROYAL.crownMin / Math.max(1e-9, 1 - random());
+  return Math.min(AVIATOR_RULES.maxMult, Math.max(AVIATOR_ROYAL.crownMin, Math.round(c * 100) / 100));
+}
+
+// Tavolo del Re (Poker a 9 posti): buy-in alto e Mano fortunata più frequente.
+export const POKER_ROYAL = { luckFactor: 0.6, shareOfMoney: 0.6 };
 
 // -----------------------------------------------------------------------------
 // BeròStars Poker — tavoli legati alle 3 puntate unificate

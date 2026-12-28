@@ -100,6 +100,49 @@ export const POKER_BOTS = [
   },
 ];
 
+/** Tavolo del Re (v5.48.0): 3 posti in più, solo nella Sala dei Banchetti. */
+export const ROYAL_POKER_BOTS = [
+  {
+    id: 'consigliere',
+    name: 'Il Consigliere',
+    icon: '👴',
+    style: 'tight',
+    bluffChance: 0.08,
+    tightness: 0.55,
+    taunts: {
+      raise: 'Il Consigliere rilancia: "Mettiamolo a verbale."',
+      call: 'Il Consigliere: "Vedo, poi ne parliamo in Consiglio."',
+      fold: 'Il Consigliere lascia: "Questa la segno."',
+    },
+  },
+  {
+    id: 'ispettore',
+    name: 'L’Ispettore',
+    icon: '🕵️',
+    style: 'balanced',
+    bluffChance: 0.16,
+    tightness: 0.42,
+    taunts: {
+      raise: 'L’Ispettore rilancia e prende appunti.',
+      call: 'L’Ispettore: "Vedo. Per controllo."',
+      fold: 'L’Ispettore chiude il taccuino e passa.',
+    },
+  },
+  {
+    id: 'dudu',
+    name: 'Dudu Uno',
+    icon: '🧑‍🌾',
+    style: 'caller',
+    bluffChance: 0.2,
+    tightness: 0.28,
+    taunts: {
+      raise: 'Dudu Uno rilancia: "Capo, stavolta vinco io!"',
+      call: 'Dudu Uno: "Vedo, Capo!"',
+      fold: 'Dudu Uno lascia e torna ad annaffiare.',
+    },
+  },
+];
+
 function createDeck() {
   const deck = [];
   for (const suit of SUITS) {
@@ -253,7 +296,7 @@ export class PokerEngine {
   /**
    * @param {{ buyIn: number, smallBlind: number, bigBlind: number }} config
    */
-  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, luckyEvery = 0, handsSinceLucky = 0 }) {
+  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, luckyEvery = 0, handsSinceLucky = 0, extraBots = [] }) {
     this.smallBlind = smallBlind;
     // Mano fortunata (v5.43.2): ogni luckyEvery mani il Berò riceve la combinazione finale più forte del tavolo
     // (carte e board scelti prima della mano). handsSinceLucky si salva fuori, tra una seduta e l'altra.
@@ -280,7 +323,7 @@ export class PokerEngine {
         acted: false,
         lastAction: '',
       },
-      ...POKER_BOTS.map((bot, idx) => ({
+      ...POKER_BOTS.concat(extraBots).map((bot, idx) => ({
         index: idx + 1,
         ...bot,
         tightness: (bot.tightness || 0.35) + botShift,

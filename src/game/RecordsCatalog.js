@@ -49,6 +49,8 @@ export const LEDGER_CATEGORIES = [
   { id: 'poker', icon: '♠️', label: 'Texas Hold’em' },
   { id: 'aviator', icon: '✈️', label: 'Aviator' },
   { id: 'nap', icon: '😴', label: 'Pisolino Furtivo' },
+  { id: 'fakeWork', icon: '🕵️', label: 'Fingi di Lavorare' },
+  { id: 'kingBank', icon: '♠️', label: 'Banco del Re' },
   { id: 'scratch', icon: '🎟️', label: 'Gratta e Vinci IP' },
   { id: 'vipWheel', icon: '🎡', label: 'Ruota VIP' },
   { id: 'vipHighRoller', icon: '💎', label: 'Tavolo High-Roller' },

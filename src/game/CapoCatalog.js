@@ -252,9 +252,80 @@ export const CAPO_SEASONS = [
       },
     ],
   },
+  {
+    id: 3,
+    icon: '🍂',
+    name: 'Autunno',
+    intro: 'Il raccolto grosso. Il Consiglio non si fida più dei fogli Excel e manda l’Ispettore anche in ufficio. Il Berò risponde a modo suo: apre il Banco del Re e i giochi Reali.',
+    chapters: [
+      {
+        num: 1,
+        icon: '🌿',
+        name: 'Il Giardino d’Inverno',
+        story: 'Dalla Sala dei Banchetti si passa a una serra tutta per il Berò: vetri, fontana e un’amaca. In ufficio, intanto, bisogna sembrare impegnati.',
+        rewardEuro: 20000,
+        medals: 3,
+        reqs: [
+          { key: 'garden', label: 'Entra nel Giardino d’Inverno', need: 1, hint: '👑 Ala Reale › Sala dei Banchetti, varco a Nord' },
+          { key: 'fakeWork', label: 'Fai {n} partite a Fingi di Lavorare', need: 2, hint: '🕵️ Scrivania dell’Alibi (Sala del Trono) o scrivania dell’ufficio al Maffucci' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '♠️',
+        name: 'Il Banco del Re',
+        story: 'Alla Reggia arrivano ospiti con il portafoglio pieno. Il Berò si mette dall’altra parte del tavolo: stavolta il banco è lui.',
+        rewardEuro: 26000,
+        medals: 3,
+        reqs: [
+          { key: 'kingBank', label: 'Fai il banco per {n} mani', need: 3, hint: '♠️ Sala dei Banchetti › Banco del Re' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimana in quota', need: 1, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '👑',
+        name: 'I Giochi Reali',
+        story: 'Slot, Roulette, Aviator e Poker: nella Sala dei Banchetti ognuno ha il suo tavolo d’oro, con una puntata che solo un Re si può permettere.',
+        rewardEuro: 32000,
+        medals: 4,
+        cardReward: 'dudu_formazione',
+        reqs: [
+          { key: 'royalTried', label: 'Prova {n} giochi Reali', need: 4, hint: '👑 Sala dei Banchetti › Slot del Re, Roulette Imperiale, Aviator Reale, Tavolo del Re' },
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 1200, hint: '📱 Serra › più Dudu, più piante' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🕵️',
+        name: 'La Prima Ispezione Vera',
+        story: 'L’Ispettore ha preso l’abitudine: passa davanti alla porta, guarda dentro, prende appunti. Il Berò ha imparato a sembrare il dipendente del mese.',
+        rewardEuro: 40000,
+        medals: 4,
+        reqs: [
+          { key: 'fakeWorkWins', label: 'Vinci {n} partite a Fingi di Lavorare', need: 3, hint: '🕵️ Fingi di Lavorare › supera almeno 8 passaggi' },
+          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 2, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
+          { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 3, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
+        ],
+      },
+      {
+        num: 5,
+        icon: '🎃',
+        name: 'Il Raccolto Grosso',
+        story: 'Le serre sono piene fino al tetto. Il Consiglio conta le piante tre volte e non trova niente da dire. Il Berò, dall’amaca, approva.',
+        rewardEuro: 55000,
+        medals: 5,
+        reqs: [
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 2000, hint: '📱 Serra › più Dudu, più piante' },
+          { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 9, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimane in quota', need: 3, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+        ],
+      },
+    ],
+  },
 ];
 
-export const CAPO_NEXT_SEASON_TEXT = '🍂 L’Autunno del Capo arriva con il prossimo aggiornamento: Fingi di Lavorare, il Banco del Re e il Giardino d’Inverno.';
+export const CAPO_NEXT_SEASON_TEXT = '❄️ L’Inverno del Capo arriva con il prossimo aggiornamento: la Torre di Bancali, il Bugiardo del Consiglio e la Corte aperta agli amici.';
 
 export function getCapoSeason(id = 1) {
   return CAPO_SEASONS.find((s) => s.id === id) || null;

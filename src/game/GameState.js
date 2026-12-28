@@ -1,5 +1,6 @@
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { formatMoney } from './utils/MoneyFormat.js';
+import { playKingBankRound as playKingBankRoundEngine, kingBankPayout } from './KingBankEngine.js';
 import {
   LEGEND_MIN_ASCENSION,
   RELIC_MAX_LEVEL,
@@ -35,6 +36,8 @@ import {
   maxGameRank,
   minigameWinMultiplier,
   NAP_RULES,
+  FAKE_WORK,
+  ROYAL_STAKE_MULT,
   pickPrize,
   rankFromXp,
   rankPlayWeight,
@@ -3191,6 +3194,7 @@ export class GameState {
         arrivedAt: int(today.arrivedAt),
         inspector: Boolean(today.inspector),
         banquet: Boolean(today.banquet),
+        garden: Boolean(today.garden),
       },
       window: src.window && typeof src.window === 'object' ? { day: int(src.window.day), band: String(src.window.band || ''), from: int(src.window.from), to: int(src.window.to) } : null,
       excuses: (() => {
@@ -3252,7 +3256,7 @@ export class GameState {
   }
 
   _resetCapoToday() {
-    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false };
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false };
   }
 
   _rollCapoWindow() {
@@ -3587,9 +3591,9 @@ export class GameState {
   /** Conta un'azione del Capo per i capitoli (es. 'banquet' entrando nella Sala dei Banchetti). */
   trackCapo(key, n = 1) {
     if (!this.isCapoActive() || !this._ensureCapoStarted()) return;
-    if (key === 'banquet') {
-      if (this.capo.today.banquet) return;
-      this.capo.today.banquet = true;
+    if (key === 'banquet' || key === 'garden') {
+      if (this.capo.today[key]) return;
+      this.capo.today[key] = true;
     }
     this._capoStat(key, n);
     if (!this._checkCapoChapter()) {
@@ -3843,6 +3847,107 @@ export class GameState {
       this._emit('stateChange');
     }
     return { ok: true, stake, payout, delta, office, mult };
+  }
+
+// --- Capo della Serra · Autunno (v5.48.0) ---------------------------------------
+
+  /** Puntate dei giochi Reali: le solite 3 più la puntata del Re (MAX × ROYAL_STAKE_MULT). */
+  getRoyalBetPresets() {
+    const p = this.getGameBetPresets();
+    return [...p, Math.round(p[p.length - 1] * ROYAL_STAKE_MULT)];
+  }
+
+  getMaxRoyalBet() {
+    return Math.round(this.getMaxGameBet() * ROYAL_STAKE_MULT);
+  }
+
+  /** Primo tiro di un gioco Reale in questa Stagione: conta per "Prova N giochi Reali". */
+  trackCapoRoyal(game) {
+    if (!this.isCapoActive() || !this._ensureCapoStarted()) return;
+    const k = `royal_${game}`;
+    if (this.capo.seasonStats[k]) return;
+    this._capoStat(k);
+    this._capoStat('royalTried');
+    this._checkCapoChapter();
+  }
+
+  /** Controlli comuni dei giochi del Capo: restituisce la puntata vera (o un errore). */
+  _capoGameStake(stakeEuro, maxBet) {
+    if (!this.isCapoActive()) return { ok: false, reason: 'Questo gioco è un privilegio del Capo della Serra.' };
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}: è ora di andare a letto.` };
+    const requested = Math.max(0, Math.floor(Number(stakeEuro) || 0));
+    const stake = Math.min(maxBet, requested);
+    if (stake > 0 && !this.canAfford(stake)) return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
+    return { ok: true, stake, ratio: requested > 0 ? stake / requested : 1 };
+  }
+
+  _capoGameSettle(category, stake, payout, minutes) {
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += Math.max(0, payout - stake);
+      this._emit('sound', payout >= stake * 3 ? 'jackpot' : payout > stake ? 'win' : 'click');
+    } else this._emit('sound', 'loss');
+    this.recordLedger(category, { spent: stake, won: payout, play: true });
+    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(minutes);
+    this._emit('chipsChange', { chips: this.money, delta: payout - stake });
+    if (!this._checkCapoChapter()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+  }
+
+  /** Fingi di Lavorare: passes = passaggi dell'Ispettore superati (0..10). */
+  recordFakeWorkRound(stakeEuro, passes) {
+    const chk = this._capoGameStake(stakeEuro, this.getMaxGameBet());
+    if (!chk.ok) return chk;
+    const { stake, ratio } = chk;
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const n = Math.max(0, Math.min(FAKE_WORK.passes, Math.floor(passes || 0)));
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    const raw = stake * FAKE_WORK.pays[n];
+    const payout = raw > 0 ? Math.max(1, Math.round(raw * ratio * winMult)) : 0;
+    const office = Boolean(this.atMaffucci);
+    if (office && n < FAKE_WORK.passes) this.capo.suspicion = Math.min(100, this.capo.suspicion + FAKE_WORK.officeCaughtSuspicion);
+    this._capoStat('fakeWork');
+    if (payout > stake) this._capoStat('fakeWorkWins');
+    this._capoGameSettle('fakeWork', stake, payout, GAME_MINUTES.fakeWork);
+    return { ok: true, stake, payout, delta: payout - stake, passes: n, office };
+  }
+
+  /** Banco del Re: il Berò mette il fondo e fa il banco contro i bot. */
+  playKingBankRound(fundEuro) {
+    const chk = this._capoGameStake(fundEuro, this.getMaxRoyalBet());
+    if (!chk.ok) return chk;
+    const { stake } = chk;
+    if (stake <= 0) return { ok: false, reason: 'Serve un fondo per aprire il banco.' };
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const round = playKingBankRoundEngine(Math.random, stake);
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    const raw = kingBankPayout(stake, round.bankNet);
+    const payout = raw > 0 ? Math.max(1, Math.round(raw * winMult)) : 0;
+    this._capoStat('kingBank');
+    this._capoGameSettle('kingBank', stake, payout, GAME_MINUTES.kingBank);
+    return { ok: true, stake, payout, delta: payout - stake, round };
+  }
+
+  /** Slot del Re e Roulette Imperiale: stesso rank e stesso Estratto Conto del gioco base. */
+  recordRoyalRound(game, stakeEuro, rawMult, { minutes } = {}) {
+    const chk = this._capoGameStake(stakeEuro, this.getMaxRoyalBet());
+    if (!chk.ok) return chk;
+    const { stake } = chk;
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const payout = rawMult > 0 ? Math.max(1, Math.round(stake * rawMult * this.getGameWinMultiplier(game))) : 0;
+    if (payout > 0 && this.isMercoldi()) this.mercoldiWins += 1;
+    this.trackCapoRoyal(game);
+    this._capoGameSettle(game, stake, payout, minutes ?? GAME_MINUTES[game] ?? 3);
+    return { ok: true, stake, payout, delta: payout - stake };
   }
 
   /** Passa alla Stagione dopo (con la sua storia). */
@@ -4479,6 +4584,8 @@ export class GameState {
       poker: { icon: '♠️', name: 'Texas Hold’em', minMult: 2 },
       blackjack: { icon: '🃏', name: 'Blackjack', minMult: 2.5 },
       nap: { icon: '😴', name: 'Pisolino Furtivo', minMult: 4 },
+      fakeWork: { icon: '🕵️', name: 'Fingi di Lavorare', minMult: 2 },
+      kingBank: { icon: '♠️', name: 'Banco del Re', minMult: 1.6 },
     };
     if (!(spent > 0) || !(won > spent)) return;
     const game = BIG_WIN_GAMES[category] || RANKED_GAMES.find((g) => g.key === category);
@@ -6783,14 +6890,15 @@ export class GameState {
    * giornaliero. Puntata unificata, vincita col rank di Aviator e il bonus del condizionatore.
    */
   /** planes = aerei del volo (v5.33.0): puntata e minuti per aereo, 1 partita di rank. */
-  recordAviatorRound(stakeEuro, rawPayoutEuro, label, { planes = 1 } = {}) {
+  recordAviatorRound(stakeEuro, rawPayoutEuro, label, { planes = 1, royal = false } = {}) {
     const nPlanes = Math.max(1, Math.floor(planes || 1));
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}, hai sonno! Vai a letto.` };
     }
     const requestedStake = Math.max(0, Math.floor(Number(stakeEuro) || 0));
-    const stake = Math.min(this.getMaxGameBet() * nPlanes, requestedStake);
+    const stake = Math.min((royal ? this.getMaxRoyalBet() : this.getMaxGameBet()) * nPlanes, requestedStake);
+    if (royal) this.trackCapoRoyal('aviator');
     const stakeRatio = requestedStake > 0 ? stake / requestedStake : 1;
     if (stake > 0 && !this.canAfford(stake)) {
       return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };

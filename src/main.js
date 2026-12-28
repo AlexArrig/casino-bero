@@ -54,6 +54,8 @@ import { installQuestHighlighter } from './ui/QuestHighlighter.js';
 import { installBalanceChips } from './ui/BalanceChip.js';
 import { MaffucciModal } from './ui/MaffucciModal.js';
 import { NapModal } from './ui/NapModal.js';
+import { CapoGamesModal } from './ui/CapoGamesModal.js';
+import { RoyalGamesModal } from './ui/RoyalGamesModal.js';
 import { ScuseModal } from './ui/ScuseModal.js';
 
 const MOM_QUOTES = [
@@ -135,6 +137,8 @@ async function bootstrap() {
   let birthdayModal = null;
   let maffucciModal = null;
   let napModal = null;
+  let capoGamesModal = null;
+  let royalGamesModal = null;
   let scuseModal = null;
   let slotModal = null;
   let barGamesModal = null;
@@ -215,6 +219,13 @@ async function bootstrap() {
     }
     if (pokerModal?.isOpen) {
       pokerModal.close();
+    }
+    if (capoGamesModal?.isOpen) capoGamesModal.close();
+    if (royalGamesModal?.isOpen) {
+      royalGamesModal._token += 1;
+      royalGamesModal._busy = false;
+      royalGamesModal.isOpen = false;
+      royalGamesModal.root?.classList.add('hidden');
     }
     if (napModal?.isOpen) {
       if (napModal._run) napModal._caught(true);
@@ -357,13 +368,13 @@ async function bootstrap() {
     phoneModal?.open(view);
   };
 
-  const openPoker = () => {
+  const openPoker = (opts = {}) => {
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    pokerModal?.open();
+    pokerModal?.open(opts);
   };
 
   const openCards = (tab = 'packs') => {
@@ -455,14 +466,14 @@ async function bootstrap() {
     progressionModal?.open(tab);
   };
 
-  const openConsoleMiniGame = (consoleId, fromMorning = false) => {
+  const openConsoleMiniGame = (consoleId, fromMorning = false, opts = {}) => {
     if (blockIfJuveLive()) return;
     returnToMorningAfterMiniGame = fromMorning;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    consoleGameModal?.open(consoleId);
+    consoleGameModal?.open(consoleId, opts);
   };
 
   const openStation = (stationType) => {
@@ -645,7 +656,7 @@ async function bootstrap() {
     onSleep: handleBedInteraction,
     onOpenCasinoGame: openCasinoGame,
     onOpenSlot: openSlotMachine,
-    onOpenPoker: openPoker,
+    onOpenPoker: () => openPoker(),
     onOpenSocial: () => openSocial('leaderboard'),
     onOpenCrazyWheel: () => openCrazyWheel(),
     onOpenGarage: openGarage,
@@ -658,6 +669,9 @@ async function bootstrap() {
     },
     onCapoNap: (place) => openNap(place),
     onEnterBanquet: () => gameState.trackCapo('banquet'),
+    onEnterGarden: () => gameState.trackCapo('garden'),
+    onCapoFakeWork: (place) => openFakeWork(place),
+    onRoyalGame: (id) => openRoyalGame(id),
     onMaffucciTalkDudu: (n) => {
       const result = gameState.talkCapoDudu(n);
       if (result.ok) openMaffucci({ type: 'talk', result });
@@ -908,6 +922,29 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     napModal.open(place);
+  };
+  // Capo della Serra · Autunno (v5.48.0): Fingi di Lavorare e giochi Reali.
+  capoGamesModal = new CapoGamesModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  capoGamesModal.init();
+  royalGamesModal = new RoyalGamesModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  royalGamesModal.init();
+  const openFakeWork = (place) => {
+    if (!gameState.isCapoActive() || blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    capoGamesModal.open(place);
+  };
+  const openRoyalGame = (id) => {
+    if (!gameState.isCapoActive() || blockIfJuveLive()) return;
+    if (id === 'aviator') return openConsoleMiniGame('aviator', false, { royal: true });
+    if (id === 'poker') return openPoker({ royal: true });
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    royalGamesModal.open(id);
   };
   const openScuse = (view = 'council') => {
     if (!gameState.isCapoActive()) return;

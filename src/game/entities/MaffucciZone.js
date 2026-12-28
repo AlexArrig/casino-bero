@@ -581,7 +581,18 @@ export class MaffucciZone {
     capoSign.material.emissiveMap = capoSign.material.map;
     capoSign.position.set(32.6, 2.6, minZ + 0.2);
     this.group.add(capoSign);
-    this._interact([aSeat, aBack, capoDesk], {
+    // Monitor sulla scrivania: Fingi di Lavorare (v5.48.0)
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.05), new THREE.MeshStandardMaterial({ color: 0x217346, emissive: 0x217346, emissiveIntensity: 0.6 }));
+    mon.position.set(32.6, 1.12, -21.85);
+    this.group.add(mon);
+    this._interact([capoDesk, mon], {
+      stationType: 'capo_fakework',
+      name: 'Scrivania del Capo',
+      getPrompt: (gs, isTouch = false) =>
+        gs.isCapoActive?.() ? (isTouch ? '🕵️ Fingi di Lavorare' : '[E] o [Click] 🕵️ Fingi di Lavorare (conta come presenza)') : '🔒 Ufficio del Capo della Serra',
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onFakeWork?.('office') : null),
+    });
+    this._interact([aSeat, aBack], {
       stationType: 'capo_nap',
       name: 'Ufficio del Capo',
       getPrompt: (gs, isTouch = false) =>
