@@ -25,6 +25,7 @@ import {
   maxDiceForRank,
 } from '../game/GameBalance.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { refreshBalanceChips } from './BalanceChip.js';
 
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v2';
 
@@ -408,7 +409,7 @@ export class BarGamesModal {
           <div>
             <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${mercBadge ? ` · ${mercBadge}` : ''}</div>
             <h2 class="modal-title">${curTab.icon} ${this._getTitle()}</h2>
-            <div class="modal-sub">Saldo: <strong data-ref="barMoney">${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             <button type="button" class="modal-records-btn ${this._viewMode === 'records' ? 'active' : ''}" data-action="view-mode" data-mode="${this._viewMode === 'records' ? 'play' : 'records'}" title="Record del Gruppo" aria-label="Record del Gruppo" ${busy ? 'disabled' : ''}>${this._viewMode === 'records' ? '🎮' : '🏆'}</button>
@@ -767,8 +768,7 @@ export class BarGamesModal {
     const inFlight = p.balls.length;
     const sleepy = gs.isSleepyTime();
 
-    const moneyEl = this.root.querySelector('[data-ref="barMoney"]');
-    if (moneyEl) moneyEl.textContent = `${formatNum(gs.money)} €`;
+    refreshBalanceChips();
     const clockEl = this.root.querySelector('[data-ref="barClock"]');
     if (clockEl) clockEl.textContent = gs.clockText;
     const countEl = this.root.querySelector('[data-ref="plinkoCount"]');

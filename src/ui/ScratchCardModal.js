@@ -45,7 +45,7 @@ export class ScratchCardModal {
 
     if (alreadyUsed) {
       this.root.innerHTML = `
-        <div class="modal-sheet">
+        <div class="modal-sheet" data-balance>
           <div class="modal-header">
             <div>
               <div class="modal-kicker">Bar Sotto Casa · 1 Gratis al Giorno</div>
@@ -72,7 +72,7 @@ export class ScratchCardModal {
 
     if (this._claimedPrize) {
       this.root.innerHTML = `
-        <div class="modal-sheet">
+        <div class="modal-sheet" data-balance>
           <div class="modal-header">
             <div>
               <div class="modal-kicker">Premio Rivelato!</div>
@@ -97,7 +97,7 @@ export class ScratchCardModal {
     }
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet" data-balance>
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Omaggio Giornaliero · Giorno ${gs.dayNumber}</div>

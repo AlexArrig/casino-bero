@@ -294,7 +294,7 @@ export class JuveMatchModal {
     }
 
     this.root.innerHTML = `
-      <div class="modal-sheet juve-sheet">
+      <div class="modal-sheet juve-sheet" data-balance>
         <div class="modal-header">
           <div>
             <div class="modal-kicker">⚫⚪ Juventus 2026-27 (${JUVE_COACH}) · Diretta TV</div>

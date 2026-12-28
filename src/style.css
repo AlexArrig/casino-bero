@@ -7115,3 +7115,53 @@ body.mobile-ui .chat-log {
 .social-tab { min-width: 0; }
 .social-tab > span:last-of-type { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 520px) { .social-tabs { gap: 4px; padding: 8px 10px 0; } .social-tab { font-size: 0.66rem; padding: 6px 2px; } }
+
+/* ===== Saldo sempre in vista nei giochi (v5.45.2) ===== */
+.game-balance-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 34px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 196, 78, 0.45);
+  background: linear-gradient(180deg, rgba(244, 196, 78, 0.16), rgba(244, 196, 78, 0.06));
+  line-height: 1.1;
+  white-space: nowrap;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.game-balance-chip .gb-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 236, 190, 0.75);
+}
+.game-balance-chip .gb-value {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--gold, #f4c44e);
+  font-variant-numeric: tabular-nums;
+}
+.game-balance-chip.gb-up {
+  animation: gb-flash-up 0.9s ease-out;
+}
+.game-balance-chip.gb-down {
+  animation: gb-flash-down 0.9s ease-out;
+}
+@keyframes gb-flash-up {
+  0% { border-color: #4ade80; box-shadow: 0 0 14px rgba(74, 222, 128, 0.7); }
+  100% { border-color: rgba(244, 196, 78, 0.45); box-shadow: none; }
+}
+@keyframes gb-flash-down {
+  0% { border-color: #f87171; box-shadow: 0 0 14px rgba(248, 113, 113, 0.6); }
+  100% { border-color: rgba(244, 196, 78, 0.45); box-shadow: none; }
+}
+body.mobile-ui .game-balance-chip {
+  min-height: 30px;
+  padding: 2px 8px;
+}
+body.mobile-ui .game-balance-chip .gb-value {
+  font-size: 12px;
+}

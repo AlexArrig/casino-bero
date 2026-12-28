@@ -299,7 +299,7 @@ export class LifestyleModal {
     }[this.tab] || { kicker: '', title: '' };
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet" data-balance>
         <div class="modal-header">
           <div>
             <div class="modal-kicker">${head.kicker}</div>

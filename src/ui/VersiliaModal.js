@@ -214,7 +214,7 @@ export class VersiliaModal {
 
     this._destroyScratchWidget();
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet" data-balance>
         <div class="modal-header">
           <div>
             <div class="modal-kicker">📍 Uscita in Versilia · ⏰ ${gs.clockText}</div>

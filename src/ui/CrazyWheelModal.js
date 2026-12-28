@@ -128,7 +128,7 @@ export class CrazyWheelModal {
 
     if (today) {
       this.root.innerHTML = `
-        <div class="modal-sheet cw-sheet">
+        <div class="modal-sheet cw-sheet" data-balance>
           ${this._header('Cucina · 1 giro al giorno')}
           <div class="modal-body">
             ${this._resultCard(today)}
@@ -143,7 +143,7 @@ export class CrazyWheelModal {
     const can = gs.canSpinCrazyWheel();
     const prev = gs.crazyWheel && gs.crazyWheel.day === gs.dayNumber - 1 && !gs.crazyWheel.discarded ? gameMeta(gs.crazyWheel.game) : null;
     this.root.innerHTML = `
-      <div class="modal-sheet cw-sheet">
+      <div class="modal-sheet cw-sheet" data-balance>
         ${this._header('Cucina · 1 giro gratis al giorno')}
         <div class="modal-body">
           <div class="cw-steps">
@@ -173,7 +173,7 @@ export class CrazyWheelModal {
 
     // === 1) I due moltiplicatori ===
     this.root.innerHTML = `
-      <div class="modal-sheet cw-sheet">
+      <div class="modal-sheet cw-sheet" data-balance>
         ${this._header('Estrazione dei moltiplicatori…')}
         <div class="modal-body">
           <div class="cw-mults">
@@ -246,7 +246,7 @@ export class CrazyWheelModal {
     const gs = this.gameState;
     this._spinning = false;
     this.root.innerHTML = `
-      <div class="modal-sheet cw-sheet">
+      <div class="modal-sheet cw-sheet" data-balance>
         ${this._header('Il risultato di oggi')}
         <div class="modal-body">
           ${this._resultCard(gs.getCrazyWheelToday() || res)}

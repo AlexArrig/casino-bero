@@ -213,7 +213,7 @@ export class SlotModal {
           <div>
             <div class="modal-kicker">⏰ ${gs.clockText} · Max ${formatNum(maxSlotBet)} € · ⏱️ +${GAME_MINUTES.slots}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
             <h2 class="modal-title">🎰 ${title}</h2>
-            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('slot-records', this._viewMode === 'records', this._spinning)}

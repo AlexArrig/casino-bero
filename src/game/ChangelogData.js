@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.45.1';
+export const APP_VERSION = '5.45.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.1',
+    version: '5.45.2',
     tag: 'ATTUALE',
+    title: '💶 Saldo sempre in vista nei giochi',
+    changes: [
+      '💶 In alto in ogni gioco c’è il riquadro del Saldo: Aviator, Slot, Roulette, Blackjack, Poker, tutti i giochi della Sala, i piatti, la Ruota Pazza, la Sala VIP, il Gratta e la Juve.',
+      '⚡ Si aggiorna in diretta mentre giochi, e lampeggia verde quando sale e rosso quando scende.',
+      '🧹 Tolte le vecchie righe "Saldo:" doppie sotto i titoli.',
+    ],
+  },
+  {
+    version: '5.45.1',
     title: '🔢 Cifre enormi in tutto il gioco',
     changes: [
       '💶 Saldo, Negozio, giochi, Bollette, Classifica, telefono e tabelloni 3D scrivono le cifre grandi con le sigle italiane: 1,25 Mln €, 80 Mld €, 4,7 Bld €, e oltre (Bln, Trl, Trd…).',

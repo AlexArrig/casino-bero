@@ -344,7 +344,7 @@ export class CasinoGamesModal {
           <div>
             <div class="modal-kicker">⏰ ${gs.clockText} · Max ${formatNum(maxCap)} € · ⏱️ +${GAME_MINUTES.roulette}m/pallina${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
-            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-casino-records', this._showRecords, isSpinning)}
@@ -1057,7 +1057,7 @@ export class CasinoGamesModal {
           <div>
             <div class="modal-kicker">⏰ ${gs.clockText} · Max ${formatNum(maxCap)} € · ⏱️ +${GAME_MINUTES.blackjack}m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
-            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-casino-records', this._showRecords, Boolean(this._bj && !this._bj.done))}

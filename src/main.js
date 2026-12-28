@@ -50,6 +50,7 @@ import { getEmoteById } from './game/AvatarCatalog.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 import { ChatPanel } from './ui/ChatPanel.js';
 import { installQuestHighlighter } from './ui/QuestHighlighter.js';
+import { installBalanceChips } from './ui/BalanceChip.js';
 import { MaffucciModal } from './ui/MaffucciModal.js';
 
 const MOM_QUOTES = [
@@ -93,6 +94,7 @@ async function bootstrap() {
   sound.setRadioUnlocked(Boolean(gameState.hasRadio));
   // ⭐ Missioni: evidenzia app e pulsanti che fanno avanzare il capitolo in corso.
   installQuestHighlighter(modalContainer, gameState);
+  installBalanceChips(modalContainer, gameState);
   // Passaggio a 5 Atti (v5.38.0): avviso una volta a chi aveva un salvataggio di prima.
   if (gameState._migratedFrom && (gameState._migratedFrom.prestige > 0 || gameState._migratedFrom.ascension > 0)) {
     const m = gameState._migratedFrom;

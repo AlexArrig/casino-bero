@@ -259,7 +259,6 @@ export class PokerModal {
           <div>
             <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
             <h2 class="modal-title">♠️ BeròStars Poker</h2>
-            <div class="modal-sub">Saldo disponibile: <strong>${formatNum(money)} €</strong></div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-poker-records', this._showRecords)}

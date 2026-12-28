@@ -520,7 +520,7 @@ export class BettingModal {
     }
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet" data-balance>
         <div class="modal-header">
           <div>
             <div class="modal-kicker">
@@ -528,7 +528,7 @@ export class BettingModal {
             </div>
             <h2 class="modal-title">${slotMeta.icon} ${slotMeta.label} in Cucina</h2>
             <div class="modal-sub">
-              Saldo: <strong>${formatNum(this.gameState.money)} €</strong>${passivePct > 0 ? ` · Bonus +${passivePct}%` : ''}${this.gameState.hasGroupRoundToday?.() ? ' · <strong>🍻 Giro: vincite ×2</strong>' : ''}
+              ${[passivePct > 0 ? `Bonus +${passivePct}%` : '', this.gameState.hasGroupRoundToday?.() ? '<strong>🍻 Giro: vincite ×2</strong>' : ''].filter(Boolean).join(' · ')}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
