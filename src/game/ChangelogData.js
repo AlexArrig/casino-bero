@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.46.0';
+export const APP_VERSION = '5.47.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.46.0',
+    version: '5.47.0',
     tag: 'ATTUALE',
+    title: '☀️ Il Capo della Serra · Estate (in prova)',
+    changes: [
+      '🧪 Contenuto in prova, per ora visibile solo agli account dev.',
+      '☀️ Seconda Stagione del Capo: l’Estate, con 5 capitoli nuovi. Chi aveva finito la Primavera ci passa da solo.',
+      '🕵️ Ispettore del Consiglio: quando il Sospetto è alto arriva alla Reggia senza avvisare. Corri alla Scrivania dell’Alibi nella Sala del Trono (c’è il segnalino): se ti trova lì il Sospetto scende, se ti becca in giro paghi una multa e una Scusa salta il prossimo Consiglio.',
+      '🏛️ Da Capo la visita fiscale la fa il Direttore dell’INPS in persona: stessa corsa a letto, premio e multa più grossi.',
+      '🃏 Mazzo delle Scuse: la Domenica, dopo il bilancio, il Consiglio fa 3 domande. Rispondi con 1 o 2 carte dalla tua mano: il tipo giusto vale la forza piena, quello sbagliato la metà, 2 carte della stessa famiglia fanno combo. 16 Scuse da collezionare e migliorare con le Medaglie.',
+      '😴 Pisolino Furtivo: il Berò dorme e il moltiplicatore sale; svegliati prima che entri qualcuno. Sulla chaise longue della Sala dei Banchetti o nell’ufficio del Capo al Maffucci (lì conta come presenza in serra).',
+      '🍷 Si apre la Sala dei Banchetti dell’Ala Reale, con la tavola imbandita e altri Dudu in trasferta. Il Giardino d’Inverno e i giochi Reali arrivano in Autunno.',
+    ],
+  },
+  {
+    version: '5.46.0',
     title: '👑 Il Capo della Serra · Primavera (in prova)',
     changes: [
       '🧪 Contenuto in prova, per ora visibile solo agli account dev: la storia dopo l’Ascensione V.',

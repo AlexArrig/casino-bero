@@ -13,6 +13,7 @@ import { registerCustomDishes } from './game/DailyMenuSystem.js';
 import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { QUEST_PLACES } from './game/QuestHints.js';
+import { CAPO_INSPECTOR, ALIBI_DESK } from './game/CapoCatalog.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
 import { RemotePlayersManager } from './game/entities/RemotePlayersManager.js';
@@ -52,6 +53,8 @@ import { ChatPanel } from './ui/ChatPanel.js';
 import { installQuestHighlighter } from './ui/QuestHighlighter.js';
 import { installBalanceChips } from './ui/BalanceChip.js';
 import { MaffucciModal } from './ui/MaffucciModal.js';
+import { NapModal } from './ui/NapModal.js';
+import { ScuseModal } from './ui/ScuseModal.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -131,6 +134,8 @@ async function bootstrap() {
   let progressionModal = null;
   let birthdayModal = null;
   let maffucciModal = null;
+  let napModal = null;
+  let scuseModal = null;
   let slotModal = null;
   let barGamesModal = null;
   let radioModal = null;
@@ -190,6 +195,7 @@ async function bootstrap() {
       wardrobeModal,
       playerInspectModal,
       maffucciModal,
+      scuseModal,
     ];
     for (const m of simpleModals) {
       if (m?.isOpen) {
@@ -209,6 +215,11 @@ async function bootstrap() {
     }
     if (pokerModal?.isOpen) {
       pokerModal.close();
+    }
+    if (napModal?.isOpen) {
+      if (napModal._run) napModal._caught(true);
+      napModal.isOpen = false;
+      napModal.root?.classList.add('hidden');
     }
     if (workModal?.isOpen) {
       workModal.close();
@@ -645,6 +656,8 @@ async function bootstrap() {
       const result = gameState.talkMaffucciPerson(id);
       if (result.ok) openMaffucci({ type: 'talk', result });
     },
+    onCapoNap: (place) => openNap(place),
+    onEnterBanquet: () => gameState.trackCapo('banquet'),
     onMaffucciTalkDudu: (n) => {
       const result = gameState.talkCapoDudu(n);
       if (result.ok) openMaffucci({ type: 'talk', result });
@@ -871,8 +884,39 @@ async function bootstrap() {
     onTravel: (vehicle) => driveToMaffucci(vehicle),
     onKitchenPreview: () => world.syncUnlocks(gameState),
     onCapoChanged: () => world.syncUnlocks(gameState),
+    onOpenScuse: (view) => openScuse(view),
   });
   maffucciModal.init();
+  // Capo della Serra · Fase 2 (v5.47.0): Pisolino Furtivo e Consiglio con il Mazzo delle Scuse.
+  napModal = new NapModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  napModal.init();
+  scuseModal = new ScuseModal(modalContainer, gameState, {
+    onClose: () => {
+      if (maffucciQueue.length) {
+        setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
+        return;
+      }
+      resumeExploration();
+    },
+    onOpenSerra: () => setTimeout(() => openMaffucci({ type: 'serra' }), 30),
+  });
+  scuseModal.init();
+  const openNap = (place) => {
+    if (!gameState.isCapoActive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    napModal.open(place);
+  };
+  const openScuse = (view = 'council') => {
+    if (!gameState.isCapoActive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    scuseModal.open(view);
+  };
   // Capo della Serra (v5.46.0): capitoli, nuovi Dudu e bilanci della settimana in coda come i capitoli del Maffucci.
   const queueCapoPopup = (view) => {
     maffucciQueue.push(view);
@@ -1136,6 +1180,7 @@ async function bootstrap() {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
+        else if (action === 'capo-council') openScuse('council');
         else if (action === 'maffucci') {
           const st = gameState.getMaffucciStatus();
           const req = st?.reqs.find((r) => !r.done);
@@ -1420,6 +1465,7 @@ async function bootstrap() {
   const waypointForward = new THREE.Vector3();
   const bedWaypointTarget = new THREE.Vector3(-1.95, 0, 10.6);
   const tvWaypointTarget = new THREE.Vector3(-3.55, 0, 8.15);
+  const deskWaypointTarget = new THREE.Vector3(ALIBI_DESK.x, 0, ALIBI_DESK.z);
   let lastCelebrateBroadcast = 0;
   gameState.on('confetti', () => {
     engine.camera.getWorldDirection(confettiForward);
@@ -1438,8 +1484,12 @@ async function bootstrap() {
     }
   });
 
-  gameState.on('inpsChange', ({ active, timeLeft }) => {
-    hud.setInpsAlert(active, timeLeft);
+  gameState.on('inpsChange', ({ active, timeLeft, director }) => {
+    hud.setInpsAlert(active, timeLeft, director);
+  });
+
+  gameState.on('capoInspectorChange', ({ active, timeLeft }) => {
+    hud.setCapoInspectorAlert(active, timeLeft);
   });
 
   gameState.on('dadChange', ({ active, timeLeft }) => {
@@ -1752,6 +1802,7 @@ async function bootstrap() {
         !juveLive &&
         !gameState.atMaffucci &&
         gameState.leaveType === 'sick' &&
+        !gameState.capoInspectorAlert?.active &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
         !gameState.todayFlags.inpsTriggeredToday &&
@@ -1765,6 +1816,7 @@ async function bootstrap() {
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
         !gameState.todayFlags.dadTriggeredToday &&
+        !gameState.capoInspectorAlert?.active &&
         !gameState.isSleepyTime() &&
         player.position.z < 4.5 &&
         // Missione "Sfuggi al Babbo o all'INPS": il Babbo arriva in pochi secondi (sempre 1 volta al giorno).
@@ -1785,12 +1837,32 @@ async function bootstrap() {
 
       if (gameState.inpsAlert.active) {
         gameState.inpsAlert.timeLeft -= dt;
-        hud.setInpsAlert(true, gameState.inpsAlert.timeLeft);
+        hud.setInpsAlert(true, gameState.inpsAlert.timeLeft, gameState.inpsAlert.director);
 
         if (player.position.z > 9.4 && player.position.x < -1.2) {
           gameState.surviveInpsVisit();
         } else if (gameState.inpsAlert.timeLeft <= 0) {
           gameState.failInpsVisit();
+        }
+      }
+
+      // Ispettore del Consiglio (v5.47.0): arriva alla Reggia col Sospetto alto, si scappa alla Scrivania dell'Alibi.
+      if (
+        !juveLive &&
+        !gameState.capoInspectorAlert?.active &&
+        !gameState.isSleepyTime() &&
+        gameState.canTriggerCapoInspector?.() &&
+        Math.random() < dt * (gameState.capoNeeds('inspectorEscapes') ? CAPO_INSPECTOR.questChancePerSec : CAPO_INSPECTOR.chancePerSec)
+      ) {
+        gameState.triggerCapoInspector();
+      }
+      if (gameState.capoInspectorAlert?.active) {
+        gameState.capoInspectorAlert.timeLeft -= dt;
+        hud.setCapoInspectorAlert(true, gameState.capoInspectorAlert.timeLeft);
+        if (Math.hypot(player.position.x - ALIBI_DESK.x, player.position.z - ALIBI_DESK.z) < CAPO_INSPECTOR.escapeRadius) {
+          gameState.escapeCapoInspector();
+        } else if (gameState.capoInspectorAlert.timeLeft <= 0) {
+          gameState.failCapoInspector();
         }
       }
 
@@ -1807,9 +1879,9 @@ async function bootstrap() {
 
       // Segnalino direzionale stile GTA San Andreas verso il letto (fuga Babbo/INPS) o verso la TV (partita Juventus)
       const escapeActive = gameState.dadAlert.active || gameState.inpsAlert.active;
-      const waypointMode = escapeActive ? 'bed' : juveLive ? 'tv' : null;
+      const waypointMode = escapeActive ? 'bed' : gameState.capoInspectorAlert?.active ? 'desk' : juveLive ? 'tv' : null;
       if (waypointMode) {
-        const wpTarget = waypointMode === 'bed' ? bedWaypointTarget : tvWaypointTarget;
+        const wpTarget = waypointMode === 'bed' ? bedWaypointTarget : waypointMode === 'desk' ? deskWaypointTarget : tvWaypointTarget;
         const dx = wpTarget.x - player.position.x;
         const dz = wpTarget.z - player.position.z;
         const dist = Math.hypot(dx, dz);

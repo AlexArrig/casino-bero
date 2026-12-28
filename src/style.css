@@ -7188,3 +7188,44 @@ body.mobile-ui .game-balance-chip .gb-value {
 .capo-dudu-hero { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
 .dudu-badge { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #15803d; color: #fefce8; font-weight: 800; border: 2px solid #4ade80; flex: none; }
 .capo-dudu-hero .dudu-badge { width: 54px; height: 54px; font-size: 1.4em; }
+
+/* === CAPO DELLA SERRA · FASE 2 (v5.47.0) === */
+.inspector-banner { background: rgba(30, 58, 138, 0.95); border-color: #facc15; box-shadow: 0 0 28px rgba(96, 165, 250, 0.75); }
+.nap-stage { display: grid; place-items: center; gap: 4px; padding: 14px 8px; margin: 8px 0; border-radius: 14px; background: linear-gradient(180deg, rgba(76, 29, 149, 0.45), rgba(15, 23, 42, 0.7)); border: 1px solid rgba(196, 181, 253, 0.35); }
+.nap-stage.sleeping { animation: napBreath 2.4s ease-in-out infinite; }
+@keyframes napBreath { 50% { box-shadow: inset 0 0 40px rgba(167, 139, 250, 0.35); } }
+.nap-zzz { font-size: 2.6em; min-height: 1.3em; }
+.nap-mult { font-size: 2.4em; font-weight: 900; color: #fde68a; font-variant-numeric: tabular-nums; }
+.nap-noise { min-height: 1.4em; opacity: 0.85; font-style: italic; }
+.nap-wake { background: linear-gradient(180deg, #f97316, #c2410c); }
+.council-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.council-q { padding: 8px; border-radius: 10px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.3); font-size: 0.88em; opacity: 0.7; }
+.council-q.current { opacity: 1; border-color: #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.35); }
+.council-q.win { opacity: 1; border-color: rgba(74, 222, 128, 0.7); }
+.council-q.loss { opacity: 1; border-color: rgba(248, 113, 113, 0.7); }
+.council-text { margin: 4px 0; font-style: italic; }
+.council-meta { display: flex; justify-content: space-between; opacity: 0.8; font-size: 0.9em; }
+.council-res { margin-top: 4px; font-size: 0.85em; }
+.council-hand-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 6px 0 4px; }
+.council-hand-head span { opacity: 0.7; font-size: 0.85em; }
+.excuse-hand { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.excuse-hand.deck { grid-template-columns: repeat(4, 1fr); max-height: none; }
+.excuse-card { display: flex; flex-direction: column; gap: 4px; padding: 7px; border-radius: 10px; min-height: 112px; text-align: left; color: #f8fafc; background: linear-gradient(160deg, #334155, #0f172a); border: 2px solid rgba(255, 255, 255, 0.12); font: inherit; cursor: default; }
+button.excuse-card { cursor: pointer; }
+.excuse-card.type-absence { background: linear-gradient(160deg, #6d28d9, #2e1065); }
+.excuse-card.type-production { background: linear-gradient(160deg, #15803d, #052e16); }
+.excuse-card.type-expenses { background: linear-gradient(160deg, #b45309, #431407); }
+.excuse-card.type-delays { background: linear-gradient(160deg, #1d4ed8, #172554); }
+.excuse-card.selected { border-color: #facc15; transform: translateY(-3px); box-shadow: 0 6px 14px rgba(250, 204, 21, 0.35); }
+.excuse-card.used { opacity: 0.35; filter: grayscale(0.6); }
+.excuse-top, .excuse-bottom { display: flex; justify-content: space-between; font-size: 0.78em; opacity: 0.9; }
+.excuse-name { font-weight: 800; font-size: 0.9em; flex: 1; }
+.excuse-stars { color: #facc15; }
+.excuse-burn { font-size: 0.75em; color: #fca5a5; }
+.excuse-max { font-size: 0.75em; opacity: 0.7; }
+.excuse-up { padding: 3px 4px; font-size: 0.75em; }
+.council-preview { text-align: center; }
+@media (max-width: 640px) {
+  .council-row { grid-template-columns: 1fr; }
+  .excuse-hand, .excuse-hand.deck { grid-template-columns: repeat(3, 1fr); }
+}

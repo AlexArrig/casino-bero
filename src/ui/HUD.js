@@ -4,6 +4,7 @@ import { APP_VERSION } from '../game/ChangelogData.js';
 import { EMOTE_LIST } from '../game/AvatarCatalog.js';
 import { hasUnseenVersion } from './ChangelogModal.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { INPS_DIRECTOR } from '../game/CapoCatalog.js';
 
 export class HUD {
   /**
@@ -105,7 +106,10 @@ export class HUD {
       </div>
 
       <div class="inps-banner hidden" data-ref="inpsBanner">
-        🚨 VISITA FISCALE INPS! CORRI A LETTO IN CAMERA! (<span data-ref="inpsTimer">13s</span>)
+        <span data-ref="inpsText">🚨 VISITA FISCALE INPS! CORRI A LETTO IN CAMERA!</span> (<span data-ref="inpsTimer">13s</span>)
+      </div>
+      <div class="inps-banner inspector-banner hidden" data-ref="inspectorBanner">
+        🕵️ L’ISPETTORE DEL CONSIGLIO! CORRI ALLA SCRIVANIA DELL’ALIBI NELLA SALA DEL TRONO! (<span data-ref="inspectorTimer">14s</span>)
       </div>
       <div class="inps-banner dad-banner hidden" data-ref="dadBanner">
         👨 ARRIVA IL BABBO! "Berò, vai a lavorare?!" CORRI A LETTO A FAR FINTA DI DORMIRE! (<span data-ref="dadTimer">12s</span>)
@@ -263,12 +267,21 @@ export class HUD {
       : 'WASD Muovi · Spazio Salta · Shift Corri · E Interagisci · Tab/P Telefono · Esc Pausa';
   }
 
-  setInpsAlert(active, timeLeft = 0) {
+  setInpsAlert(active, timeLeft = 0, director = false) {
     if (!this._elements.inpsBanner) return;
     this._elements.inpsBanner.classList.toggle('hidden', !active);
+    if (active && this._elements.inpsText) {
+      this._elements.inpsText.textContent = director ? INPS_DIRECTOR.banner : '🚨 VISITA FISCALE INPS! CORRI A LETTO IN CAMERA!';
+    }
     if (active && this._elements.inpsTimer) {
       this._elements.inpsTimer.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
     }
+  }
+
+  setCapoInspectorAlert(active, timeLeft = 0) {
+    if (!this._elements.inspectorBanner) return;
+    this._elements.inspectorBanner.classList.toggle('hidden', !active);
+    if (active && this._elements.inspectorTimer) this._elements.inspectorTimer.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
   }
 
   setDadAlert(active, timeLeft = 0) {
@@ -290,7 +303,7 @@ export class HUD {
       if (this._elements.gtaDist) {
         const d = Math.max(1, Math.round(distanceMeters));
         this._elements.gtaDist.textContent =
-          mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : `🔴 LETTO · ${d}m`;
+          mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : mode === 'desk' ? `📊 SCRIVANIA DELL’ALIBI · ${d}m` : `🔴 LETTO · ${d}m`;
       }
     }
   }
@@ -398,7 +411,10 @@ export class HUD {
     drawRoomRect(-5.5, 5.5, 6.5, 14.5, 'rgba(30, 32, 68, 0.8)', 'rgba(56, 232, 255, 0.6)');
     drawRoomRect(11.5, 19.2, -5.8, 1.2, 'rgba(42, 46, 58, 0.8)', 'rgba(244, 196, 78, 0.5)');
     // Ala Reale (v5.46.0): solo per il Capo della Serra.
-    if (gameState?.isCapoActive?.()) drawRoomRect(5.5, 14.5, 6.5, 14.5, 'rgba(91, 16, 32, 0.8)', 'rgba(250, 204, 21, 0.75)');
+    if (gameState?.isCapoActive?.()) {
+      drawRoomRect(5.5, 14.5, 6.5, 14.5, 'rgba(91, 16, 32, 0.8)', 'rgba(250, 204, 21, 0.75)');
+      drawRoomRect(14.5, 22.5, 6.5, 14.5, 'rgba(20, 60, 40, 0.8)', 'rgba(250, 204, 21, 0.75)');
+    }
 
     // Puntini POI
     const drawDot = (wx, wz, color, r = 3.2) => {
@@ -753,6 +769,7 @@ export class HUD {
         });
       }
       const capo = gameState.getCapoStatus?.();
+      if (capo?.councilPending) items.push({ action: 'capo-council', label: '🏛️ Il Consiglio ti aspetta · gioca le tue Scuse', tone: 'gold' });
       if (capo?.chapter) {
         const req = capo.reqs.find((r) => !r.done);
         if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold' });

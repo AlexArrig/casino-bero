@@ -47,6 +47,7 @@ export const GAME_MINUTES = {
   darts: 6, // 3 freccette: ~10-15 s reali
   aviator: 5, // un volo: ~5-8 s reali
   poker: 5, // una mano: ~15-20 s reali (v5.43.0: era 8)
+  nap: 10, // Pisolino Furtivo del Capo (v5.47.0): un pisolino vero, ~8-15 s reali
   // Uscite in Versilia (1 al giorno / 1 a settimana): il tempo comprende il viaggio.
   ipScratch: 15,
   vipWheel: 20,
@@ -272,6 +273,34 @@ export function aviatorClimbSpeed(mult, rocket = false) {
 
 /** Il razzo di questo volo: estrazione indipendente dal punto di crash. */
 export const aviatorRocket = (random = Math.random) => random() < AVIATOR_RULES.rocketChance;
+
+// -----------------------------------------------------------------------------
+// Pisolino Furtivo (v5.47.0, Capo della Serra): il Berò dorme, il moltiplicatore sale,
+// bisogna svegliarsi (incassare) prima che entri qualcuno. Stesso modello dell'Aviator:
+// P(ti beccano dopo x) = k / x, quindi qualunque momento scegli il ritorno atteso è tableRtp.
+// I rumori (passi, porta, tosse) sono SOLO spettacolo: estratti a parte, non dicono niente
+// sul momento in cui ti beccano (regola della v5.29: un indizio legato al risultato si sfrutta).
+// -----------------------------------------------------------------------------
+export const NAP_RULES = {
+  instantCatch: 0.07,
+  maxMult: 25,
+  noiseEverySec: 1.6,
+  noiseChance: 0.45,
+  // In ufficio al Maffucci il pisolino conta come presenza, ma se ti beccano il Sospetto sale.
+  officeCaughtSuspicion: 3,
+};
+
+export function napCatchPoint(random = Math.random) {
+  if (random() < NAP_RULES.instantCatch) return 1.0;
+  const k = tableRtp(GAME_MINUTES.nap) / (1 - NAP_RULES.instantCatch);
+  const u = random();
+  return Math.min(NAP_RULES.maxMult, Math.max(1.01, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100));
+}
+
+/** Velocità del moltiplicatore del Pisolino (x al secondo): più lento dell'Aviator, è un sonnellino. */
+export function napClimbSpeed(mult) {
+  return 0.2 + Math.pow(Math.max(0, mult - 1), 1.05) * 0.24;
+}
 
 // -----------------------------------------------------------------------------
 // BeròStars Poker — tavoli legati alle 3 puntate unificate

@@ -1,6 +1,6 @@
 import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRAVEL_MIN } from '../game/MaffucciCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
-import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, duduName } from '../game/CapoCatalog.js';
+import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
 
@@ -140,20 +140,21 @@ export class MaffucciModal {
            ${w.ok ? `<div class="result-quote">Utili della Serra +${formatNum(w.profit)} €${w.medals ? ` · +${w.medals} 🎖️ Medaglie del Consiglio` : ''}</div>` : '<div class="result-quote">Il Consiglio non è contento: il Sospetto sale.</div>'}</div>
          ${w.recall ? '<div class="maffucci-line">⚠️ <strong>Richiamo del Consiglio:</strong> ti hanno visto troppo poco. Utili dimezzati e niente Medaglie.</div>' : ''}
          ${w.calm ? '<div class="maffucci-line">😌 Il Consiglio è tranquillo: non ha capito niente. Perfetto.</div>' : ''}
-         <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
+         ${w.council && gs.getCapoCouncil?.() && !gs.getCapoCouncil().done ? '<div class="maffucci-line">🏛️ Il Consiglio ti aspetta per le domande della settimana. Prepara le tue Scuse!</div><button type="button" class="btn-primary big-tap-btn" data-action="open-council">🃏 Vai al Consiglio</button><button type="button" class="btn-secondary" data-action="close">Dopo</button>' : '<button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>'}`
       );
       return;
     }
     if (v.type === 'capoChapter') {
-      const st = gs.getCapoStatus();
-      const season = st?.season;
+      const season = getCapoSeason(v.seasonId) || gs.getCapoStatus()?.season;
       const ch = season?.chapters.find((c) => c.num === v.num);
+      const nextSeason = v.seasonDone ? getCapoSeason((season?.id || 0) + 1) : null;
       const next = season?.chapters.find((c) => c.num === v.num + 1);
       this._sheet(
         `👑 Capo della Serra · ${season ? `${season.icon} ${esc(season.name)}` : ''} · Cap.${v.num} completato`,
         `${ch?.icon || '👑'} ${esc(ch?.name || '')}`,
         `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €${v.medals ? ` · +${v.medals} 🎖️` : ''}</div></div>
-         ${next ? `<div class="maffucci-line">Prossimo: <strong>${next.icon} ${esc(next.name)}</strong> — ${esc(next.story)}</div>` : `<div class="maffucci-line">🌷 Hai finito la ${esc(season?.name || '')}!</div><div class="morning-subcard">${esc(CAPO_NEXT_SEASON_TEXT)}</div>`}
+         ${v.card ? `<div class="maffucci-line">🃏 Nuova Scusa nel mazzo: <strong>${esc(EXCUSE_CARDS[v.card]?.name || '')}</strong></div>` : ''}
+         ${next ? `<div class="maffucci-line">Prossimo: <strong>${next.icon} ${esc(next.name)}</strong> — ${esc(next.story)}</div>` : nextSeason ? `<div class="maffucci-line">${season?.icon || ''} Hai finito la ${esc(season?.name || '')}! Comincia l’<strong>${nextSeason.icon} ${esc(nextSeason.name)}</strong>.</div><div class="morning-subcard">${esc(nextSeason.intro)}</div>` : `<div class="maffucci-line">${season?.icon || ''} Hai finito la ${esc(season?.name || '')}!</div><div class="morning-subcard">${esc(CAPO_NEXT_SEASON_TEXT)}</div>`}
          <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
       );
       return;
@@ -178,6 +179,8 @@ export class MaffucciModal {
            ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-medals">🎖️ +5 Medaglie</button>' : ''}
            ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-reset">♻️ Ricomincia il Capo</button>' : ''}
          </div>
+         ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(${CAPO_SEASONS.length},1fr)">${CAPO_SEASONS.map((se) => `<button type="button" class="stake-btn ${gs.capo.season === se.id ? 'active' : ''}" data-action="dev-capo-season" data-season="${se.id}">${se.icon} ${esc(se.name)}</button>`).join('')}</div>
+         <div class="sort-row" style="grid-template-columns:1fr 1fr"><button type="button" class="btn-secondary" data-action="dev-capo-council">🏛️ Consiglio adesso</button><button type="button" class="btn-secondary" data-action="dev-capo-inspector">🕵️ Manda l’Ispettore</button></div>` : ''}
          ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(3,1fr)">${[0, 50, 90].map((x) => `<button type="button" class="stake-btn" data-action="dev-capo-susp" data-v="${x}">👁️ Sospetto ${x}</button>`).join('')}</div>` : ''}
          ${this._kitchenSimHtml()}
          <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
@@ -332,6 +335,10 @@ export class MaffucciModal {
        <div class="capo-dudus">${duduRows}</div>
        <small class="capo-legend">Tocca un lavoro per assegnarlo: 💧 annaffiare · 🚜 bancali · 🪟 finestre · 🏷️ cartellini. Il bordo giallo è il lavoro preferito di quel Dudu.</small>
        <button type="button" class="btn-primary big-tap-btn" data-action="capo-hire" ${st.canHire ? '' : 'disabled'}>🤝 Assumi ${esc(duduName(next))} · ${st.hireCost} 🎖️</button>
+       ${st.season.id >= 2 ? `<div class="sort-row" style="grid-template-columns:1fr 1fr">
+         <button type="button" class="${st.councilPending ? 'btn-primary' : 'btn-secondary'}" data-action="open-council">🏛️ Consiglio${st.councilPending ? ' · ti aspetta!' : ''}</button>
+         <button type="button" class="btn-secondary" data-action="open-deck">🃏 Mazzo delle Scuse (${st.excuseCount})</button>
+       </div>` : ''}
        <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
     );
   }
@@ -434,6 +441,27 @@ export class MaffucciModal {
       this.gameState.devResetCapo();
       this.gameState.notify('♻️ Capo della Serra ricominciato.', 'info');
       this.render();
+      return;
+    }
+    if (action === 'open-council' || action === 'open-deck') {
+      this.callbacks.onOpenScuse?.(action === 'open-council' ? 'council' : 'deck');
+      return;
+    }
+    if (action === 'dev-capo-season') {
+      this.gameState.devCapoSeason(Number(data.season));
+      this.gameState.notify(`🗓️ Stagione del Capo: ${getCapoSeason(Number(data.season))?.name} (dev).`, 'info');
+      this.render();
+      return;
+    }
+    if (action === 'dev-capo-council') {
+      this.gameState.devCapoCouncil();
+      this.callbacks.onOpenScuse?.('council');
+      return;
+    }
+    if (action === 'dev-capo-inspector') {
+      const r = this.gameState.devCapoInspector();
+      if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
+      if (r.ok) this.close();
       return;
     }
     if (action === 'capo-assign') {

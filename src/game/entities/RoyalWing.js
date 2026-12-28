@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildDudu, animateDudu, setDuduTag, faceDuduTag } from './DuduBuilder.js';
-import { DUDU_TRAITS, duduName } from '../CapoCatalog.js';
+import { DUDU_TRAITS, duduName, ALIBI_DESK } from '../CapoCatalog.js';
 import { formatNum } from '../utils/MoneyFormat.js';
 
 // === LA REGGIA DEL BERÒ (v5.46.0, contenuto DEV) ===
@@ -13,6 +13,9 @@ import { formatNum } from '../utils/MoneyFormat.js';
 
 export const THRONE_ROOM = { minX: 5.5, maxX: 14.5, minZ: 6.5, maxZ: 14.5 };
 export const ROYAL_DOOR = { minX: 7.2, maxX: 8.8, z: 6.5 };
+/** Sala dei Banchetti (v5.47.0) e varco dalla Sala del Trono. */
+export const BANQUET_ROOM = { minX: 14.5, maxX: 22.5, minZ: 6.5, maxZ: 14.5 };
+export const BANQUET_DOOR = { minZ: 7.1, maxZ: 8.7 };
 const H = 6.2;
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...extra });
@@ -78,6 +81,34 @@ function marbleTex() {
   });
 }
 
+/** Cartello giallo e nero da cantiere (o cartello semplice con warn: false). */
+function constructionSign(title, sub, { warn = true } = {}) {
+  const tex = canvasTex(512, 150, (ctx, cw, ch) => {
+    ctx.fillStyle = warn ? '#facc15' : '#3b0a12';
+    ctx.fillRect(0, 0, cw, ch);
+    if (warn) {
+      ctx.fillStyle = '#111';
+      for (let x = -40; x < cw; x += 60) {
+        ctx.beginPath();
+        ctx.moveTo(x, ch);
+        ctx.lineTo(x + 30, ch);
+        ctx.lineTo(x + 70, 0);
+        ctx.lineTo(x + 40, 0);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = warn ? '#fff' : '#3b0a12';
+    ctx.fillRect(24, 26, cw - 48, ch - 52);
+    ctx.fillStyle = warn ? '#111' : '#facc15';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px Arial';
+    ctx.fillText(title, cw / 2, 72);
+    ctx.font = '24px Arial';
+    ctx.fillText(sub, cw / 2, 104);
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.56), new THREE.MeshBasicMaterial({ map: tex }));
+}
+
 export class RoyalWing {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
@@ -99,6 +130,8 @@ export class RoyalWing {
     this._buildBoard();
     this._buildGallery();
     this._buildGuests();
+    this._buildAlibiDesk();
+    this._buildBanquet();
     this._buildDecor();
   }
 
@@ -137,7 +170,11 @@ export class RoyalWing {
     // Muri (Ovest verso la Camera, Sud, Est verso la futura Sala dei Banchetti)
     box(0.2, H, d, minX + 0.16, H / 2, cz);
     box(w, H, 0.2, cx, H / 2, maxZ - 0.1);
-    box(0.2, H, d, maxX - 0.1, H / 2, cz);
+    for (const [a, b] of [
+      [minZ, BANQUET_DOOR.minZ],
+      [BANQUET_DOOR.maxZ, maxZ],
+    ]) box(0.2, H, b - a, maxX - 0.1, H / 2, (a + b) / 2);
+    box(0.2, H - 3.2, BANQUET_DOOR.maxZ - BANQUET_DOOR.minZ, maxX - 0.1, 3.2 + (H - 3.2) / 2, (BANQUET_DOOR.minZ + BANQUET_DOOR.maxZ) / 2);
     // Zoccolo e cornice d'oro
     const gold = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
     box(w - 0.4, 0.12, 0.05, cx, 0.9, maxZ - 0.22, gold);
@@ -145,38 +182,9 @@ export class RoyalWing {
     box(0.05, 0.12, d - 0.4, minX + 0.28, H - 0.3, cz, gold);
     box(0.05, 0.12, d - 0.4, maxX - 0.22, H - 0.3, cz, gold);
     // Lato cucina del muro (il divisorio esiste già): cornice dorata sopra la porta
-    // Porta "in costruzione" verso la Sala dei Banchetti
-    const planks = mat(0x8b5a2b);
-    box(0.08, 2.8, 1.8, maxX - 0.24, 1.4, 7.9, planks);
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.7, 0.5),
-      new THREE.MeshBasicMaterial({
-        map: canvasTex(512, 150, (ctx, cw, ch) => {
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(0, 0, cw, ch);
-          ctx.fillStyle = '#111';
-          for (let x = -40; x < cw; x += 60) {
-            ctx.beginPath();
-            ctx.moveTo(x, ch);
-            ctx.lineTo(x + 30, ch);
-            ctx.lineTo(x + 70, 0);
-            ctx.lineTo(x + 40, 0);
-            ctx.fill();
-          }
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(40, 30, cw - 80, ch - 60);
-          ctx.fillStyle = '#111';
-          ctx.font = 'bold 40px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText('🚧 SALA DEI BANCHETTI', cw / 2, 75);
-          ctx.font = '26px Arial';
-          ctx.fillText('in costruzione (Estate)', cw / 2, 108);
-        }),
-      })
-    );
-    sign.position.set(maxX - 0.3, 2.0, 7.9);
-    sign.rotation.y = -Math.PI / 2;
-    this.group.add(sign);
+    // Varco verso la Sala dei Banchetti (v5.47.0) sul muro Est, lontano dal trono (BANQUET_DOOR)
+    const archGold = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
+    box(0.3, 0.35, BANQUET_DOOR.maxZ - BANQUET_DOOR.minZ + 0.5, maxX - 0.1, 3.3, (BANQUET_DOOR.minZ + BANQUET_DOOR.maxZ) / 2, archGold);
     // Tappeto rosso: dal portone verso Sud, poi verso il trono a Est
     const red = mat(0xb91c1c, { roughness: 0.9 });
     box(1.4, 0.02, 4.0, 8, 0.012, 8.5, red);
@@ -217,7 +225,8 @@ export class RoyalWing {
     this.colliders.push(
       { minX: minX - 0.05, maxX: minX + 0.3, minZ, maxZ },
       { minX, maxX, minZ: maxZ - 0.25, maxZ: maxZ + 0.3 },
-      { minX: maxX - 0.25, maxX: maxX + 5.2, minZ, maxZ }
+      { minX: maxX - 0.25, maxX: maxX + 0.1, minZ, maxZ: BANQUET_DOOR.minZ },
+      { minX: maxX - 0.25, maxX: maxX + 0.1, minZ: BANQUET_DOOR.maxZ, maxZ }
     );
   }
 
@@ -423,6 +432,226 @@ export class RoyalWing {
     }
   }
 
+  /** Scrivania dell'Alibi (v5.47.0): finto ufficio con un PC pieno di fogli Excel. */
+  _buildAlibiDesk() {
+    const { x, z } = ALIBI_DESK;
+    const wood = mat(0x5b3714, { roughness: 0.5 });
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.9), wood);
+    desk.position.set(x, 0.78, z + 0.15);
+    this.group.add(desk);
+    for (const [dx, dz] of [
+      [-0.8, -0.3],
+      [0.8, -0.3],
+      [-0.8, 0.6],
+      [0.8, 0.6],
+    ]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.07), wood);
+      leg.position.set(x + dx, 0.39, z + dz);
+      this.group.add(leg);
+    }
+    const excel = canvasTex(512, 320, (ctx, w, h) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#217346';
+      ctx.fillRect(0, 0, w, 34);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 20px Arial';
+      ctx.fillText('Produzione_Serra_DEFINITIVO_v7.xlsx', 12, 24);
+      ctx.strokeStyle = '#d1d5db';
+      for (let r = 0; r < 12; r += 1) {
+        ctx.beginPath();
+        ctx.moveTo(0, 50 + r * 22);
+        ctx.lineTo(w, 50 + r * 22);
+        ctx.stroke();
+      }
+      for (let c = 0; c < 6; c += 1) {
+        ctx.beginPath();
+        ctx.moveTo(c * 85, 34);
+        ctx.lineTo(c * 85, h);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#111';
+      ctx.font = '15px Arial';
+      for (let r = 0; r < 11; r += 1) for (let c = 0; c < 6; c += 1) ctx.fillText(String(((r * 37 + c * 91) % 900) + 100), c * 85 + 10, 66 + r * 22);
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), new THREE.MeshStandardMaterial({ map: excel, emissive: 0xffffff, emissiveMap: excel, emissiveIntensity: 0.7 }));
+    screen.position.set(x, 1.22, z - 0.18);
+    this.group.add(screen);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.64, 0.05), mat(0x111827));
+    frame.position.set(x, 1.22, z - 0.22);
+    this.group.add(frame);
+    const chair = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.6), mat(0x111827));
+    chair.position.set(x, 0.45, z + 0.95);
+    this.group.add(chair);
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.2, 0.3),
+      new THREE.MeshBasicMaterial({
+        map: canvasTex(400, 100, (ctx, w, h) => {
+          ctx.fillStyle = '#1f2937';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#facc15';
+          ctx.font = 'bold 34px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('📊 SCRIVANIA DELL’ALIBI', w / 2, 62);
+        }),
+      })
+    );
+    plate.position.set(x, 0.62, z + 0.61);
+    this.group.add(plate);
+    this.colliders.push({ minX: x - 0.95, maxX: x + 0.95, minZ: z - 0.35, maxZ: z + 0.65 });
+    this._interact([desk, screen], {
+      stationType: 'royal_desk',
+      name: 'Scrivania dell’Alibi',
+      getPrompt: (gs) => (gs.capoInspectorAlert?.active ? '📊 Sei alla Scrivania dell’Alibi!' : '📊 Scrivania dell’Alibi · qui ti fai trovare quando arriva l’Ispettore'),
+      interact: (gs) => gs.notify('📊 Un foglio Excel pieno di numeri. Quando arriva l’Ispettore, fatti trovare qui.', 'info'),
+    });
+  }
+
+  /** Sala dei Banchetti (v5.47.0): tavola imbandita, Dudu in trasferta, chaise longue del Pisolino. */
+  _buildBanquet() {
+    const { minX, maxX, minZ, maxZ } = BANQUET_ROOM;
+    const w = maxX - minX;
+    const d = maxZ - minZ;
+    const cx = (minX + maxX) / 2;
+    const cz = (minZ + maxZ) / 2;
+    const floorTex = marbleTex();
+    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(3, 3);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(cx, 0.003, cz);
+    floor.receiveShadow = true;
+    this.group.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(0x2a1208));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(cx, H, cz);
+    this.group.add(ceil);
+    const wallM = mat(0x1e3a2b, { roughness: 0.8 });
+    const gold = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
+    const box = (sx, sy, sz, x, y, z, m = wallM) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
+      b.position.set(x, y, z);
+      this.group.add(b);
+      return b;
+    };
+    // Muri: Nord (con il futuro varco verso il Giardino d'Inverno), Est, Sud. A Ovest c'è il muro della Sala del Trono.
+    box(w, H, 0.2, cx, H / 2, minZ + 0.1);
+    box(0.2, H, d, maxX - 0.1, H / 2, cz);
+    box(w, H, 0.2, cx, H / 2, maxZ - 0.1);
+    box(w - 0.4, 0.12, 0.05, cx, H - 0.3, maxZ - 0.22, gold);
+    box(w - 0.4, 0.12, 0.05, cx, H - 0.3, minZ + 0.22, gold);
+    this.colliders.push(
+      { minX: minX, maxX: maxX + 0.3, minZ: minZ - 0.3, maxZ: minZ + 0.25 },
+      { minX: maxX - 0.25, maxX: maxX + 0.3, minZ, maxZ },
+      { minX, maxX, minZ: maxZ - 0.25, maxZ: maxZ + 0.3 }
+    );
+    const giardino = constructionSign('🚧 GIARDINO D’INVERNO', 'in costruzione (Autunno)');
+    giardino.position.set(18.5, 2.0, minZ + 0.22);
+    this.group.add(giardino);
+    const games = constructionSign('🎰 GIOCHI REALI · BANCO DEL RE', 'in arrivo (Autunno)');
+    games.position.set(maxX - 0.22, 2.4, 9.0);
+    games.rotation.y = -Math.PI / 2;
+    this.group.add(games);
+    // Tavola imbandita lungo x
+    const tableM = mat(0x5b2a12, { roughness: 0.45 });
+    const table = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.1, 1.5), tableM);
+    table.position.set(18.6, 0.82, 11.2);
+    this.group.add(table);
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.02, 1.0), mat(0xfef3c7));
+    cloth.position.set(18.6, 0.88, 11.2);
+    this.group.add(cloth);
+    for (const lx of [16.6, 20.6]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 1.1), tableM);
+      leg.position.set(lx, 0.4, 11.2);
+      this.group.add(leg);
+    }
+    const dishM = [mat(0xf97316), mat(0x84cc16), mat(0xef4444), mat(0xfacc15)];
+    for (let i = 0; i < 8; i += 1) {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.04, 12), mat(0xffffff));
+      plate.position.set(16.9 + (i % 4) * 1.15, 0.9, 11.2 + (i < 4 ? -0.45 : 0.45));
+      this.group.add(plate);
+      const food = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), dishM[i % 4]);
+      food.position.set(plate.position.x, 0.97, plate.position.z);
+      this.group.add(food);
+    }
+    for (const fx of [17.4, 19.8]) {
+      const cand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 8), mat(0xfef9c3, { emissive: 0xfde68a, emissiveIntensity: 0.9 }));
+      cand.position.set(fx, 1.08, 11.2);
+      this.group.add(cand);
+    }
+    this.colliders.push({ minX: 16.2, maxX: 21.0, minZ: 10.35, maxZ: 12.05 });
+    // Chaise longue del Pisolino Furtivo (angolo Sud-Est)
+    const napG = new THREE.Group();
+    napG.position.set(21.2, 0, 13.0);
+    napG.rotation.y = Math.PI;
+    const velvet = mat(0x7c3aed, { roughness: 0.9 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 2.0), velvet);
+    seat.position.y = 0.4;
+    napG.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.3), velvet);
+    back.position.set(0, 0.75, -0.85);
+    back.rotation.x = -0.35;
+    napG.add(back);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.15, 0.35), mat(0xfde68a));
+    pillow.position.set(0, 0.66, -0.6);
+    napG.add(pillow);
+    for (const [lx, lz] of [
+      [-0.35, -0.9],
+      [0.35, -0.9],
+      [-0.35, 0.9],
+      [0.35, 0.9],
+    ]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 6), gold);
+      leg.position.set(lx, 0.12, lz);
+      napG.add(leg);
+    }
+    this.group.add(napG);
+    this.colliders.push({ minX: 20.75, maxX: 21.65, minZ: 11.95, maxZ: 14.05 });
+    const zzz = constructionSign('😴 PISOLINO FURTIVO', 'il Capo è “in riunione”', { warn: false });
+    zzz.scale.setScalar(0.7);
+    zzz.position.set(maxX - 0.22, 2.3, 13.0);
+    zzz.rotation.y = -Math.PI / 2;
+    this.group.add(zzz);
+    this._interact([seat, back, pillow], {
+      stationType: 'capo_nap',
+      name: 'Pisolino Furtivo',
+      getPrompt: (gs, isTouch = false) =>
+        gs.isCapoActive?.() ? (isTouch ? '😴 Pisolino Furtivo' : '[E] o [Click] 😴 Fai un Pisolino Furtivo') : '🔒 Pisolino Furtivo · solo per il Capo della Serra',
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onNap?.('home') : null),
+    });
+    // Lampadario e una sola luce sempre accesa
+    const crystalM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1c1, emissiveIntensity: 1.3, roughness: 0.1 });
+    for (const lx of [17.2, 20.0]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.06, 6, 12), gold);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(lx, H - 1.1, 11.2);
+      this.group.add(ring);
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i / 8) * Math.PI * 2;
+        const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), crystalM);
+        c.position.set(lx + Math.cos(a) * 0.7, H - 1.25, 11.2 + Math.sin(a) * 0.7);
+        this.group.add(c);
+      }
+    }
+    const light = new THREE.PointLight(0xffe2a8, 30, 15, 1.4);
+    light.position.set(cx, H - 1.6, cz);
+    this.group.add(light);
+    // Posti a tavola per i Dudu in trasferta (fino a 6)
+    this._banquetSpots = [];
+    for (let i = 0; i < 6; i += 1) {
+      const side = i < 3 ? -1 : 1;
+      const sx = 17.2 + (i % 3) * 1.4;
+      const sz = 11.2 + side * 1.2;
+      const holder = new THREE.Group();
+      holder.position.set(sx, 0, sz);
+      holder.rotation.y = side < 0 ? 0 : Math.PI;
+      holder.visible = false;
+      this.group.add(holder);
+      this.colliders.push({ minX: sx - 0.3, maxX: sx + 0.3, minZ: sz - 0.3, maxZ: sz + 0.3, isActive: () => holder.visible });
+      this._guests.push({ holder, mode: 'cards', n: 0, dudu: null, banquet: true });
+    }
+  }
+
   /** Arredo da Re nelle stanze di sempre (solo decorazioni, nessuna collisione). */
   _buildDecor() {
     const tex = crestTex();
@@ -468,8 +697,8 @@ export class RoyalWing {
     this.decor.visible = capo;
     const st = capo ? gameState.getCapoStatus() : null;
     this._drawBoard(st);
-    // Ospiti: gli ultimi Dudu assunti (dal Due in su), al massimo 3.
-    const list = capo ? (gameState.capo?.dudus || []).filter((d) => d.n >= 2).slice(-3) : [];
+    // Ospiti: i Dudu dal Due in su, i più recenti nella Sala del Trono (3), gli altri a tavola nei Banchetti (6).
+    const list = capo ? (gameState.capo?.dudus || []).filter((d) => d.n >= 2).slice(-9).reverse() : [];
     this._guests.forEach((g, i) => {
       const info = list[i];
       g.holder.visible = Boolean(info);
@@ -488,6 +717,12 @@ export class RoyalWing {
 
   update(dt, playerPos) {
     this._time += dt;
+    if (this._open && playerPos) {
+      const b = BANQUET_ROOM;
+      const inside = playerPos.x > b.minX + 0.3 && playerPos.x < b.maxX && playerPos.z > b.minZ && playerPos.z < b.maxZ;
+      if (inside && !this._inBanquet) this.callbacks.onEnterBanquet?.();
+      this._inBanquet = inside;
+    }
     const target = this._open ? 1 : 0;
     for (const { pivot, side } of this._doorPanels || []) {
       const want = target * side * -1.45;

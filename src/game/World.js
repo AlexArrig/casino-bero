@@ -777,7 +777,10 @@ export class World {
   // Zona lontana (x ≈ 500): collisioni e confini propri, luce da esterno e viaggio in motorino/Jeep.
   /** Reggia del Berò (v5.46.0): Sala del Trono a Est della Camera + arredo da Re per il Capo. */
   _buildRoyalWing() {
-    this._royal = new RoyalWing();
+    this._royal = new RoyalWing({
+      onNap: (place) => this.callbacks.onCapoNap?.(place),
+      onEnterBanquet: () => this.callbacks.onEnterBanquet?.(),
+    });
     this._royal.init();
     this.root.add(this._royal.group);
     this.root.add(this._royal.decor);
@@ -796,6 +799,7 @@ export class World {
       onTask: (id) => this.callbacks.onMaffucciTask?.(id),
       onTalk: (id) => this.callbacks.onMaffucciTalk?.(id),
       onTalkDudu: (n) => this.callbacks.onMaffucciTalkDudu?.(n),
+      onNap: (place) => this.callbacks.onCapoNap?.(place),
       onReception: () => this.callbacks.onMaffucciReception?.(),
       onCouncilDoor: () => this.callbacks.onMaffucciCouncilDoor?.(),
       onCouncil: () => this.callbacks.onMaffucciCouncil?.(),

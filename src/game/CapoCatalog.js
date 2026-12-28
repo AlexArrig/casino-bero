@@ -181,9 +181,80 @@ export const CAPO_SEASONS = [
       },
     ],
   },
+  {
+    id: 2,
+    icon: '☀️',
+    name: 'Estate',
+    intro: 'Caldo, turisti e la Fiera dei Fiori. Il Consiglio ha capito che qualcosa non torna e manda l’Ispettore. Il Berò risponde con il suo Mazzo delle Scuse.',
+    chapters: [
+      {
+        num: 1,
+        icon: '🍷',
+        name: 'La Sala dei Banchetti',
+        story: 'La Reggia si allarga: dopo la Sala del Trono c’è una sala intera per mangiare e dormire. In ufficio, invece, c’è una poltrona perfetta per un pisolino.',
+        rewardEuro: 15000,
+        medals: 2,
+        reqs: [
+          { key: 'banquet', label: 'Entra nella Sala dei Banchetti', need: 1, hint: '👑 Ala Reale › dalla Sala del Trono, porta a Est' },
+          { key: 'naps', label: 'Fai {n} Pisolini Furtivi', need: 2, hint: '😴 Chaise longue della Sala dei Banchetti o poltrona dell’ufficio al Maffucci' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🕵️',
+        name: 'L’Ispettore del Consiglio',
+        story: 'Quando il Sospetto sale troppo, l’Ispettore arriva alla Reggia senza avvisare. Il Berò ha pronta la Scrivania dell’Alibi: un PC pieno di fogli Excel.',
+        rewardEuro: 20000,
+        medals: 3,
+        reqs: [
+          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volta alla Scrivania dell’Alibi', need: 1, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
+          { key: 'windowHits', label: 'Fatti vedere {n} volte quando passa il Consiglio', need: 2, hint: '📱 Serra › “Il Consiglio passa…” · poi 🚙 Garage › Vai al Maffucci' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🃏',
+        name: 'Il Mazzo delle Scuse',
+        story: 'La Domenica il Consiglio fa domande. Il Berò ha una scusa per tutto: basta giocarla al momento giusto.',
+        rewardEuro: 25000,
+        medals: 3,
+        cardReward: 'formazione',
+        reqs: [
+          { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 2, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimana in quota', need: 1, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🌻',
+        name: 'La Fiera dei Fiori',
+        story: 'Alla Fiera dei Fiori servono piante, tante piante. I Dudu lavorano, il Berò dorme in ufficio: almeno così il Consiglio lo vede lì.',
+        rewardEuro: 32000,
+        medals: 4,
+        reqs: [
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 900, hint: '📱 Serra › più Dudu, più piante' },
+          { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 7, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
+          { key: 'officeNaps', label: 'Fai {n} Pisolino nell’ufficio del Maffucci', need: 1, hint: '🚙 Vai al Maffucci › uffici › poltrona del Capo' },
+        ],
+      },
+      {
+        num: 5,
+        icon: '🏆',
+        name: 'Re dell’Estate',
+        story: 'Fine dell’Estate. Il Consiglio ha fatto mille domande e il Berò ha avuto mille risposte. La serra non è mai stata così bella.',
+        rewardEuro: 45000,
+        medals: 5,
+        reqs: [
+          { key: 'weeksOk', label: 'Chiudi {n} settimane in quota', need: 3, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+          { key: 'councilsClean', label: 'Vinci {n} Consiglio rispondendo bene a tutte le domande', need: 1, hint: '🃏 Consiglio della settimana › 3 domande su 3' },
+          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 3, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
+        ],
+      },
+    ],
+  },
 ];
 
-export const CAPO_NEXT_SEASON_TEXT = '☀️ L’Estate del Capo arriva con il prossimo aggiornamento: Ispettore del Consiglio, Mazzo delle Scuse e Pisolino Furtivo.';
+export const CAPO_NEXT_SEASON_TEXT = '🍂 L’Autunno del Capo arriva con il prossimo aggiornamento: Fingi di Lavorare, il Banco del Re e il Giardino d’Inverno.';
 
 export function getCapoSeason(id = 1) {
   return CAPO_SEASONS.find((s) => s.id === id) || null;
@@ -204,3 +275,120 @@ export const DUDU_ONE_LINES = [
   'Tu stai a casa, io lavoro. Mi piace così, davvero!',
   'Ho detto agli altri Dudu di lavorare bene: il Capo è simpatico.',
 ];
+
+// === FASE 2 (v5.47.0): Ispettore, Direttore dell'INPS, Mazzo delle Scuse ===
+
+/** Ispettore del Consiglio: arriva alla Reggia quando il Sospetto è alto. */
+export const CAPO_INSPECTOR = {
+  minSuspicion: 60,
+  seconds: 14,
+  chancePerSec: 0.01,
+  questChancePerSec: 0.2,
+  // Con il capitolo che lo chiede arriva anche con il Sospetto più basso.
+  questMinSuspicion: 25,
+  escapeSuspicion: -15,
+  caughtSuspicion: 12,
+  fine: 400,
+  escapeRadius: 1.4,
+  lines: [
+    'Buongiorno Capo. Passavo di qui… per caso.',
+    'Il Consiglio vuole sapere cosa fa il Capo tutto il giorno.',
+    'Ho solo due domande. Forse tre. Forse dieci.',
+  ],
+};
+/** Scrivania dell'Alibi (coordinate mondo, Sala del Trono). */
+export const ALIBI_DESK = { x: 12.3, z: 7.6 };
+
+/** Da Capo la visita fiscale la fa di persona il Direttore dell'INPS. */
+export const INPS_DIRECTOR = {
+  banner: '🏛️ IL DIRETTORE DELL’INPS IN PERSONA! CORRI A LETTO IN CAMERA!',
+  arrive: '🏛️ Arriva il DIRETTORE DELL’INPS in persona: “Un Capo della Serra in malattia? Voglio vedere con i miei occhi.” Corri a LETTO entro 13s!',
+  survive: '🛏️ Il Direttore dell’INPS ti trova sotto le coperte: “Mi scusi Capo, non volevo disturbare.”',
+  fail: '🏛️ Il Direttore dell’INPS ti becca in piedi: “Capo, la malattia si fa a letto.” Multa salata!',
+  bonus: 300,
+  fine: 200,
+};
+
+export const EXCUSE_TYPES = {
+  absence: { icon: '🕳️', name: 'Assenza' },
+  production: { icon: '🌿', name: 'Produzione' },
+  expenses: { icon: '💶', name: 'Spese' },
+  delays: { icon: '⏰', name: 'Ritardi' },
+};
+
+export const EXCUSE_FAMILIES = {
+  fake: { icon: '💼', name: 'Lavoro finto' },
+  serra: { icon: '🪴', name: 'Serra' },
+  mezzi: { icon: '🛵', name: 'Mezzi' },
+  buro: { icon: '📎', name: 'Burocrazia' },
+  dudu: { icon: '🧑‍🌾', name: 'Dudu' },
+  family: { icon: '👨‍👩‍👦', name: 'Famiglia' },
+};
+
+/** Le carte Scusa: tipo, famiglia e forza al livello 1. */
+export const EXCUSE_CARDS = {
+  riunione_fornitore: { name: 'Riunione col fornitore', type: 'absence', family: 'fake', power: 4 },
+  formazione: { name: 'Formazione obbligatoria online', type: 'absence', family: 'fake', power: 5 },
+  serra4: { name: 'Ero in serra 4, non mi avete visto', type: 'absence', family: 'serra', power: 4 },
+  gerani: { name: 'Stavo contando i gerani', type: 'production', family: 'serra', power: 3 },
+  grandine: { name: 'È grandinato sulle serre', type: 'expenses', family: 'serra', power: 5 },
+  liberty: { name: 'Il Liberty non parte', type: 'delays', family: 'mezzi', power: 4 },
+  jeep_meccanico: { name: 'La Jeep dal meccanico', type: 'delays', family: 'mezzi', power: 5 },
+  benzina_ip: { name: 'Ero da Marika all’IP', type: 'delays', family: 'mezzi', power: 3 },
+  commercialista: { name: 'Visita del commercialista', type: 'expenses', family: 'buro', power: 4 },
+  pec: { name: 'La PEC non è arrivata', type: 'delays', family: 'buro', power: 4 },
+  fattura: { name: 'La fattura è in arrivo', type: 'expenses', family: 'buro', power: 3 },
+  dudu_tutto: { name: 'Dudu ha fatto tutto lui', type: 'production', family: 'dudu', power: 5 },
+  dudu_formazione: { name: 'Stavo formando i nuovi Dudu', type: 'production', family: 'dudu', power: 4 },
+  dudu_pausa: { name: 'I Dudu erano in pausa', type: 'production', family: 'dudu', power: 3 },
+  babbo_jeep: { name: 'Il Babbo aveva la Jeep', type: 'delays', family: 'family', power: 4 },
+  nonno_benzina: { name: 'Ho portato il nonno a fare benzina', type: 'absence', family: 'family', power: 3 },
+};
+export const EXCUSE_START_DECK = ['riunione_fornitore', 'serra4', 'gerani', 'liberty', 'commercialista', 'pec', 'dudu_tutto', 'nonno_benzina'];
+export const EXCUSE_MAX_LEVEL = 3;
+export const EXCUSE_HAND = 5;
+/** Forza di una carta: +35% a livello. */
+export function excusePower(id, level = 1) {
+  const c = EXCUSE_CARDS[id];
+  if (!c) return 0;
+  return Math.round(c.power * (1 + 0.35 * (Math.max(1, level) - 1)) * 10) / 10;
+}
+export const excuseUpgradeCost = (level) => 2 * Math.max(1, level);
+export const EXCUSE_NEW_CARD_COST = 3;
+
+/**
+ * Valore di 1 o 2 carte contro una domanda: tipo giusto = forza piena, sbagliato = metà;
+ * 2 carte della stessa famiglia = combo ×1,5.
+ */
+export function excuseValue(cards, questionType) {
+  const list = cards.filter((c) => EXCUSE_CARDS[c.id]).slice(0, 2);
+  let v = list.reduce((s, c) => s + excusePower(c.id, c.level) * (EXCUSE_CARDS[c.id].type === questionType ? 1 : 0.5), 0);
+  const combo = list.length === 2 && EXCUSE_CARDS[list[0].id].family === EXCUSE_CARDS[list[1].id].family;
+  if (combo) v *= 1.5;
+  return { value: Math.round(v * 10) / 10, combo };
+}
+
+/** I tre consiglieri della Domenica (facce inventate). */
+export const COUNCIL_MEMBERS = [
+  { id: 'anziano', icon: '👴', name: 'Il Consigliere Anziano' },
+  { id: 'conti', icon: '👩‍💼', name: 'La Consigliera dei Conti' },
+  { id: 'puntuale', icon: '🧑‍💼', name: 'Il Consigliere Puntuale' },
+];
+export const COUNCIL_QUESTIONS = {
+  absence: ['Capo, martedì mattina dov’era?', 'In ufficio la sua poltrona era fredda. Come mai?', 'La segretaria dice di non averla vista da giorni.'],
+  production: ['Mancano piante sulla fila 7. Ci spiega?', 'La quota è stata fatta… da chi, esattamente?', 'Perché i gerani sono ancora tutti in vaso?'],
+  expenses: ['Cos’è questa spesa da 400 € alla voce “varie”?', 'Chi ha comprato tre poltrone massaggianti?', 'Perché la bolletta della serra è raddoppiata?'],
+  delays: ['Alle 11 la serra era ancora chiusa. Perché?', 'Il camion dei vasi ha aspettato due ore.', 'La riunione delle 9 è iniziata alle 12.'],
+};
+/** Forza delle domande: cresce con le settimane e con il Sospetto. */
+export function councilQuestionPower(weekIndex = 0, suspicion = 20, random = Math.random) {
+  const base = 4 + Math.min(4, weekIndex * 0.35) + suspicion / 30;
+  return Math.max(3, Math.round((base + (random() * 2 - 1)) * 2) / 2);
+}
+export const COUNCIL_RESULT = {
+  winSuspicion: -8,
+  loseSuspicion: 6,
+  winMedals: 1,
+  cleanMedals: 2,
+  skippedSuspicion: 10,
+};

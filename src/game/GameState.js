@@ -34,6 +34,7 @@ import {
   RANK_XP_BOOST,
   maxGameRank,
   minigameWinMultiplier,
+  NAP_RULES,
   pickPrize,
   rankFromXp,
   rankPlayWeight,
@@ -154,6 +155,21 @@ import {
   getCapoSeason,
   DUDU_LINES,
   DUDU_ONE_LINES,
+  CAPO_INSPECTOR,
+  INPS_DIRECTOR,
+  EXCUSE_CARDS,
+  EXCUSE_TYPES,
+  EXCUSE_START_DECK,
+  EXCUSE_MAX_LEVEL,
+  EXCUSE_HAND,
+  EXCUSE_NEW_CARD_COST,
+  COUNCIL_MEMBERS,
+  COUNCIL_QUESTIONS,
+  COUNCIL_RESULT,
+  councilQuestionPower,
+  excusePower,
+  excuseUpgradeCost,
+  excuseValue,
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
 
@@ -3173,8 +3189,35 @@ export class GameState {
         hit: Boolean(today.hit),
         throne: Boolean(today.throne),
         arrivedAt: int(today.arrivedAt),
+        inspector: Boolean(today.inspector),
+        banquet: Boolean(today.banquet),
       },
       window: src.window && typeof src.window === 'object' ? { day: int(src.window.day), band: String(src.window.band || ''), from: int(src.window.from), to: int(src.window.to) } : null,
+      excuses: (() => {
+        const out = {};
+        const e = src.excuses && typeof src.excuses === 'object' ? src.excuses : null;
+        if (e) for (const [id, lv] of Object.entries(e)) if (EXCUSE_CARDS[id]) out[id] = Math.max(1, Math.min(EXCUSE_MAX_LEVEL, int(lv, 1)));
+        if (!Object.keys(out).length) for (const id of EXCUSE_START_DECK) out[id] = 1;
+        return out;
+      })(),
+      burned: Array.isArray(src.burned) ? src.burned.filter((id) => EXCUSE_CARDS[id]).slice(0, 20) : [],
+      burnedNext: Array.isArray(src.burnedNext) ? src.burnedNext.filter((id) => EXCUSE_CARDS[id]).slice(0, 20) : [],
+      council: (() => {
+        const k = src.council;
+        if (!k || typeof k !== 'object' || !Array.isArray(k.questions) || !Array.isArray(k.hand)) return null;
+        const types = Object.keys(EXCUSE_TYPES);
+        return {
+          week: int(k.week),
+          day: int(k.day),
+          questions: k.questions.slice(0, 3).map((q) => ({ member: String(q?.member || ''), type: types.includes(q?.type) ? q.type : 'absence', text: String(q?.text || '').slice(0, 120), power: Math.max(1, Number(q?.power) || 5) })),
+          idx: int(k.idx),
+          hand: k.hand.filter((id) => EXCUSE_CARDS[id]).slice(0, EXCUSE_HAND),
+          used: Array.isArray(k.used) ? k.used.filter((id) => EXCUSE_CARDS[id]) : [],
+          wins: int(k.wins),
+          done: Boolean(k.done),
+          log: Array.isArray(k.log) ? k.log.slice(0, 3) : [],
+        };
+      })(),
       lastWeek: src.lastWeek && typeof src.lastWeek === 'object' ? { ...src.lastWeek } : null,
     };
   }
@@ -3199,11 +3242,17 @@ export class GameState {
     }
     if (c.today.day !== this.dayNumber) this._resetCapoToday();
     if (!c.window || c.window.day !== this.dayNumber) this._rollCapoWindow();
+    // Stagione finita prima che esistesse la successiva (v5.47.0): si passa alla nuova.
+    const season = getCapoSeason(c.season);
+    if (season && !season.chapters.some((x) => x.num === c.chapter) && this._advanceCapoSeason()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
     return true;
   }
 
   _resetCapoToday() {
-    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0 };
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false };
   }
 
   _rollCapoWindow() {
@@ -3434,6 +3483,15 @@ export class GameState {
     c.weekIndex += 1;
     c.weekStart = this.dayNumber + 1;
     c.weekProd = 0;
+    // Estate in poi (v5.47.0): dopo il bilancio c'è il Consiglio della settimana col Mazzo delle Scuse.
+    if (c.council && !c.council.done) {
+      c.suspicion = Math.min(100, c.suspicion + COUNCIL_RESULT.skippedSuspicion);
+      c.burned = c.burnedNext;
+      c.burnedNext = [];
+      this.notify('🃏 Non ti sei presentato al Consiglio della settimana: il Sospetto sale.', 'error');
+    }
+    c.council = c.season >= 2 ? this._rollCapoCouncil() : null;
+    c.lastWeek.council = Boolean(c.council);
     this._emit('capoWeek', c.lastWeek);
     this.notify(
       ok
@@ -3482,6 +3540,8 @@ export class GameState {
       canHire: c.dudus.length < DUDU_MAX && c.medals >= this.getCapoHireCost(),
       lastWeek: c.lastWeek,
       retired: this.getCapoRetiredIds(),
+      councilPending: Boolean(c.council && !c.council.done),
+      excuseCount: Object.keys(c.excuses).length,
     };
   }
 
@@ -3502,15 +3562,327 @@ export class GameState {
       this._emit('sound', 'missionPassed');
       this._emit('confetti');
       const seasonDone = !st.season.chapters.some((x) => x.num === this.capo.chapter);
-      this._emit('capoChapter', { num: ch.num, reward, medals: ch.medals || 0, seasonDone });
+      const card = ch.cardReward ? this._gainExcuseCard(ch.cardReward, { silent: true }) : null;
+      this._emit('capoChapter', { num: ch.num, seasonId: st.season.id, reward, medals: ch.medals || 0, seasonDone, card: card?.id || null });
       this.notify(`👑 Capo della Serra · ${st.season.icon} ${st.season.name} · Cap.${ch.num}: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
       if (ch.hireFree) this.hireCapoDudu({ free: true });
+      if (seasonDone) this._advanceCapoSeason();
     }
     if (advanced) {
       this._saveLocal();
       this._emit('stateChange');
     }
     return advanced;
+  }
+
+  // === CAPO DELLA SERRA · FASE 2 (v5.47.0): Consiglio, Scuse, Ispettore, Pisolino ===
+
+  /** Il capitolo del Capo in corso chiede ancora questa chiave (come questNeeds per gli Atti). */
+  capoNeeds(...keys) {
+    const st = this.getCapoStatus();
+    if (!st?.chapter) return false;
+    return st.reqs.some((r) => !r.done && keys.includes(r.key));
+  }
+
+  /** Conta un'azione del Capo per i capitoli (es. 'banquet' entrando nella Sala dei Banchetti). */
+  trackCapo(key, n = 1) {
+    if (!this.isCapoActive() || !this._ensureCapoStarted()) return;
+    if (key === 'banquet') {
+      if (this.capo.today.banquet) return;
+      this.capo.today.banquet = true;
+    }
+    this._capoStat(key, n);
+    if (!this._checkCapoChapter()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+  }
+
+  _gainExcuseCard(id, { silent = false } = {}) {
+    const c = this.capo;
+    const card = EXCUSE_CARDS[id];
+    if (!card) return null;
+    const cur = c.excuses[id] || 0;
+    if (cur >= EXCUSE_MAX_LEVEL) {
+      c.medals += 1;
+      if (!silent) this.notify(`🃏 “${card.name}” è già al massimo: +1 🎖️ al posto della carta.`, 'win');
+      return { id, level: cur, medal: true };
+    }
+    c.excuses[id] = cur + 1;
+    if (!silent) this.notify(cur ? `🃏 Carta doppia: “${card.name}” sale al Lv.${cur + 1}!` : `🃏 Nuova Scusa nel mazzo: “${card.name}”!`, 'win');
+    return { id, level: cur + 1, isNew: !cur };
+  }
+
+  _randomExcuseId({ unowned = false } = {}) {
+    const ids = Object.keys(EXCUSE_CARDS).filter((id) => !unowned || !this.capo.excuses[id]);
+    return ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
+  }
+
+  /** Il Mazzo delle Scuse per la UI. */
+  getCapoExcuses() {
+    if (!this.isCapoActive()) return null;
+    const c = this.capo;
+    const cards = Object.entries(c.excuses).map(([id, level]) => ({
+      id,
+      level,
+      ...EXCUSE_CARDS[id],
+      powerNow: excusePower(id, level),
+      burned: c.burned.includes(id),
+      upgradeCost: level < EXCUSE_MAX_LEVEL ? excuseUpgradeCost(level) : null,
+    }));
+    return {
+      cards,
+      medals: c.medals,
+      missing: Object.keys(EXCUSE_CARDS).length - cards.length,
+      newCardCost: EXCUSE_NEW_CARD_COST,
+    };
+  }
+
+  upgradeCapoExcuse(id) {
+    if (!this.isCapoActive()) return { ok: false };
+    const c = this.capo;
+    const lv = c.excuses[id];
+    if (!lv) return { ok: false, message: 'Non hai questa carta.' };
+    if (lv >= EXCUSE_MAX_LEVEL) return { ok: false, message: 'Carta già al massimo.' };
+    const cost = excuseUpgradeCost(lv);
+    if (c.medals < cost) return { ok: false, message: `Servono ${cost} 🎖️ Medaglie del Consiglio.` };
+    c.medals -= cost;
+    c.excuses[id] = lv + 1;
+    this.notify(`🃏 “${EXCUSE_CARDS[id].name}” sale al Lv.${lv + 1}!`, 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  buyCapoExcuse() {
+    if (!this.isCapoActive()) return { ok: false };
+    const c = this.capo;
+    const id = this._randomExcuseId({ unowned: true });
+    if (!id) return { ok: false, message: 'Hai già tutte le Scuse!' };
+    if (c.medals < EXCUSE_NEW_CARD_COST) return { ok: false, message: `Servono ${EXCUSE_NEW_CARD_COST} 🎖️ Medaglie del Consiglio.` };
+    c.medals -= EXCUSE_NEW_CARD_COST;
+    const r = this._gainExcuseCard(id);
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, ...r };
+  }
+
+  /** Il Consiglio della Domenica: 3 domande, una mano da 5 carte (le bruciate restano fuori). */
+  _rollCapoCouncil() {
+    const c = this.capo;
+    const types = Object.keys(EXCUSE_TYPES);
+    const questions = COUNCIL_MEMBERS.map((m) => {
+      const type = types[Math.floor(Math.random() * types.length)];
+      const texts = COUNCIL_QUESTIONS[type];
+      return { member: m.id, type, text: texts[Math.floor(Math.random() * texts.length)], power: councilQuestionPower(c.weekIndex, c.suspicion) };
+    });
+    const pool = Object.keys(c.excuses).filter((id) => !c.burned.includes(id));
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return { week: c.weekIndex, day: this.dayNumber, questions, idx: 0, hand: pool.slice(0, EXCUSE_HAND), used: [], wins: 0, done: false, log: [] };
+  }
+
+  getCapoCouncil() {
+    if (!this.isCapoActive()) return null;
+    const c = this.capo;
+    const k = c.council;
+    if (!k) return null;
+    return {
+      ...k,
+      members: COUNCIL_MEMBERS,
+      hand: k.hand.map((id) => ({ id, level: c.excuses[id] || 1, ...EXCUSE_CARDS[id], powerNow: excusePower(id, c.excuses[id] || 1), used: k.used.includes(id) })),
+      question: k.done ? null : k.questions[k.idx],
+    };
+  }
+
+  /** Risponde alla domanda di turno con 1 o 2 carte della mano (nessuna carta = “taci”, persa). */
+  answerCapoCouncil(cardIds = []) {
+    if (!this.isCapoActive()) return { ok: false };
+    const c = this.capo;
+    const k = c.council;
+    if (!k || k.done) return { ok: false, message: 'Oggi il Consiglio non ti aspetta.' };
+    const ids = [...new Set(cardIds)].filter((id) => k.hand.includes(id) && !k.used.includes(id)).slice(0, 2);
+    const q = k.questions[k.idx];
+    const { value, combo } = excuseValue(ids.map((id) => ({ id, level: c.excuses[id] || 1 })), q.type);
+    const win = ids.length > 0 && value >= q.power;
+    k.used.push(...ids);
+    if (win) {
+      k.wins += 1;
+      c.medals += COUNCIL_RESULT.winMedals;
+      c.suspicion = Math.max(0, c.suspicion + COUNCIL_RESULT.winSuspicion);
+      this._capoStat('councilWins');
+    } else {
+      c.suspicion = Math.min(100, c.suspicion + COUNCIL_RESULT.loseSuspicion);
+      c.burnedNext.push(...ids.filter((id) => !c.burnedNext.includes(id)));
+    }
+    const entry = { idx: k.idx, cards: ids, value, combo, win, power: q.power };
+    k.log.push(entry);
+    k.idx += 1;
+    let reward = null;
+    if (k.idx >= k.questions.length) {
+      k.done = true;
+      c.burned = c.burnedNext;
+      c.burnedNext = [];
+      if (k.wins === k.questions.length) {
+        c.medals += COUNCIL_RESULT.cleanMedals;
+        this._capoStat('councilsClean');
+        const id = this._randomExcuseId({ unowned: true }) || this._randomExcuseId();
+        reward = id ? this._gainExcuseCard(id, { silent: true }) : null;
+      }
+      this.notify(
+        k.wins === k.questions.length
+          ? `🃏 Consiglio stravinto: 3 risposte su 3! +${COUNCIL_RESULT.winMedals * 3 + COUNCIL_RESULT.cleanMedals} 🎖️${reward ? ` e una carta: “${EXCUSE_CARDS[reward.id].name}”` : ''}`
+          : `🃏 Consiglio finito: ${k.wins} ${k.wins === 1 ? 'risposta buona' : 'risposte buone'} su ${k.questions.length}.`,
+        k.wins ? 'win' : 'error'
+      );
+    }
+    this._emit('sound', win ? 'win' : 'loss');
+    if (!this._checkCapoChapter()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+    return { ok: true, ...entry, done: k.done, wins: k.wins, reward };
+  }
+
+  // --- Ispettore del Consiglio ---
+
+  canTriggerCapoInspector() {
+    if (!this.isCapoActive() || this.atMaffucci || this.capoInspectorAlert?.active) return false;
+    if (!this._ensureCapoStarted() || this.capo.today.inspector) return false;
+    if (this.inpsAlert?.active || this.dadAlert?.active) return false;
+    const need = this.capoNeeds('inspectorEscapes');
+    return this.capo.suspicion >= (need ? CAPO_INSPECTOR.questMinSuspicion : CAPO_INSPECTOR.minSuspicion);
+  }
+
+  triggerCapoInspector({ force = false } = {}) {
+    if (!force && !this.canTriggerCapoInspector()) return false;
+    if (!this.isCapoActive()) return false;
+    this._ensureCapoStarted();
+    this.capo.today.inspector = true;
+    this.capoInspectorAlert = { active: true, timeLeft: CAPO_INSPECTOR.seconds };
+    const line = CAPO_INSPECTOR.lines[Math.floor(Math.random() * CAPO_INSPECTOR.lines.length)];
+    this._emit('sound', 'alert');
+    this._emit('capoInspectorChange', this.capoInspectorAlert);
+    this.notify(`🕵️ L’ISPETTORE DEL CONSIGLIO è alla Reggia: “${line}” Corri alla SCRIVANIA DELL’ALIBI nella Sala del Trono (${CAPO_INSPECTOR.seconds}s)!`, 'error');
+    this._saveLocal();
+    return true;
+  }
+
+  escapeCapoInspector() {
+    if (!this.capoInspectorAlert?.active) return;
+    this.capoInspectorAlert = { active: false, timeLeft: 0 };
+    const c = this.capo;
+    c.suspicion = Math.max(0, c.suspicion + CAPO_INSPECTOR.escapeSuspicion);
+    this._capoStat('inspectorEscapes');
+    this._emit('sound', 'missionPassed');
+    this._emit('confetti');
+    this._emit('capoInspectorChange', this.capoInspectorAlert);
+    this.notify('📊 L’Ispettore ti trova alla scrivania davanti a un foglio Excel pieno di numeri: “Mi scusi Capo, non la disturbo.” Il Sospetto scende!', 'win');
+    if (!this._checkCapoChapter()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+  }
+
+  failCapoInspector() {
+    if (!this.capoInspectorAlert?.active) return;
+    this.capoInspectorAlert = { active: false, timeLeft: 0 };
+    const c = this.capo;
+    const fine = Math.min(this.money, this.getScaledPrice(CAPO_INSPECTOR.fine));
+    this.money -= fine;
+    c.suspicion = Math.min(100, c.suspicion + CAPO_INSPECTOR.caughtSuspicion);
+    const pool = Object.keys(c.excuses).filter((id) => !c.burned.includes(id));
+    const burned = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    if (burned) c.burned.push(burned);
+    this._emit('sound', 'loss');
+    this._emit('capoInspectorChange', this.capoInspectorAlert);
+    this._emit('chipsChange', { chips: this.money, delta: -fine });
+    this.notify(
+      `🕵️ L’Ispettore ti becca lontano dalla scrivania! Multa -${formatNum(fine)} €, Sospetto in salita${burned ? ` e la scusa “${EXCUSE_CARDS[burned].name}” è bruciata per il prossimo Consiglio` : ''}.`,
+      'error'
+    );
+    this._saveLocal();
+    this._emit('stateChange');
+  }
+
+  // --- Pisolino Furtivo ---
+
+  /** Un Pisolino Furtivo: payout grezzo = puntata × moltiplicatore se ti svegli in tempo. */
+  recordNapRound(stakeEuro, rawPayoutEuro, { mult = 0 } = {}) {
+    if (!this.isCapoActive()) return { ok: false, reason: 'Il Pisolino Furtivo è un privilegio del Capo della Serra.' };
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}: niente pisolino, vai a letto davvero.` };
+    const requested = Math.max(0, Math.floor(Number(stakeEuro) || 0));
+    const stake = Math.min(this.getMaxGameBet(), requested);
+    const ratio = requested > 0 ? stake / requested : 1;
+    if (stake > 0 && !this.canAfford(stake)) return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    const payout = rawPayoutEuro > 0 ? Math.max(1, Math.round(rawPayoutEuro * ratio * winMult)) : 0;
+    const office = Boolean(this.atMaffucci);
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += Math.max(0, payout - stake);
+      this._emit('sound', payout >= stake * 3 ? 'jackpot' : 'win');
+    } else {
+      this._emit('sound', 'loss');
+      if (office) this.capo.suspicion = Math.min(100, this.capo.suspicion + NAP_RULES.officeCaughtSuspicion);
+    }
+    this._capoStat('naps');
+    if (office) this._capoStat('officeNaps');
+    this.recordLedger('nap', { spent: stake, won: payout, play: true });
+    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(GAME_MINUTES.nap);
+    const delta = payout - stake;
+    this._emit('chipsChange', { chips: this.money, delta });
+    if (!this._checkCapoChapter()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+    return { ok: true, stake, payout, delta, office, mult };
+  }
+
+  /** Passa alla Stagione dopo (con la sua storia). */
+  _advanceCapoSeason() {
+    const c = this.capo;
+    const next = getCapoSeason(c.season + 1);
+    if (!next) return false;
+    c.season += 1;
+    c.chapter = 1;
+    c.seasonStats = {};
+    c.suspicion = CAPO_SUSPICION.start;
+    this.notify(`${next.icon} Comincia l’${next.name} del Capo della Serra! ${next.intro}`, 'win');
+    return true;
+  }
+
+  devCapoSeason(id) {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    const s = getCapoSeason(Number(id));
+    if (!s) return { ok: false };
+    this.capo.season = s.id;
+    this.capo.chapter = 1;
+    this.capo.seasonStats = {};
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  devCapoCouncil() {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    this.capo.council = this._rollCapoCouncil();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  devCapoInspector() {
+    if (!this.devMode) return { ok: false };
+    if (this.atMaffucci) return { ok: false, message: 'Torna alla Reggia: l’Ispettore arriva a casa.' };
+    if (this.capo?.today) this.capo.today.inspector = false;
+    return { ok: this.triggerCapoInspector({ force: true }) };
   }
 
   /** DEV: diventa subito Capo della Serra (salta l'arco del Maffucci). */
@@ -4106,6 +4478,7 @@ export class GameState {
       meals: { icon: '🍝', name: 'Menù della Friggitora', minMult: 6 },
       poker: { icon: '♠️', name: 'Texas Hold’em', minMult: 2 },
       blackjack: { icon: '🃏', name: 'Blackjack', minMult: 2.5 },
+      nap: { icon: '😴', name: 'Pisolino Furtivo', minMult: 4 },
     };
     if (!(spent > 0) || !(won > spent)) return;
     const game = BIG_WIN_GAMES[category] || RANKED_GAMES.find((g) => g.key === category);
@@ -6801,19 +7174,22 @@ export class GameState {
   triggerInpsVisit() {
     if (this.inpsAlert.active || this.todayFlags.inpsTriggeredToday) return false;
     this.todayFlags.inpsTriggeredToday = true;
-    this.inpsAlert = { active: true, timeLeft: 13 };
+    // Da Capo della Serra (v5.47.0) a controllarti viene il Direttore dell'INPS in persona.
+    const director = this.isCapoActive();
+    this.inpsAlert = { active: true, timeLeft: 13, director };
     this._emit('sound', 'alert');
     this._emit('inpsChange', this.inpsAlert);
-    this.notify('🚨 VISITA FISCALE INPS! Corri al LETTO in Camera del Berò entro 13s!', 'error');
+    this.notify(director ? INPS_DIRECTOR.arrive : '🚨 VISITA FISCALE INPS! Corri al LETTO in Camera del Berò entro 13s!', 'error');
     return true;
   }
 
   surviveInpsVisit() {
     if (!this.inpsAlert.active) return;
+    const director = Boolean(this.inpsAlert.director);
     this.inpsAlert = { active: false, timeLeft: 0 };
     this.inpsSurvived += 1;
     if (this.weekly) this.weekly.specialEvents += 1;
-    const bonus = 100;
+    const bonus = director ? this.getScaledPrice(INPS_DIRECTOR.bonus) : 100;
     this.money += bonus;
     this.totalWon += bonus;
     this._emit('sound', 'missionPassed');
@@ -6822,21 +7198,22 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: bonus });
     this._emit('stateChange');
-    this.notify(`🛏️ MEDICO INPS FREGATO! Ti ha trovato sotto le coperte (+${formatNum(bonus)} €)!`, 'win');
+    this.notify(director ? `${INPS_DIRECTOR.survive} (+${formatNum(bonus)} €)` : `🛏️ MEDICO INPS FREGATO! Ti ha trovato sotto le coperte (+${formatNum(bonus)} €)!`, 'win');
     this._checkAchievements();
   }
 
   failInpsVisit() {
     if (!this.inpsAlert.active) return;
+    const director = Boolean(this.inpsAlert.director);
     this.inpsAlert = { active: false, timeLeft: 0 };
-    const fine = Math.min(this.money, 60);
+    const fine = Math.min(this.money, director ? this.getScaledPrice(INPS_DIRECTOR.fine) : 60);
     this.money -= fine;
     this._emit('sound', 'loss');
     this._emit('inpsChange', this.inpsAlert);
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -fine });
     this._emit('stateChange');
-    this.notify(`🚨 BECCATO FUORI DAL LETTO! Multa INPS -${formatNum(fine)} €!`, 'error');
+    this.notify(director ? `${INPS_DIRECTOR.fail} (-${formatNum(fine)} €)` : `🚨 BECCATO FUORI DAL LETTO! Multa INPS -${formatNum(fine)} €!`, 'error');
   }
 
   // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===

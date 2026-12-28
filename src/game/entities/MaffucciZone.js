@@ -559,6 +559,36 @@ export class MaffucciZone {
       interact: () => this.callbacks.onReception?.(),
     });
 
+    // Ufficio del Capo (v5.47.0): poltrona del Pisolino Furtivo nell'angolo Sud-Ovest degli uffici.
+    const capoDesk = box(1.6, 0.8, 32.6, -21.6, mat(0x5b3714), 0.8);
+    this._col(31.8, 33.4, -22.0, -21.2);
+    const armM = mat(0x7c3aed, { roughness: 0.9 });
+    const arm = new THREE.Group();
+    arm.position.set(32.6, 0, -19.9);
+    arm.rotation.y = Math.PI;
+    const aSeat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 0.85), armM);
+    aSeat.position.y = 0.42;
+    arm.add(aSeat);
+    const aBack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.2), armM);
+    aBack.position.set(0, 0.95, 0.38);
+    arm.add(aBack);
+    this.group.add(arm);
+    this._col(32.1, 33.1, -20.4, -19.4);
+    const capoSign = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.5, 0.05),
+      new THREE.MeshStandardMaterial({ map: signTexture('UFFICIO DEL CAPO', 'NON DISTURBARE', '#fbbf24'), emissive: 0xffffff, emissiveIntensity: 0.3 })
+    );
+    capoSign.material.emissiveMap = capoSign.material.map;
+    capoSign.position.set(32.6, 2.6, minZ + 0.2);
+    this.group.add(capoSign);
+    this._interact([aSeat, aBack, capoDesk], {
+      stationType: 'capo_nap',
+      name: 'Ufficio del Capo',
+      getPrompt: (gs, isTouch = false) =>
+        gs.isCapoActive?.() ? (isTouch ? '😴 Pisolino in ufficio' : '[E] o [Click] 😴 Pisolino Furtivo in ufficio (conta come presenza)') : '🔒 Ufficio del Capo della Serra',
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onNap?.('office') : null),
+    });
+
     // Parete della Sala del Consiglio (x = 40) con porta centrale
     box(0.25, 23, 40, -12.5);
     box(0.25, 6.5, 40, 4.75);

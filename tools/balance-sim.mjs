@@ -42,6 +42,7 @@ import {
   FOOSBALL_MULT,
   foosballMode,
   aviatorClimbSpeed,
+  napCatchPoint,
   aviatorCrashPoint,
   aviatorFlight,
   aviatorGoldChance,
@@ -681,6 +682,12 @@ for (const c of [1.5, 2, 5, 20]) {
   const base = tableRtp(GAME_MINUTES.aviator);
   const target = (1 - g) * base + g * Math.min(c, AVIATOR_RULES.goldMin);
   add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—', target });
+}
+// Pisolino Furtivo (v5.47.0): come l'Aviator senza Volo d'Oro, un solo "aereo".
+for (const c of [1.5, 2, 5, 15]) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) if (napCatchPoint(rand) >= c) won += c;
+  add('nap', `svegliati a ${c}x`, { rtp: won / N }, { seconds: '—', target: tableRtp(GAME_MINUTES.nap), bonus: false });
 }
 // Versilia: Gratta e Vinci d’Oro IP (1/giorno), Ruota VIP (1/sett.), High-Roller (1/giorno).
 const lv3Ratio = IP_SCRATCH.marikaLv3Cost / IP_SCRATCH.baseCost;
