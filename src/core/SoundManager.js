@@ -1232,6 +1232,55 @@ export class SoundManager {
    * Ispirata a Zadok the Priest (Handel 1727) / UEFA Champions League Anthem (Tony Britten 1992)
    * in Re Maggiore con arpeggio d'archi barocco, coro a 4 voci, ottoni e timpani.
    */
+  /**
+   * Voce registrata (v5.45.4): suona un MP3 una volta, a volume moderato, e intanto abbassa
+   * musica e radio. Segue il muto del gioco.
+   */
+  playVoiceClip(url, { volume = 0.6 } = {}) {
+    if (this.muted || typeof Audio === 'undefined') return;
+    try {
+      this._voiceAudio?.pause();
+      const audio = new Audio(url);
+      audio.volume = Math.max(0, Math.min(1, volume));
+      this._voiceAudio = audio;
+      const restore = () => {
+        if (this._voiceAudio !== audio) return;
+        this._voiceAudio = null;
+        if (this._bgmMasterGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          const targetVol = this.musicEnabled ? BGM_MAX_GAIN * this.musicVolume : 0.0001;
+          this._bgmMasterGain.gain.cancelScheduledValues(now);
+          this._bgmMasterGain.gain.setValueAtTime(this._bgmMasterGain.gain.value, now);
+          this._bgmMasterGain.gain.linearRampToValueAtTime(targetVol, now + 0.5);
+        }
+        if (this._radioDuckScale !== 1) {
+          this._radioDuckScale = 1;
+          this._syncRadioVolume();
+        }
+      };
+      audio.addEventListener('ended', restore);
+      audio.addEventListener('error', restore);
+      if (this._bgmMasterGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        this._bgmMasterGain.gain.cancelScheduledValues(now);
+        this._bgmMasterGain.gain.setValueAtTime(this._bgmMasterGain.gain.value, now);
+        this._bgmMasterGain.gain.linearRampToValueAtTime(0.012, now + 0.25);
+      }
+      if (this._radioAudio && !this._radioAudio.paused) {
+        this._radioDuckScale = 0.2;
+        this._syncRadioVolume();
+      }
+      audio.play()?.catch?.(restore);
+    } catch {
+      /* niente audio: pazienza */
+    }
+  }
+
+  /** Il Berò e il suo abbonamento all'INPS: all'inizio di malattia e infortunio. */
+  playInpsVoice() {
+    this.playVoiceClip('/audio/voci/inps.mp3', { volume: 0.6 });
+  }
+
   playChampionsAnthem() {
     if (!this._ready()) return;
     const ctx = this.ctx;

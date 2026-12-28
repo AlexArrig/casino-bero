@@ -6130,6 +6130,7 @@ export class GameState {
       description: `Sei stato investito mentre andavi in serra col Liberty 150S! Hai 30 giorni di infortunio (+${formatNum(inail)} € INAIL oggi), ma NON puoi uscire di casa né andare a donnine o in vacanza per tutto il mese!`,
     };
     this._emit('sound', 'alert');
+    this._emit('sound', 'inps'); // v5.45.4: il Berò e il suo abbonamento all'INPS
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: inail });
     this._emit('stateChange');
@@ -6161,6 +6162,7 @@ export class GameState {
         description: `Capriola memorabile tra i vasi di ficus! Sei in infortunio per 2 settimane (+${formatNum(inail)} € INAIL oggi). Tornato a casa in tempo per il Pranzo!`,
       };
       this._emit('sound', 'jackpot');
+      this._emit('sound', 'inps');
       this._emit('confetti');
       this._saveLocal();
       this._emit('chipsChange', { chips: this.money, delta: inail });
@@ -6186,6 +6188,7 @@ export class GameState {
         description: `Colpo d'aria tra i gerani! Riposo fino a Domenica (+${formatNum(mutua)} € mutua oggi). Attento alla Visita Fiscale INPS mentre giri in cucina!`,
       };
       this._emit('sound', 'win');
+      this._emit('sound', 'inps');
       this._saveLocal();
       this._emit('chipsChange', { chips: this.money, delta: mutua });
       this._emit('stateChange');

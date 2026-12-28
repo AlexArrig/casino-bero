@@ -1368,6 +1368,7 @@ async function bootstrap() {
       sound.playLoss();
       gamepad?.rumble(140, 0.15, 0.45);
     } else if (name === 'whatsapp') sound.playWhatsApp();
+    else if (name === 'inps') sound.playInpsVoice();
     else if (name === 'sizzle') sound.playSizzle();
     else if (name === 'alarm') {
       sound.playAlarm();

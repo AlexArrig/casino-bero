@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.45.4';
+export const APP_VERSION = '5.45.5';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.45.5',
+    tag: 'ATTUALE',
+    title: '🎙️ Il Berò e il suo abbonamento all’INPS',
+    changes: [
+      '🤒 Quando parte una malattia o un infortunio (anche l’incidente col Liberty) si sente la voce del Berò che ricorda il suo abbonamento all’INPS. Registrata con il cordiale supporto diretto del Berò!',
+      '🔉 Volume moderato: mentre parla, musica e radio si abbassano un attimo. Col gioco in muto non suona.',
+    ],
+  },
+  {
     version: '5.45.4',
     title: '🎵 Nuove canzoni nella Radio del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Nuova canzone nella Radio del Berò: “Dio Be!”.',
     ],
