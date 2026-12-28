@@ -97,6 +97,10 @@ export class StoryEventModal {
       body = `
         <div class="life-ev-icon">🚪</div>
         <h2 class="life-ev-title">${esc(friend.name)} è passato a trovarti</h2>
+        ${(() => {
+          const fr = gs.getFriendship?.(friend.id);
+          return fr ? `<div class="life-ev-friend">🤝 ${esc(fr.title)} · ${fr.visits} ${fr.visits === 1 ? 'visita' : 'visite'}${fr.next ? ` · regalo alla ${fr.next}ª` : ''}</div>` : '';
+        })()}
         <p class="life-ev-text">${esc(scene.text)}</p>
         <div class="life-ev-choices">
           ${scene.choices
@@ -124,6 +128,7 @@ export class StoryEventModal {
         <h2 class="life-ev-title">${esc(r.friend.name)}</h2>
         <p class="life-ev-text">${esc(r.text)}</p>
         ${parts.length ? `<div class="life-ev-delta">${parts.join(' · ')}</div>` : ''}
+        ${r.gift ? `<div class="life-ev-gift">🎁 <strong>${esc(r.gift.title)}!</strong> ${esc(r.gift.text)}${r.gift.cash ? ` <strong>+${formatNum(r.gift.cash)} €</strong>` : ''}${r.gift.morale ? ` · +${r.gift.morale}% oggi` : ''}</div>` : ''}
         <button type="button" class="btn-primary" data-ev="close">Ciao ${esc(r.friend.name)}!</button>`;
     }
     this.root.innerHTML = `<div class="modal-sheet life-ev-sheet">${body}</div>`;

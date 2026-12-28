@@ -7485,3 +7485,26 @@ button.excuse-card { cursor: pointer; }
 .shooter-reload { width: 56px; height: 56px; font-size: 1.1rem; background: rgba(0,0,0,0.5); margin-left: auto; margin-right: 12px; }
 .jc-tactics .stake-btn { display: flex; flex-direction: column; gap: 2px; align-items: center; }
 .jc-tactics .stake-btn small { display: block; font-weight: 400; font-size: 0.72rem; opacity: 0.8; }
+
+/* ===== v5.60.0: simulatore (minimappa, avvisi), Commando (pausa, radar), amicizia, tattica in partita ===== */
+.race-restart { position: absolute; top: 12px; right: 60px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(0,0,0,0.6); color: #fff; font-size: 1.05rem; cursor: pointer; }
+.race-map { position: absolute; left: 12px; top: 12px; width: 170px; height: 170px; background: rgba(0,0,0,0.45); border-radius: 14px; pointer-events: none; }
+.race-warn { display: none; position: absolute; top: 18%; left: 50%; transform: translateX(-50%); background: rgba(220,38,38,0.85); color: #fff; font-weight: 800; padding: 8px 18px; border-radius: 12px; pointer-events: none; text-align: center; }
+.race-reset { position: absolute; right: 12px; bottom: 110px; border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.55); color: #fff; border-radius: 12px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+.race-reset small { opacity: 0.7; }
+.race-reset.hot { background: rgba(220,38,38,0.85); animation: race-pulse 0.9s infinite alternate; }
+@keyframes race-pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+@media (pointer: fine) { .race-reset { bottom: 16px; } }
+.shooter-radar { position: absolute; left: 16px; bottom: 50px; width: 130px; height: 130px; pointer-events: none; }
+.shooter-pause { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 3; }
+.shooter-pause.show { display: flex; }
+.shooter-pause-box { background: #1a1528; border: 1px solid var(--gold-soft); border-radius: 16px; padding: 18px 22px; max-width: 360px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.shooter-pause-box h2 { margin: 0; color: var(--gold); }
+.shooter-pause-box p { margin: 0; font-size: 0.86rem; opacity: 0.85; }
+.life-ev-friend { font-size: 0.82rem; opacity: 0.8; margin: -4px 0 8px; }
+.life-ev-gift { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; font-size: 0.9rem; }
+.juve-tactic-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.juve-tactic-row > span { font-weight: 700; font-size: 0.85rem; margin-right: 4px; }
+.juve-tactic-row .stake-btn { flex: 1 1 0; min-width: 90px; }
+@media (pointer: coarse) { .shooter-radar { top: 12px; bottom: auto; width: 100px; height: 100px; } .race-map { width: 120px; height: 120px; } }
+@media (max-width: 760px) { .race-map { top: 70px; width: 110px; height: 110px; } .race-hud { gap: 4px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 120px); } .race-hud > div { min-width: 0; padding: 3px 7px; } }

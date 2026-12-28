@@ -213,6 +213,19 @@ export function getFriendById(id) {
 /** Visite degli amici: una possibilità al giorno, finestra tra le 10:00 e le 20:00, restano 2 ore. */
 export const FRIEND_VISIT = { chance: 0.35, fromMin: 10 * 60, toMin: 20 * 60, stayMin: 120 };
 
+/** Amicizia (v5.60.0): regali alle visite 3, 6 e 10 con lo stesso amico (euro base, morale di oggi, +% fisso). */
+export const FRIENDSHIP = [
+  { visits: 3, title: 'Amico', cash: 150, morale: 5, text: 'ti lascia una busta: «Per la benzina, non dire niente a nessuno.»' },
+  { visits: 6, title: 'Amico stretto', cash: 400, morale: 10, text: 'si presenta con un regalo incartato male e una busta dentro: «Te lo meriti, Berò.»' },
+  { visits: 10, title: 'Amico per la vita', passive: 1, text: 'ti abbraccia: «Fratelli, per sempre.» Ogni giorno ti senti un po’ più forte: +1% fisso.' },
+];
+
+export function friendshipTitle(visits) {
+  let t = 'Conoscente';
+  for (const s of FRIENDSHIP) if (visits >= s.visits) t = s.title;
+  return t;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Letto King
 // ---------------------------------------------------------------------------------------------

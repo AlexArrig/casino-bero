@@ -278,6 +278,19 @@ export class WardrobeModal {
         ctx.fillRect(cx - 7, torsoY + 6, 14, 6);
         ctx.fillRect(cx - 12, torsoY + 14, 5, 30);
         ctx.fillRect(cx + 7, torsoY + 14, 5, 30);
+      } else if (av.s === 'juve_scarf') {
+        // v5.60.0: sciarpa a strisce bianconere sul cappotto nero
+        for (let i = 0; i < 6; i += 1) {
+          ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#0a0a0a';
+          ctx.fillRect(torsoX + i * 8, torsoY, 8, 8);
+          ctx.fillRect(cx + 4, torsoY + 8 + i * 5, 9, 5);
+        }
+      } else if (av.s === 'camo_suit') {
+        const spots = ['#2f3a22', '#6b7a45', '#3b2f1e'];
+        [[4, 6, 14, 8], [26, 4, 12, 9], [12, 22, 16, 8], [30, 28, 13, 9], [4, 38, 12, 8], [20, 42, 14, 7]].forEach(([x, y, sw, sh], i) => {
+          ctx.fillStyle = spots[i % 3];
+          ctx.fillRect(torsoX + x, torsoY + y, sw, sh);
+        });
       } else if (av.s === 'patron_diamond') {
         ctx.fillStyle = '#ffe066';
         ctx.fillRect(torsoX - 3, torsoY, 14, 7);
@@ -402,6 +415,16 @@ export class WardrobeModal {
       ctx.arc(cx - 7, headY - 3, 3.5, 0, Math.PI * 2);
       ctx.arc(cx + 7, headY - 3, 3.5, 0, Math.PI * 2);
       ctx.fill();
+    } else if (effHat === 'racing_helmet') {
+      // v5.60.0: casco rosso con fascia gialla e visiera scura
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(headX - 4, headY - 8, 42, 30);
+      ctx.fillRect(headX - 4, headY + 22, 8, 12);
+      ctx.fillRect(headX + 30, headY + 22, 8, 12);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx - 4, headY - 8, 8, 30);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(headX + 2, headY + 10, 30, 9);
     } else if (effHat === 'ssl_tiara') {
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(cx - 18, headY - 11, 36, 6);

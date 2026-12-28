@@ -551,6 +551,34 @@ export class RemotePlayersManager {
       const leaf = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x166534, emissiveIntensity: 0.6 }));
       leaf.position.set(-0.13, 0.2, 0.16);
       av.shirtDecorSlot.add(tie, lapelL, lapelR, leaf);
+    } else if (cfg.s === 'juve_scarf') {
+      // Sciarpa Bianconera del Presidente (v5.60.0)
+      av.shirtMat.color.setHex(0x111827);
+      av.shirtMat.roughness = 0.55;
+      const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+      const black = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.8 });
+      for (let i = 0; i < 6; i += 1) {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.34), i % 2 ? black : white);
+        ring.position.set(-0.125 + i * 0.05, 0.27, 0);
+        av.shirtDecorSlot.add(ring);
+      }
+      for (let i = 0; i < 5; i += 1) {
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.03), i % 2 ? black : white);
+        tail.position.set(0.08, 0.18 - i * 0.07, 0.165);
+        av.shirtDecorSlot.add(tail);
+      }
+    } else if (cfg.s === 'camo_suit') {
+      // Mimetica del Commando (v5.60.0)
+      av.shirtMat.color.setHex(0x4d5d3a);
+      av.shirtMat.roughness = 0.85;
+      const spots = [0x2f3a22, 0x6b7a45, 0x3b2f1e];
+      const pos = [[-0.12, 0.18], [0.1, 0.08], [-0.05, -0.08], [0.14, -0.16], [-0.15, -0.2], [0.02, 0.24]];
+      pos.forEach(([x, y], i) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.11 + (i % 2) * 0.05, 0.07, 0.02), new THREE.MeshStandardMaterial({ color: spots[i % 3], roughness: 0.9 }));
+        m.position.set(x, y, 0.158);
+        m.rotation.z = (i - 2) * 0.3;
+        av.shirtDecorSlot.add(m);
+      });
     } else if (cfg.s === 'giaguaro_suit') {
       av.shirtMat.color.setHex(0xffffff);
       av.shirtMat.map = this._getGiaguaroTex();
@@ -727,6 +755,24 @@ export class RemotePlayersManager {
       const oEyeR = oEyeL.clone();
       oEyeR.position.x = 0.08;
       av.hatSlot.add(hoodTop, earL, earR, oEyeL, oEyeR);
+    } else if (effectiveHat === 'racing_helmet') {
+      // Casco da Pilota (v5.60.0)
+      const shellM = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.3 });
+      const stripeM = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+      const visorM = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.6 });
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), shellM);
+      shell.position.y = 0.17;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.4), shellM);
+      top.position.y = 0.31;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.31, 0.47), stripeM);
+      stripe.position.y = 0.2;
+      const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.44), shellM);
+      cheekL.position.set(-0.225, -0.02, -0.01);
+      const cheekR = cheekL.clone();
+      cheekR.position.x = 0.225;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.03), visorM);
+      visor.position.set(0, 0.07, 0.235);
+      av.hatSlot.add(shell, top, stripe, cheekL, cheekR, visor);
     } else if (effectiveHat === 'ssl_tiara') {
       const whiteMetal = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe2e8f0, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.2 });
       const sslGem = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xc026d3, emissiveIntensity: 1.5 });

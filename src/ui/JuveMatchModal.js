@@ -270,6 +270,15 @@ export class JuveMatchModal {
 
         ${this._error ? `<div class="result-banner loss"><div class="result-quote">${this._error}</div></div>` : ''}
 
+        ${(() => {
+          // v5.60.0: da dirigente scegli la tattica anche qui, prima del fischio
+          const club = gs.getJuveClubStatus?.();
+          if (!club) return '';
+          return `<div class="juve-tactic-row"><span>🧠 Tattica</span>${club.tactics
+            .map((t) => `<button type="button" class="stake-btn ${club.tactic === t.id ? 'active' : ''}" data-action="juve-tactic" data-val="${t.id}" title="${t.desc}">${t.icon} ${t.name}</button>`)
+            .join('')}</div>`;
+        })()}
+
         <div class="meal-tabs">
           <button type="button" class="meal-tab ${this._mode === '1x2' ? 'active' : ''}" data-action="mode" data-mode="1x2"><span>⚽ 1X2 (Base)</span></button>
           <button type="button" class="meal-tab ${this._mode === 'exact' ? 'active' : ''}" data-action="mode" data-mode="exact"><span>🎯 Risultato Esatto</span></button>
@@ -323,6 +332,11 @@ export class JuveMatchModal {
           if (this._mode !== 'none' && this._stake <= 0 && maxBet > 0) {
             this._stake = this.gameState.resolveDefaultStake(presets, null);
           }
+          this.render();
+          return;
+        }
+        if (action === 'juve-tactic') {
+          this.gameState.setJuveTactic(btn.dataset.val);
           this.render();
           return;
         }

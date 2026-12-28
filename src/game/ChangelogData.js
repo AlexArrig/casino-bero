@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.59.0';
+export const APP_VERSION = '5.60.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.59.0',
+    version: '5.60.0',
     tag: 'ATTUALE',
+    title: '🏁 Rifiniture per la vita del Capo',
+    changes: [
+      '🏎️ Simulatore: se vai contromano o finisci fuori strada compare l’avviso e con R (o il pulsante "Rimettiti in pista") torni sul tracciato. In alto a sinistra la minimappa del circuito con te e gli avversari, e il pulsante 🔁 per rifare la gara da capo.',
+      '🎯 Commando Versilia: Esc mette in pausa con Riprendi ed Esci (prima chiudeva la partita). Le armi hanno i colpi di scorta, e dopo ogni ondata compaiono una cassa di munizioni e un kit medico. Radar in basso a sinistra con i nemici vicini e suoni veri per spari, colpi, ricarica e ferite.',
+      '🍻 Amici: quando uno arriva ti scrive su WhatsApp. Dal Da Fare "📍 Va\' qui" ti porta in Cucina davanti a lui. Più visite fai, più l’amicizia cresce: regali alla 3ª e alla 6ª visita, e alla 10ª un +1% fisso per ogni amico per la vita.',
+      '⚫⚪ Juventus: il lunedì i dividendi arrivano con un avviso che dice quanto e perché. Quando il mercato è aperto c’è la voce nel Da Fare, e la tattica si sceglie anche dalla schermata della partita, prima del fischio.',
+      '🏆 7 obiettivi nuovi: Campione RLCS, Presidente Bianconero, La Juve è del Berò, Scudetto da Dirigente, Bandiera a Scacchi, Re dei Circuiti e Commando d’Élite.',
+      '👔 Armadio: Sciarpa Bianconera del Presidente (51% della Juve), Casco da Pilota (vinci su tutti e 3 i circuiti) e Mimetica del Commando (10 ondate).',
+      '👥 In casa gli amici vedono sopra la tua testa se sei al Simulatore, a Commando Versilia, a dirigere la Juve o con gli amici.',
+    ],
+  },
+  {
+    version: '5.59.0',
     title: '🚀 La vita del Capo: RL2, Juventus, simulatore e amici',
     changes: [
       '🚀 Da Capo della Serra ti arriva il codice beta di Rocket League 2 e l’invito ai primi RLCS su RL2: dal PC giochi quarti, semifinale e finale una volta a settimana. Più alto il tuo rank su RL, meglio vai.',

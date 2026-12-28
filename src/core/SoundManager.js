@@ -1134,6 +1134,54 @@ export class SoundManager {
     this._tone(620, 0, 0.06, 'triangle', 0.08);
   }
 
+  // === Commando Versilia (v5.60.0): colpi fatti di rumore filtrato, niente file audio ===
+  _noise(duration, cutoff, gainPeak, startOffset = 0) {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime + startOffset;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, now);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(Math.max(0.0002, gainPeak * this._toneScale), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+    src.stop(now + duration + 0.02);
+  }
+
+  /** Sparo: heavy = fucile a pompa / precisione (più basso e lungo). */
+  playGunshot(heavy = false) {
+    this._noise(heavy ? 0.32 : 0.14, heavy ? 1400 : 2600, heavy ? 0.5 : 0.32);
+    this._tone(heavy ? 70 : 120, 0, heavy ? 0.2 : 0.09, 'sine', heavy ? 0.22 : 0.12);
+  }
+
+  playHitMarker() {
+    this._tone(1900, 0, 0.04, 'square', 0.05);
+  }
+
+  playHurt() {
+    this._noise(0.18, 500, 0.3);
+    this._tone(160, 0, 0.16, 'sawtooth', 0.06);
+  }
+
+  playReload() {
+    this._tone(900, 0, 0.04, 'square', 0.05);
+    this._tone(600, 0.22, 0.05, 'square', 0.06);
+  }
+
+  playPickup() {
+    this._tone(880, 0, 0.08, 'triangle', 0.1);
+    this._tone(1320, 0.08, 0.12, 'triangle', 0.1);
+  }
+
   playRouletteTick() {
     // Breve ticchettio secco stile pallina d'avorio sui divisori della roulette
     this._tone(1480 + Math.random() * 240, 0, 0.028, 'triangle', 0.055);

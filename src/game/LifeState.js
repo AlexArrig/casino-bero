@@ -5,6 +5,8 @@ import {
   RLCS_RL2,
   FRIENDS,
   FRIEND_VISIT,
+  FRIENDSHIP,
+  friendshipTitle,
   getFriendById,
   KING_BED,
   JUVE_CLUB,
@@ -153,6 +155,7 @@ export const lifeMethods = {
     const champion = reached === RLCS_RL2.rounds.length;
     r.best = Math.max(r.best || 0, reached);
     if (champion) r.champion = (r.champion || 0) + 1;
+    this._checkAchievements?.();
     if (prize > 0) {
       this.money += prize;
       this.totalWon += prize;
@@ -262,8 +265,8 @@ export const lifeMethods = {
     const v = this.life?.friends?.visit;
     if (!visit || !v || v.told) return null;
     v.told = true;
-    this.notify(`🚪 ${visit.friend.hello} È in Cucina.`, 'win');
-    this._emit('sound', 'click');
+    this.notify(`📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · È in Cucina`, 'win');
+    this._emit('sound', 'whatsapp');
     this._saveLocal();
     return visit;
   },
@@ -301,12 +304,37 @@ export const lifeMethods = {
     const f = this.life.friends;
     f.visit.done = true;
     f.met[visit.friend.id] = (f.met[visit.friend.id] || 0) + 1;
+    // Regali di amicizia alla 3ª, 6ª e 10ª visita
+    let gift = null;
+    const step = FRIENDSHIP.find((s) => s.visits === f.met[visit.friend.id]);
+    if (step) {
+      const cash = step.cash ? this.getScaledPrice(step.cash) : 0;
+      this.money += cash;
+      this.totalWon += cash;
+      delta += cash;
+      this.todayFlags.dailyBonusPct += step.morale || 0;
+      gift = { title: step.title, text: `${visit.friend.name} ${step.text}`, cash, morale: step.morale || 0, passive: step.passive || 0 };
+    }
     if (choice.minutes) this.advanceClock(choice.minutes);
     this._emit('sound', won === false || morale < 0 ? 'loss' : 'win');
     this._emit('chipsChange', { chips: this.money, delta });
     this._saveLocal();
     this._emit('stateChange');
-    return { ok: true, friend: visit.friend, text, delta, morale, minutes: choice.minutes || 0, won };
+    return { ok: true, friend: visit.friend, text, delta: delta - (gift?.cash || 0), morale, minutes: choice.minutes || 0, won, gift };
+  },
+
+  /** Amicizia con un amico: visite fatte, titolo e prossimo regalo. */
+  getFriendship(id) {
+    const visits = this.life?.friends?.met?.[id] || 0;
+    const next = FRIENDSHIP.find((s) => s.visits > visits) || null;
+    return { visits, title: friendshipTitle(visits), next: next ? next.visits : null };
+  },
+
+  /** +1% fisso per ogni amico per la vita (fuori dal tetto, come il Letto King). */
+  getFriendsPassiveBonus() {
+    const met = this.life?.friends?.met || {};
+    const top = FRIENDSHIP[FRIENDSHIP.length - 1];
+    return Object.values(met).filter((v) => v >= top.visits).length * (top.passive || 0);
   },
 
   // ================= Letto King =================
@@ -436,6 +464,7 @@ export const lifeMethods = {
     const before = juveRoleFor(j.stake).id;
     this.money -= price;
     j.stake = Math.min(100, j.stake + JUVE_CLUB.sharePack);
+    this._checkAchievements?.();
     const after = juveRoleFor(j.stake);
     this.recordLedger('juveClub', { spent: price, won: 0, play: false });
     if (after.id !== before) {
@@ -528,6 +557,12 @@ export const lifeMethods = {
         j.lastDividend = pay;
         this.recordLedger('juveClub', { spent: 0, won: pay, play: false });
         this.notify(`⚫⚪ Dividendi della Juventus: +${formatNum(pay)} €!`, 'win');
+        this._lifeEvent({
+          kind: 'juveDividend',
+          icon: '⚫⚪',
+          title: 'Dividendi della Juventus',
+          text: `Lunedì mattina il bonifico della società: +${formatNum(pay)} € (${j.stake}% delle quote, ${j.weekWins} ${j.weekWins === 1 ? 'vittoria' : 'vittorie'} la settimana scorsa${j.stadium ? ', stadio rifatto' : ''}).${j.signWeek !== week && j.stake >= JUVE_CLUB.signAt ? ' Il mercato è aperto: un acquisto questa settimana.' : ''}`,
+        });
       }
     }
     j.lastWeek = week;
@@ -556,6 +591,7 @@ export const lifeMethods = {
         this.money += prize;
         this.totalWon += prize;
         j.scudetti += 1;
+        this._checkAchievements?.();
         this.recordLedger('juveClub', { spent: 0, won: prize, play: false });
         this._emit('sound', 'champions');
         this._emit('confetti');
@@ -616,7 +652,11 @@ export const lifeMethods = {
     const s = this.life.sim;
     if (!RACE_TRACKS.some((t) => t.id === trackId)) return { ok: false };
     s.races += 1;
-    if (position === 1) s.wins += 1;
+    if (position === 1) {
+      s.wins += 1;
+      s.trackWins = s.trackWins || {};
+      s.trackWins[trackId] = (s.trackWins[trackId] || 0) + 1;
+    }
     let newBest = false;
     if (bestLapMs > 0 && (!s.best[trackId] || bestLapMs < s.best[trackId])) {
       s.best[trackId] = Math.round(bestLapMs);
@@ -636,6 +676,7 @@ export const lifeMethods = {
       this.totalWon += prize;
     }
     this.recordLedger('sim', { spent: 0, won: prize, play: false });
+    this._checkAchievements?.();
     this.advanceClock(DRIVING_SIM.minutes);
     this.recordActivityCategory?.('pc');
     this._emit('chipsChange', { chips: this.money, delta: prize });
@@ -701,6 +742,7 @@ export const lifeMethods = {
       this.totalWon += prize;
     }
     this.recordLedger('shooter', { spent: 0, won: prize, play: false });
+    this._checkAchievements?.();
     this.advanceClock(SHOOTER.minutes);
     this.recordActivityCategory?.('pc');
     this._emit('chipsChange', { chips: this.money, delta: prize });

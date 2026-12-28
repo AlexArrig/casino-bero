@@ -104,6 +104,7 @@ export class RacingModal {
         this._loadRecords(this.trackId);
         this.render();
       } else if (act === 'again') this._startRace();
+      else if (act === 'reset') this._resetToTrack();
     });
     // Comandi touch
     this.root.addEventListener('pointerdown', (e) => {
@@ -152,6 +153,11 @@ export class RacingModal {
       this._keys[map[e.code]] = e.type === 'keydown';
       e.preventDefault();
       e.stopPropagation();
+    }
+    if (e.type === 'keydown' && e.code === 'KeyR' && this.view === 'race') {
+      e.preventDefault();
+      e.stopPropagation();
+      this._resetToTrack();
     }
     if (e.type === 'keydown' && e.code === 'Escape' && this.view === 'race') {
       e.preventDefault();
@@ -242,7 +248,11 @@ export class RacingModal {
         <canvas class="race-canvas"></canvas>
         <div class="race-hud"></div>
         <div class="race-lights"></div>
-        <button type="button" class="race-quit" data-rc="menu">✕</button>
+        <button type="button" class="race-quit" data-rc="menu" title="Esci">✕</button>
+        <button type="button" class="race-restart" data-rc="again" title="Ricomincia la gara">🔁</button>
+        <canvas class="race-map" width="170" height="170"></canvas>
+        <div class="race-warn"></div>
+        <button type="button" class="race-reset" data-rc="reset">↩️ Rimettiti in pista <small>[R]</small></button>
         <div class="race-touch">
           <div class="race-touch-l"><button type="button" data-rk="left">◀</button><button type="button" data-rk="right">▶</button></div>
           <div class="race-touch-r"><button type="button" data-rk="brake">⏬</button><button type="button" data-rk="gas">⏫</button></div>
@@ -263,6 +273,7 @@ export class RacingModal {
 
     const T = buildTrack(trackDef);
     this._buildScenery(scene, T);
+    this._prepareMap(T);
 
     const startI = 0;
     const cars = [];
@@ -550,6 +561,12 @@ export class RacingModal {
     } else if (me.idx < n * 0.1 && near.idx > n * 0.9 && me.laps >= 0) {
       me.laps = Math.max(-1, me.laps - 1); // tornato indietro sulla linea
     }
+    // Contromano: guidi contro il verso della pista per più di un attimo
+    const tan = T.tangents[near.idx];
+    const along = Math.sin(me.heading) * tan.x + Math.cos(me.heading) * tan.z;
+    if (started && !me.finished && along < -0.3 && Math.abs(me.v) > 3) me.wrong = (me.wrong || 0) + dt;
+    else me.wrong = Math.max(0, (me.wrong || 0) - dt * 2);
+    me.lost = started && !me.finished && near.dist > T.width / 2 + 6;
     me.idx = near.idx;
     me.u = Math.max(me.laps, 0) * n + near.idx + (me.laps < 0 ? -n : 0);
     me.mesh.position.set(me.x, 0, me.z);
@@ -605,6 +622,85 @@ export class RacingModal {
     camera.lookAt(me.x + fx * 6, 1.1, me.z + fz * 6);
 
     this._drawHud();
+    this._drawMap();
+  }
+
+  /** Ti rimette al centro della pista, nel verso giusto, fermo (si perde solo il tempo). */
+  _resetToTrack() {
+    const r = this._race;
+    if (!r || r.t < 0 || r.me.finished) return;
+    const me = r.me;
+    const p = r.T.samples[me.idx];
+    const t = r.T.tangents[me.idx];
+    me.x = p.x;
+    me.z = p.z;
+    me.heading = Math.atan2(t.x, t.z);
+    me.v = 0;
+    me.wrong = 0;
+    r.camPos = null;
+  }
+
+  /** Disegna una volta il tracciato della minimappa; poi a ogni frame si aggiungono solo i pallini. */
+  _prepareMap(T) {
+    const canvas = this.root.querySelector('.race-map');
+    if (!canvas) return;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of T.samples) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+    }
+    const size = canvas.width;
+    const pad = 14;
+    const scale = (size - pad * 2) / Math.max(maxX - minX, maxZ - minZ);
+    const ox = (size - (maxX - minX) * scale) / 2;
+    const oz = (size - (maxZ - minZ) * scale) / 2;
+    const toMap = (x, z) => [ox + (x - minX) * scale, oz + (z - minZ) * scale];
+    const bg = document.createElement('canvas');
+    bg.width = bg.height = size;
+    const g = bg.getContext('2d');
+    g.lineJoin = 'round';
+    g.beginPath();
+    T.samples.forEach((p, i) => {
+      const [x, y] = toMap(p.x, p.z);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.closePath();
+    g.strokeStyle = 'rgba(255,255,255,0.85)';
+    g.lineWidth = 6;
+    g.stroke();
+    g.strokeStyle = '#374151';
+    g.lineWidth = 3.5;
+    g.stroke();
+    const [sx, sy] = toMap(T.samples[0].x, T.samples[0].z);
+    g.fillStyle = '#facc15';
+    g.fillRect(sx - 4, sy - 4, 8, 8);
+    this._map = { canvas, ctx: canvas.getContext('2d'), bg, toMap };
+  }
+
+  _drawMap() {
+    const m = this._map;
+    const r = this._race;
+    if (!m || !r) return;
+    const { ctx } = m;
+    ctx.clearRect(0, 0, m.canvas.width, m.canvas.height);
+    ctx.drawImage(m.bg, 0, 0);
+    for (const c of r.cars) {
+      if (c.me) continue;
+      const [x, y] = m.toMap(c.x ?? 0, c.z ?? 0);
+      ctx.fillStyle = '#' + c.color.toString(16).padStart(6, '0');
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const [x, y] = m.toMap(r.me.x, r.me.z);
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   _position() {
@@ -627,6 +723,16 @@ export class RacingModal {
       <div><small>MIGLIORE</small><strong>${me.bestLap ? formatLapTime(me.bestLap) : '—'}</strong></div>
       <div><small>KM/H</small><strong>${Math.round(Math.abs(me.v) * 3.6)}</strong></div>
       ${me.off ? '<div class="race-off">FUORI PISTA</div>' : ''}`;
+    const warn = this.root.querySelector('.race-warn');
+    const wrongWay = (me.wrong || 0) > 0.8;
+    const warnText = wrongWay ? '⛔ CONTROMANO · premi R per rimetterti in pista' : me.lost ? '🌾 Sei fuori strada · premi R per rimetterti in pista' : '';
+    if (warn && warn.dataset.text !== warnText) {
+      warn.dataset.text = warnText;
+      warn.textContent = warnText;
+      warn.style.display = warnText ? 'block' : 'none';
+    }
+    const resetBtn = this.root.querySelector('.race-reset');
+    if (resetBtn) resetBtn.classList.toggle('hot', Boolean(warnText));
     if (r.t < 0) {
       const on = Math.min(5, Math.floor((r.t + 3.2) / 0.6) + 1);
       lights.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < on ? 'on' : ''}"></span>`).join('');

@@ -463,6 +463,14 @@ export const ACHIEVEMENTS = [
     reward: 250000,
     tier: 'legendary',
   },
+  // v5.60.0: la vita del Capo
+  { id: 'rlcs_champion', icon: '🏆', name: 'Campione RLCS', desc: 'Vinci gli RLCS su Rocket League 2.', reward: 800, tier: 'epic' },
+  { id: 'juve_president', icon: '🎩', name: 'Presidente Bianconero', desc: 'Arriva al 51% delle quote della Juventus (premio: Sciarpa Bianconera).', reward: 1200, tier: 'epic' },
+  { id: 'juve_owner', icon: '👑', name: 'La Juve è del Berò', desc: 'Compra il 100% della Juventus.', reward: 3000, tier: 'legendary' },
+  { id: 'juve_scudetto', icon: '🛡️', name: 'Scudetto da Dirigente', desc: 'Vinci lo Scudetto con la Juventus che dirigi.', reward: 2000, tier: 'legendary' },
+  { id: 'sim_first_win', icon: '🏁', name: 'Bandiera a Scacchi', desc: 'Vinci una gara al Simulatore di Guida.', reward: 300, tier: 'rare' },
+  { id: 'sim_all_tracks', icon: '🏎️', name: 'Re dei Circuiti', desc: 'Vinci su tutti e 3 i circuiti del Simulatore (premio: Casco da Pilota).', reward: 1000, tier: 'epic' },
+  { id: 'shooter_10', icon: '🎯', name: 'Commando d’Élite', desc: 'Supera 10 ondate a Commando Versilia (premio: Mimetica del Commando).', reward: 900, tier: 'epic' },
 ];
 
 export const JEEP_PAINTS = [

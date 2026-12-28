@@ -1885,7 +1885,7 @@ export class GameState {
       if (m) pct += m.bonusPct;
     }
     const capped = Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
-    return capped + (this.hasKingBed?.() ? KING_BED.bonusPct : 0); // Letto King: +5% fuori dal tetto (v5.59.0)
+    return capped + (this.hasKingBed?.() ? KING_BED.bonusPct : 0) + (this.getFriendsPassiveBonus?.() || 0); // Letto King: +5% fuori dal tetto (v5.59.0)
   }
 
   getPassiveMultiplier() {
@@ -7300,6 +7300,13 @@ export class GameState {
       ['console_gamer', this.consoles.length >= 2],
       ['wow_spettri', this.wowRaidsCompleted >= 1],
       ['rl_ssl', Boolean(this.rocketLeague?.reachedSsl)],
+      ['rlcs_champion', (this.life?.rl2?.champion || 0) >= 1],
+      ['juve_president', (this.life?.juve?.stake || 0) >= 51],
+      ['juve_owner', (this.life?.juve?.stake || 0) >= 100],
+      ['juve_scudetto', (this.life?.juve?.scudetti || 0) >= 1],
+      ['sim_first_win', (this.life?.sim?.wins || 0) >= 1],
+      ['sim_all_tracks', ['sim_versilia', 'sim_apuane', 'sim_forte'].every((id) => (this.life?.sim?.trackWins?.[id] || 0) >= 1)],
+      ['shooter_10', (this.life?.shooter?.bestWave || 0) >= 10],
       ['juve_fan', (this.juveMatchesWatched || 0) >= 1],
       ['scooter_owner', this.scooterOwned],
       ['jeep_owner', this.jeep.owned],

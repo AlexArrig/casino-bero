@@ -126,6 +126,26 @@ export const AVATAR_ITEMS = {
       color: '#14532d',
       desc: 'Giacca verde serra con cravatta d’oro: il Consiglio ti saluta per primo.',
     },
+    {
+      id: 'juve_scarf',
+      name: 'Sciarpa Bianconera del Presidente',
+      icon: '🧣',
+      price: 0,
+      reqAchievement: 'juve_president',
+      unlockLabel: '🏆 Obiettivo: Presidente Bianconero (51% della Juve)',
+      color: '#111827',
+      desc: 'Cappotto nero da tribuna d’onore e sciarpa a strisce bianche e nere.',
+    },
+    {
+      id: 'camo_suit',
+      name: 'Mimetica del Commando',
+      icon: '🪖',
+      price: 0,
+      reqAchievement: 'shooter_10',
+      unlockLabel: '🏆 Obiettivo: Commando d’Élite (10 ondate)',
+      color: '#4d5d3a',
+      desc: 'Mimetica verde oliva con le macchie: dieci ondate e neanche un graffio.',
+    },
   ],
 
   hat: [
@@ -228,6 +248,16 @@ export const AVATAR_ITEMS = {
       unlockLabel: '👑 Capo della Serra: chiudi la Stagione d’Oro',
       color: '#22c55e',
       desc: 'La corona del Re della Serra: oro e smeraldi, foglie comprese.',
+    },
+    {
+      id: 'racing_helmet',
+      name: 'Casco da Pilota',
+      icon: '🏎️',
+      price: 0,
+      reqAchievement: 'sim_all_tracks',
+      unlockLabel: '🏆 Obiettivo: Re dei Circuiti (vinci su tutti e 3 i circuiti)',
+      color: '#dc2626',
+      desc: 'Casco rosso con la fascia gialla e la visiera scura, come in Formula.',
     },
   ],
 

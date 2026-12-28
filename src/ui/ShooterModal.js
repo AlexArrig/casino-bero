@@ -45,6 +45,9 @@ export class ShooterModal {
         gs.equipShooterWeapon(btn.dataset.id);
         this.render();
       } else if (act === 'play') this._start();
+      else if (act === 'pause') this._setPaused(true);
+      else if (act === 'resume') this._setPaused(false);
+      else if (act === 'quit') this._endMatch();
       else if (act === 'menu') {
         this._stop();
         this.view = 'menu';
@@ -140,7 +143,16 @@ export class ShooterModal {
         <div class="shooter-dmg"></div>
         <div class="shooter-hud"></div>
         <div class="shooter-msg"></div>
-        <button type="button" class="race-quit" data-sh="menu">✕</button>
+        <canvas class="shooter-radar" width="130" height="130"></canvas>
+        <button type="button" class="race-quit" data-sh="pause" title="Pausa">⏸</button>
+        <div class="shooter-pause">
+          <div class="shooter-pause-box">
+            <h2>⏸ Pausa</h2>
+            <p>I nemici ti aspettano. Uscendo la partita finisce e conta le ondate superate.</p>
+            <button type="button" class="btn-primary" data-sh="resume">▶️ Riprendi</button>
+            <button type="button" class="btn-secondary" data-sh="quit">🏳️ Esci dalla partita</button>
+          </div>
+        </div>
         <div class="shooter-touch">
           <div class="shooter-stick"><span></span></div>
           <button type="button" class="shooter-fire">🔫</button>
@@ -168,7 +180,11 @@ export class ShooterModal {
     const st = this.gameState.getShooterStatus();
     const owned = st.weaponsList.filter((w) => w.owned).map((w) => w.id);
     const ammo = {};
-    for (const id of owned) ammo[id] = getShooterWeapon(id).mag;
+    const reserve = {};
+    for (const id of owned) {
+      ammo[id] = getShooterWeapon(id).mag;
+      reserve[id] = id === 'pistol' ? Infinity : getShooterWeapon(id).mag * 4; // la pistola non resta mai a secco
+    }
     this._g = {
       renderer,
       scene,
@@ -178,6 +194,10 @@ export class ShooterModal {
       owned,
       weapon: getShooterWeapon(st.equipped),
       ammo,
+      reserve,
+      paused: false,
+      hadLock: false,
+      pickups: [],
       reloading: 0,
       cooldown: 0,
       pos: new THREE.Vector3(0, 0, ARENA - 4),
@@ -214,7 +234,17 @@ export class ShooterModal {
     canvas.addEventListener('mousedown', this._onMouse);
     window.addEventListener('mouseup', this._onMouse);
     document.addEventListener('mousemove', this._onMouse);
-    canvas.addEventListener('click', () => canvas.requestPointerLock?.());
+    canvas.addEventListener('click', () => {
+      if (!this._g?.paused) canvas.requestPointerLock?.();
+    });
+    // Esc del browser toglie il mouse: la partita va in pausa invece di finire
+    this._onLockChange = () => {
+      const gg = this._g;
+      if (!gg || gg.over) return;
+      if (document.pointerLockElement) gg.hadLock = true;
+      else if (gg.hadLock) this._setPaused(true);
+    };
+    document.addEventListener('pointerlockchange', this._onLockChange);
     this._installTouch();
     const loop = (now) => {
       const g = this._g;
@@ -235,6 +265,7 @@ export class ShooterModal {
     window.removeEventListener('resize', g.resize);
     window.removeEventListener('mouseup', this._onMouse);
     document.removeEventListener('mousemove', this._onMouse);
+    document.removeEventListener('pointerlockchange', this._onLockChange);
     if (document.pointerLockElement) document.exitPointerLock?.();
     g.scene.traverse((o) => {
       o.geometry?.dispose?.();
@@ -328,7 +359,7 @@ export class ShooterModal {
       e.preventDefault();
       e.stopPropagation();
       if (document.pointerLockElement) document.exitPointerLock?.();
-      else this._endMatch();
+      else this._setPaused(!g.paused);
     }
     if (down && e.code === 'KeyP') e.stopPropagation();
     if (down && e.code === 'Tab') {
@@ -480,7 +511,12 @@ export class ShooterModal {
   _reload() {
     const g = this._g;
     if (!g || g.reloading > 0 || g.ammo[g.weapon.id] >= g.weapon.mag) return;
+    if (!(g.reserve[g.weapon.id] > 0)) {
+      this._msg('🔫 Niente colpi: cambia arma o cerca una cassa');
+      return;
+    }
     g.reloading = g.weapon.reload;
+    this.gameState.emitSound?.('reload');
   }
 
   _tryFire(click) {
@@ -497,7 +533,7 @@ export class ShooterModal {
     g.shots += 1;
     g.recoil = Math.min(0.12, g.recoil + 0.04);
     g.flash = 0.05;
-    this.gameState.emitSound?.('click');
+    this.gameState.emitSound?.(w.id === 'shotgun' || w.id === 'sniper' ? 'gunshotHeavy' : 'gunshot');
     const targets = [];
     for (const e of g.enemies) if (!e.dead) targets.push(e.npc);
     let hitAny = false;
@@ -527,6 +563,7 @@ export class ShooterModal {
         hm.classList.remove('show');
         void hm.offsetWidth;
         hm.classList.add('show');
+        this.gameState.emitSound?.('hitmarker');
       }
     }
     if (g.ammo[w.id] <= 0) this._reload();
@@ -534,7 +571,7 @@ export class ShooterModal {
 
   _step(dt) {
     const g = this._g;
-    if (g.over) return;
+    if (g.over || g.paused) return;
     g.t += dt;
     g.cooldown = Math.max(0, g.cooldown - dt);
     g.recoil = Math.max(0, g.recoil - dt * 0.6);
@@ -542,7 +579,10 @@ export class ShooterModal {
       g.reloading -= dt;
       if (g.reloading <= 0) {
         g.reloading = 0;
-        g.ammo[g.weapon.id] = g.weapon.mag;
+        const id = g.weapon.id;
+        const take = Math.min(g.weapon.mag - g.ammo[id], g.reserve[id]);
+        g.ammo[id] += take;
+        g.reserve[id] -= take;
       }
     }
     if (g.firing) this._tryFire(false);
@@ -574,7 +614,11 @@ export class ShooterModal {
     const alive = g.enemies.filter((e) => !e.dead);
     if (!alive.length && g.nextWaveAt == null) {
       g.nextWaveAt = g.t + 4;
-      if (g.wave > 0) this._msg(`✅ Ondata ${g.wave} superata!`);
+      if (g.wave > 0) {
+        this._msg(`✅ Ondata ${g.wave} superata!`);
+        this.gameState.emitSound?.('win');
+        this._spawnPickups();
+      }
     }
     if (g.nextWaveAt != null && g.t >= g.nextWaveAt) {
       g.nextWaveAt = null;
@@ -647,6 +691,7 @@ export class ShooterModal {
             dmg.classList.remove('show');
             void dmg.offsetWidth;
             dmg.classList.add('show');
+            this.gameState.emitSound?.('hurt');
           }
           if (g.hp <= 0) {
             g.hp = 0;
@@ -656,7 +701,152 @@ export class ShooterModal {
         }
       }
     }
+    this._updatePickups(dt);
     this._hud();
+    this._drawRadar();
+  }
+
+  _setPaused(on) {
+    const g = this._g;
+    if (!g || g.over) return;
+    g.paused = on;
+    g.firing = false;
+    this._keys = {};
+    this.root.querySelector('.shooter-pause')?.classList.toggle('show', on);
+    this._hud();
+    if (!on) {
+      g.last = performance.now();
+      if (!('ontouchstart' in window)) {
+        try {
+          this.root.querySelector('.race-canvas')?.requestPointerLock?.()?.catch?.(() => {});
+        } catch {
+          /* il browser chiede un clic: si riprende cliccando */
+        }
+      }
+    } else if (document.pointerLockElement) {
+      g.hadLock = false;
+      document.exitPointerLock?.();
+    }
+  }
+
+  /** Tra un'ondata e l'altra: una cassa di munizioni e un kit medico dove non c'è niente. */
+  _spawnPickups() {
+    const g = this._g;
+    while (g.pickups.length > 2) {
+      const old = g.pickups.shift();
+      g.scene.remove(old.mesh);
+    }
+    for (const kind of ['ammo', 'med']) {
+      let x = 0;
+      let z = 0;
+      for (let tries = 0; tries < 30; tries += 1) {
+        x = (Math.random() * 2 - 1) * (ARENA - 5);
+        z = (Math.random() * 2 - 1) * (ARENA - 5);
+        const p = { x, z };
+        this._collide(p, 1.2);
+        if (Math.abs(p.x - x) < 0.01 && Math.abs(p.z - z) < 0.01 && Math.hypot(x - g.pos.x, z - g.pos.z) > 6) break;
+      }
+      const mesh = new THREE.Group();
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.8, 0.5, 0.55),
+        new THREE.MeshStandardMaterial({ color: kind === 'ammo' ? 0x4d5d2a : 0xf8fafc, emissive: kind === 'ammo' ? 0x1a2408 : 0x333333, roughness: 0.6 })
+      );
+      mesh.add(box);
+      const markM = new THREE.MeshStandardMaterial({ color: kind === 'ammo' ? 0xfacc15 : 0xdc2626, emissive: kind === 'ammo' ? 0xfacc15 : 0xdc2626, emissiveIntensity: 0.6 });
+      if (kind === 'med') {
+        const a = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.02), markM);
+        a.position.z = 0.285;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.02), markM);
+        b.position.z = 0.285;
+        box.add(a, b);
+      } else {
+        for (const s of [-0.2, 0, 0.2]) {
+          const bullet = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 8), markM);
+          bullet.position.set(s, 0.36, 0);
+          box.add(bullet);
+        }
+      }
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.5, 0.5, 3, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: kind === 'ammo' ? 0xfacc15 : 0x22c55e, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+      );
+      beam.position.y = 1.2;
+      mesh.add(beam);
+      mesh.position.set(x, 0.5, z);
+      g.scene.add(mesh);
+      g.pickups.push({ kind, mesh, box });
+    }
+  }
+
+  _updatePickups(dt) {
+    const g = this._g;
+    for (let i = g.pickups.length - 1; i >= 0; i -= 1) {
+      const p = g.pickups[i];
+      p.box.rotation.y += dt * 1.6;
+      p.box.position.y = Math.sin(g.t * 3 + i) * 0.08;
+      if (Math.hypot(p.mesh.position.x - g.pos.x, p.mesh.position.z - g.pos.z) > 1.3) continue;
+      if (p.kind === 'med') {
+        g.hp = SHOOTER.maxHp;
+        this._msg('❤️ Kit medico: vita piena');
+      } else {
+        for (const id of g.owned) if (id !== 'pistol') g.reserve[id] += getShooterWeapon(id).mag * 3;
+        this._msg('🔫 Cassa di munizioni');
+      }
+      this.gameState.emitSound?.('pickup');
+      g.scene.remove(p.mesh);
+      g.pickups.splice(i, 1);
+    }
+  }
+
+  /** Radar in basso a sinistra: tu al centro, i nemici in rosso, le casse in giallo e verde. */
+  _drawRadar() {
+    const g = this._g;
+    const cv = this.root.querySelector('.shooter-radar');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const R = cv.width / 2;
+    const range = 40;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.arc(R, R, R - 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(134,239,172,0.35)';
+    ctx.lineWidth = 1;
+    for (const k of [0.33, 0.66]) {
+      ctx.beginPath();
+      ctx.arc(R, R, (R - 4) * k, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const s = Math.sin(g.yaw);
+    const co = Math.cos(g.yaw);
+    const dot = (x, z, color, size) => {
+      const dx = x - g.pos.x;
+      const dz = z - g.pos.z;
+      // in alto = dove guardi
+      const rx = dx * co - dz * s;
+      const ry = dx * s + dz * co;
+      let px = (rx / range) * (R - 6);
+      let py = (ry / range) * (R - 6);
+      const d = Math.hypot(px, py);
+      if (d > R - 6) {
+        px *= (R - 6) / d;
+        py *= (R - 6) / d;
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(R + px, R + py, size, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (const p of g.pickups) dot(p.mesh.position.x, p.mesh.position.z, p.kind === 'ammo' ? '#facc15' : '#22c55e', 3.5);
+    for (const e of g.enemies) if (!e.dead) dot(e.npc.position.x, e.npc.position.z, '#ef4444', 3);
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(R, R - 7);
+    ctx.lineTo(R - 5, R + 5);
+    ctx.lineTo(R + 5, R + 5);
+    ctx.closePath();
+    ctx.fill();
   }
 
   _hud() {
@@ -667,8 +857,8 @@ export class ShooterModal {
     hud.innerHTML = `
       <div class="sh-hp"><div style="width:${Math.max(0, g.hp)}%"></div><span>❤️ ${Math.ceil(g.hp)}</span></div>
       <div class="sh-info">🌊 Ondata ${g.wave} · 🎯 ${g.kills}</div>
-      <div class="sh-ammo">${w.icon} ${esc(w.name)} · <strong>${g.reloading > 0 ? 'ricarica…' : `${g.ammo[w.id]}/${w.mag}`}</strong></div>
-      ${document.pointerLockElement || 'ontouchstart' in window ? '' : '<div class="sh-lock">Clicca per mirare col mouse</div>'}`;
+      <div class="sh-ammo">${w.icon} ${esc(w.name)} · <strong>${g.reloading > 0 ? 'ricarica…' : `${g.ammo[w.id]} / ${g.reserve[w.id] === Infinity ? '∞' : g.reserve[w.id]}`}</strong></div>
+      ${document.pointerLockElement || g.paused || 'ontouchstart' in window ? '' : '<div class="sh-lock">Clicca per mirare col mouse</div>'}`;
   }
 
   _endMatch() {
@@ -680,6 +870,7 @@ export class ShooterModal {
     const res = this.gameState.finishShooterMatch({ waves, kills: g.kills });
     this._result = { waves, kills: g.kills, accuracy: `${g.hits}/${g.shots}`, prize: res.prize || 0, newBest: res.newBest };
     if (waves > 0) this.cloudSync?.submitGameRecord?.('shooter', waves, `${g.kills} nemici`);
+    this.root.querySelector('.shooter-pause')?.classList.remove('show');
     if (document.pointerLockElement) document.exitPointerLock?.();
     setTimeout(() => {
       this._stop();

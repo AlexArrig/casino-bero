@@ -1368,8 +1368,17 @@ async function bootstrap() {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
-        else if (action === 'friend') gameState.notify('🍻 Vai in Cucina e premi [E] sul tuo amico.', 'info');
+        else if (action === 'friend') {
+          // 📍 Va' qui: davanti all'amico in Cucina (non durante Babbo/INPS, al Maffucci o in viaggio)
+          if (gameState.atMaffucci || world.isDriving() || gameState.dadAlert?.active || gameState.inpsAlert?.active) {
+            gameState.notify('🍻 Il tuo amico ti aspetta in Cucina: passa quando torni.', 'info');
+          } else {
+            player.teleportTo(-2.6, 5.1, 0);
+            gameState.notify('🍻 Eccolo! Premi [E] per parlarci.', 'info');
+          }
+        }
         else if (action === 'rlcs') openStation('pc');
+        else if (action === 'juveClub') openJuveClub();
         else if (action === 'capo-council') openScuse('council');
         else if (action === 'capo-window') openMaffucci({ type: 'travel' });
         else if (action === 'maffucci') {
@@ -1578,6 +1587,11 @@ async function bootstrap() {
   const getLocalActivityLabel = () => {
     if (gameState.mode === GameMode.PAUSED) return '⏸️ In Pausa';
     if (gameState.mode === GameMode.MENU) return '🏠 Menu Iniziale';
+    // v5.60.0: le novità della vita del Capo
+    if (racingModal?.isOpen) return racingModal.view === 'race' ? '🏎️ In gara al Simulatore' : '🏎️ Al Simulatore di Guida';
+    if (shooterModal?.isOpen) return shooterModal.view === 'game' ? '🎯 In missione a Commando' : '🎯 A Commando Versilia';
+    if (juveClubModal?.isOpen) return '⚫⚪ Dirige la Juventus';
+    if (storyEventModal?.isOpen) return '🍻 Con gli amici';
     if (bettingModal.isOpen) return '🍝 Scommette sul Menù';
     if (shopModal.isOpen) return '🛋️ Al Negozio';
     if (pcModal.isOpen) return '💻 Al PC Gaming';
@@ -1672,6 +1686,13 @@ async function bootstrap() {
       sound.playRankDown();
       gamepad?.rumble(140, 0.2, 0.4);
     } else if (name === 'rouletteTick') sound.playRouletteTick();
+    else if (name === 'gunshot' || name === 'gunshotHeavy') sound.playGunshot(name === 'gunshotHeavy');
+    else if (name === 'hitmarker') sound.playHitMarker();
+    else if (name === 'hurt') {
+      sound.playHurt();
+      gamepad?.rumble(120, 0.4, 0.4);
+    } else if (name === 'reload') sound.playReload();
+    else if (name === 'pickup') sound.playPickup();
     else sound.playClick();
   });
 

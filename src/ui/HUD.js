@@ -771,7 +771,11 @@ export class HUD {
       }
       // v5.59.0: amico in visita, RLCS su RL2
       const friendVisit = gameState.getFriendVisit?.();
-      if (friendVisit) items.push({ action: 'friend', label: `🍻 ${friendVisit.friend.name} è passato a trovarti · in Cucina`, tone: 'win' });
+      if (friendVisit) items.push({ action: 'friend', label: `🍻 ${friendVisit.friend.name} ti aspetta in Cucina · 📍 Va' qui`, tone: 'win' });
+      const juveClub = gameState.getJuveClubStatus?.();
+      if (juveClub?.canSign && juveClub.signings.some((s) => !s.owned && gameState.money >= s.price)) {
+        items.push({ action: 'juveClub', label: '⚫⚪ Mercato della Juve aperto · un acquisto a settimana', tone: 'gold' });
+      }
       if (gameState.getRlcsStatus?.()?.ready) items.push({ action: 'rlcs', label: '🏆 RLCS su Rocket League 2 · al PC', tone: 'gold' });
       const capo = gameState.getCapoStatus?.();
       if (capo?.windowNow) items.push({ action: 'capo-window', label: `👀 Il Consiglio è in serra adesso · vai al Maffucci`, tone: 'win' });
