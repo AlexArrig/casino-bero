@@ -20,7 +20,9 @@ export class BirthdayModal {
     this.container.appendChild(this.root);
   }
 
-  open() {
+  /** surprise = festa a sorpresa del Berò (v5.34.0) invece del compleanno di un amico. */
+  open({ surprise = false } = {}) {
+    this._surprise = surprise;
     this._result = null;
     this.isOpen = true;
     this.root.classList.remove('hidden');
@@ -38,6 +40,10 @@ export class BirthdayModal {
     if (!this.isOpen || !this.root) return;
 
     const gs = this.gameState;
+    if (this._surprise) {
+      this._renderSurprise();
+      return;
+    }
     const info = gs.getBirthdayInfo();
 
     if (!info) {
@@ -139,6 +145,46 @@ export class BirthdayModal {
         this._result = res;
         this.render();
       }
+    });
+  }
+
+  _renderSurprise() {
+    const gs = this.gameState;
+    const r = this._result;
+    const body = r
+      ? `
+        <div class="result-banner win surprise-bday">
+          <div class="result-title">🎁 +${r.gift.toLocaleString('it-IT')} €! Saldo raddoppiato!</div>
+          <div class="result-quote">"Tanti auguri Berò! Tutto quello che hai, te lo raddoppio io." — La Friggitora</div>
+        </div>
+        <div class="morning-subcard">💰 Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · 🎂 Missione del compleanno fatta!</div>
+        <button type="button" class="btn-primary big-tap-btn" data-action="close">🥳 Grazie mamma!</button>`
+      : `
+        <div class="result-banner win surprise-bday">
+          <div class="result-title">🎉 SORPRESAAA! È IL TUO COMPLEANNO!</div>
+          <div class="result-quote">Luci spente, una torta in mezzo alla Cucina e venti Friggitore che ballano. Il regalo? Il tuo saldo, raddoppiato.</div>
+        </div>
+        <div class="morning-subcard">💰 Saldo attuale: <strong>${gs.money.toLocaleString('it-IT')} €</strong> → dopo il regalo: <strong>${(Math.max(0, gs.money) * 2).toLocaleString('it-IT')} €</strong></div>
+        <button type="button" class="btn-primary big-tap-btn" data-action="surprise-gift">🎁 Scarta il regalo!</button>`;
+    this.root.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">🎂 Festa a sorpresa · Cucina del Berò</div>
+            <h2 class="modal-title">🎂 Buon compleanno, Berò!</h2>
+            <div class="modal-sub">Giorno ${gs.dayNumber} · ${gs.weekdayName} · ${gs.clockText}</div>
+          </div>
+        </div>
+        <div class="modal-body">${body}</div>
+      </div>
+    `;
+    this.root.querySelectorAll('[data-action="close"]').forEach((b) => b.addEventListener('click', () => this.close()));
+    this.root.querySelector('[data-action="surprise-gift"]')?.addEventListener('click', () => {
+      const res = this.gameState.claimSurpriseBirthday();
+      if (res.ok) {
+        this._result = res;
+        this.render();
+      } else this.close();
     });
   }
 

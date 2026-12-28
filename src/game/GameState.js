@@ -550,9 +550,10 @@ export class GameState {
       buyOrEquipAvatarItem: 'equip',
       attendFriendBirthday: 'birthday',
       tryDodgeFriendBirthday: 'birthday',
-      bookVacation: 'vacation',
+      // Una vacanza conta sia per la Prova del Mare (vacation) sia per la storia (vacTrip).
+      bookVacation: ['vacation', 'vacTrip'],
       takeDayTrip: 'dayTrip',
-      bookVacation: 'vacTrip',
+      claimSurpriseBirthday: 'birthday',
     };
     for (const [method, key] of Object.entries(hooks)) {
       const orig = this[method];
@@ -560,7 +561,7 @@ export class GameState {
       this[method] = (...args) => {
         const res = orig.apply(this, args);
         if (res && res.ok === true) {
-          this.trackStory(key);
+          for (const k of Array.isArray(key) ? key : [key]) this.trackStory(k);
           if (method === 'sellPolpoCoin' && (res.profit || 0) > 0) this.trackStory('coinProfit');
         }
         return res;
@@ -837,6 +838,12 @@ export class GameState {
     // Storia a Atti (v5.12.0): contatori del giro. I salvataggi della vecchia storia
     // ripartono dall'inizio dell'Atto del loro Prestigio (l'Atto I resta compatibile).
     this.ascStats = saved?.ascStats && typeof saved.ascStats === 'object' ? { ...saved.ascStats } : {};
+    // Dalla v5.29.0 alla v5.33.0 le vacanze contavano solo come vacTrip: le recuperiamo per la
+    // Prova del Mare (vacTrip è nato proprio in quella versione, quindi non ci sono doppioni).
+    if (!this.ascStats.vacFix534) {
+      this.ascStats.vacation = (Number(this.ascStats.vacation) || 0) + (Number(this.ascStats.vacTrip) || 0);
+      this.ascStats.vacFix534 = 1;
+    }
     const storyFresh = { dishesAtStart: this.discoveredDishes.length, plays: {} };
     if (saved?.storyVersion === STORY_VERSION && saved?.storyStats && typeof saved.storyStats === 'object') {
       this.storyStats = JSON.parse(JSON.stringify(saved.storyStats));
@@ -901,6 +908,7 @@ export class GameState {
       setTimeout(() => {
         this._ensureQuestBill();
         this._ensureFamilyFuel();
+        this._ensureSurpriseParty();
       }, 2500);
     }
   }
@@ -2706,6 +2714,65 @@ export class GameState {
    * Missione "Usa la Carta del Maffucci": la famiglia chiede la benzina se oggi la Carta non si può
    * usare in nessun modo, e in ogni caso almeno un giorno ogni 3 (v5.31.1). Un parente per ogni uso mancante, più 2-3 in più.
    */
+  // === FESTA A SORPRESA (v5.34.0): missione "Festeggia (o schiva) il compleanno" ===
+  // Al risveglio la casa è al buio e in Cucina c'è solo la torta; entrando si accendono le luci,
+  // 20 Friggitore ballano e arriva il popup: è il TUO compleanno, il saldo raddoppia.
+
+  _hasOpenBirthdayQuest() {
+    const quest = this.getNextChapterQuest();
+    return Boolean(quest.type === 'chapter' && quest.reqs.some((r) => r.key === 'story_birthday' && !r.done));
+  }
+
+  /** 'dark' (luci spente, torta in Cucina), 'party' (festa in corso), oppure null. */
+  getSurprisePartyStage() {
+    const p = this.todayFlags?.surpriseParty;
+    return p && p.day === this.dayNumber && p.stage !== 'done' ? p.stage : null;
+  }
+
+  _ensureSurpriseParty() {
+    if (this.todayFlags?.surpriseParty || this.dayPhase !== DayPhase.MORNING) return false;
+    // Un compleanno vero oggi basta per la missione: niente festa a sorpresa.
+    if (this.friendBirthday || !this._hasOpenBirthdayQuest()) return false;
+    this.todayFlags.surpriseParty = { day: this.dayNumber, stage: 'dark' };
+    this._saveLocal();
+    this._emit('stateChange');
+    this._emit('surprisePartyChange', { stage: 'dark' });
+    this.notify('🕯️ Che succede? Le luci sono tutte spente… e in Cucina brilla qualcosa.', 'info');
+    return true;
+  }
+
+  /** Il giocatore entra in Cucina al buio: luci accese e festa. */
+  startSurpriseParty() {
+    const p = this.todayFlags?.surpriseParty;
+    if (!p || p.day !== this.dayNumber || p.stage !== 'dark') return false;
+    p.stage = 'party';
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('surprisePartyChange', { stage: 'party' });
+    this._emit('stateChange');
+    return true;
+  }
+
+  /** Il regalo della festa: il saldo raddoppia e la missione del compleanno è fatta. */
+  claimSurpriseBirthday() {
+    const p = this.todayFlags?.surpriseParty;
+    if (!p || p.day !== this.dayNumber || p.stage !== 'party') return { ok: false, message: 'Nessuna festa in corso.' };
+    p.stage = 'done';
+    const gift = Math.max(0, Math.round(this.money || 0));
+    this.money += gift;
+    this.totalWon += gift;
+    this.todayFlags.dailyBonusPct += 10;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: gift });
+    this._emit('sound', 'missionPassed');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this._emit('surprisePartyChange', { stage: 'done' });
+    this.notify(`🎂 Buon compleanno, Berò! La Friggitora ti regala il saldo raddoppiato: +${gift.toLocaleString('it-IT')} €!`, 'win');
+    return { ok: true, gift };
+  }
+
   _ensureFamilyFuel() {
     if (!this.hasMaffucciCard() || this.getFamilyFuel()) return false;
     const quest = this.getNextChapterQuest();
@@ -6362,6 +6429,7 @@ export class GameState {
     this._emit('stateChange');
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureSurpriseParty();
     this._checkAchievements();
 
     if (allNighterWakeMsg) {

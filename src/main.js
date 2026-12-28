@@ -250,13 +250,26 @@ async function bootstrap() {
     juveModal?.open();
   };
 
-  const openBirthdayModal = () => {
+  const openBirthdayModal = (opts = {}) => {
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    birthdayModal?.open();
+    birthdayModal?.open(opts);
   };
+
+  // Festa a sorpresa (v5.34.0): avviso al buio, popup qualche secondo dopo l'accensione delle luci.
+  gameState.on('surprisePartyChange', ({ stage }) => {
+    if (stage === 'party') {
+      setTimeout(() => {
+        if (gameState.getSurprisePartyStage() === 'party') openBirthdayModal({ surprise: true });
+      }, 3200);
+    }
+  });
+  // Pagina ricaricata a festa iniziata: il regalo non si perde.
+  setTimeout(() => {
+    if (gameState.getSurprisePartyStage() === 'party' && !birthdayModal?.isOpen) openBirthdayModal({ surprise: true });
+  }, 5000);
 
   const openSocial = (tab = 'leaderboard') => {
     if (blockIfJuveLive()) return;
@@ -891,6 +904,7 @@ async function bootstrap() {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
+        else if (action === 'surprise-dark') gameState.notify('🕯️ Le luci sono tutte spente… ma in Cucina brilla qualcosa. Vai a vedere!', 'info');
         else if (action === 'progression') openProgression('chapters');
         else if (action === 'recipes') openProgression('recipes');
         else if (action === 'tv-tg') openTvHub('tg');

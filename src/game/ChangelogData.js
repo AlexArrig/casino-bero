@@ -1,10 +1,20 @@
-export const APP_VERSION = '5.33.0';
+export const APP_VERSION = '5.34.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.34.0',
+    title: '🎂 Festa a sorpresa del Berò',
+    tag: 'ATTUALE',
+    changes: [
+      '🕯️ Quando hai la missione del compleanno, una mattina ti svegli con la casa al buio: in mezzo alla Cucina c’è solo una torta con le candeline.',
+      '🎉 Entra in Cucina: si accendono le luci e 20 Friggitore ballano intorno alla torta tirando coriandoli.',
+      '🎁 È il TUO compleanno: la Friggitora ti regala il saldo raddoppiato (+10% morale) e la missione del compleanno è fatta.',
+      '🏖️ Le Vacanze da Sogno contano di nuovo per la Prova del Mare; quelle fatte dalla v5.29.0 vengono recuperate.',
+    ],
+  },
+  {
     version: '5.33.0',
     title: '✈️ Aviator con più aerei, Volo d’Oro e Briscola da poker',
-    tag: 'ATTUALE',
     changes: [
       '✈️ Aviator: fai decollare più aerei insieme (2 al rank 1, 3 dal rank 4, 4 dal rank 8). Ogni aereo è una puntata, vola via per conto suo e ha il suo pulsante Incassa; in alto INCASSA TUTTI.',
       '🤖 Incasso automatico per ogni aereo (1,3x · 1,5x · 2x · 3x · 5x · 10x): se l’aereo ci arriva incassa da solo.',

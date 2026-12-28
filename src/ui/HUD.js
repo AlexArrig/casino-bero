@@ -739,6 +739,9 @@ export class HUD {
           key: 'L',
         });
       }
+      if (gameState.getSurprisePartyStage?.() === 'dark') {
+        items.push({ action: 'surprise-dark', label: '🕯️ Luci spente… vai in Cucina', tone: 'gold' });
+      }
       const legendPending = gameState.getLegendInfo?.().pending;
       if (legendPending && (legendPending.relicLeft > 0 || legendPending.edictOptions?.length)) {
         items.push({ action: 'progression', label: legendPending.legendary ? '👑 Scegli la Reliquia Leggendaria' : '🌌 Scegli Reliquia ed Editto', tone: 'gold', key: 'C' });

@@ -145,6 +145,7 @@ export class World {
     this._buildGoldStatue();
     this._buildDadNpc();
     this._buildKitchenExtras();
+    this._buildSurpriseParty();
     this._spawnGameStations();
 
     this.particles = new ParticleSystem(this.scene);
@@ -706,6 +707,151 @@ export class World {
       minZ: -3.45,
       maxZ: -1.15,
     });
+  }
+
+  // === FESTA A SORPRESA (v5.34.0) ===
+  // Torta su piedistallo al centro della Cucina e 20 copie della Friggitora (stesso modello dei
+  // fornelli) in due cerchi. Si vede solo quando GameState.getSurprisePartyStage() è attivo.
+  _buildSurpriseParty() {
+    const center = new THREE.Vector3(0, 0, 2.0);
+    const group = new THREE.Group();
+    group.position.copy(center);
+    group.visible = false;
+
+    const marble = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.35, metalness: 0.05 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4a017, roughness: 0.3, metalness: 0.8 });
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 1.0, 16), marble);
+    pedestal.position.y = 0.5;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 16), gold);
+    rim.position.y = 1.03;
+    group.add(pedestal, rim);
+
+    const sponge = new THREE.MeshStandardMaterial({ color: 0xfff1f2, roughness: 0.6 });
+    const cream = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 });
+    const layer1 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.22, 20), sponge);
+    layer1.position.y = 1.17;
+    const band1 = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.05, 20), cream);
+    band1.position.y = 1.2;
+    const layer2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 20), sponge);
+    layer2.position.y = 1.38;
+    const band2 = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.05, 20), cream);
+    band2.position.y = 1.42;
+    group.add(layer1, band1, layer2, band2);
+
+    const candleMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 });
+    const flameMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xff9f1c, emissiveIntensity: 2.2 });
+    this._partyFlames = [];
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2;
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6), candleMat);
+      candle.position.set(Math.cos(a) * 0.16, 1.56, Math.sin(a) * 0.16);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.07, 6), flameMat);
+      flame.position.set(candle.position.x, 1.67, candle.position.z);
+      group.add(candle, flame);
+      this._partyFlames.push(flame);
+    }
+    // Luce delle candeline: l'unica accesa quando la casa è al buio.
+    this._partyCandleLight = new THREE.PointLight(0xffb347, 16, 8, 1.5);
+    this._partyCandleLight.position.set(0, 1.9, 0);
+    group.add(this._partyCandleLight);
+
+    // 20 Friggitore: 8 nel cerchio interno, 12 in quello esterno, rivolte verso la torta.
+    this._partyDancers = [];
+    const template = this._extras?._momGroup;
+    if (template) {
+      const rings = [
+        { n: 8, r: 2.3 },
+        { n: 12, r: 3.7 },
+      ];
+      let k = 0;
+      for (const ring of rings) {
+        for (let i = 0; i < ring.n; i += 1) {
+          const a = (i / ring.n) * Math.PI * 2 + (ring.r > 3 ? Math.PI / ring.n : 0);
+          const d = template.clone(true);
+          d.position.set(Math.cos(a) * ring.r, 0, Math.sin(a) * ring.r);
+          d.rotation.set(0, Math.atan2(-d.position.x, -d.position.z), 0);
+          d.userData.phase = k * 0.7;
+          d.userData.baseRotY = d.rotation.y;
+          d.visible = false;
+          group.add(d);
+          this._partyDancers.push(d);
+          k += 1;
+        }
+      }
+    }
+    this.root.add(group);
+    this._partyGroup = group;
+    this._partyCenter = center;
+    this._partyDark = 0;
+    this._partyOtherLights = null;
+    this._partyConfettiT = 0;
+    this._partyDoneAt = 0;
+  }
+
+  /** Luci della casa al buio per la festa: tutte le PointLight tranne le candeline. */
+  _applyPartyDarkness(dt, wantDark) {
+    this._partyDark += ((wantDark ? 1 : 0) - this._partyDark) * Math.min(1, dt * (wantDark ? 3 : 1.8));
+    if (this._partyDark < 0.001 && !wantDark && !this._partyOtherLights) return;
+    if (!this._partyOtherLights) {
+      this._partyOtherLights = [];
+      this.root.traverse((obj) => {
+        if (obj.isPointLight && obj !== this._partyCandleLight && !this._warmLights.includes(obj)) {
+          this._partyOtherLights.push({ light: obj, base: obj.intensity });
+        }
+      });
+    }
+    const k = 1 - 0.97 * this._partyDark;
+    for (const it of this._partyOtherLights) {
+      // Le luci che cambiano da sole (es. condizionatore) aggiornano la loro base quando c'è luce.
+      if (this._partyDark < 0.01) it.base = it.light.intensity;
+      else it.light.intensity = it.base * k;
+    }
+    if (this._partyDark < 0.001 && !wantDark) this._partyOtherLights = null;
+  }
+
+  _updateSurpriseParty(dt, gameState, playerPos) {
+    if (!this._partyGroup) return;
+    const stage = gameState?.getSurprisePartyStage?.() || null;
+    const p = gameState?.todayFlags?.surpriseParty;
+    const doneToday = p && p.day === gameState.dayNumber && p.stage === 'done';
+    if (doneToday && !this._partyDoneAt) this._partyDoneAt = this._time;
+    if (!doneToday) this._partyDoneAt = 0;
+    // Dopo il regalo la festa continua qualche secondo, poi sparisce tutto.
+    const lingering = doneToday && this._time - this._partyDoneAt < 6;
+    const visible = Boolean(stage) || lingering;
+    this._partyGroup.visible = visible;
+    this._applyPartyDarkness(dt, stage === 'dark');
+    if (!visible) return;
+
+    // Entri in Cucina (finita la routine del mattino): luci accese e festa.
+    if (stage === 'dark' && playerPos && gameState.dayPhase !== 'MORNING') {
+      const inKitchen = playerPos.x > -8.5 && playerPos.x < 11.5 && playerPos.z > -9.5 && playerPos.z < 6.3;
+      if (inKitchen) gameState.startSurpriseParty?.();
+    }
+
+    for (const fl of this._partyFlames) fl.scale.y = 0.85 + Math.sin(this._time * 18 + fl.position.x * 40) * 0.2;
+    this._partyCandleLight.intensity = 15 + Math.sin(this._time * 13) * 2;
+
+    const dancing = stage === 'party' || lingering;
+    for (const d of this._partyDancers) {
+      d.visible = dancing;
+      if (!dancing) continue;
+      const t = this._time * 6 + d.userData.phase;
+      d.position.y = Math.abs(Math.sin(t)) * 0.25;
+      d.rotation.y = d.userData.baseRotY + Math.sin(t * 0.5) * 0.6;
+      d.rotation.z = Math.sin(t) * 0.12;
+    }
+    if (dancing) {
+      this._partyConfettiT -= dt;
+      if (this._partyConfettiT <= 0 && this._partyDancers.length) {
+        this._partyConfettiT = 0.45;
+        const d = this._partyDancers[Math.floor(Math.random() * this._partyDancers.length)];
+        const pos = new THREE.Vector3();
+        d.getWorldPosition(pos);
+        pos.y += 2.1;
+        this.spawnConfetti(pos);
+      }
+    }
   }
 
   _buildKitchenExtras() {
@@ -1276,6 +1422,7 @@ export class World {
 
     this.particles?.update(dt);
     this._updateDayLighting(gameState, dt);
+    this._updateSurpriseParty(dt, gameState, playerPos);
   }
 
   _updateDayLighting(gameState, dt = 0.016) {
@@ -1310,6 +1457,13 @@ export class World {
       targetWarm = 46;
     }
 
+    // Festa a sorpresa: casa al buio finché non entri in Cucina.
+    if (gameState?.getSurprisePartyStage?.() === 'dark') {
+      this._targetBgColor.setHex(0x030206);
+      targetHemi = 0.04;
+      targetDir = 0.02;
+      targetWarm = 0.4;
+    }
     const lerpRate = Math.min(1, dt * 2.5);
     if (this.scene.background && this.scene.background.isColor) {
       this.scene.background.lerp(this._targetBgColor, lerpRate);
