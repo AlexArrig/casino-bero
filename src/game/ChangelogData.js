@@ -1,9 +1,16 @@
-export const APP_VERSION = '5.45.3';
+export const APP_VERSION = '5.45.4';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.3',
+    version: '5.45.4',
+    title: '🎵 Nuove canzoni nella Radio del Berò',
     tag: 'ATTUALE',
+    changes: [
+      '🎵 Nuova canzone nella Radio del Berò: “Dio Be!”.',
+    ],
+  },
+  {
+    version: '5.45.3',
     title: '✨ Volo d’Oro davvero fortunato',
     changes: [
       '✈️ Nel Volo d’Oro gli aerei non si fermano più tutti a 2x: superano sempre 2x e poi volano liberi. Prima il 55% si fermava esattamente a 2,00x, ora quasi mai (0,2%).',

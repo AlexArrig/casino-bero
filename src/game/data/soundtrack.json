@@ -82,5 +82,12 @@
     "name": "Ragazze Disoneste",
     "subtitle": "Artiste di strada · Soundtrack Casinò Berò",
     "src": "./audio/ragazze-disoneste.mp3"
+  },
+  {
+    "id": "dio_be",
+    "icon": "🎸",
+    "name": "Dio Be!",
+    "subtitle": "Dio beeeeeee · Soundtrack Casinò Berò",
+    "src": "./audio/dio-be.mp3"
   }
 ]
