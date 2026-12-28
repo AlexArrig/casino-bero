@@ -321,6 +321,23 @@ export class MaffucciModal {
       : st.mandateDone
         ? `<div class="maffucci-chapter done">👑 Mandato ${toRoman(st.mandate)} chiuso: sei il Re della Serra!<br><small>${esc(CAPO_NEXT_SEASON_TEXT)} La serra intanto va avanti: quota, Consiglio e Dudu continuano.</small></div>`
         : `<div class="maffucci-chapter done">🌷 ${esc(st.season.name)} completata!</div>`;
+    const planBox = st.seasonPlan?.length
+      ? `<details class="capo-plan"><summary>${st.season.icon} Tutta la Stagione · ${st.seasonPlan.filter((p) => p.state === 'done').length}/${st.seasonPlan.length} capitoli</summary>
+          ${st.seasonPlan
+            .map(
+              (p) => `<div class="capo-plan-row ${p.state}"><span>${p.state === 'done' ? '✅' : p.state === 'now' ? '▶️' : '🔒'} Cap.${p.num} · ${p.icon} ${esc(p.name)}</span><small>+${formatNum(p.reward)} €${p.medals ? ` · +${p.medals} 🎖️` : ''}</small></div>`
+            )
+            .join('')}
+        </details>`
+      : '';
+    const deck = gs.getCapoExcuses?.();
+    const cheapUp = deck?.cards.filter((x) => x.upgradeCost).reduce((m, x) => Math.min(m, x.upgradeCost), Infinity);
+    const medalsLeft = (st.seasonPlan || []).filter((p) => p.state !== 'done').reduce((a, p) => a + p.medals, 0);
+    const medalBits = [];
+    if (st.dudus.length < 20) medalBits.push(st.medals >= st.hireCost ? `🤝 prossimo Dudu: ${st.hireCost} 🎖️ (puoi già assumerlo)` : `🤝 prossimo Dudu: ${st.hireCost} 🎖️ (te ne mancano ${st.hireCost - st.medals})`);
+    if (Number.isFinite(cheapUp)) medalBits.push(`🃏 Scusa da potenziare: da ${cheapUp} 🎖️`);
+    if (medalsLeft) medalBits.push(`🎁 ancora ${medalsLeft} 🎖️ dai capitoli di questa Stagione`);
+    const medalLine = medalBits.length ? `<small class="capo-medal-line">${medalBits.join(' · ')}</small>` : '';
     const reached = st.mandate > 1 || st.mandateDone ? 99 : st.season.id; // dal Mandato II tutto resta aperto
     const rareLine = st.rares.length ? `<div class="maffucci-line">✨ Dudu rari: ${st.rares.map((r) => `<strong>${esc(r.icon)} ${esc(r.name)}</strong>`).join(', ')} · +${st.rares.length * 10}% di produzione</div>` : '';
     const taskBtns = (d) =>
@@ -350,6 +367,7 @@ export class MaffucciModal {
       `${st.king ? '👑 Re della Serra' : '👑 Capo della Serra'} · Mandato ${toRoman(st.mandate)}`,
       '🌿 Serra del Maffucci',
       `${chapterBox}
+       ${planBox}
        <div class="capo-grid">
          <div class="morning-subcard capo-week">
            <strong>🌿 Settimana ${st.week}</strong> · quota ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante
@@ -365,6 +383,7 @@ export class MaffucciModal {
        ${st.windowNow ? `<div class="maffucci-line capo-window-now">👀 <strong>${esc(st.messenger)}:</strong> “Capo, il Consiglio è in serra ADESSO! Vieni al Maffucci.”</div>` : `<div class="maffucci-line">💬 <strong>${esc(st.messenger)}:</strong> “Capo, oggi il Consiglio passa ${esc(st.windowHint)}.”${gs.atMaffucci && !t.hit ? ' <small>(in ufficio c’è la poltrona per aspettarlo)</small>' : ''}</div>`}
        <div class="morning-subcard">${todayLine}</div>
        <div class="capo-dudus-head"><strong>🧑‍🌾 I tuoi Dudu (${st.dudus.length})</strong><span>🎖️ ${formatNum(st.medals)} Medaglie</span></div>
+       ${medalLine}
        ${fc?.notBest ? `<button type="button" class="btn-secondary" data-action="capo-best">⭐ Metti tutti al lavoro preferito (${fc.notBest} Dudu da spostare)</button>` : ''}
        <div class="capo-dudus">${duduRows}</div>
        ${rareLine}

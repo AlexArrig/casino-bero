@@ -509,6 +509,22 @@ async function bootstrap() {
     maffucciModal?.open(view);
   };
   let driveOverlay = null;
+  // v5.54.0: "Salta sempre il viaggio" (scelta salvata nel browser).
+  const SKIP_DRIVE_KEY = 'bero_skip_drive_v1';
+  const getSkipDrive = () => {
+    try {
+      return localStorage.getItem(SKIP_DRIVE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const setSkipDrive = (on) => {
+    try {
+      localStorage.setItem(SKIP_DRIVE_KEY, on ? '1' : '0');
+    } catch {
+      /* niente */
+    }
+  };
   // Guida (v5.36.0): navigatore in alto, comandi touch in basso, Salta sempre disponibile.
   const driveTouch = { x: 0, z: 0 };
   let driveHudTick = 0;
@@ -535,8 +551,15 @@ async function bootstrap() {
             </div>`
           : ''
       }
-      <button type="button" class="btn-secondary drive-skip">⏩ Salta il viaggio</button>`;
+      <div class="drive-skip-box">
+        <button type="button" class="btn-secondary drive-skip">⏩ Salta il viaggio</button>
+        <label class="drive-skip-always"><input type="checkbox" data-ref="skipAlways" ${getSkipDrive() ? 'checked' : ''}> Salta sempre</label>
+      </div>`;
     driveOverlay.querySelector('.drive-skip').addEventListener('click', () => world.skipMaffucciDrive());
+    driveOverlay.querySelector('[data-ref="skipAlways"]').addEventListener('change', (e) => {
+      setSkipDrive(e.target.checked);
+      if (e.target.checked) world.skipMaffucciDrive();
+    });
     const setPad = (key, on) => {
       if (key === 'left') driveTouch.x = on ? -1 : driveTouch.x === -1 ? 0 : driveTouch.x;
       if (key === 'right') driveTouch.x = on ? 1 : driveTouch.x === 1 ? 0 : driveTouch.x;
@@ -616,6 +639,7 @@ async function bootstrap() {
         else resumeExploration();
       },
     });
+    if (getSkipDrive()) world.skipMaffucciDrive();
   };
   const driveHomeFromMaffucci = () => {
     const vehicle = gameState.maffucciVehicle || 'scooter';
@@ -637,6 +661,7 @@ async function bootstrap() {
         resumeExploration();
       },
     });
+    if (getSkipDrive()) world.skipMaffucciDrive();
   };
 
   const commitSleepToNextDay = () => {

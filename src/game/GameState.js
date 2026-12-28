@@ -3708,6 +3708,15 @@ export class GameState {
       season,
       chapter: ch,
       chapters: season?.chapters || [],
+      // v5.54.0: tutta la Stagione nell'app Serra (fatti, in corso, da fare) con i premi del Mandato.
+      seasonPlan: (season?.chapters || []).map((x) => ({
+        num: x.num,
+        icon: x.icon,
+        name: x.name,
+        state: !ch || x.num < c.chapter ? 'done' : x.num === c.chapter ? 'now' : 'next',
+        reward: this.getScaledPrice(Math.round((x.rewardEuro || 0) * mandateRewardScale(c.mandate))),
+        medals: x.medals || 0,
+      })),
       chapterNum: c.chapter,
       seasonDone: !ch,
       reqs,

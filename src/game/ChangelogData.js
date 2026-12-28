@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.53.0';
+export const APP_VERSION = '5.54.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.53.0',
+    version: '5.54.0',
     tag: 'ATTUALE',
+    title: '📋 L’app Serra ti dice tutto',
+    changes: [
+      '⏩ Nel viaggio al Maffucci c’è “Salta sempre”: spuntalo una volta e i viaggi successivi, andata e ritorno, partono già saltati (la scelta resta, si toglie dalla stessa casella).',
+      '📋 Nell’app Serra c’è “Tutta la Stagione”: l’elenco dei 5 capitoli con quelli fatti, quello in corso e i prossimi, ognuno coi suoi premi in euro e Medaglie.',
+      '🎖️ Sotto i Dudu una riga dice a cosa servono le Medaglie: quante ne mancano per il prossimo Dudu, da quante si potenzia una Scusa e quante ne arrivano ancora dai capitoli della Stagione.',
+    ],
+  },
+  {
+    version: '5.53.0',
     title: '🏢 L’ufficio del Capo serve a qualcosa',
     changes: [
       '⏳ Al Maffucci, nell’Ufficio del Capo, la poltrona ora serve: “Aspetta il Consiglio” fa passare il tempo finché il Consiglio non arriva in serra. Prima con i soli lavori in serra spesso non ci si arrivava, e bisognava tornare a casa e ripartire.',
