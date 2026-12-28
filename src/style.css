@@ -7048,3 +7048,12 @@ body.mobile-ui .chat-log {
   user-select: none;
 }
 .drive-overlay .drive-skip { pointer-events: auto; width: auto; padding: 10px 22px; }
+
+/* Arrenditi (Briscola / Balilla, v5.39.0) */
+.game-surrender-btn {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.game-surrender-btn:hover { opacity: 1; }

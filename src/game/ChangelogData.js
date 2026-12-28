@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.38.0';
+export const APP_VERSION = '5.39.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.39.0',
+    title: '🏳️ Arrenditi a Briscola e Balilla',
+    tag: 'ATTUALE',
+    changes: [
+      '🏳️ Nuovo pulsante "Arrenditi" durante le partite di Briscola e Balilla: la partita finisce subito persa, perdi la puntata e passano i minuti della partita.',
+      '✅ La partita arresa conta come giocata: vale per le missioni "Gioca N partite" e per il Rank del gioco.',
+    ],
+  },
+  {
     version: '5.38.0',
     title: '📖 5 Atti, 5 Prestigi, 5 Ascensioni + Jackpot che cresce',
-    tag: 'ATTUALE',
     changes: [
       '📖 La storia è più compatta: 5 Atti da 5 capitoli invece di 10. Ogni Atto unisce due Atti di prima, con i requisiti più importanti di entrambi (massimo 5 a capitolo) e i premi sommati.',
       '⭐ 5 Prestigi, ognuno vale due di prima: economia ×2, ×4, ×6, ×8, ×10 e +20% di bonus permanente a stella. P1 Carta del Maffucci + 0% commissioni PolpoCoin, P2 Mercoldì 1.40x e ferie doppie, P3 Corona Reale (02:00 e Nottata senza malus), P4 il Babbo si arrende, P5 apre l\'Ascensione.',

@@ -1227,7 +1227,28 @@ export class BarGamesModal {
       <div class="briscola-quick-row" data-ref="briscQuickBtns">
         ${this._buildBriscolaQuickButtonsHtml()}
       </div>
+      <button type="button" class="btn-secondary game-surrender-btn" data-action="brisc-surrender">🏳️ Arrenditi (partita persa, conta per le missioni)</button>
     `;
+  }
+
+  /** Arrendersi: partita persa subito, conta come giocata (Rank e missioni) e fa passare i minuti. */
+  _surrenderBriscola() {
+    const b = this._briscola;
+    if (!b.active) return;
+    const gs = this.gameState;
+    const oppName = b.opponent === 'polpo' ? 'Il Polpo' : 'La Friggitora';
+    b.active = false;
+    b.table = null;
+    gs.recordLedger('briscola', { spent: b.bet, won: 0, play: true, mode: b.mode });
+    gs.recordGamblingOutcome(false);
+    gs.emitSound('loss');
+    b.result = {
+      tone: 'loss',
+      title: `🏳️ TI SEI ARRESO (${b.playerPts}–${b.aiPts})`,
+      text: `${oppName} incassa la puntata (-${b.bet.toLocaleString('it-IT')} €). La partita conta lo stesso!`,
+    };
+    gs.advanceClock(briscolaMinutes(b.mode));
+    this.render();
   }
 
   _startBriscola() {
@@ -1805,6 +1826,7 @@ export class BarGamesModal {
       <div class="briscola-stage-wrap">
         <canvas class="foosball-canvas" data-ref="foosballCanvas"></canvas>
       </div>
+      <button type="button" class="btn-secondary game-surrender-btn" data-action="foos-surrender">🏳️ Arrenditi (partita persa, conta per le missioni)</button>
     `;
   }
 
@@ -1827,9 +1849,13 @@ export class BarGamesModal {
     this.render();
   }
 
-  _finishFoosball(won, pScore, aiScore) {
+  _finishFoosball(won, pScore, aiScore, surrender = false) {
     const f = this._foosball;
     if (!f.active) return;
+    if (surrender && this._foosballEngine) {
+      this._foosballEngine.destroy();
+      this._foosballEngine = null;
+    }
     f.active = false;
     f.pScore = pScore;
     f.aiScore = aiScore;
@@ -1849,11 +1875,17 @@ export class BarGamesModal {
       gs.recordLedger('foosball', { spent: f.bet, won: 0, play: true });
       gs.recordGamblingOutcome(false);
       gs.emitSound('loss');
-      f.result = {
-        won: false,
-        title: `😤 PERSA AL BALILLA (${pScore}–${aiScore})`,
-        text: `${oppName} ha fatto rullata illegale (-${f.bet} €)!`,
-      };
+      f.result = surrender
+        ? {
+            won: false,
+            title: `🏳️ TI SEI ARRESO (${pScore}–${aiScore})`,
+            text: `${oppName} incassa la puntata (-${f.bet.toLocaleString('it-IT')} €). La partita conta lo stesso!`,
+          }
+        : {
+            won: false,
+            title: `😤 PERSA AL BALILLA (${pScore}–${aiScore})`,
+            text: `${oppName} ha fatto rullata illegale (-${f.bet} €)!`,
+          };
     }
     gs.advanceClock(GAME_MINUTES.foosball);
     this._addTimer(() => {
@@ -2034,6 +2066,7 @@ export class BarGamesModal {
         }
         if (action === 'brisc-start') { this._startBriscola(); return; }
         if (action === 'brisc-play') { this._playBriscolaCard(Number(btn.dataset.idx)); return; }
+        if (action === 'brisc-surrender') { this._surrenderBriscola(); return; }
         // Race
         if (action === 'race-pick') {
           this._race.pick = btn.dataset.id;
@@ -2075,6 +2108,7 @@ export class BarGamesModal {
         }
         if (action === 'foos-start') { this._startFoosball(); return; }
         if (action === 'foos-kick') { this._foosballEngine?.kick(); return; }
+        if (action === 'foos-surrender') { this._finishFoosball(false, this._foosball.pScore, this._foosball.aiScore, true); return; }
         // Freccette
         if (action === 'darts-start') { this._startDarts(); return; }
         if (action === 'darts-throw') { this._dartsEngine?.throwDart(); }

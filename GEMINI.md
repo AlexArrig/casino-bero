@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.38.0`
+- **Versione attuale:** `v5.39.0`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.38.0) + script build/deploy
+├── package.json                  # Versione corrente (5.39.0) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -137,7 +137,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
         ├── MorningModal.js       # Routine mattutina (Lavoro, Ferie, Mossa del Giaguaro, Instagram, Donnine)
         ├── BettingModal.js       # Scommesse menù (3 puntate moltiplicative, Doppio Palato, animazione verdure)
         ├── ShopModal.js          # Negozio del Berò a 5 schede (Consumabili, Perk, Veicoli, Camera, Endgame), Consigliati, "Già tuoi" chiusi
-        ├── BarGamesModal.js      # Plinko multi-patata/raffica, Briscola con carte da poker (BriscolaRenderer, semi francesi su id italiani), Mines, Corsa, Dadi, Balilla, Freccette
+        ├── BarGamesModal.js      # Plinko multi-patata/raffica, Arrenditi in Briscola/Balilla (`brisc-surrender`/`foos-surrender`: persa, conta come partita), Briscola con carte da poker (BriscolaRenderer, semi francesi su id italiani), Mines, Corsa, Dadi, Balilla, Freccette
         ├── CasinoGamesModal.js   # Roulette (probabilità reali + pity) & Blackjack (debuff Friggitora)
         ├── PokerModal.js         # BeròStars Texas Hold'em 6-Max (+8m/mano, tavoli scalati sulle puntate)
         ├── SlotModal.js          # Slot Friggitora 3 puntate
