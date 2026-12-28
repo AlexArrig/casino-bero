@@ -1,7 +1,8 @@
 import { formatNum } from './utils/MoneyFormat.js';
+import { LIFE_GAMES_OPEN, LIFE_GAMES_RECORDS } from './LifeCatalog.js';
 // Catalogo condiviso dei Record di Gruppo (Hall of Fame su D1) e delle categorie Estratto Conto
 
-export const RECORD_GAMES = [
+const ALL_RECORD_GAMES = [
   { id: 'plinko', icon: '🟡', name: 'Plinko Patate', metric: 'Miglior vincita singola', unit: '€' },
   { id: 'mines', icon: '💣', name: 'Padella Bomba', metric: 'Miglior incasso', unit: '€' },
   { id: 'briscola', icon: '🃏', name: 'Briscola del Bar', metric: 'Miglior vincita', unit: '€' },
@@ -23,6 +24,8 @@ export const RECORD_GAMES = [
   { id: 'sim_forte', icon: '🏁', name: 'Gran Premio del Forte', metric: 'Giro più veloce', unit: 'time' },
   { id: 'shooter', icon: '🎯', name: 'Commando Versilia', metric: 'Ondate superate', unit: 'wave' },
 ];
+
+export const RECORD_GAMES = LIFE_GAMES_OPEN ? ALL_RECORD_GAMES : ALL_RECORD_GAMES.filter((g) => !LIFE_GAMES_RECORDS.includes(g.id));
 
 /** I tempi sul giro si salvano come LAP_TIME_BASE − ms, così il server tiene il più alto = il più veloce. */
 export const LAP_TIME_BASE = 10000000;

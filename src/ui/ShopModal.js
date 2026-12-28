@@ -1,4 +1,4 @@
-import { KING_BED, DRIVING_SIM } from '../game/LifeCatalog.js';
+import { KING_BED, DRIVING_SIM, LIFE_GAMES_OPEN } from '../game/LifeCatalog.js';
 import {
   AC_HEATER_POWERUP,
   CONSOLES,
@@ -148,7 +148,7 @@ export class ShopModal {
         desc: KING_BED.description, price, owned: gs.hasKingBed(), action: 'buy-king-bed', ratio: KING_BED.bonusPct / Math.max(1, price),
       });
       const simPrice = gs.getDrivingSimPrice();
-      items.push({
+      if (LIFE_GAMES_OPEN) items.push({
         key: 'driving-sim', tab: 'room', icon: DRIVING_SIM.icon, name: DRIVING_SIM.name, bonus: 'Gare e classifica',
         desc: DRIVING_SIM.description, price: simPrice, owned: gs.hasDrivingSim(), action: 'buy-driving-sim', ratio: 0,
         ownedAction: { action: 'open-sim', label: 'Gioca 🏎️' },

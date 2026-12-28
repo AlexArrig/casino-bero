@@ -1,4 +1,6 @@
-export const ACHIEVEMENTS = [
+import { LIFE_GAMES_OPEN, LIFE_GAMES_ACHIEVEMENTS } from './LifeCatalog.js';
+
+const ALL_ACHIEVEMENTS = [
   {
     id: 'first_win',
     icon: '🍽️',
@@ -472,6 +474,8 @@ export const ACHIEVEMENTS = [
   { id: 'sim_all_tracks', icon: '🏎️', name: 'Re dei Circuiti', desc: 'Vinci su tutti e 3 i circuiti del Simulatore (premio: Casco da Pilota).', reward: 1000, tier: 'epic' },
   { id: 'shooter_10', icon: '🎯', name: 'Commando d’Élite', desc: 'Supera 10 ondate a Commando Versilia (premio: Mimetica del Commando).', reward: 900, tier: 'epic' },
 ];
+
+export const ACHIEVEMENTS = LIFE_GAMES_OPEN ? ALL_ACHIEVEMENTS : ALL_ACHIEVEMENTS.filter((a) => !LIFE_GAMES_ACHIEVEMENTS.includes(a.id));
 
 export const JEEP_PAINTS = [
   { id: 'stone', name: 'Sabbia (Di Serie)', hex: '#c5b6a3' },

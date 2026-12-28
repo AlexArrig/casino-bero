@@ -7349,7 +7349,7 @@ export class GameState {
 
     let unlockedAny = false;
     for (const [id, met] of checks) {
-      if (met && !this.achievements.includes(id)) {
+      if (met && !this.achievements.includes(id) && ACHIEVEMENTS.some((a) => a.id === id)) {
         this.achievements.push(id);
         const meta = ACHIEVEMENTS.find((a) => a.id === id);
         if (meta) {

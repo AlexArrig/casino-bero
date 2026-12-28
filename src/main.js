@@ -65,6 +65,7 @@ import { UPSTAIRS } from './game/entities/MaffucciLife.js';
 import { MAFFUCCI_ORIGIN } from './game/entities/MaffucciZone.js';
 import { formatNum } from './game/utils/MoneyFormat.js';
 import { ScuseModal } from './ui/ScuseModal.js';
+import { LIFE_GAMES_OPEN } from './game/LifeCatalog.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -1065,7 +1066,9 @@ async function bootstrap() {
     if (!gameState.hasDrivingSim()) return;
     openLifeModal(racingModal);
   };
-  openShooter = () => openLifeModal(shooterModal);
+  openShooter = () => {
+    if (LIFE_GAMES_OPEN) openLifeModal(shooterModal);
+  };
   openJuveClub = () => {
     if (!gameState.isJuveClubUnlocked()) return;
     openLifeModal(juveClubModal);

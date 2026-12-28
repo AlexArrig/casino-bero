@@ -1,3 +1,11 @@
+// v5.60.1: Simulatore di Guida e Commando Versilia spenti finché non sono rifatti.
+// Gli acquisti restano nel salvataggio: rimettendo true tornano a chi li aveva.
+export const LIFE_GAMES_OPEN = false;
+/** Obiettivi, premi dell'Armadio e Record legati ai due giochi spenti. */
+export const LIFE_GAMES_ACHIEVEMENTS = ['sim_first_win', 'sim_all_tracks', 'shooter_10'];
+export const LIFE_GAMES_AVATAR_ITEMS = ['racing_helmet', 'camo_suit'];
+export const LIFE_GAMES_RECORDS = ['sim_versilia', 'sim_apuane', 'sim_forte', 'shooter'];
+
 // === LA VITA DEL CAPO (v5.59.0) ===
 // Eventi a sorpresa della storia del Capo della Serra, amici che passano a trovarti, la Juventus da
 // dirigere, il Letto King, il Simulatore di Guida e lo sparatutto al PC. Solo dati: la logica sta in

@@ -1,9 +1,16 @@
-export const APP_VERSION = '5.60.0';
+export const APP_VERSION = '5.60.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.60.0',
+    version: '5.60.1',
     tag: 'ATTUALE',
+    title: '🔧 Simulatore e Commando in officina',
+    changes: [
+      '🏎️🎯 Simulatore di Guida e Commando Versilia tolti per un po’: vanno rifatti meglio. Non si comprano né si giocano, e spariscono anche i loro obiettivi, i premi dell’Armadio e i Record. Chi li aveva comprati li ritrova quando tornano.',
+    ],
+  },
+  {
+    version: '5.60.0',
     title: '🏁 Rifiniture per la vita del Capo',
     changes: [
       '🏎️ Simulatore: se vai contromano o finisci fuori strada compare l’avviso e con R (o il pulsante "Rimettiti in pista") torni sul tracciato. In alto a sinistra la minimappa del circuito con te e gli avversari, e il pulsante 🔁 per rifare la gara da capo.',

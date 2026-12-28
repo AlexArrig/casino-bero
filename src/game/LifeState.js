@@ -20,6 +20,7 @@ import {
   SHOOTER,
   SHOOTER_WEAPONS,
   getShooterWeapon,
+  LIFE_GAMES_OPEN,
 } from './LifeCatalog.js';
 
 // === LA VITA DEL CAPO (v5.59.0) ===
@@ -617,12 +618,13 @@ export const lifeMethods = {
 
   // ================= Simulatore di Guida =================
   hasDrivingSim() {
-    return Boolean(this.life?.sim?.owned);
+    return LIFE_GAMES_OPEN && Boolean(this.life?.sim?.owned);
   },
   getDrivingSimPrice() {
     return this.getScaledPrice(DRIVING_SIM.price);
   },
   buyDrivingSim() {
+    if (!LIFE_GAMES_OPEN) return { ok: false, message: 'Il simulatore torna presto.' };
     if (this.hasDrivingSim()) return { ok: false, message: 'Il simulatore è già in Sala Giochi.' };
     const price = this.getDrivingSimPrice();
     if (!this.canAfford(price)) return { ok: false, message: `Ti servono ${formatNum(price)} €.` };
@@ -698,6 +700,7 @@ export const lifeMethods = {
   },
 
   buyShooterWeapon(id) {
+    if (!LIFE_GAMES_OPEN) return { ok: false };
     const w = SHOOTER_WEAPONS.find((x) => x.id === id);
     const s = this.life.shooter;
     if (!w || s.weapons.includes(id)) return { ok: false };

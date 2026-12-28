@@ -1,3 +1,4 @@
+import { LIFE_GAMES_OPEN, LIFE_GAMES_AVATAR_ITEMS } from './LifeCatalog.js';
 export const AVATAR_SLOTS = [
   { id: 'shirt', label: 'Outfit', icon: '👕' },
   { id: 'hat', label: 'Cappelli', icon: '🎩' },
@@ -7,7 +8,7 @@ export const AVATAR_SLOTS = [
   { id: 'hair', label: 'Capelli', icon: '💇' },
 ];
 
-export const AVATAR_ITEMS = {
+const ALL_AVATAR_ITEMS = {
   shirt: [
     {
       id: 'auto',
@@ -515,6 +516,10 @@ export const EMOTE_LIST = [
   { id: 'giaguaro', key: '4', icon: '🐆', name: 'Giaguaro', bubble: '🐆 Mossa del Giaguaro!' },
   { id: 'dance', key: '5', icon: '🕺', name: 'Balletto', bubble: '🕺 Si balla in sala!' },
 ];
+
+export const AVATAR_ITEMS = LIFE_GAMES_OPEN
+  ? ALL_AVATAR_ITEMS
+  : Object.fromEntries(Object.entries(ALL_AVATAR_ITEMS).map(([slot, list]) => [slot, list.filter((it) => !LIFE_GAMES_AVATAR_ITEMS.includes(it.id))]));
 
 export function getEmoteById(id) {
   return EMOTE_LIST.find((e) => e.id === id) || null;

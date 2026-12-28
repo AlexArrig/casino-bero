@@ -2,6 +2,7 @@ import { GAME_MINUTES } from '../game/GameBalance.js';
 import { CONSOLES } from '../game/ShopCatalog.js';
 import { PEC_NIGHT_TIERS } from '../game/MoneySinkCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { LIFE_GAMES_OPEN } from '../game/LifeCatalog.js';
 
 export class PcModal {
   /**
@@ -188,7 +189,7 @@ export class PcModal {
         </button>
       `);
     }
-    if (!sleepy) {
+    if (!sleepy && LIFE_GAMES_OPEN) {
       const sh = gs.getShooterStatus();
       activityCards.push(`
         <button type="button" class="decision-card raid" data-action="shooter">
