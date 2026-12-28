@@ -1667,7 +1667,7 @@ async function bootstrap() {
         !gameState.dadAlert.active &&
         !gameState.todayFlags.inpsTriggeredToday &&
         player.position.z < 4.5 &&
-        Math.random() < dt * 0.08
+        Math.random() < dt * (gameState.questNeeds('dad') ? 0.3 : 0.08)
       ) {
         gameState.triggerInpsVisit();
       } else if (
@@ -1678,7 +1678,8 @@ async function bootstrap() {
         !gameState.todayFlags.dadTriggeredToday &&
         !gameState.isSleepyTime() &&
         player.position.z < 4.5 &&
-        Math.random() < dt * (0.012 + ((gameState.dadSuspicion || 20) / 100) * 0.045)
+        // Missione "Sfuggi al Babbo o all'INPS": il Babbo arriva in pochi secondi (sempre 1 volta al giorno).
+        Math.random() < dt * (gameState.questNeeds('dad') ? 0.2 : 0.012 + ((gameState.dadSuspicion || 20) / 100) * 0.045)
       ) {
         gameState.triggerDadVisit();
       } else if (

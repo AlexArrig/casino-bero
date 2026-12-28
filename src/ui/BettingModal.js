@@ -236,7 +236,7 @@ export class BettingModal {
           const isSelected = !progress.resolved && this.selectedDishIds.includes(dish.id);
           const isWinner =
             progress.resolved &&
-            (progress.surprisePizza || progress.matuffi ? dish.id === progress.pickedId : dish.id === menu.winnerId);
+            (progress.surprisePizza || progress.matuffi || progress.questLuck ? dish.id === progress.pickedId : dish.id === menu.winnerId);
           const isPicked =
             progress.resolved &&
             (Array.isArray(progress.pickedIds)
@@ -358,7 +358,12 @@ export class BettingModal {
                   const d = menu.candidates.find((c) => c.id === progress.pickedId);
                   return `Niente Matuffi: ti sei fatto ${d ? `${d.icon} ${d.name}` : 'da mangiare'} e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`;
                 })()
-              : `Piatto servito: ${menu.winner.icon} ${menu.winner.name}`;
+              : progress.questLuck
+                ? (() => {
+                    const d = menu.candidates.find((c) => c.id === progress.pickedId);
+                    return `👩‍🍳 La Friggitora ha cambiato idea: ${d ? `${d.icon} ${d.name}` : 'il tuo piatto'}!`;
+                  })()
+                : `Piatto servito: ${menu.winner.icon} ${menu.winner.name}`;
 
         const pizzaPopupHtml = isPizzaSurprise
           ? `

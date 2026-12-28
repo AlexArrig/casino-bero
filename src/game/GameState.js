@@ -334,6 +334,7 @@ function createEmptyMealProgress() {
       activeShield: false,
       surprisePizza: false,
       matuffi: false,
+      questLuck: false,
       veggieDebuff: false,
     };
   }
@@ -2613,6 +2614,31 @@ export class GameState {
   }
 
   /** Pulsanti da evidenziare (⭐) per i requisiti mancanti del capitolo in corso. */
+  /**
+   * Missioni agili (v5.37.0): true se il capitolo in corso (o una Prova del Patron non ancora
+   * chiusa) ha da fare un requisito con una di queste chiavi. Serve ad alzare la probabilità
+   * degli eventi a fortuna solo quando servono per andare avanti.
+   */
+  questNeeds(...keys) {
+    const want = new Set(keys);
+    const quest = this.getNextChapterQuest();
+    if (quest.type === 'chapter' && quest.reqs.some((r) => !r.done && want.has(r.key))) return true;
+    if ((this.ascensionLevel || 0) >= 1) {
+      for (const t of PATRON_TRIALS) {
+        if (this.hasPatronPurchase(t.itemId)) continue;
+        if (t.reqs.some((r) => want.has(r.key) && !r.check(this))) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Probabilità che la Friggitora "cambi idea" e cucini il piatto scelto (solo con la missione). */
+  getMealQuestLuck() {
+    if (this.questNeeds('story_triplete', 'asc_triplete')) return 0.6;
+    if (this.questNeeds('meal_wins', 'asc_mealWin')) return 0.35;
+    return 0;
+  }
+
   getQuestTargets() {
     const quest = this.getNextChapterQuest();
     const out = new Set();
@@ -3307,6 +3333,10 @@ export class GameState {
 
   _rollNextPolpoTrend() {
     const r = Math.random();
+    // Missione "Vendi PolpoCoin in guadagno": il mercato tira su (sempre se hai già PolpoCoin).
+    if (this.questNeeds('story_coinProfit')) {
+      if ((this.polpo?.holdings || 0) > 0 || r < 0.7) return 'pump';
+    }
     if (r < 0.34) return 'pump';
     if (r < 0.66) return 'dump';
     return 'flat';
@@ -6015,7 +6045,8 @@ export class GameState {
     const overtimeExtra = this.dailyEvent?.id === 'straordinario_serra' ? 60 : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
     const pay = Math.round((basePay + vehicleExtra + overtimeExtra) * effortMult);
-    const vacGain = this.hasPrestige(3) ? 0.5 : 0.25;
+    // Missione "Prenditi giorni di ferie": ogni turno matura un giorno intero.
+    const vacGain = this.questNeeds('daysOff') ? 1 : this.hasPrestige(3) ? 0.5 : 0.25;
     this.daysWorked += 1;
     this.vacationDays = Math.round(((this.vacationDays || 0) + vacGain) * 100) / 100;
     this.adjustDadSuspicion(-22);
@@ -7043,19 +7074,24 @@ export class GameState {
     const isSurprisePizza = Boolean(meal.isSurprisePizza && !meal.isJunkMenu);
     // Matuffi: il Berò li rifiuta e si mangia il piatto che ha scelto, che conta come indovinato.
     const isMatuffi = Boolean(meal.isMatuffi && !meal.isJunkMenu && !isSurprisePizza);
-    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza || isMatuffi ? picked.id : meal.winnerId);
+    // Missione dei piatti in corso: se sbagli, a volte la Friggitora cambia idea e cucina il tuo.
+    const questLuck = Boolean(
+      !matchingDish && !isSurprisePizza && !isMatuffi && !meal.isJunkMenu && Math.random() < this.getMealQuestLuck()
+    );
+    progress.questLuck = questLuck;
+    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza || isMatuffi || questLuck ? picked.id : meal.winnerId);
 
     // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti
     const mealMinutes = mealId === 'merenda' ? 10 : 15;
     this.advanceClock(mealMinutes);
 
-    const won = isSurprisePizza || isMatuffi || Boolean(matchingDish);
+    const won = isSurprisePizza || isMatuffi || questLuck || Boolean(matchingDish);
     progress.won = won;
     progress.surprisePizza = isSurprisePizza;
     progress.matuffi = isMatuffi;
 
     // Debuff -5% morale se la Friggitora cucina verdure (oppure +5% con Talento Chef Stellato!)
-    const rawVeggie = Boolean(!isSurprisePizza && !isMatuffi && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
+    const rawVeggie = Boolean(!isSurprisePizza && !isMatuffi && !questLuck && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
     const starredChef = this.hasPatronTalent('starred_chef');
     const veggieDebuff = rawVeggie && !starredChef;
     progress.veggieDebuff = veggieDebuff;
@@ -7148,7 +7184,7 @@ export class GameState {
         ? `🙅 "NAGATE! Vella robaccia li te la mangi te!" Niente Matuffi: ti fai ${picked.icon} ${picked.name} e conta come indovinato!${newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : ''}`
         : isSurprisePizza
         ? '🍕 Sorpresa! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza da asporto (pagata da lei)! Boost +10% e vinci come se avessi indovinato!'
-        : randomFrom(BERO_QUOTES.win) +
+        : (questLuck ? `👩‍🍳 La Friggitora ha cambiato idea all'ultimo e ha cucinato proprio ${picked.icon} ${picked.name}!` : randomFrom(BERO_QUOTES.win)) +
           (boosted.isCrit ? ' ⚡ COLPO DEL PATRON ×2!' : '') +
           (newlyDiscovered ? ' 📖 Nuovo piatto aggiunto al Ricettario!' : '');
 
@@ -7220,6 +7256,7 @@ export class GameState {
       refunded: progress.refunded,
       surprisePizza: isSurprisePizza,
       matuffi: isMatuffi,
+      questLuck,
       veggieDebuff,
       veggieQuote,
       payout: progress.payout,

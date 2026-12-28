@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.36.0';
+export const APP_VERSION = '5.37.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.37.0',
+    title: '🎯 Missioni senza aspettare la fortuna',
+    tag: 'ATTUALE',
+    changes: [
+      '👨 Missione "Sfuggi al Babbo o all\'INPS": il Babbo arriva in pochi secondi (sempre una volta al giorno) e, se sei in malattia, l\'INPS bussa quasi subito.',
+      '👩‍🍳 Missioni del Triplete e dei piatti indovinati: se sbagli, spesso la Friggitora cambia idea all\'ultimo e cucina proprio il tuo piatto (60% col Triplete, 35% con i piatti da indovinare).',
+      '🐙 Missione "Vendi PolpoCoin in guadagno": il mercato tira su finché non l\'hai fatta.',
+      '🏖️ Missione delle ferie: ogni turno in serra matura un giorno intero di ferie invece di un quarto.',
+      '✅ Le spinte valgono solo finché il requisito non è completato, poi tutto torna normale (Prove del Patron comprese).',
+    ],
+  },
+  {
     version: '5.36.0',
     title: '🛣️ La strada vera fino al Maffucci (anteprima per i tester)',
-    tag: 'ATTUALE',
     changes: [
       '🗺️ Il viaggio verso il Maffucci segue la strada vera, in scala reale: circa 870 m dalla casa del Berò alla serra, lungo l\'Aurelia, con le case e gli edifici veri ai lati (dati © OpenStreetMap).',
       '🚙 Adesso si guida davvero, col Liberty o con la Jeep: W/S gas e freno, A/D sterzo, Shift turbo. Da telefono ci sono i pulsanti a schermo.',
