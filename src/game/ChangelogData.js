@@ -1,10 +1,21 @@
-export const APP_VERSION = '5.42.2';
+export const APP_VERSION = '5.43.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.43.0',
+    title: '♠️ BeròStars: la fortuna gioca con te',
+    tag: 'ATTUALE',
+    changes: [
+      '🍀 Mano fortunata: nel 30% delle mani il Berò pesca due coppie di carte e tiene la migliore (la vedi scritta sopra le carte).',
+      '💰 Bonus Piatto: quando chiudi una mano in guadagno la casa aggiunge il 15% del guadagno (fino al 20% al Rank 5), al massimo 2 big blind a mano.',
+      '📈 Il giocatore medio ora rende circa il 103% al Rank 1 e il 110% al Rank 5 (prima 99% e 106%).',
+      '⏱️ Una mano costa 5 minuti invece di 8.',
+      '🪑 Buy-in sul saldo: Tavolo Amici 10%, Tavolo della Serra 20%, Tavolo VIP Friggitora 50% (mai sotto i minimi di prima). Anche il tavolo micro ha i blind sul tuo stack.',
+    ],
+  },
+  {
     version: '5.42.2',
     title: '🎡 Ruota Pazza più leggibile',
-    tag: 'ATTUALE',
     changes: [
       '🐢 La girata è un po\' più lenta (circa 9 secondi): si capisce quale moltiplicatore esce e su quale gioco. Il pulsante "Salta" resta.',
       '🛠️ Corretto: mentre la ruota girava la finestra si allargava e si stringeva. Ora resta ferma.',

@@ -250,8 +250,16 @@ export class PokerEngine {
   /**
    * @param {{ buyIn: number, smallBlind: number, bigBlind: number }} config
    */
-  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift }) {
+  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, humanLuck = 0, potBonus = 0, potBonusCapBb = 3 }) {
+    // Bonus Piatto (v5.43.0): quando il Berò chiude la mano in guadagno, la casa aggiunge questa quota del guadagno.
+    this.potBonus = potBonus;
+    this.potBonusCapBb = potBonusCapBb;
+    this.lastBonus = 0;
+    this._humanStartStack = buyIn;
     this.smallBlind = smallBlind;
+    // Mano fortunata (v5.43.0): con questa probabilità il Berò pesca due coppie di carte e tiene la migliore.
+    this.humanLuck = humanLuck;
+    this.luckyHand = false;
     this.buyIn = buyIn;
     this.bigBlind = bigBlind;
     this.dealerIndex = 0;
@@ -335,6 +343,8 @@ export class PokerEngine {
     this.community = [];
     this.pot = 0;
     this.winners = [];
+    this.lastBonus = 0;
+    this._humanStartStack = this.getHuman().stack;
     this.handOver = false;
     this.street = 'PREFLOP';
     this.currentBet = 0;
@@ -346,6 +356,19 @@ export class PokerEngine {
     for (const p of this.players) {
       if (!p.folded) {
         p.cards = [this.deck.pop(), this.deck.pop()];
+      }
+    }
+    // Mano fortunata: seconda coppia per il Berò, tiene la più forte e rimette l'altra nel mazzo.
+    this.luckyHand = false;
+    const human = this.getHuman();
+    if (!human.folded && this.humanLuck > 0 && Math.random() < this.humanLuck) {
+      const alt = [this.deck.pop(), this.deck.pop()];
+      if (estimatePreflopStrength(alt) > estimatePreflopStrength(human.cards)) {
+        this.deck.unshift(...human.cards);
+        human.cards = alt;
+        this.luckyHand = true;
+      } else {
+        this.deck.unshift(...alt);
       }
     }
 
@@ -635,6 +658,7 @@ export class PokerEngine {
     this.winners = [...winnerIdx];
     const names = mainWinners.map((w) => `${w.icon} ${w.name}`).join(' & ');
     this.log = `🏆 ${names} vince il piatto principale con ${handLabel} (piatti laterali divisi)!`;
+    this._applyHumanBonus();
   }
 
   _awardPotTo(winners, handLabel) {
@@ -654,5 +678,18 @@ export class PokerEngine {
       winners.length > 1
         ? `🤝 Split Pot! ${names} dividono ${this.pot} € (${handLabel})!`
         : `🏆 ${names} vince ${this.pot} € con ${handLabel}!`;
+    this._applyHumanBonus();
+  }
+
+  /** Bonus Piatto: extra pagato dalla casa sul guadagno della mano del Berò (non tolto ai bot). */
+  _applyHumanBonus() {
+    const human = this.getHuman();
+    const profit = human.stack - this._humanStartStack;
+    if (this.potBonus <= 0 || profit <= 0) return;
+    // Tetto in big blind: premia le tante vincite piccole senza regalare i piatti enormi.
+    const bonus = Math.max(1, Math.round(Math.min(profit * this.potBonus, this.bigBlind * this.potBonusCapBb)));
+    human.stack += bonus;
+    this.lastBonus = bonus;
+    this.log += ` 🍀 Bonus Piatto +${bonus} €!`;
   }
 }

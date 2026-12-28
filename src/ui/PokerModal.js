@@ -1,6 +1,6 @@
 import { evaluateBestHand, PokerEngine } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerTables } from '../game/GameBalance.js';
+import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerPotBonus, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
 
@@ -119,6 +119,9 @@ export class PokerModal {
       smallBlind: sb,
       bigBlind: bb,
       botShift: pokerBotShift(this.gameState.getGameRank('poker')),
+      humanLuck: POKER_RULES.luckyHandChance,
+      potBonus: pokerPotBonus(this.gameState.getGameRank('poker')),
+      potBonusCapBb: POKER_RULES.potBonusCapBb,
     });
     this._startHand();
   }
@@ -219,7 +222,7 @@ export class PokerModal {
       return;
     }
 
-    const tables = pokerTables(this.gameState.getGameBetPresets());
+    const tables = pokerTables(this.gameState.getGameBetPresets(), money);
     const tiersHtml = tables.map((t) => {
       const canJoin = money >= t.buyIn;
       return `
@@ -233,13 +236,16 @@ export class PokerModal {
       `;
     }).join('');
 
+    // Tavolo micro: blind sul tuo stack (20 big blind), come gli altri tavoli.
+    const microBb = Math.max(2, Math.round(money / POKER_RULES.bigBlindsPerBuyIn));
+    const microSb = Math.max(1, Math.floor(microBb / 2));
     const lowStackBtn =
       money >= 20 && money < tables[0].buyIn
         ? `
           <button type="button" class="decision-card work" data-join="custom-all">
             <div class="decision-head">
               <span>♠️ Entra con tutto lo stack (${money} €)</span>
-              <span class="decision-tag">Blinds 2/5 €</span>
+              <span class="decision-tag">Blinds ${microSb}/${microBb} €</span>
             </div>
             <div class="decision-desc">Tavolo micro (⏱️ +${POKER_HAND_MINUTES}m/mano) per sfidare subito Il Polpo e La Friggitora!</div>
           </button>
@@ -300,10 +306,11 @@ export class PokerModal {
         const id = btn.dataset.join;
         if (id === 'custom-all') {
           this._sessionBuyIn = this.gameState.money;
-          this._sitDown(this.gameState.money, 2, 5);
+          const mbb = Math.max(2, Math.round(this.gameState.money / POKER_RULES.bigBlindsPerBuyIn));
+          this._sitDown(this.gameState.money, Math.max(1, Math.floor(mbb / 2)), mbb);
           return;
         }
-        const tier = pokerTables(this.gameState.getGameBetPresets()).find((t) => t.id === id);
+        const tier = pokerTables(this.gameState.getGameBetPresets(), this.gameState.money).find((t) => t.id === id);
         if (tier) {
           this._sessionBuyIn = tier.buyIn;
           this._sitDown(tier.buyIn, tier.sb, tier.bb);
@@ -424,6 +431,7 @@ export class PokerModal {
             : ''
         }
         ${heroIsDealer ? `<div class="ps-dealer-btn">D</div>` : ''}
+        ${eng.luckyHand && heroCards.length === 2 ? '<div class="ps-lucky-tag">🍀 Mano fortunata</div>' : ''}
         <div class="ps-hero-cards-fan">
           ${heroCards.length === 2 ? renderPsCard(heroCards[0], 'hero', false) + renderPsCard(heroCards[1], 'hero', false) : ''}
         </div>

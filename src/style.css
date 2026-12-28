@@ -7095,3 +7095,6 @@ body.mobile-ui .chat-log {
 .cw-wheel-clip { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px #3b1e42, 0 8px 30px rgba(0, 0, 0, 0.5); }
 .cw-wheel-wrap { contain: layout; }
 .cw-mult-box b { display: inline-block; min-width: 4.2ch; }
+
+/* Poker (v5.43.0): mano fortunata sopra le carte del Berò */
+.ps-lucky-tag { position: absolute; left: 50%; transform: translate(-50%, -120%); top: 0; z-index: 3; padding: 2px 10px; border-radius: 999px; background: rgba(22, 101, 52, 0.92); border: 1px solid #4ade80; color: #dcfce7; font-size: 0.74rem; font-weight: 800; white-space: nowrap; box-shadow: 0 0 12px rgba(74, 222, 128, 0.55); }

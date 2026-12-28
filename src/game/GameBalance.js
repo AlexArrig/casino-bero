@@ -46,7 +46,7 @@ export const GAME_MINUTES = {
   foosball: 10, // partita a 3 gol: ~30 s reali
   darts: 6, // 3 freccette: ~10-15 s reali
   aviator: 5, // un volo: ~5-8 s reali
-  poker: 8, // una mano: ~15-20 s reali
+  poker: 5, // una mano: ~15-20 s reali (v5.43.0: era 8)
   // Uscite in Versilia (1 al giorno / 1 a settimana): il tempo comprende il viaggio.
   ipScratch: 15,
   vipWheel: 20,
@@ -276,6 +276,31 @@ export const POKER_RULES = {
   bigBlindsPerBuyIn: 20,
   botTightnessShift: -0.08,
   botRefillMaxBuyIns: 1.3,
+  // v5.43.0: tavoli sul saldo (10% / 20% / 50%), mai sotto stake × buyInPerStake.
+  tableShareOfMoney: [0.1, 0.2, 0.5],
+  // Fortuna (v5.43.0): mano fortunata (due coppie, tieni la migliore) e Bonus Piatto sul guadagno
+  // della mano, che cresce col rank fino al 5 (tetto in big blind). Tarati con il simulatore.
+  luckyHandChance: 0.3,
+  potBonusAtRank1: 0.15,
+  potBonusPerRank: 0.0125,
+  potBonusMax: 0.2,
+  potBonusCapBb: 2,
+  // Obiettivo del simulatore per il giocatore medio: sopra gli altri giochi apposta (la fortuna aiuta).
+  targetRtpRank1: 1.03,
+  targetRtpRank5: 1.09,
+};
+
+/** Bonus Piatto del rank: quota del guadagno della mano pagata in più dalla casa. */
+export function pokerPotBonus(rank) {
+  const r = Math.max(1, rank || 1);
+  return Math.min(POKER_RULES.potBonusMax, POKER_RULES.potBonusAtRank1 + POKER_RULES.potBonusPerRank * (r - 1));
+}
+
+/** Arrotonda a 2 cifre significative (buy-in leggibili: 5.300 €, 27.000 €). */
+const roundNice = (v) => {
+  if (v < 100) return Math.round(v);
+  const p = 10 ** (Math.floor(Math.log10(v)) - 1);
+  return Math.round(v / p) * p;
 };
 const POKER_TABLE_NAMES = [
   { id: 'amici', name: 'Tavolo Amici' },
@@ -283,10 +308,11 @@ const POKER_TABLE_NAMES = [
   { id: 'vip', name: 'Tavolo VIP Friggitora' },
 ];
 
-export function pokerTables(stakes) {
+export function pokerTables(stakes, money = 0) {
   return POKER_TABLE_NAMES.map((t, i) => {
     const stake = Math.max(10, Math.round(stakes[i] ?? stakes[stakes.length - 1] ?? 50));
-    const buyIn = stake * POKER_RULES.buyInPerStake;
+    const share = POKER_RULES.tableShareOfMoney[i] ?? 0.5;
+    const buyIn = Math.max(stake * POKER_RULES.buyInPerStake, roundNice(Math.max(0, money) * share));
     const bb = Math.max(2, Math.round(buyIn / POKER_RULES.bigBlindsPerBuyIn));
     return { ...t, stake, buyIn, bb, sb: Math.max(1, Math.floor(bb / 2)) };
   });

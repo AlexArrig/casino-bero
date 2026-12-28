@@ -65,6 +65,8 @@ import {
   rankXpFor,
   pickPrize,
   pokerBotShift,
+  pokerPotBonus,
+  POKER_RULES,
   rankWinMultiplier,
 } from '../src/game/GameBalance.js';
 import { DartsBoardEngine, FoosballTableEngine, dartsScatter, dartsSway } from '../src/ui/FoosballAndDartsEngines.js';
@@ -556,10 +558,15 @@ const POKER_STYLES = {
     return ['fold'];
   },
 };
-function pokerRtp(style, botShift = pokerBotShift(RANK_RULES.fullModelRank)) {
+function pokerRtp(style, rank = RANK_RULES.fullModelRank) {
+  const botShift = pokerBotShift(rank);
   const [table] = pokerTables([50, 100, 300]);
   const strat = POKER_STYLES[style]();
-  const e = new PokerEngine({ buyIn: table.buyIn, smallBlind: table.sb, bigBlind: table.bb, botShift });
+  // v5.43.0: mano fortunata e Bonus Piatto del rank, come nel gioco.
+  const e = new PokerEngine({
+    buyIn: table.buyIn, smallBlind: table.sb, bigBlind: table.bb, botShift,
+    humanLuck: POKER_RULES.luckyHandChance, potBonus: pokerPotBonus(rank), potBonusCapBb: POKER_RULES.potBonusCapBb,
+  });
   const hands = Math.max(20000, Math.floor(N / 5));
   let net = 0;
   let played = 0;
@@ -577,7 +584,8 @@ function pokerRtp(style, botShift = pokerBotShift(RANK_RULES.fullModelRank)) {
         if (!e.applyAction(0, type, amount)) e.applyAction(0, 'fold');
       } else if (!e.stepBotAction()) break;
     }
-    if (e.players.reduce((a, p) => a + p.stack, 0) !== before) leaks += 1;
+    // Il Bonus Piatto lo paga la casa: non è una fiche persa.
+    if (e.players.reduce((a, p) => a + p.stack, 0) - e.lastBonus !== before) leaks += 1;
     net += e.getHuman().stack - table.buyIn;
     played += 1;
   }
@@ -662,10 +670,10 @@ for (const sk of Object.keys(SKILLS)) add('foosball', sk, foosballRtp(sk), { sec
 for (const sk of Object.keys(SKILLS)) add('foosball', `${sk} · facile`, foosballRtp(sk, 'easy'), { seconds: '—', inModel: false });
 for (const sk of Object.keys(SKILLS)) add('foosball', `${sk} · golden gol`, foosballRtp(sk, 'golden'), { seconds: '—', inModel: false });
 for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: '—', inModel: sk === 'medio' });
-for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false });
-// Poker: il rank cambia i bot. Rank 1 deve stare in pari; oltre il rank 7 i bot non si allargano più.
-add('poker', 'medio · rank 1', pokerRtp('medio', pokerBotShift(1)), { seconds: '—', bonus: false, target: RANK_RULES.rank1Rtp });
-add('poker', 'medio · rank 10', pokerRtp('medio', pokerBotShift(10)), { seconds: '—', inModel: false, bonus: false });
+// Poker (v5.43.0): mano fortunata + Bonus Piatto, obiettivi in POKER_RULES (sopra gli altri giochi, voluto).
+for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false, target: st === 'medio' ? POKER_RULES.targetRtpRank5 : undefined });
+add('poker', 'medio · rank 1', pokerRtp('medio', 1), { seconds: '—', bonus: false, target: POKER_RULES.targetRtpRank1 });
+add('poker', 'medio · rank 10', pokerRtp('medio', 10), { seconds: '—', inModel: false, bonus: false });
 // Volo d'Oro (v5.33.0): chi incassa entro goldMin riceve di più, voluto. Obiettivo = tavolo nei voli
 // normali + c nei Voli d'Oro.
 for (const c of [1.5, 2, 5, 20]) {
