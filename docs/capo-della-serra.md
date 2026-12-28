@@ -1,6 +1,6 @@
 # Il Capo che non c'è — Analisi completa del post-promozione
 
-> Documento di progetto, non ancora implementato. Riguarda ciò che arriva dopo il capitolo m5 dell'Arco del Maffucci
+> Documento di progetto, implementato a fasi dalla v5.46.0 alla v5.50.0 (completo). Riguarda ciò che arriva dopo il capitolo m5 dell'Arco del Maffucci
 > (Ascensione V, oggi solo per chi ha il flag `dev`). Va letto insieme a `CLAUDE.md`.
 
 ---

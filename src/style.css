@@ -7350,3 +7350,14 @@ button.excuse-card { cursor: pointer; }
 .court-pill { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 999px; background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.4); font-size: 13px; }
 .winter-sheet .modal-body > * { flex-shrink: 0; }
 .ld-table .ld-seat:last-child:nth-child(even) { grid-column: 1 / -1; }
+
+/* Finale della Stagione d'Oro (v5.50.0) */
+.capo-finale { display: flex; flex-direction: column; gap: 8px; }
+.capo-finale-dudus { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.capo-finale-dudus span {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1;
+  border-radius: 50%; background: #3b2412; color: #fde68a; font-weight: 800; font-size: 0.8em;
+  border: 2px solid #22c55e; animation: capoFinaleIn 0.5s ease backwards;
+}
+@keyframes capoFinaleIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.capo-finale .morning-subcard small { display: block; margin-top: 2px; }

@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.49.0';
+export const APP_VERSION = '5.50.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.49.0',
+    version: '5.50.0',
     tag: 'ATTUALE',
+    title: '👑 Il Capo della Serra per tutti · Stagione d’Oro e Mandati',
+    changes: [
+      '🌿 Il Capo della Serra esce dalla prova: dall’Ascensione V arriva a tutti la chiamata del Maffucci, e chi diventa Capo gioca le 5 Stagioni.',
+      '👑 Quinta Stagione: la Stagione d’Oro. Il Berò vuole comprare il Maffucci, e in 5 capitoli convince il Consiglio, fa il banco, schiva l’ultima Ispezione e mette la firma.',
+      '🌿 Il finale “La Serra dei Dudu”: venti Dudu in serra e nessun altro, il Berò sul trono di casa. Arrivano il titolo 👑 Re della Serra accanto al nome e il trono massimo nella Reggia (corona con le gemme, baldacchino e tappeto d’oro).',
+      '🔱 Mandati: chiusa la Stagione d’Oro, salendo di un grado di Ascensione si apre il Mandato dopo. Si rifanno le 5 Stagioni con richieste più alte (+25% a Mandato) e premi più alti (+50% a Mandato), e arriva un Dudu raro (Dudu d’Oro, Cromato, di Diamante…) che dà +10% di produzione a tutta la serra. Dudu, Medaglie, Scuse e Reggia restano.',
+      '🤝 Assumere un Dudu dal decimo in poi costa sempre 10 Medaglie (prima saliva fino a 19).',
+      '👑 La Corte aperta ora vale per tutti: quando un Re online la apre, chiunque può entrare come ospite.',
+    ],
+  },
+  {
+    version: '5.49.0',
     title: '❄️ Il Capo della Serra · Inverno (in prova)',
     changes: [
       '🧪 Contenuto in prova, per ora visibile solo agli account dev.',

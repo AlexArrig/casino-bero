@@ -176,6 +176,11 @@ import {
   excusePower,
   excuseUpgradeCost,
   excuseValue,
+  rareDuduFor,
+  RARE_DUDU_PROD,
+  mandateNeedScale,
+  mandateRewardScale,
+  MANDATE_FIXED_KEYS,
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
 
@@ -2921,9 +2926,9 @@ export class GameState {
   }
 
   isMaffucciArcOpen() {
-    if (!this.devMode) return false;
+    // v5.50.0: aperto a tutti dall'Ascensione V (devSim resta solo per chi ha il flag dev).
     const m = this.maffucci || this._sanitizeMaffucci(null);
-    return (this.ascensionLevel || 0) >= MAFFUCCI_MIN_ASCENSION || m.devSim;
+    return (this.ascensionLevel || 0) >= MAFFUCCI_MIN_ASCENSION || Boolean(this.devMode && m.devSim);
   }
 
   shouldShowMaffucciCall() {
@@ -3180,6 +3185,8 @@ export class GameState {
       season: Math.max(1, Math.min(CAPO_SEASONS.length, int(src.season, 1) || 1)),
       chapter: Math.max(1, int(src.chapter, 1) || 1),
       mandate: Math.max(1, int(src.mandate, 1) || 1),
+      mandateDone: Boolean(src.mandateDone),
+      mandateAsc: int(src.mandateAsc),
       weekStart: int(src.weekStart),
       weekIndex: int(src.weekIndex),
       weekProd: int(src.weekProd),
@@ -3260,6 +3267,8 @@ export class GameState {
       this._saveLocal();
       this._emit('stateChange');
     }
+    // Mandato chiuso e un grado di Ascensione in più (v5.50.0): si apre il Mandato dopo.
+    if (c.mandateDone && (this.ascensionLevel || 0) > c.mandateAsc) this._openNextCapoMandate();
     return true;
   }
 
@@ -3300,6 +3309,8 @@ export class GameState {
       if (hasOriginal && d.trait !== 'original') p *= 1 + DUDU_TRAITS.original.teamBonus;
       total += p;
     }
+    // Dudu rari dei Mandati (v5.50.0): +10% a tutta la serra ciascuno.
+    total *= 1 + RARE_DUDU_PROD * this.getCapoRareDudus().length;
     return Math.round(total);
   }
 
@@ -3502,7 +3513,7 @@ export class GameState {
       c.burnedNext = [];
       this.notify('🃏 Non ti sei presentato al Consiglio della settimana: il Sospetto sale.', 'error');
     }
-    c.council = c.season >= 2 ? this._rollCapoCouncil() : null;
+    c.council = c.season >= 2 || c.mandate > 1 ? this._rollCapoCouncil() : null;
     c.lastWeek.council = Boolean(c.council);
     this._emit('capoWeek', c.lastWeek);
     this.notify(
@@ -3522,7 +3533,8 @@ export class GameState {
     const ch = season?.chapters.find((x) => x.num === c.chapter) || null;
     const read = (key) => (key === 'dudus' ? c.dudus.length : c.seasonStats[key] || 0);
     const reqs = ch
-      ? ch.reqs.map((r) => {
+      ? ch.reqs.map((r0) => {
+          const r = { ...r0, need: this._capoNeed(r0) };
           const have = Math.min(r.need, read(r.key));
           return { ...r, label: r.label.replace('{n}', formatNum(r.need)), have, done: have >= r.need, progress: `${formatNum(have)}/${formatNum(r.need)}` };
         })
@@ -3554,7 +3566,48 @@ export class GameState {
       retired: this.getCapoRetiredIds(),
       councilPending: Boolean(c.council && !c.council.done),
       excuseCount: Object.keys(c.excuses).length,
+      mandate: c.mandate,
+      mandateDone: c.mandateDone,
+      rares: this.getCapoRareDudus(),
+      king: this.isCapoKing(),
     };
+  }
+
+  // === MANDATI (v5.50.0) ===
+
+  /** Requisito di un capitolo nel Mandato in corso (dal II le quantità crescono). */
+  _capoNeed(r) {
+    if (MANDATE_FIXED_KEYS.includes(r.key)) return r.need;
+    return Math.round(r.need * mandateNeedScale(this.capo?.mandate || 1));
+  }
+
+  /** Re della Serra: ha chiuso la Stagione d'Oro almeno una volta. */
+  isCapoKing() {
+    const c = this.capo;
+    return Boolean(this.isCapoActive() && c && (c.mandateDone || c.mandate > 1));
+  }
+
+  /** Dudu rari arrivati con i Mandati dopo il primo. */
+  getCapoRareDudus() {
+    const m = this.capo?.mandate || 1;
+    const out = [];
+    for (let k = 2; k <= m; k += 1) out.push(rareDuduFor(k));
+    return out;
+  }
+
+  _openNextCapoMandate() {
+    const c = this.capo;
+    c.mandate += 1;
+    c.mandateDone = false;
+    c.season = 1;
+    c.chapter = 1;
+    c.seasonStats = {};
+    c.suspicion = CAPO_SUSPICION.start;
+    const rare = rareDuduFor(c.mandate);
+    this.notify(`👑 Comincia il Mandato ${toRoman(c.mandate)} del Re della Serra! Arriva il ${rare.icon} ${rare.name} (+10% di produzione) e il Consiglio alza le richieste.`, 'win');
+    this._emit('capoMandate', { mandate: c.mandate, rare });
+    this._saveLocal();
+    this._emit('stateChange');
   }
 
   _checkCapoChapter() {
@@ -3564,7 +3617,7 @@ export class GameState {
       const st = this.getCapoStatus();
       if (!st || st.seasonDone || !st.reqs.every((r) => r.done)) break;
       const ch = st.chapter;
-      const reward = this.getScaledPrice(ch.rewardEuro);
+      const reward = this.getScaledPrice(Math.round(ch.rewardEuro * mandateRewardScale(this.capo.mandate)));
       this.money += reward;
       this.totalWon += reward;
       this.capo.medals += ch.medals || 0;
@@ -3575,10 +3628,14 @@ export class GameState {
       this._emit('confetti');
       const seasonDone = !st.season.chapters.some((x) => x.num === this.capo.chapter);
       const card = ch.cardReward ? this._gainExcuseCard(ch.cardReward, { silent: true }) : null;
-      this._emit('capoChapter', { num: ch.num, seasonId: st.season.id, reward, medals: ch.medals || 0, seasonDone, card: card?.id || null });
+      const finale = Boolean(seasonDone && st.season.id === CAPO_SEASONS.length);
+      this._emit('capoChapter', { num: ch.num, seasonId: st.season.id, reward, medals: ch.medals || 0, seasonDone, card: card?.id || null, finale, mandate: this.capo.mandate });
       this.notify(`👑 Capo della Serra · ${st.season.icon} ${st.season.name} · Cap.${ch.num}: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
       if (ch.hireFree) this.hireCapoDudu({ free: true });
-      if (seasonDone) this._advanceCapoSeason();
+      if (finale) {
+        this.capo.mandateDone = true;
+        this.capo.mandateAsc = this.ascensionLevel || 0;
+      } else if (seasonDone) this._advanceCapoSeason();
     }
     if (advanced) {
       this._saveLocal();
@@ -4033,7 +4090,7 @@ export class GameState {
 
   /** Entra nell'Ala Reale: il Capo sempre, gli altri da ospiti della Corte (finché c'è il flag dev, solo i dev). */
   canEnterRoyalWing() {
-    return this.isCapoActive() || (Boolean(this.devMode) && Boolean(this._courtHost));
+    return this.isCapoActive() || Boolean(this._courtHost);
   }
 
   isCourtGuest() {
@@ -4188,11 +4245,18 @@ export class GameState {
     return { ok: true };
   }
 
+  /** DEV: chiude il Mandato e apre subito il successivo (come salire di grado). */
+  devCapoNextMandate() {
+    if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
+    this._openNextCapoMandate();
+    return { ok: true };
+  }
+
   devSkipCapoChapter() {
     if (!this.devMode || !this._ensureCapoStarted()) return { ok: false };
     const st = this.getCapoStatus();
     if (!st?.chapter) return { ok: false };
-    for (const r of st.chapter.reqs) {
+    for (const r of st.reqs) {
       if (r.key === 'dudus') while (this.capo.dudus.length < r.need) this.hireCapoDudu({ free: true });
       else this.capo.seasonStats[r.key] = Math.max(this.capo.seasonStats[r.key] || 0, r.need);
     }
@@ -5751,6 +5815,8 @@ export class GameState {
     const base = this.activeVipTitle ? getVipTitleById(this.activeVipTitle)?.label || '' : '';
     if (this.hasAscension(1)) {
       const ascTag = this.getAscensionLabel();
+      // Re della Serra (v5.50.0): titolo della Stagione d'Oro, al posto di PATRON.
+      if (this.isCapoKing?.()) return base ? `${ascTag} · 👑 RE DELLA SERRA · ${base}` : `${ascTag} · 👑 RE DELLA SERRA`;
       return base ? `${ascTag} · ${base}` : `${ascTag} PATRON`;
     }
     if (this.hasPrestige(3)) {

@@ -321,6 +321,44 @@ export class RoyalWing {
     const crown = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.5, 5), gold);
     crown.position.set(0, 3.35, -0.6);
     g.add(crown);
+    // Trono massimo del Re della Serra (v5.50.0): corona grande con le gemme, baldacchino e
+    // tappeto d'oro. Solo emissivi, niente luci nuove.
+    const max = new THREE.Group();
+    max.visible = false;
+    const glow = (c, i = 0.6) => mat(c, { emissive: c, emissiveIntensity: i, roughness: 0.3, metalness: 0.4 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.07, 8, 20), gold);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(0, 3.55, -0.6);
+    max.add(ring);
+    const gems = [0xef4444, 0x22c55e, 0x3b82f6, 0xa855f7, 0xf59e0b];
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 4), gold);
+      tip.position.set(Math.cos(a) * 0.42, 3.75, -0.6 + Math.sin(a) * 0.42);
+      max.add(tip);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), glow(gems[i], 0.9));
+      gem.position.set(Math.cos(a) * 0.46, 3.55, -0.6 + Math.sin(a) * 0.46);
+      max.add(gem);
+    }
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), glow(0xfde68a, 1.1));
+    orb.position.set(0, 4.05, -0.6);
+    max.add(orb);
+    for (const sx of [-1.25, 1.25]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 10), gold);
+      pole.position.set(sx, 2.2, -0.9);
+      max.add(pole);
+    }
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.14, 1.3), velvet);
+    canopy.position.set(0, 4.05, -0.45);
+    max.add(canopy);
+    const fringe = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.12, 0.04), gold);
+    fringe.position.set(0, 3.94, 0.21);
+    max.add(fringe);
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.02, 3.0), glow(0xd4a017, 0.35));
+    rug.position.set(0, 0.035, 2.7);
+    max.add(rug);
+    g.add(max);
+    this._throneMax = max;
     this.group.add(g);
     this.colliders.push({ minX: 12.0, maxX: 14.3, minZ: 9.3, maxZ: 11.7 });
     const hit = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, 2.6), new THREE.MeshBasicMaterial({ visible: false }));
@@ -385,7 +423,7 @@ export class RoyalWing {
     ctx.font = '30px "Comic Sans MS", Arial';
     ctx.fillStyle = '#bbf7d0';
     ctx.fillText(`💬 ${st.messenger}: "il Consiglio passa ${st.windowHint}"`, 36, 390);
-    ctx.fillText(st.chapter ? `👑 ${st.season.name} · Cap.${st.chapter.num}: ${st.chapter.name}` : `🌷 ${st.season.name} completata!`, 36, 450);
+    ctx.fillText(st.chapter ? `👑 ${st.season.name} · Cap.${st.chapter.num}: ${st.chapter.name}` : st.mandateDone ? '👑 La Serra dei Dudu: sei il Re della Serra!' : `🌷 ${st.season.name} completata!`, 36, 450);
     this._boardTex.needsUpdate = true;
   }
 
@@ -1172,6 +1210,7 @@ export class RoyalWing {
     this._open = capo || Boolean(gameState?.canEnterRoyalWing?.());
     const guest = !capo && this._open;
     this.decor.visible = capo;
+    if (this._throneMax) this._throneMax.visible = Boolean(gameState?.isCapoKing?.());
     const st = capo ? gameState.getCapoStatus() : null;
     this._drawBoard(st);
     // Ospiti: i Dudu dal Due in su, i più recenti nella Sala del Trono (3), gli altri a tavola nei Banchetti (6).

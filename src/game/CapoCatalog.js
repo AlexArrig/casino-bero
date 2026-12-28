@@ -1,4 +1,4 @@
-// === IL CAPO CHE NON C'È (v5.46.0, contenuto DEV) ===
+// === IL CAPO CHE NON C’È (v5.46.0, aperto a tutti dalla v5.50.0) ===
 // Dopo il capitolo m5 del Maffucci il Berò è il Capo della Serra. L'Ex Capo è stato licenziato
 // perché mandava tutti a casa; il Berò vuole fare lo stesso, ma senza farsi beccare.
 // Due barre: 🌿 Produzione (quota della settimana) e 👁️ Sospetto del Consiglio.
@@ -50,7 +50,8 @@ export const CAPO_RETIREMENTS = [
 
 /** Medaglie per assumere il prossimo Dudu (Dudu Due arriva gratis con il Cap.2). */
 export function duduHireCost(currentCount) {
-  return Math.max(2, currentCount);
+  // v5.50.0: dal decimo Dudu costa sempre 10 Medaglie (prima saliva fino a 19).
+  return Math.min(10, Math.max(2, currentCount));
 }
 
 /** Effetti della giornata sul Sospetto (0–100). */
@@ -398,9 +399,113 @@ export const CAPO_SEASONS = [
       },
     ],
   },
+  {
+    id: 5,
+    icon: '👑',
+    name: 'Stagione d’Oro',
+    intro: 'Il Berò ha un piano: comprare il Maffucci. Non per lavorarci, ovviamente, ma per riempirlo di Dudu e governarlo dal trono di casa. Il Consiglio ride. Per ora.',
+    chapters: [
+      {
+        num: 1,
+        icon: '💼',
+        name: 'L’Offerta al Consiglio',
+        story: 'Il Berò si presenta al Consiglio con una cartellina vuota e un sorriso pieno: “Vi compro la serra.” Prima però deve dimostrare che la serra rende.',
+        rewardEuro: 140000,
+        medals: 8,
+        hireFree: true,
+        reqs: [
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 2500, hint: '📱 Serra › più Dudu, più piante' },
+          { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 3, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimana in quota', need: 1, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🏦',
+        name: 'Il Prestito del Banco',
+        story: 'Servono soldi, tanti. Il Berò apre il Banco del Re tutte le sere e sfida il Consiglio ai dadi: ogni frottola ben raccontata è un mattone del Maffucci.',
+        rewardEuro: 160000,
+        medals: 8,
+        hireFree: true,
+        reqs: [
+          { key: 'kingBank', label: 'Fai il banco per {n} mani', need: 5, hint: '♠️ Sala dei Banchetti › Banco del Re' },
+          { key: 'liarWins', label: 'Vinci {n} sfide al Bugiardo', need: 3, hint: '🎲 Sala dei Banchetti › la tavola dei consiglieri' },
+          { key: 'towerHigh', label: 'Incassa {n} torri da almeno 6 piani', need: 2, hint: '🚜 Giardino d’Inverno › Torre di Bancali' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🕵️',
+        name: 'L’Ultima Ispezione',
+        story: 'Il Consiglio manda l’Ispettore per l’ultima volta: se trova il Berò a dormire, addio Maffucci. Il Berò dorme lo stesso, ma con un occhio aperto.',
+        rewardEuro: 180000,
+        medals: 10,
+        hireFree: true,
+        cardReward: 'neve_liberty',
+        reqs: [
+          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 3, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
+          { key: 'fakeWorkWins', label: 'Vinci {n} partite a Fingi di Lavorare', need: 3, hint: '🕵️ Fingi di Lavorare › supera almeno 8 passaggi' },
+          { key: 'naps', label: 'Fai {n} Pisolini Furtivi', need: 3, hint: '😴 Chaise longue dei Banchetti, amaca del Giardino o poltrona dell’ufficio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🖋️',
+        name: 'La Firma',
+        story: 'Il Consiglio, sfinito, accetta. Manca solo la firma: il Berò la mette con la penna d’oro, seduto sul trono, mentre i Dudu applaudono dal parcheggio.',
+        rewardEuro: 220000,
+        medals: 10,
+        hireFree: true,
+        cardReward: 'spese_natale',
+        reqs: [
+          { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 16, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 3000, hint: '📱 Serra › più Dudu, più piante' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimane in quota', need: 2, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+        ],
+      },
+      {
+        num: 5,
+        icon: '🌿',
+        name: 'La Serra dei Dudu',
+        story: 'Venti Dudu in serra, nessun altro. Il Maffucci è del Berò, il Berò è sul trono di casa e la serra va avanti da sola. Il sogno di una vita.',
+        rewardEuro: 300000,
+        medals: 12,
+        finale: true,
+        reqs: [
+          { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 20, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimane in quota', need: 3, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+          { key: 'throne', label: 'Siediti sul trono a firmare', need: 1, hint: '👑 Sala del Trono › il trono del Berò' },
+        ],
+      },
+    ],
+  },
 ];
 
-export const CAPO_NEXT_SEASON_TEXT = '🌟 La Stagione d’Oro del Capo arriva con il prossimo aggiornamento: il gran finale, “La Serra dei Dudu”.';
+// === MANDATI (v5.50.0) ===
+// Finita la Stagione d'Oro si chiude il Mandato. Il Mandato dopo si apre salendo di un grado di
+// Ascensione: si rifanno le 5 Stagioni con richieste e premi più alti e arriva un Dudu raro.
+export const CAPO_NEXT_SEASON_TEXT = '👑 Hai chiuso il Mandato: sali di un grado di Ascensione per aprire il prossimo.';
+export const RARE_DUDUS = [
+  { id: 'gold', icon: '✨', name: 'Dudu d’Oro' },
+  { id: 'chrome', icon: '🪩', name: 'Dudu Cromato' },
+  { id: 'diamond', icon: '💎', name: 'Dudu di Diamante' },
+  { id: 'rainbow', icon: '🌈', name: 'Dudu Arcobaleno' },
+  { id: 'cosmic', icon: '🌌', name: 'Dudu Cosmico' },
+];
+/** Il Dudu raro del Mandato n (dal II in poi): dopo il quinto ricominciano, con il numero. */
+export function rareDuduFor(mandate) {
+  const i = Math.max(0, mandate - 2);
+  const base = RARE_DUDUS[i % RARE_DUDUS.length];
+  const round = Math.floor(i / RARE_DUDUS.length);
+  return { ...base, name: round ? `${base.name} ${round + 1}` : base.name };
+}
+/** Ogni Dudu raro: +10% alla produzione di tutta la serra. */
+export const RARE_DUDU_PROD = 0.1;
+/** Richieste dei capitoli e premi nei Mandati dopo il primo. */
+export const mandateNeedScale = (mandate = 1) => 1 + 0.25 * Math.max(0, mandate - 1);
+export const mandateRewardScale = (mandate = 1) => 1 + 0.5 * Math.max(0, mandate - 1);
+/** Chiavi che non crescono col Mandato: azioni da fare una volta, settimane e numero di Dudu (max 20). */
+export const MANDATE_FIXED_KEYS = ['dudus', 'weeksOk', 'garden', 'gallery', 'throne', 'banquet', 'court'];
 
 export function getCapoSeason(id = 1) {
   return CAPO_SEASONS.find((s) => s.id === id) || null;
