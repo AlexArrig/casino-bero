@@ -125,6 +125,7 @@ import {
   getHouseThemeById,
   getPatronMegaItemById,
   getPatronTalentById,
+  PATRON_TALENTS,
   getPolpoPactById,
   toRoman,
 } from './AscensionCatalog.js';
@@ -2457,6 +2458,18 @@ export class GameState {
       'info'
     );
     return refund;
+  }
+
+  /** v5.60.3: c'è qualcosa da comprare con i Punti Patron (Talento o potenziamento di Reliquia)? */
+  canSpendPatronPoints() {
+    const pts = this.patronPoints || 0;
+    if (pts <= 0) return false;
+    if (PATRON_TALENTS.some((t) => !this.hasPatronTalent(t.id) && t.cost <= pts)) return true;
+    if (this.isLegendUnlocked?.() && pts >= RELIC_UPGRADE_COST) {
+      const relics = this._legendState().relics || {};
+      return Object.entries(relics).some(([id, lv]) => lv > 0 && lv < RELIC_MAX_LEVEL && !isLegendaryRelic(id));
+    }
+    return false;
   }
 
   buyPatronTalent(talentId) {

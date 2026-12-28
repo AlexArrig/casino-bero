@@ -7508,3 +7508,8 @@ button.excuse-card { cursor: pointer; }
 .juve-tactic-row .stake-btn { flex: 1 1 0; min-width: 90px; }
 @media (pointer: coarse) { .shooter-radar { top: 12px; bottom: auto; width: 100px; height: 100px; } .race-map { width: 120px; height: 120px; } }
 @media (max-width: 760px) { .race-map { top: 70px; width: 110px; height: 110px; } .race-hud { gap: 4px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 120px); } .race-hud > div { min-width: 0; padding: 3px 7px; } }
+
+/* v5.60.3: Punti Patron da spendere → scheda Ascensione verde */
+.meal-tab.patron-ready { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e, 0 0 12px rgba(34,197,94,0.55); color: #bbf7d0; animation: patron-ready-glow 1.6s ease-in-out infinite alternate; }
+.meal-tab.patron-ready.active { background: linear-gradient(180deg, rgba(34,197,94,0.35), rgba(21,128,61,0.35)); }
+@keyframes patron-ready-glow { from { box-shadow: 0 0 0 1px #22c55e, 0 0 6px rgba(34,197,94,0.35); } to { box-shadow: 0 0 0 1px #22c55e, 0 0 16px rgba(34,197,94,0.75); } }

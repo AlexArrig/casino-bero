@@ -578,7 +578,7 @@ export class ProgressionModal {
 
         <div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'chapters' ? 'active' : ''}" data-action="tab" data-tab="chapters"><span>🏆 Capitoli${gs.hasClaimableChapter() ? '!' : ''}</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'ascension' ? 'active' : ''}" data-action="tab" data-tab="ascension"><span>🔱 Ascensione${gs.canAscend() || (gs.patronPoints || 0) > 0 ? '!' : ''}</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'ascension' ? 'active' : ''} ${gs.canSpendPatronPoints() ? 'patron-ready' : ''}" data-action="tab" data-tab="ascension"><span>🔱 Ascensione${gs.canSpendPatronPoints() ? ` · ${gs.patronPoints} 🪙` : gs.canAscend() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'npcs' ? 'active' : ''}" data-action="tab" data-tab="npcs"><span>🤝 NPC</span></button>
           <button type="button" class="meal-tab ${this.tab === 'recipes' ? 'active' : ''}" data-action="tab" data-tab="recipes"><span>📖 Ricette${gs.hasClaimableRecipeMilestone() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'calendar' ? 'active' : ''}" data-action="tab" data-tab="calendar"><span>📅 Eventi</span></button>

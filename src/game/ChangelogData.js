@@ -1,10 +1,17 @@
-export const APP_VERSION = '5.60.2';
+export const APP_VERSION = '5.60.3';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.60.3',
+    tag: 'ATTUALE',
+    title: '🔱 Punti Patron in vista',
+    changes: [
+      '🟢 Nella Carriera la scheda Ascensione si illumina di verde e mostra i tuoi 🪙 quando hai abbastanza Punti Patron per un Talento o per potenziare una Reliquia.',
+    ],
+  },
+  {
     version: '5.60.2',
     title: '🎵 Nuove canzoni nella Radio del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Nuova canzone nella Radio del Berò: “Il Mistero di Piano di Mòmmio”.',
     ],
