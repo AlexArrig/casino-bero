@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.45.5`
+- **Versione attuale:** `v5.45.6`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,9 +62,9 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.45.5) + script build/deploy
+├── package.json                  # Versione corrente (5.45.6) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
-├── public/                       # Audio soundtrack MP3, voci del Berò in audio/voci/ (inps.mp3: `sound` 'inps' a inizio malattia/infortunio/incidente, volume 0,6), emblema SSL, asset statici
+├── public/                       # Audio soundtrack MP3, voci del Berò in audio/voci/ (inps.mp3: `sound` 'inps' a inizio malattia/infortunio/incidente, volume legato alla barra della musica), emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
 ├── tools/
 │   ├── add-songs.mjs             # Aggiunge gli MP3 di canzoni-nuove/ a src/game/data/soundtrack.json + versione/changelog
@@ -84,7 +84,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── InputManager.js       # Keyboard/Mouse PointerLock + Touch look/move/jump
     │   ├── GamepadController.js  # Supporto controller (Xbox/PS/Standard Gamepad API + rumble)
     │   ├── SettingsManager.js    # Scale UI separata Desktop/Mobile, qualità grafica, radar, multiplayerMode
-    │   ├── SoundManager.js       # SFX WebAudio, musica anni '30 (slider volume), Radio MP3 + stazioni online, voci registrate `playVoiceClip` (abbassa musica/radio)
+    │   ├── SoundManager.js       # SFX WebAudio, musica anni '30 (slider volume), Radio MP3 + stazioni online, voci registrate `playVoiceClip` (abbassa musica/radio; dalla `v5.45.6` volume = barra musica × `RADIO_MAX_VOLUME` × allineamento dB: `VOICE_CLIPS` con `rmsDb` misurato, portato a `RADIO_SONGS_RMS_DB` −18,3 + `VOICE_HEADROOM_DB` 2; nuove voci: misurare il dB RMS e aggiungerle lì)
     │   ├── CloudSync.js          # Auth, cloud save debounced, leaderboard, records, recovery codes, admin API
     │   ├── LobbyClient.js        # Client WebSocket verso /api/lobby/ws con reconnect esponenziale e 10Hz sync
     │   └── VersionWatcher.js     # Polling /api/version; dalla v5.34.3 `onUpdateDetected` in main.js mostra solo un avviso

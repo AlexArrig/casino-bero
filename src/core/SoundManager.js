@@ -14,6 +14,14 @@ const RADIO_SHUFFLE_KEY = 'casino_bero_radio_shuffle_v1';
 const RADIO_REPEAT_KEY = 'casino_bero_radio_repeat_v1';
 const BGM_MAX_GAIN = 0.15;
 const RADIO_MAX_VOLUME = 0.85;
+// Voci registrate (v5.45.6): misurate in dB RMS (parti non silenziose) e portate al livello delle
+// canzoni della Radio (−18,3 dB in media) più VOICE_HEADROOM_DB, così si sentono sopra la musica
+// abbassata senza staccare troppo. Il volume segue la barra della musica come la Radio.
+const RADIO_SONGS_RMS_DB = -18.3;
+const VOICE_HEADROOM_DB = 2;
+const VOICE_CLIPS = {
+  inps: { url: '/audio/voci/inps.mp3', rmsDb: -9.8 },
+};
 
 function midiToHz(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -1233,11 +1241,14 @@ export class SoundManager {
    * in Re Maggiore con arpeggio d'archi barocco, coro a 4 voci, ottoni e timpani.
    */
   /**
-   * Voce registrata (v5.45.4): suona un MP3 una volta, a volume moderato, e intanto abbassa
-   * musica e radio. Segue il muto del gioco.
+   * Voce registrata (v5.45.4): suona un MP3 una volta e intanto abbassa musica e radio. Segue il
+   * muto del gioco e, dalla v5.45.6, la barra della musica, allineata in dB alle canzoni.
    */
-  playVoiceClip(url, { volume = 0.6 } = {}) {
+  playVoiceClip(url, { rmsDb = RADIO_SONGS_RMS_DB } = {}) {
     if (this.muted || typeof Audio === 'undefined') return;
+    const matchGain = Math.pow(10, (RADIO_SONGS_RMS_DB + VOICE_HEADROOM_DB - rmsDb) / 20);
+    const volume = this.musicVolume * RADIO_MAX_VOLUME * matchGain;
+    if (volume <= 0.001) return;
     try {
       this._voiceAudio?.pause();
       const audio = new Audio(url);
@@ -1278,7 +1289,7 @@ export class SoundManager {
 
   /** Il Berò e il suo abbonamento all'INPS: all'inizio di malattia e infortunio. */
   playInpsVoice() {
-    this.playVoiceClip('/audio/voci/inps.mp3', { volume: 0.6 });
+    this.playVoiceClip(VOICE_CLIPS.inps.url, { rmsDb: VOICE_CLIPS.inps.rmsDb });
   }
 
   playChampionsAnthem() {

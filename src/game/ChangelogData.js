@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.45.5';
+export const APP_VERSION = '5.45.6';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.5',
+    version: '5.45.6',
     tag: 'ATTUALE',
+    title: '🔉 Voce del Berò al volume giusto',
+    changes: [
+      '🎚️ La voce dell’INPS ora segue la barra del volume della musica, come la Radio.',
+      '📏 Misurata in decibel: era circa 8,5 dB più forte delle canzoni della Radio, ora le supera di appena 2 dB, giusto per sentirla sopra la musica abbassata.',
+      '🔇 Con la barra della musica a zero la voce non suona.',
+    ],
+  },
+  {
+    version: '5.45.5',
     title: '🎙️ Il Berò e il suo abbonamento all’INPS',
     changes: [
       '🤒 Quando parte una malattia o un infortunio (anche l’incidente col Liberty) si sente la voce del Berò che ricorda il suo abbonamento all’INPS. Registrata con il cordiale supporto diretto del Berò!',
