@@ -7089,3 +7089,9 @@ body.mobile-ui .chat-log {
 
 /* Ruota Pazza: Salta (v5.42.0) */
 .cw-skip-btn { width: 100%; margin-top: 10px; }
+
+/* Ruota Pazza (v5.42.2): la ruota gira dentro una cornice rotonda ferma, così i suoi angoli
+   non escono dal riquadro e la finestra non si allarga; i numeri che scorrono hanno larghezza fissa. */
+.cw-wheel-clip { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px #3b1e42, 0 8px 30px rgba(0, 0, 0, 0.5); }
+.cw-wheel-wrap { contain: layout; }
+.cw-mult-box b { display: inline-block; min-width: 4.2ch; }
