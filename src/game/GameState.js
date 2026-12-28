@@ -1,6 +1,6 @@
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { formatMoney } from './utils/MoneyFormat.js';
-import { playKingBankRound as playKingBankRoundEngine, kingBankPayout } from './KingBankEngine.js';
+import { playKingBankRound as playKingBankRoundEngine, kingBankPayout, dealGuestHand, drawBankCard, finishGuestHand, handTotal } from './KingBankEngine.js';
 import {
   LEGEND_MIN_ASCENSION,
   RELIC_MAX_LEVEL,
@@ -38,6 +38,9 @@ import {
   NAP_RULES,
   FAKE_WORK,
   ROYAL_STAKE_MULT,
+  PALLET_TOWER,
+  LIAR_DICE,
+  KING_BANK,
   pickPrize,
   rankFromXp,
   rankPlayWeight,
@@ -3195,7 +3198,12 @@ export class GameState {
         inspector: Boolean(today.inspector),
         banquet: Boolean(today.banquet),
         garden: Boolean(today.garden),
+        court: Boolean(today.court),
+        gallery: Boolean(today.gallery),
+        liarCard: Boolean(today.liarCard),
+        bankGuests: int(today.bankGuests),
       },
+      courtOpen: Boolean(src.courtOpen),
       window: src.window && typeof src.window === 'object' ? { day: int(src.window.day), band: String(src.window.band || ''), from: int(src.window.from), to: int(src.window.to) } : null,
       excuses: (() => {
         const out = {};
@@ -3256,7 +3264,7 @@ export class GameState {
   }
 
   _resetCapoToday() {
-    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false };
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, gallery: false, liarCard: false, bankGuests: 0 };
   }
 
   _rollCapoWindow() {
@@ -3591,7 +3599,7 @@ export class GameState {
   /** Conta un'azione del Capo per i capitoli (es. 'banquet' entrando nella Sala dei Banchetti). */
   trackCapo(key, n = 1) {
     if (!this.isCapoActive() || !this._ensureCapoStarted()) return;
-    if (key === 'banquet' || key === 'garden') {
+    if (key === 'banquet' || key === 'garden' || key === 'court' || key === 'gallery') {
       if (this.capo.today[key]) return;
       this.capo.today[key] = true;
     }
@@ -3617,8 +3625,8 @@ export class GameState {
     return { id, level: cur + 1, isNew: !cur };
   }
 
-  _randomExcuseId({ unowned = false } = {}) {
-    const ids = Object.keys(EXCUSE_CARDS).filter((id) => !unowned || !this.capo.excuses[id]);
+  _randomExcuseId({ unowned = false, rare = false } = {}) {
+    const ids = Object.keys(EXCUSE_CARDS).filter((id) => Boolean(EXCUSE_CARDS[id].rare) === rare && (!unowned || !this.capo.excuses[id]) && (!rare || (this.capo.excuses[id] || 0) < EXCUSE_MAX_LEVEL));
     return ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
   }
 
@@ -3948,6 +3956,156 @@ export class GameState {
     this.trackCapoRoyal(game);
     this._capoGameSettle(game, stake, payout, minutes ?? GAME_MINUTES[game] ?? 3);
     return { ok: true, stake, payout, delta: payout - stake };
+  }
+
+  // === CAPO DELLA SERRA · INVERNO (v5.49.0) ===
+
+  /** Torre di Bancali: floors = piani incassati (0 = crollata). */
+  recordPalletTowerRound(stakeEuro, floors) {
+    const chk = this._capoGameStake(stakeEuro, this.getMaxGameBet());
+    if (!chk.ok) return chk;
+    const { stake, ratio } = chk;
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const n = Math.max(0, Math.min(PALLET_TOWER.floors, Math.floor(floors || 0)));
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    const raw = stake * PALLET_TOWER.pays[n];
+    const payout = raw > 0 ? Math.max(1, Math.round(raw * ratio * winMult)) : 0;
+    this._capoStat('tower');
+    if (n >= 6) this._capoStat('towerHigh');
+    this._capoGameSettle('palletTower', stake, payout, GAME_MINUTES.palletTower);
+    return { ok: true, stake, payout, delta: payout - stake, floors: n };
+  }
+
+  /** Il Bugiardo del Consiglio: outcome 'win' (sfida vinta) | 'lose' | 'side' (sfida tra consiglieri). */
+  recordLiarRound(stakeEuro, outcome) {
+    const chk = this._capoGameStake(stakeEuro, this.getMaxGameBet());
+    if (!chk.ok) return chk;
+    const { stake, ratio } = chk;
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    const res = outcome === 'win' ? 'win' : outcome === 'side' ? 'side' : 'lose';
+    const payout = res === 'win' ? Math.max(1, Math.round(stake * LIAR_DICE.winPays * ratio * winMult)) : res === 'side' ? Math.round(stake * LIAR_DICE.sidePays) : 0;
+    this._capoStat('liar');
+    let card = null;
+    if (res === 'win') {
+      this._capoStat('liarWins');
+      // Una carta Scusa rara al giorno.
+      if (!this.capo.today.liarCard) {
+        const id = this._randomExcuseId({ rare: true });
+        if (id) {
+          this.capo.today.liarCard = true;
+          card = { ...this._gainExcuseCard(id, { silent: true }), name: EXCUSE_CARDS[id].name };
+        }
+      }
+    }
+    this._capoGameSettle('liar', stake, payout, GAME_MINUTES.liar);
+    return { ok: true, stake, payout, delta: payout - stake, outcome: res, card };
+  }
+
+  /** Corte aperta: il portone d'oro si apre agli amici online (stato mandato alla lobby). */
+  isCapoCourtOpen() {
+    return this.isCapoActive() && Boolean(this.capo.courtOpen);
+  }
+
+  setCapoCourt(open) {
+    if (!this.isCapoActive()) return { ok: false };
+    this.capo.courtOpen = Boolean(open);
+    if (this.capo.courtOpen) this.trackCapo('court');
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, open: this.capo.courtOpen };
+  }
+
+  /** Il Re online con la Corte aperta (dalla lobby): { id, name } oppure null. Non salvato. */
+  setCourtHost(host) {
+    const prev = this._courtHost?.id || null;
+    this._courtHost = host?.id ? { id: String(host.id), name: String(host.name || 'il Re') } : null;
+    if ((this._courtHost?.id || null) !== prev) this._emit('stateChange');
+  }
+
+  getCourtHost() {
+    return this._courtHost || null;
+  }
+
+  /** Entra nell'Ala Reale: il Capo sempre, gli altri da ospiti della Corte (finché c'è il flag dev, solo i dev). */
+  canEnterRoyalWing() {
+    return this.isCapoActive() || (Boolean(this.devMode) && Boolean(this._courtHost));
+  }
+
+  isCourtGuest() {
+    return !this.isCapoActive() && this.canEnterRoyalWing();
+  }
+
+  /** Ospite al Banco del Re: una mano con le sue puntate e la sua economia. */
+  startGuestBankHand(stakeEuro) {
+    if (!this.isCourtGuest()) return { ok: false, reason: 'Il Banco del Re accetta ospiti solo con la Corte aperta.' };
+    if (this._guestBank && !this._guestBank.hand.done) return { ok: true, hand: this._guestBank.hand };
+    if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
+    if (this.isSleepyTime()) return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}: è ora di andare a letto.` };
+    const requested = Math.max(0, Math.floor(Number(stakeEuro) || 0));
+    const stake = Math.min(this.getMaxGameBet(), requested);
+    if (stake <= 0 || !this.canAfford(stake)) return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
+    this.markGameplayAction();
+    if (this.weekly) this.weekly.gamesPlayed += 1;
+    this.money -= stake;
+    this._guestBank = { stake, ratio: stake / requested, hand: dealGuestHand(Math.random) };
+    this._emit('chipsChange', { chips: this.money, delta: -stake });
+    if (this._guestBank.hand.done) return { ok: true, hand: this._guestBank.hand, end: this._finishGuestBank() };
+    return { ok: true, hand: this._guestBank.hand };
+  }
+
+  guestBankHit() {
+    const g = this._guestBank;
+    if (!g || g.hand.done) return null;
+    g.hand.cards.push(drawBankCard(Math.random));
+    if (handTotal(g.hand.cards).total >= 21) return { hand: g.hand, end: this._finishGuestBank() };
+    return { hand: g.hand };
+  }
+
+  guestBankStand() {
+    const g = this._guestBank;
+    if (!g || g.hand.result) return null;
+    return { hand: g.hand, end: this._finishGuestBank() };
+  }
+
+  _finishGuestBank() {
+    const g = this._guestBank;
+    const res = finishGuestHand(Math.random, g.hand);
+    const winMult = this.getMercoldiMultiplier() * minigameWinMultiplier(this.getEffortMultiplier());
+    const payout = res.mult > 1 ? Math.max(1, Math.round(g.stake * res.mult * g.ratio * winMult)) : Math.round(g.stake * res.mult);
+    if (payout > 0) {
+      this.money += payout;
+      this.totalWon += Math.max(0, payout - g.stake);
+    }
+    this._emit('sound', payout > g.stake ? 'win' : payout === g.stake ? 'click' : 'loss');
+    this.recordLedger('kingBank', { spent: g.stake, won: payout, play: true });
+    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(GAME_MINUTES.kingBank);
+    this._emit('chipsChange', { chips: this.money, delta: payout });
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ...res, stake: g.stake, payout, delta: payout - g.stake };
+  }
+
+  /** Il Re riceve la commissione per la mano di un ospite (sulla sua economia, mai soldi dell'ospite). */
+  receiveCourtBankHand(guestName) {
+    if (!this.isCapoCourtOpen()) return null;
+    const t = this.capo.today;
+    if ((t.bankGuests || 0) >= KING_BANK.guestCommissionsPerDay) return { capped: true, name: guestName };
+    t.bankGuests = (t.bankGuests || 0) + 1;
+    const presets = this.getGameBetPresets();
+    const fee = Math.max(1, Math.round(presets[presets.length - 1] * KING_BANK.guestCommission));
+    this.money += fee;
+    this._capoStat('bankGuests');
+    this._emit('chipsChange', { chips: this.money, delta: fee });
+    if (!this._checkCapoChapter()) {
+      this._saveLocal();
+      this._emit('stateChange');
+    }
+    return { fee, name: guestName };
   }
 
   /** Passa alla Stagione dopo (con la sua storia). */
@@ -4586,6 +4744,7 @@ export class GameState {
       nap: { icon: '😴', name: 'Pisolino Furtivo', minMult: 4 },
       fakeWork: { icon: '🕵️', name: 'Fingi di Lavorare', minMult: 2 },
       kingBank: { icon: '♠️', name: 'Banco del Re', minMult: 1.6 },
+      palletTower: { icon: '🚜', name: 'Torre di Bancali', minMult: 3 },
     };
     if (!(spent > 0) || !(won > spent)) return;
     const game = BIG_WIN_GAMES[category] || RANKED_GAMES.find((g) => g.key === category);

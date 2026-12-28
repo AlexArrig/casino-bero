@@ -184,11 +184,22 @@ export class LobbyClient {
       this._emit('playersChange', { players: this.remotePlayers, count: this.getOnlineCount() });
       this._emit('connectionChange', { connected: true, count: this.getOnlineCount() });
       this._emit('chatHistory', Array.isArray(msg.chat) ? msg.chat.filter(isChatMessage) : []);
+      this._emit('portraits', Array.isArray(msg.portraits) ? msg.portraits.filter((p) => p?.id && p.id !== this.selfId) : []);
       return;
     }
 
     if (msg.type === 'chat' && isChatMessage(msg.msg)) {
       this._emit('chat', { ...msg.msg, isMine: msg.msg.fromId === this.selfId });
+      return;
+    }
+
+    if (msg.type === 'portrait' && msg.portrait?.id && msg.portrait.id !== this.selfId) {
+      this._emit('portrait', msg.portrait);
+      return;
+    }
+
+    if (msg.type === 'bank_hand' && msg.fromId && msg.fromId !== this.selfId) {
+      this._emit('bankHand', { fromId: msg.fromId, fromName: msg.fromName || 'Ospite', guest: Boolean(msg.guest), text: String(msg.text || '') });
       return;
     }
 
@@ -276,7 +287,7 @@ export class LobbyClient {
     const av = state.avatar || {};
     const avSig = `${av.s || 'auto'}.${av.h || 'none'}.${av.g || 'none'}.${av.a || 'none'}.${av.p || 'none'}.${av.hr || 'auto'}`;
     const moneyBucket = Math.round((state.money || 0) / 10) * 10;
-    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${moneyBucket}|${state.hasJeep ? 1 : 0}|${state.achievementsCount || 0}|${avSig}`;
+    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${moneyBucket}|${state.hasJeep ? 1 : 0}|${state.achievementsCount || 0}|${avSig}|${state.isCapo ? 1 : 0}${state.court ? 1 : 0}`;
     const posSig = `${rx},${ry},${rz},${ryaw},${state.moving ? 1 : 0},${state.sprinting ? 1 : 0},${state.grounded === false ? 0 : 1}`;
     const fullSig = `${posSig}|${metaSig}`;
 
@@ -308,6 +319,8 @@ export class LobbyClient {
           playtimeSeconds: Math.floor(state.playtimeSeconds || 0),
           hasJeep: Boolean(state.hasJeep),
           achievementsCount: Math.round(state.achievementsCount || 0),
+          isCapo: Boolean(state.isCapo),
+          court: Boolean(state.isCapo && state.court),
           avatar: {
             s: av.s || 'auto',
             h: av.h || 'none',
@@ -320,6 +333,17 @@ export class LobbyClient {
       );
     } catch {
       // ignora
+    }
+  }
+
+  /** Ospite della Corte: manda al Re il risultato della sua mano al Banco del Re (v5.49.0). */
+  sendBankHand(hostId, text) {
+    if (!hostId || !this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'bank_hand', hostId, text: String(text || '').slice(0, 60) }));
+      return true;
+    } catch {
+      return false;
     }
   }
 

@@ -51,6 +51,8 @@ export const LEDGER_CATEGORIES = [
   { id: 'nap', icon: '😴', label: 'Pisolino Furtivo' },
   { id: 'fakeWork', icon: '🕵️', label: 'Fingi di Lavorare' },
   { id: 'kingBank', icon: '♠️', label: 'Banco del Re' },
+  { id: 'palletTower', icon: '🚜', label: 'Torre di Bancali' },
+  { id: 'liar', icon: '🎲', label: 'Il Bugiardo del Consiglio' },
   { id: 'scratch', icon: '🎟️', label: 'Gratta e Vinci IP' },
   { id: 'vipWheel', icon: '🎡', label: 'Ruota VIP' },
   { id: 'vipHighRoller', icon: '💎', label: 'Tavolo High-Roller' },

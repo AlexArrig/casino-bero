@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildDudu, animateDudu, setDuduTag, faceDuduTag } from './DuduBuilder.js';
 import { DUDU_TRAITS, duduName, ALIBI_DESK } from '../CapoCatalog.js';
 import { formatNum } from '../utils/MoneyFormat.js';
+import { toRoman } from '../AscensionCatalog.js';
 
 // === LA REGGIA DEL BERÒ (v5.46.0, contenuto DEV) ===
 // 1) Arredo da Re nelle 4 stanze di sempre: solo decorazioni senza collisioni, così chi non è
@@ -255,9 +256,9 @@ export class RoyalWing {
       this._interact(panel, {
         stationType: 'royal_door',
         name: 'Ala Reale del Berò',
-        getPrompt: (gs) => (gs.isCapoActive?.() ? '👑 Ala Reale del Berò' : '🔒 Ala Reale del Berò · solo per il Capo della Serra'),
+        getPrompt: (gs) => (gs.isCapoActive?.() ? '👑 Ala Reale del Berò' : gs.isCourtGuest?.() ? `🎩 Ala Reale · Corte aperta da ${gs.getCourtHost()?.name || 'un Re'}` : '🔒 Ala Reale del Berò · solo per il Capo della Serra'),
         interact: (gs) => {
-          if (!gs.isCapoActive?.()) gs.notify('🔒 L’Ala Reale è del Capo della Serra. Un giorno, forse…', 'info');
+          if (!gs.canEnterRoyalWing?.()) gs.notify('🔒 L’Ala Reale è del Capo della Serra. Si entra da ospiti quando un Re online apre la Corte.', 'info');
         },
       });
     }
@@ -328,8 +329,9 @@ export class RoyalWing {
     this._interact(hit, {
       stationType: 'royal_throne',
       name: 'Trono del Berò',
-      getPrompt: (gs, isTouch = false) => (isTouch ? '👑 Siediti sul trono' : '[E] o [Click] 👑 Siediti sul trono del Berò'),
+      getPrompt: (gs, isTouch = false) => (gs.isCourtGuest?.() ? (isTouch ? '📸 Foto sul trono' : '[E] o [Click] 📸 Fatti la foto sul trono') : isTouch ? '👑 Siediti sul trono' : '[E] o [Click] 👑 Siediti sul trono del Berò'),
       interact: (gs) => {
+        if (gs.isCourtGuest?.()) return this.callbacks.onThronePhoto?.();
         const r = gs.sitOnCapoThrone?.();
         if (r?.message) gs.notify(r.message, r.ok && !r.already ? 'win' : 'info');
       },
@@ -388,18 +390,148 @@ export class RoyalWing {
   }
 
   /** Galleria dei Ritratti (si riempie nella Fase 4): per ora i ritratti del Berò. */
+  /**
+   * Galleria dei Ritratti vivi (v5.49.0): 8 cornici sul muro Sud. In ognuna un amico offline
+   * (ultimo stato salvato dal server) come mini-avatar che rifà la sua ultima attività.
+   */
   _buildGallery() {
-    const tex = crestTex('BERÒ', 'CAPO DELLA SERRA');
     const gold = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
-    for (let i = 0; i < 3; i += 1) {
-      const x = 7.6 + i * 2.2;
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.8, 0.08), gold);
-      frame.position.set(x, 2.6, THRONE_ROOM.maxZ - 0.24);
-      this.group.add(frame);
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.6), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
-      pic.position.set(x, 2.6, THRONE_ROOM.maxZ - 0.29);
-      pic.rotation.y = Math.PI;
-      this.group.add(pic);
+    const velvet = mat(0x3b0a12, { roughness: 0.95 });
+    const empty = crestTex('BERÒ', 'CAPO DELLA SERRA');
+    const z = THRONE_ROOM.maxZ - 0.2; // faccia del muro Sud (il muro è spesso 0,2)
+    this._portraitSlots = [];
+    for (let i = 0; i < 8; i += 1) {
+      const x = 6.35 + i * 1.08;
+      const cy = 2.3;
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.12), velvet);
+      back.position.set(x, cy, z - 0.02);
+      back.rotation.y = Math.PI;
+      this.group.add(back);
+      const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.95), new THREE.MeshStandardMaterial({ map: empty, roughness: 0.6 }));
+      crest.position.set(x, cy, z - 0.035);
+      crest.rotation.y = Math.PI;
+      this.group.add(crest);
+      for (const [sx, sy, px, py] of [
+        [1.04, 0.07, 0, 0.6],
+        [1.04, 0.07, 0, -0.6],
+        [0.07, 1.27, 0.5, 0],
+        [0.07, 1.27, -0.5, 0],
+      ]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.26), gold);
+        bar.position.set(x + px, cy + py, z - 0.13);
+        this.group.add(bar);
+      }
+      const holder = new THREE.Group();
+      holder.position.set(x, cy - 0.5, z - 0.16);
+      this.group.add(holder);
+      const tex = canvasTex(320, 112, () => {});
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.33), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 }));
+      plaque.position.set(x, cy - 0.82, z - 0.03);
+      plaque.rotation.y = Math.PI;
+      this.group.add(plaque);
+      const slot = { x, holder, crest, tex, av: null, data: null, phase: i * 0.9 };
+      this._portraitSlots.push(slot);
+      this._drawPlaque(slot);
+      this._interact([back, crest, plaque], {
+        stationType: 'royal_portrait',
+        name: 'Galleria dei Ritratti',
+        getPrompt: (gs, isTouch = false) => {
+          const who = slot.data ? `Ritratto di ${slot.data.username}` : 'Cornice vuota';
+          return isTouch ? `🖼️ ${who}` : `[E] o [Click] 🖼️ ${who}`;
+        },
+        interact: (gs) => {
+          gs.trackCapo?.('gallery');
+          const d = slot.data;
+          gs.notify(d ? `🖼️ ${d.username}${d.activity ? ` · l’ultima volta: ${d.activity}` : ''} · ${this._agoText(d.ts)}.` : '🖼️ Cornice vuota: qui finisce il ritratto del prossimo amico che passa dalla Casa.', 'info');
+        },
+      });
+    }
+  }
+
+  _agoText(ts) {
+    const min = Math.max(0, Math.round((Date.now() - (ts || 0)) / 60000));
+    if (min < 60) return `visto ${min <= 1 ? 'un minuto' : `${min} minuti`} fa`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `visto ${h === 1 ? 'un’ora' : `${h} ore`} fa`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'visto ieri' : `visto ${d} giorni fa`;
+  }
+
+  _drawPlaque(slot) {
+    const c = slot.tex.image;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#2a1208';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = '#d4a62a';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+    ctx.textAlign = 'center';
+    const d = slot.data;
+    if (!d) {
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'italic 24px Georgia, serif';
+      ctx.fillText('in attesa di un ritratto', c.width / 2, 64);
+    } else {
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 28px Georgia, serif';
+      ctx.fillText(String(d.username).slice(0, 18), c.width / 2, 38);
+      const grade = [d.isCapo ? '👑 Re' : '', d.ascension > 0 ? `🔱 ${toRoman(d.ascension)}` : '', d.prestige > 0 ? `⭐${d.prestige}` : ''].filter(Boolean).join(' · ');
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '20px Georgia, serif';
+      ctx.fillText(`${grade ? `${grade} · ` : ''}${formatNum(d.money || 0)} €`, c.width / 2, 68);
+      ctx.font = 'italic 17px Georgia, serif';
+      ctx.fillText(this._agoText(d.ts), c.width / 2, 94);
+    }
+    slot.tex.needsUpdate = true;
+  }
+
+  /** Ritratti dal server (già senza chi è online e senza di te): i più recenti per primi. */
+  setPortraits(list, buildAvatar) {
+    if (!this._portraitSlots) return;
+    const sorted = (Array.isArray(list) ? list : []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, this._portraitSlots.length);
+    this._portraitSlots.forEach((slot, i) => {
+      const p = sorted[i] || null;
+      const same = slot.data && p && slot.data.id === p.id && slot.data.ts === p.ts;
+      if (same) return;
+      if (slot.av) {
+        slot.holder.remove(slot.av.group);
+        slot.av = null;
+      }
+      slot.data = p;
+      slot.crest.visible = !p;
+      if (p && buildAvatar) {
+        const av = buildAvatar(p);
+        if (av) {
+          av.group.position.set(0, 0, 0);
+          av.group.scale.setScalar(0.4);
+          slot.holder.add(av.group);
+          slot.av = av;
+          slot.mode = /dorm|letto|pisolin|nottata|sonno/i.test(p.activity || '') ? 'sleep' : p.activity ? 'play' : 'idle';
+        }
+      }
+      this._drawPlaque(slot);
+    });
+  }
+
+  _animatePortraits(t) {
+    for (const s of this._portraitSlots || []) {
+      const av = s.av;
+      if (!av) continue;
+      const k = t + s.phase;
+      if (s.mode === 'sleep') {
+        av.headGroup.rotation.z = 0.35;
+        av.bodyRoot.position.y = Math.sin(k * 1.2) * 0.02;
+        av.leftArm.rotation.x = 0;
+        av.rightArm.rotation.x = 0;
+      } else if (s.mode === 'play') {
+        av.rightArm.rotation.x = -1.2 + Math.sin(k * 5) * 0.5;
+        av.leftArm.rotation.x = -0.6;
+        av.headGroup.rotation.y = Math.sin(k * 0.7) * 0.25;
+      } else {
+        av.leftArm.rotation.z = Math.max(0, Math.sin(k * 0.8)) * -2.2;
+        av.bodyRoot.position.y = Math.abs(Math.sin(k * 1.6)) * 0.03;
+      }
     }
   }
 
@@ -570,6 +702,18 @@ export class RoyalWing {
     const cloth = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.02, 1.0), mat(0xfef3c7));
     cloth.position.set(18.2, 0.88, 11.2);
     this.group.add(cloth);
+    // Il Bugiardo del Consiglio (v5.49.0): 4 bicchieri da dadi sulla tavola
+    for (const [cx2, cz2] of [[17.0, 10.75], [17.0, 11.65], [19.4, 10.75], [19.4, 11.65]]) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.18, 10), mat(0x7c2d12, { roughness: 0.6 }));
+      cup.position.set(cx2, 0.98, cz2);
+      this.group.add(cup);
+    }
+    this._interact([table, cloth], {
+      stationType: 'capo_liar',
+      name: 'Il Bugiardo del Consiglio',
+      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? '🎲 Il Bugiardo del Consiglio' : '[E] o [Click] 🎲 Il Bugiardo del Consiglio') : '🔒 Il Bugiardo del Consiglio · solo per il Capo della Serra'),
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onWinterGame?.('liar') : null),
+    });
     for (const lx of [16.5, 19.9]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 1.1), tableM);
       leg.position.set(lx, 0.4, 11.2);
@@ -756,7 +900,16 @@ export class RoyalWing {
     bankSign.rotation.y = Math.PI;
     this.group.add(bankSign);
     this.colliders.push({ minX: bx - 0.88, maxX: bx + 0.88, minZ: bz - 0.88, maxZ: BANQUET_ROOM.maxZ });
-    this._interact([half, base], capoOnly('bank', '♠️', 'Banco del Re'));
+    this._interact([half, base], {
+      stationType: 'royal_bank',
+      name: 'Banco del Re',
+      getPrompt: (gs, isTouch = false) => {
+        if (gs.isCapoActive?.()) return isTouch ? '♠️ Banco del Re' : '[E] o [Click] ♠️ Fai il Banco del Re';
+        if (gs.isCourtGuest?.()) return isTouch ? '♠️ Gioca al Banco del Re' : `[E] o [Click] ♠️ Gioca contro il banco di ${gs.getCourtHost()?.name || 'un Re'}`;
+        return '🔒 Banco del Re · solo per il Capo della Serra';
+      },
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onRoyalGame?.('bank') : gs.isCourtGuest?.() ? this.callbacks.onWinterGame?.('guestBank') : null),
+    });
   }
 
   /** Giardino d'Inverno (v5.48.0): serra di vetro tra Garage e Sala dei Banchetti. */
@@ -845,9 +998,9 @@ export class RoyalWing {
       this._interact(panel, {
         stationType: 'garden_door',
         name: 'Giardino d’Inverno',
-        getPrompt: (gs) => (gs.isCapoActive?.() ? '🌿 Giardino d’Inverno del Berò' : '🔒 Giardino d’Inverno · solo per il Capo della Serra'),
+        getPrompt: (gs) => (gs.isCapoActive?.() ? '🌿 Giardino d’Inverno del Berò' : gs.isCourtGuest?.() ? '🎩 Giardino d’Inverno · ospite della Corte' : '🔒 Giardino d’Inverno · solo per il Capo della Serra'),
         interact: (gs) => {
-          if (!gs.isCapoActive?.()) gs.notify('🔒 Il Giardino d’Inverno è del Capo della Serra.', 'info');
+          if (!gs.canEnterRoyalWing?.()) gs.notify('🔒 Il Giardino d’Inverno è del Capo della Serra.', 'info');
         },
       });
     }
@@ -931,16 +1084,24 @@ export class RoyalWing {
         gs.isCapoActive?.() ? (isTouch ? '😴 Amaca del Pisolino' : '[E] o [Click] 😴 Pisolino sull’amaca') : '🔒 Pisolino Furtivo · solo per il Capo della Serra',
       interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onNap?.('home') : null),
     });
-    // Torre di Bancali in arrivo (Inverno): bancali impilati e cartello
+    // Torre di Bancali (v5.49.0): bancali impilati, si gioca da qui
     const palletM = mat(0xc69c6d);
+    const pallets = [];
     for (let i = 0; i < 4; i += 1) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.14, 0.8), palletM);
       p.position.set(12.75, 0.07 + i * 0.16, 5.6);
       p.rotation.y = (i % 2 ? 0.08 : -0.06) * (i + 1);
       this.group.add(p);
+      pallets.push(p);
     }
+    this._interact(pallets, {
+      stationType: 'capo_tower',
+      name: 'Torre di Bancali',
+      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? '🚜 Torre di Bancali' : '[E] o [Click] 🚜 Torre di Bancali') : '🔒 Torre di Bancali · solo per il Capo della Serra'),
+      interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onWinterGame?.('tower') : null),
+    });
     this.colliders.push({ minX: 12.2, maxX: 13.3, minZ: 5.15, maxZ: maxZ });
-    const torre = constructionSign('🚜 TORRE DI BANCALI', 'in arrivo (Inverno)');
+    const torre = constructionSign('🚜 TORRE DI BANCALI', 'il mini-muletto ti aspetta', { warn: false });
     torre.scale.setScalar(0.6);
     torre.position.set(12.75, 1.5, maxZ - 0.12);
     torre.rotation.y = Math.PI;
@@ -1008,12 +1169,17 @@ export class RoyalWing {
   /** Porta, arredo e Dudu in trasferta secondo lo stato del Capo. */
   sync(gameState) {
     const capo = Boolean(gameState?.isCapoActive?.());
-    this._open = capo;
+    this._open = capo || Boolean(gameState?.canEnterRoyalWing?.());
+    const guest = !capo && this._open;
     this.decor.visible = capo;
     const st = capo ? gameState.getCapoStatus() : null;
     this._drawBoard(st);
     // Ospiti: i Dudu dal Due in su, i più recenti nella Sala del Trono (3), gli altri a tavola nei Banchetti (6).
-    const list = capo ? (gameState.capo?.dudus || []).filter((d) => d.n >= 2).slice(-this._guests.length).reverse() : [];
+    const list = capo
+      ? (gameState.capo?.dudus || []).filter((d) => d.n >= 2).slice(-this._guests.length).reverse()
+      : guest
+        ? [2, 3, 4].map((n) => ({ n, look: n % 3, trait: 'chatty' })) // l'ospite vede i Dudu del Re che lo ha fatto entrare
+        : [];
     this._guests.forEach((g, i) => {
       const info = list[i];
       g.holder.visible = Boolean(info);
@@ -1056,6 +1222,7 @@ export class RoyalWing {
       const want = target * side * -1.45;
       pivot.rotation.y += (want - pivot.rotation.y) * Math.min(1, dt * 3);
     }
+    this._animatePortraits(this._time);
     for (const g of this._guests) {
       if (!g.holder.visible || !g.dudu) continue;
       animateDudu(g.dudu, this._time, g.mode);

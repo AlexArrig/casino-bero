@@ -181,6 +181,7 @@ export class MaffucciModal {
          </div>
          ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(${CAPO_SEASONS.length},1fr)">${CAPO_SEASONS.map((se) => `<button type="button" class="stake-btn ${gs.capo.season === se.id ? 'active' : ''}" data-action="dev-capo-season" data-season="${se.id}">${se.icon} ${esc(se.name)}</button>`).join('')}</div>
          <div class="sort-row" style="grid-template-columns:1fr 1fr"><button type="button" class="btn-secondary" data-action="dev-capo-council">🏛️ Consiglio adesso</button><button type="button" class="btn-secondary" data-action="dev-capo-inspector">🕵️ Manda l’Ispettore</button></div>` : ''}
+         <button type="button" class="btn-secondary" data-action="dev-court-guest">🎩 ${gs.getCourtHost?.() ? 'Ferma la Corte simulata' : 'Simula un Re con la Corte aperta'}</button>
          ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(3,1fr)">${[0, 50, 90].map((x) => `<button type="button" class="stake-btn" data-action="dev-capo-susp" data-v="${x}">👁️ Sospetto ${x}</button>`).join('')}</div>` : ''}
          ${this._kitchenSimHtml()}
          <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
@@ -339,6 +340,8 @@ export class MaffucciModal {
          <button type="button" class="${st.councilPending ? 'btn-primary' : 'btn-secondary'}" data-action="open-council">🏛️ Consiglio${st.councilPending ? ' · ti aspetta!' : ''}</button>
          <button type="button" class="btn-secondary" data-action="open-deck">🃏 Mazzo delle Scuse (${st.excuseCount})</button>
        </div>` : ''}
+       ${st.season.id >= 4 ? `<div class="morning-subcard"><strong>${gs.isCapoCourtOpen() ? '👑 La Corte è aperta' : '🚪 La Corte è chiusa'}</strong><small>${gs.isCapoCourtOpen() ? 'Gli amici online entrano nell’Ala Reale come ospiti: guardano i ritratti, fanno la foto sul trono e giocano al tuo Banco del Re (a te va la commissione).' : 'Aprila e gli amici online potranno entrare nell’Ala Reale come ospiti.'}</small>
+         <button type="button" class="${gs.isCapoCourtOpen() ? 'btn-secondary' : 'btn-primary'}" data-action="capo-court" style="margin-top:6px">${gs.isCapoCourtOpen() ? '🚪 Chiudi la Corte' : '👑 Apri la Corte'}</button></div>` : ''}
        <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
     );
   }
@@ -441,6 +444,19 @@ export class MaffucciModal {
       this.gameState.devResetCapo();
       this.gameState.notify('♻️ Capo della Serra ricominciato.', 'info');
       this.render();
+      return;
+    }
+    if (action === 'capo-court') {
+      const r = this.gameState.setCapoCourt(!this.gameState.isCapoCourtOpen());
+      if (r.ok) this.gameState.notify(r.open ? '👑 Corte aperta: il portone d’oro è aperto agli amici online.' : '🚪 Corte chiusa: l’Ala Reale torna tutta tua.', 'info');
+      this.open({ type: 'serra' });
+      return;
+    }
+    if (action === 'dev-court-guest') {
+      const gs = this.gameState;
+      gs.setCourtHost(gs.getCourtHost() ? null : { id: 'dev-re', name: 'Re di prova' });
+      gs.notify(gs.getCourtHost() ? '🎩 Simulazione: un Re online ha aperto la Corte (prova da ospite, senza essere Capo).' : '🎩 Simulazione della Corte finita.', 'info');
+      this.open({ type: 'dev' });
       return;
     }
     if (action === 'open-council' || action === 'open-deck') {

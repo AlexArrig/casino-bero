@@ -340,6 +340,10 @@ const CHAT_MAX_LEN = 140;
 const CHAT_HISTORY = 30;
 const CHAT_HISTORY_TTL_MS = 6 * 60 * 60 * 1000; // al rientro si vedono solo i messaggi delle ultime 6 ore
 const CHAT_MIN_GAP_MS = 1200;
+// Galleria dei Ritratti (v5.49.0): l'ultimo stato di chi esce, per la Sala del Trono.
+const PORTRAITS_MAX = 30;
+const PORTRAITS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+const BANK_HAND_GAP_MS = 3000;
 const CHAT_BURST = { count: 5, windowMs: 15000 };
 // Insulti razziali e discriminatori: coperti con asterischi.
 const CHAT_BLOCKLIST = ['negro', 'negri', 'frocio', 'froci', 'ricchione', 'nigger', 'nigga', 'faggot', 'zingaro di merda', 'terrone di merda'];
@@ -403,7 +407,44 @@ export class LobbyRoom extends DurableObject {
       hasJeep: Boolean(att.hasJeep),
       achievementsCount: att.achievementsCount || 0,
       avatar: att.avatar || sanitizeAvatar(null),
+      isCapo: Boolean(att.isCapo),
+      court: Boolean(att.isCapo && att.court),
     };
+  }
+
+  async _portraits() {
+    try {
+      const list = (await this.ctx.storage.get('portraits')) || [];
+      const since = Date.now() - PORTRAITS_TTL_MS;
+      return Array.isArray(list) ? list.filter((p) => p && p.ts >= since) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Chi esce (con account, non ospite) lascia il suo ritratto. Chi gioca in Modalità Solo non si collega mai. */
+  async _savePortrait(att) {
+    if (!att?.id || att.guest) return;
+    const portrait = {
+      id: att.id,
+      username: att.username,
+      avatar: att.avatar || sanitizeAvatar(null),
+      prestige: att.prestige || 0,
+      ascension: att.ascension || 0,
+      money: att.money || 0,
+      activity: att.activity || '',
+      playtimeSeconds: att.playtimeSeconds || 0,
+      isCapo: Boolean(att.isCapo),
+      ts: Date.now(),
+    };
+    try {
+      const list = (await this._portraits()).filter((p) => p.id !== att.id);
+      list.push(portrait);
+      await this.ctx.storage.put('portraits', list.slice(-PORTRAITS_MAX));
+    } catch {
+      // la galleria è un di più
+    }
+    this._broadcast({ type: 'portrait', portrait });
   }
 
   async _chatHistory() {
@@ -530,6 +571,8 @@ export class LobbyRoom extends DurableObject {
       hasJeep: false,
       achievementsCount: 0,
       avatar: sanitizeAvatar(null),
+      isCapo: false,
+      court: false,
       lastSeen: Date.now(),
     };
 
@@ -553,6 +596,7 @@ export class LobbyRoom extends DurableObject {
           username,
           players: existingPlayers,
           chat: await this._chatHistory(),
+          portraits: (await this._portraits()).filter((p) => p.id !== playerId),
         })
       );
     } catch {
@@ -664,10 +708,30 @@ export class LobbyRoom extends DurableObject {
       return;
     }
 
+    if (data.type === 'bank_hand') {
+      // Ospite della Corte al Banco del Re: il risultato va solo al Re (che incassa la commissione).
+      const now = Date.now();
+      if (now - (att.lastBankHand || 0) < BANK_HAND_GAP_MS) return;
+      att.lastBankHand = now;
+      this._setAttachment(ws, att);
+      const hostId = sanitizeShortText(data.hostId || '', 64);
+      const text = sanitizeShortText(data.text || '', 60);
+      for (const sock of this.ctx.getWebSockets()) {
+        const h = this._getAttachment(sock);
+        if (!h || h.id !== hostId || h.id === att.id || !h.isCapo || !h.court) continue;
+        try {
+          sock.send(JSON.stringify({ type: 'bank_hand', fromId: att.id, fromName: att.username, guest: Boolean(att.guest), text }));
+        } catch {
+          // ignora
+        }
+      }
+      return;
+    }
+
     if (data.type === 'state') {
       const next = {
         ...att,
-        x: Math.round(clampNum(data.x, -28, 21, att.x) * 100) / 100,
+        x: Math.round(clampNum(data.x, -28, 23, att.x) * 100) / 100,
         y: Math.round(clampNum(data.y, 0, 5, att.y) * 100) / 100,
         z: Math.round(clampNum(data.z, -11, 16, att.z) * 100) / 100,
         yaw: Math.round(clampNum(data.yaw, -100, 100, att.yaw) * 1000) / 1000,
@@ -684,6 +748,8 @@ export class LobbyRoom extends DurableObject {
         hasJeep: Boolean(data.hasJeep),
         achievementsCount: Math.max(0, Math.min(500, Math.round(Number(data.achievementsCount) || 0))),
         avatar: data.avatar ? sanitizeAvatar(data.avatar) : att.avatar || sanitizeAvatar(null),
+        isCapo: Boolean(data.isCapo),
+        court: Boolean(data.isCapo && data.court),
         lastSeen: Date.now(),
       };
       this._setAttachment(ws, next);
@@ -700,6 +766,7 @@ export class LobbyRoom extends DurableObject {
     }
     if (att?.id) {
       this._broadcast({ type: 'leave', id: att.id }, ws);
+      await this._savePortrait(att);
     }
   }
 
@@ -712,6 +779,7 @@ export class LobbyRoom extends DurableObject {
     }
     if (att?.id) {
       this._broadcast({ type: 'leave', id: att.id }, ws);
+      await this._savePortrait(att);
     }
   }
 }

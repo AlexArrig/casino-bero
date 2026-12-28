@@ -781,12 +781,19 @@ export class World {
       onEnterGarden: () => this.callbacks.onEnterGarden?.(),
       onFakeWork: (place) => this.callbacks.onCapoFakeWork?.(place),
       onRoyalGame: (id) => this.callbacks.onRoyalGame?.(id),
+      onWinterGame: (id) => this.callbacks.onWinterGame?.(id),
+      onThronePhoto: () => this.callbacks.onThronePhoto?.(),
     });
     this._royal.init();
     this.root.add(this._royal.group);
     this.root.add(this._royal.decor);
     this.colliders.push(...this._royal.colliders);
     this.interactableMeshes.push(...this._royal.interactableMeshes);
+  }
+
+  /** Galleria dei Ritratti vivi (v5.49.0): ritratti dalla lobby, avatar costruiti da RemotePlayersManager. */
+  setPortraits(list, buildAvatar) {
+    this._royal?.setPortraits(list, buildAvatar);
   }
 
   /** Dudu e Reggia secondo lo stato del Capo (chiamato a ogni stateChange: è leggero). */

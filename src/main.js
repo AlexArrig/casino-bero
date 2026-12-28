@@ -56,6 +56,8 @@ import { MaffucciModal } from './ui/MaffucciModal.js';
 import { NapModal } from './ui/NapModal.js';
 import { CapoGamesModal } from './ui/CapoGamesModal.js';
 import { RoyalGamesModal } from './ui/RoyalGamesModal.js';
+import { WinterGamesModal } from './ui/WinterGamesModal.js';
+import { formatNum } from './game/utils/MoneyFormat.js';
 import { ScuseModal } from './ui/ScuseModal.js';
 
 const MOM_QUOTES = [
@@ -139,6 +141,7 @@ async function bootstrap() {
   let napModal = null;
   let capoGamesModal = null;
   let royalGamesModal = null;
+  let winterGamesModal = null;
   let scuseModal = null;
   let slotModal = null;
   let barGamesModal = null;
@@ -221,6 +224,7 @@ async function bootstrap() {
       pokerModal.close();
     }
     if (capoGamesModal?.isOpen) capoGamesModal.close();
+    if (winterGamesModal?.isOpen) winterGamesModal.close();
     if (royalGamesModal?.isOpen) {
       royalGamesModal._token += 1;
       royalGamesModal._busy = false;
@@ -672,6 +676,12 @@ async function bootstrap() {
     onEnterGarden: () => gameState.trackCapo('garden'),
     onCapoFakeWork: (place) => openFakeWork(place),
     onRoyalGame: (id) => openRoyalGame(id),
+    onWinterGame: (id) => openWinterGame(id),
+    onThronePhoto: () => {
+      if (!gameState.isCourtGuest()) return;
+      gameState.notify(`📸 Foto sul trono di ${gameState.getCourtHost()?.name || 'un Re'}: sembri nato per la corona!`, 'win');
+      triggerLocalEmote('cheer');
+    },
     onMaffucciTalkDudu: (n) => {
       const result = gameState.talkCapoDudu(n);
       if (result.ok) openMaffucci({ type: 'talk', result });
@@ -945,6 +955,21 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     royalGamesModal.open(id);
+  };
+  // Capo della Serra · Inverno (v5.49.0): Torre di Bancali, Bugiardo del Consiglio, Banco del Re da ospite.
+  winterGamesModal = new WinterGamesModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onGuestHand: (text) => lobbyClient?.sendBankHand(gameState.getCourtHost()?.id, text),
+  });
+  winterGamesModal.init();
+  const openWinterGame = (id) => {
+    const ok = id === 'guestBank' ? gameState.isCourtGuest() : gameState.isCapoActive();
+    if (!ok || blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    winterGamesModal.open(id);
   };
   const openScuse = (view = 'council') => {
     if (!gameState.isCapoActive()) return;
@@ -1263,12 +1288,52 @@ async function bootstrap() {
 
   // Shared Hub Multiplayer (Fase 1): stanza condivisa in tempo reale via Durable Object WebSocket
   lobbyClient = new LobbyClient(cloudSync);
+  // Corte aperta (v5.49.0): il primo Re online con la Corte aperta fa entrare gli altri come ospiti.
+  let portraitList = [];
+  const refreshPortraits = () => {
+    const online = lobbyClient.remotePlayers;
+    world.setPortraits(
+      portraitList.filter((p) => !online.has(p.id)),
+      (d) => remotePlayers.buildPortraitAvatar(d)
+    );
+  };
+  const refreshCourtHost = () => {
+    let host = null;
+    for (const p of lobbyClient.remotePlayers.values()) {
+      if (p.isCapo && p.court) {
+        host = { id: p.id, name: p.username };
+        break;
+      }
+    }
+    const prev = gameState.getCourtHost();
+    if (!host && prev?.id === 'dev-re') return; // Corte simulata dal pannello 🧪 Dev
+    gameState.setCourtHost(host);
+    if (host && host.id !== prev?.id && gameState.isCourtGuest() && gameState.mode === GameMode.PLAYING) {
+      gameState.notify(`👑 ${host.name} ha aperto la Corte: entra come ospite dal portone d’oro in fondo alla Cucina!`, 'win');
+    }
+  };
+  lobbyClient.on('portraits', (list) => {
+    portraitList = list;
+    refreshPortraits();
+  });
+  lobbyClient.on('portrait', (p) => {
+    portraitList = [...portraitList.filter((x) => x.id !== p.id), p];
+    refreshPortraits();
+  });
+  lobbyClient.on('bankHand', ({ fromName, text }) => {
+    const r = gameState.receiveCourtBankHand(fromName);
+    if (r?.fee) gameState.notify(`🎩 ${fromName} ha giocato al tuo Banco del Re (${text}): +${formatNum(r.fee)} € di commissione del Consiglio.`, 'win');
+    else if (r?.capped) gameState.notify(`🎩 ${fromName} ha giocato al tuo Banco del Re (${text}). Per oggi le commissioni sono finite.`, 'info');
+  });
   lobbyClient.on('playersChange', ({ players, count }) => {
     remotePlayers.syncPlayerList(players);
     hud.setOnlineCount(count, settingsManager.settings.multiplayerMode !== 'off');
+    refreshCourtHost();
+    refreshPortraits();
   });
   lobbyClient.on('playerUpdate', (p) => {
     remotePlayers.upsertPlayer(p);
+    refreshCourtHost();
   });
   lobbyClient.on('playerJoin', (p) => {
     remotePlayers.upsertPlayer(p);
@@ -1798,6 +1863,15 @@ async function bootstrap() {
       updateDriveOverlay(dt);
     }
     world.update(dt, gameState, player.position);
+    // Corte chiusa con un ospite dentro l'Ala Reale (v5.49.0): accompagnato alla porta.
+    {
+      const pp = player.position;
+      const inWing = (pp.x > 5.6 && pp.x < 22.5 && pp.z > 6.65 && pp.z < 14.5) || (pp.x > 11.6 && pp.x < 22.5 && pp.z > 1.3 && pp.z < 6.5);
+      if (inWing && !gameState.atMaffucci && !gameState.canEnterRoyalWing()) {
+        player.teleportTo(8.0, 5.3, 0);
+        gameState.notify('👑 La Corte si è chiusa: il Re ti accompagna gentilmente alla porta.', 'info');
+      }
+    }
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
     remotePlayers.update(dt);
 
@@ -1821,6 +1895,8 @@ async function bootstrap() {
         hasJeep: Boolean(gameState.jeep?.owned),
         achievementsCount: Array.isArray(gameState.achievements) ? gameState.achievements.length : 0,
         avatar: gameState.getPublicAvatarPayload?.(),
+        isCapo: gameState.isCapoActive(),
+        court: gameState.isCapoCourtOpen(),
       });
     }
 

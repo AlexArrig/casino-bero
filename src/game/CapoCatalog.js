@@ -323,9 +323,84 @@ export const CAPO_SEASONS = [
       },
     ],
   },
+  {
+    id: 4,
+    icon: '❄️',
+    name: 'Inverno',
+    intro: 'Le serre al freddo, la bolletta della serra alle stelle e i gerani che non vogliono saperne di fiorire. Il Berò risponde come sa: impila bancali, racconta frottole al Consiglio e apre la Corte agli amici.',
+    chapters: [
+      {
+        num: 1,
+        icon: '🚜',
+        name: 'La Torre di Bancali',
+        story: 'Nel Giardino d’Inverno arrivano i bancali della serra. Il Berò scopre che impilarli con il mini-muletto è molto più divertente che usarli.',
+        rewardEuro: 60000,
+        medals: 4,
+        reqs: [
+          { key: 'tower', label: 'Fai {n} partite alla Torre di Bancali', need: 3, hint: '🚜 Giardino d’Inverno › bancali vicino alla porta del Garage' },
+          { key: 'towerHigh', label: 'Incassa una torre da almeno 6 piani', need: 1, hint: '🚜 Torre di Bancali › arriva al 6° piano e incassa' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🎲',
+        name: 'Il Bugiardo del Consiglio',
+        story: 'I consiglieri vengono a cena nella Sala dei Banchetti e tirano fuori i dadi. Il Berò capisce subito che il gioco gli si addice: si vince raccontando frottole.',
+        rewardEuro: 70000,
+        medals: 4,
+        cardReward: 'verbale_perso',
+        reqs: [
+          { key: 'liar', label: 'Fai {n} mani al Bugiardo del Consiglio', need: 3, hint: '🎲 Sala dei Banchetti › la tavola dei consiglieri' },
+          { key: 'liarWins', label: 'Vinci {n} sfide al Bugiardo', need: 2, hint: '🎲 Dai del bugiardo a chi esagera, o fatti chiamare quando dici il vero' },
+          { key: 'councilWins', label: 'Rispondi bene a {n} domande del Consiglio', need: 3, hint: '🃏 Domenica sera › Consiglio della settimana (app 🌿 Serra)' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🎩',
+        name: 'La Corte Aperta',
+        story: 'Il Berò apre il portone d’oro agli amici: chi passa entra come ospite, guarda i ritratti e si siede al Banco del Re. Le commissioni le incassa il Re.',
+        rewardEuro: 80000,
+        medals: 5,
+        reqs: [
+          { key: 'court', label: 'Apri la Corte in {n} giorni diversi', need: 2, hint: '📱 Serra › 👑 Apri la Corte' },
+          { key: 'gallery', label: 'Guarda la Galleria dei Ritratti', need: 1, hint: '👑 Sala del Trono › i ritratti sul muro Sud' },
+          { key: 'kingBank', label: 'Fai il banco per {n} mani', need: 3, hint: '♠️ Sala dei Banchetti › Banco del Re' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🥀',
+        name: 'Lo Sciopero dei Gerani',
+        story: 'Fa freddo, i gerani non fioriscono e il Consiglio vuole un colpevole. Il Berò ha già pronta la scusa giusta, e anche quella dopo.',
+        rewardEuro: 90000,
+        medals: 5,
+        cardReward: 'sciopero_gerani',
+        reqs: [
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 1500, hint: '📱 Serra › più Dudu, più piante' },
+          { key: 'inspectorEscapes', label: 'Fatti trovare {n} volte alla Scrivania dell’Alibi', need: 2, hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania nella Sala del Trono' },
+          { key: 'fakeWorkWins', label: 'Vinci {n} partite a Fingi di Lavorare', need: 2, hint: '🕵️ Fingi di Lavorare › supera almeno 8 passaggi' },
+        ],
+      },
+      {
+        num: 5,
+        icon: '🎄',
+        name: 'Il Natale del Re',
+        story: 'Le serre sono calde, la Reggia è piena di luci e i Dudu cantano. Il Consiglio, per una volta, fa i complimenti al Capo. Il Berò li ringrazia dall’amaca.',
+        rewardEuro: 120000,
+        medals: 6,
+        reqs: [
+          { key: 'production', label: 'Produci {n} piante in questa Stagione', need: 2500, hint: '📱 Serra › più Dudu, più piante' },
+          { key: 'dudus', label: 'Abbi {n} Dudu in serra', need: 10, hint: '📱 Serra › Assumi un Dudu (Medaglie del Consiglio)' },
+          { key: 'weeksOk', label: 'Chiudi {n} settimane in quota', need: 3, hint: '📱 Serra › la quota si chiude la Domenica sera' },
+          { key: 'towerHigh', label: 'Incassa {n} torri da almeno 6 piani', need: 3, hint: '🚜 Torre di Bancali › arriva al 6° piano e incassa' },
+        ],
+      },
+    ],
+  },
 ];
 
-export const CAPO_NEXT_SEASON_TEXT = '❄️ L’Inverno del Capo arriva con il prossimo aggiornamento: la Torre di Bancali, il Bugiardo del Consiglio e la Corte aperta agli amici.';
+export const CAPO_NEXT_SEASON_TEXT = '🌟 La Stagione d’Oro del Capo arriva con il prossimo aggiornamento: il gran finale, “La Serra dei Dudu”.';
 
 export function getCapoSeason(id = 1) {
   return CAPO_SEASONS.find((s) => s.id === id) || null;
@@ -414,7 +489,13 @@ export const EXCUSE_CARDS = {
   dudu_pausa: { name: 'I Dudu erano in pausa', type: 'production', family: 'dudu', power: 3 },
   babbo_jeep: { name: 'Il Babbo aveva la Jeep', type: 'delays', family: 'family', power: 4 },
   nonno_benzina: { name: 'Ho portato il nonno a fare benzina', type: 'absence', family: 'family', power: 3 },
+  // Rare (v5.49.0): dai capitoli dell'Inverno e dal Bugiardo del Consiglio (una al giorno), mai in vendita.
+  sciopero_gerani: { name: 'Lo sciopero dei gerani', type: 'production', family: 'serra', power: 6, rare: true },
+  verbale_perso: { name: 'Il verbale si è perso in posta', type: 'absence', family: 'buro', power: 6, rare: true },
+  neve_liberty: { name: 'La neve sulla Liberty', type: 'delays', family: 'mezzi', power: 6, rare: true },
+  spese_natale: { name: 'Erano le spese di Natale', type: 'expenses', family: 'family', power: 6, rare: true },
 };
+export const EXCUSE_RARE = Object.keys(EXCUSE_CARDS).filter((id) => EXCUSE_CARDS[id].rare);
 export const EXCUSE_START_DECK = ['riunione_fornitore', 'serra4', 'gerani', 'liberty', 'commercialista', 'pec', 'dudu_tutto', 'nonno_benzina'];
 export const EXCUSE_MAX_LEVEL = 3;
 export const EXCUSE_HAND = 5;

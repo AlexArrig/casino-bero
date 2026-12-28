@@ -94,3 +94,47 @@ export function playKingBankRound(random = Math.random, fund = 100, bots = KING_
 
 /** Quanto torna al Berò: il fondo più il guadagno del banco (mai sotto zero). */
 export const kingBankPayout = (fund, bankNet) => Math.max(0, Math.round(fund + bankNet));
+
+// === OSPITI AL BANCO DEL RE (v5.49.0) ===
+// Un ospite della Corte gioca una mano contro il banco del Re con i suoi soldi: chiede carta o
+// sta, il banco sta su 17. Le carte le estrae il client dell'ospite: i suoi soldi non dipendono
+// mai dal client del Re.
+
+export const drawBankCard = (random = Math.random) => drawCard(random);
+
+export function dealGuestHand(random = Math.random) {
+  const hand = { cards: [drawCard(random), drawCard(random)], dealer: [drawCard(random), drawCard(random)], done: false };
+  if (isNatural(hand.cards) || isNatural(hand.dealer)) hand.done = true;
+  return hand;
+}
+
+/** Strategia semplice dell'ospite (quella del simulatore): come i bot, senza emozioni. */
+export function guestBasicHits(cards, upValue) {
+  const { total, soft } = handTotal(cards);
+  const up = upValue === 1 ? 11 : upValue;
+  if (soft) return total <= 17;
+  if (total <= 11) return true;
+  if (total === 12) return up <= 3 || up >= 7;
+  if (total <= 16) return up >= 7;
+  return false;
+}
+
+/** Chiude la mano dell'ospite: il banco pesca fino a 17. mult = quanto torna della puntata. */
+export function finishGuestHand(random = Math.random, hand) {
+  const pt = handTotal(hand.cards).total;
+  const pNat = isNatural(hand.cards);
+  const dNat = isNatural(hand.dealer);
+  let result;
+  if (pNat || dNat) result = pNat && !dNat ? 'bj' : dNat && !pNat ? 'lose' : 'push';
+  else if (pt > 21) result = 'bust';
+  else {
+    while (handTotal(hand.dealer).total < KING_BANK.dealerStandAt) hand.dealer.push(drawCard(random));
+    const dt = handTotal(hand.dealer).total;
+    result = dt > 21 || pt > dt ? 'win' : pt < dt ? 'lose' : 'push';
+  }
+  hand.done = true;
+  hand.result = result;
+  hand.dealerTotal = handTotal(hand.dealer).total;
+  const mult = result === 'bj' ? 1 + KING_BANK.guestNaturalPays : result === 'win' ? 1 + KING_BANK.guestWinPays : result === 'push' ? 1 : 0;
+  return { result, mult, dealerTotal: hand.dealerTotal, playerTotal: pt };
+}

@@ -45,6 +45,11 @@ import {
   napCatchPoint,
   FAKE_WORK,
   fakeWorkWindow,
+  PALLET_TOWER,
+  palletDrop,
+  palletSpeed,
+  LIAR_DICE,
+  KING_BANK,
   royalSlotSpin,
   royalRouletteSpin,
   ROYAL_ROULETTE,
@@ -76,7 +81,8 @@ import {
   POKER_RULES,
   rankWinMultiplier,
 } from '../src/game/GameBalance.js';
-import { playKingBankRound, kingBankPayout } from '../src/game/KingBankEngine.js';
+import { playKingBankRound, kingBankPayout, dealGuestHand, finishGuestHand, guestBasicHits, drawBankCard, handTotal } from '../src/game/KingBankEngine.js';
+import { playLiarHand } from '../src/game/LiarDiceEngine.js';
 import { DartsBoardEngine, FoosballTableEngine, dartsScatter, dartsSway } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
 
@@ -720,6 +726,46 @@ for (const [sk, [m, sd, err]] of Object.entries(FAKE_WORK_SKILLS)) {
   let won = 0;
   for (let i = 0; i < N; i += 1) won += kingBankPayout(100, playKingBankRound(rand, 100).bankNet) / 100;
   add('kingBank', 'il Berò fa il banco (3 bot)', { rtp: won / N }, { seconds: '—', bonus: false });
+}
+// Capo della Serra · Inverno (v5.49.0)
+{
+  // Ospite della Corte al Banco del Re, strategia semplice.
+  let won = 0;
+  for (let i = 0; i < N; i += 1) {
+    const h = dealGuestHand(rand);
+    while (!h.done && handTotal(h.cards).total < 21 && guestBasicHits(h.cards, h.dealer[0].value)) h.cards.push(drawBankCard(rand));
+    won += finishGuestHand(rand, h).mult;
+  }
+  add('kingBank', 'ospite della Corte (strategia semplice)', { rtp: won / N }, { seconds: '—', bonus: false });
+}
+// Torre di Bancali: errore di mira (secondi) del novizio / medio / bravo; incassa al piano k.
+const TOWER_SKILLS = { novizio: 0.08, medio: 0.055, bravo: 0.035 };
+for (const [sk, sd] of Object.entries(TOWER_SKILLS)) {
+  for (const stop of [1, 6, 9]) {
+    let won = 0;
+    for (let i = 0; i < N; i += 1) {
+      let top = { center: 0, width: 1 };
+      let f = 0;
+      for (; f < stop; f += 1) {
+        const d = palletDrop(top, top.center + gaussFw() * sd * palletSpeed(f), f, rand);
+        if (d.collapsed) break;
+        top = d;
+      }
+      if (f === stop) won += PALLET_TOWER.pays[f];
+    }
+    // La tabella segue solo i crolli a fortuna: nessuno può superare l'obiettivo, chi sbaglia rende meno.
+    const inModel = sk === 'medio' && stop === 6;
+    add('palletTower', `${sk} · incassa al ${stop}° piano`, { rtp: won / N }, { seconds: '—', inModel, bonus: false });
+  }
+}
+// Il Bugiardo del Consiglio: il medio gioca come i consiglieri.
+for (const [sk, o] of Object.entries({ novizio: { caution: 0.2, bluff: 0.35 }, medio: {}, bravo: { caution: 0, bluff: 0.05 } })) {
+  let won = 0;
+  for (let i = 0; i < N; i += 1) {
+    const x = playLiarHand(rand, o);
+    won += x === 'win' ? LIAR_DICE.winPays : x === 'side' ? LIAR_DICE.sidePays : 0;
+  }
+  add('liar', sk, { rtp: won / N }, { seconds: '—', inModel: sk === 'medio', bonus: false });
 }
 {
   let won = 0;

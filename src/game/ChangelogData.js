@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.48.0';
+export const APP_VERSION = '5.49.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.48.0',
+    version: '5.49.0',
     tag: 'ATTUALE',
+    title: '❄️ Il Capo della Serra · Inverno (in prova)',
+    changes: [
+      '🧪 Contenuto in prova, per ora visibile solo agli account dev.',
+      '❄️ Quarta Stagione del Capo: l’Inverno, con 5 capitoli nuovi (serre al freddo e lo sciopero dei gerani). Chi aveva finito l’Autunno ci passa da solo.',
+      '🚜 Torre di Bancali, nel Giardino d’Inverno: fermi il bancale che scorre sopra la torre e la parte che sporge si stacca. Ogni piano alza il moltiplicatore (fino a ×6,54 al 12°) e incassi quando vuoi, ma più sali più scorre veloce e più la torre oscilla.',
+      '🎲 Il Bugiardo del Consiglio, sulla tavola della Sala dei Banchetti: dadi bugiardi contro i 3 consiglieri, con l’1 jolly. Dichiari quanti dadi ci sono sul tavolo o dai del bugiardo a chi ha parlato prima. Vinci la sfida ×1,87; se litigano tra loro la puntata torna indietro. Una vittoria al giorno regala una carta Scusa rara (4 nuove, solo dal Bugiardo e dai capitoli).',
+      '👑 Corte aperta: dall’app 🌿 Serra il Re apre il portone d’oro agli amici online. Gli ospiti entrano nell’Ala Reale, si fanno la foto sul trono e giocano al Banco del Re con i loro soldi e le loro carte; al Re va una commissione del Consiglio sulla sua economia (fino a 12 al giorno), mai soldi degli ospiti. Se la Corte si chiude, gli ospiti vengono accompagnati alla porta.',
+      '🖼️ Galleria dei Ritratti vivi sul muro Sud della Sala del Trono: 8 cornici con gli amici che sono usciti di recente (ultimi 14 giorni), come mini-avatar che rifanno la loro ultima attività, con nome, grado e saldo sulla targhetta.',
+    ],
+  },
+  {
+    version: '5.48.0',
     title: '🍂 Il Capo della Serra · Autunno (in prova)',
     changes: [
       '🧪 Contenuto in prova, per ora visibile solo agli account dev.',

@@ -51,6 +51,8 @@ export const GAME_MINUTES = {
   fakeWork: 6, // Fingi di Lavorare (v5.48.0): 10 passaggi dell'Ispettore, ~20 s reali
   kingBank: 6, // Banco del Re (v5.48.0): una mano di Blackjack con 3 bot, ~10 s reali
   royalSlot: 4, // Slot del Re 5×5 (v5.48.0)
+  palletTower: 5, // Torre di Bancali (v5.49.0): fino a 12 bancali, ~15-25 s reali
+  liar: 5, // Il Bugiardo del Consiglio (v5.49.0): una mano di dadi bugiardi, ~20 s reali
   // Uscite in Versilia (1 al giorno / 1 a settimana): il tempo comprende il viaggio.
   ipScratch: 15,
   vipWheel: 20,
@@ -347,6 +349,13 @@ export const KING_BANK = {
   naturalPays: 1.2,
   dealerStandAt: 17,
   botMistake: 0.12,
+  // Ospiti della Corte (v5.49.0): giocano una mano contro il banco del Re con i loro soldi.
+  // Vincita = puntata × (1 + guestWinPays), Blackjack × (1 + guestNaturalPays). Al Re va una
+  // commissione sulla sua economia, mai soldi dell'ospite.
+  guestWinPays: 1.17,
+  guestNaturalPays: 1.5,
+  guestCommission: 0.1,
+  guestCommissionsPerDay: 12,
   names: [
     { id: 'turista', icon: '🧳', name: 'Il Turista Tedesco' },
     { id: 'notaio', icon: '🎩', name: 'Il Notaio di Lido' },
@@ -450,6 +459,62 @@ export function aviatorCrownCrashPoint(random = Math.random) {
 
 // Tavolo del Re (Poker a 9 posti): buy-in alto e Mano fortunata più frequente.
 export const POKER_ROYAL = { luckFactor: 0.6, shareOfMoney: 0.6 };
+
+// === CAPO DELLA SERRA · INVERNO (v5.49.0) ===
+const gaussRnd = (random) => {
+  let u = 0;
+  while (!u) u = random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
+};
+
+// Torre di Bancali: un bancale scorre avanti e indietro sopra la torre e lo fermi tu. La parte
+// che sporge si stacca e la torre si stringe; sotto minWidth crolla. Ogni piano alza il
+// moltiplicatore e si incassa quando si vuole. L'oscillazione (wobble) sposta a caso il punto
+// di caduta e a ogni piano la torre può crollare da sola (hazard, sempre di più): conta anche
+// la fortuna. La tabella pays segue SOLO l'hazard (pays[k] = obiettivo / P(nessun crollo a
+// fortuna fino al piano k)): chi mira perfetto rende tableRtp(palletTower) ovunque si fermi,
+// chi sbaglia un po' rende meno. Così guardare la larghezza della torre non si sfrutta: se la
+// tabella seguisse anche i crolli per mira, con la torre larga converrebbe salire sempre.
+export const PALLET_TOWER = {
+  floors: 12,
+  sweep: 1.25, // il bancale va da -sweep a +sweep (in larghezze del primo bancale)
+  speedStart: 1.1, // larghezze al secondo al primo piano
+  speedStep: 0.1, // +10% a piano
+  wobble: 0.025,
+  wobbleStep: 0.005,
+  hazard: 0.03, // crollo a fortuna al primo piano...
+  hazardStep: 0.02, // ...e quanto cresce a piano
+  minWidth: 0.12,
+  // Moltiplicatore incassando dopo k piani (0..floors).
+  pays: [0, 1.06, 1.11, 1.2, 1.32, 1.48, 1.7, 2, 2.41, 2.98, 3.77, 4.9, 6.54],
+};
+export const palletSpeed = (floor) => PALLET_TOWER.speedStart * (1 + PALLET_TOWER.speedStep * floor);
+export const palletWobble = (floor) => PALLET_TOWER.wobble + PALLET_TOWER.wobbleStep * floor;
+export const palletHazard = (floor) => PALLET_TOWER.hazard + PALLET_TOWER.hazardStep * floor;
+/** Dove cade il bancale: top = { center, width } della cima, pos = dove lo hai fermato. */
+export function palletDrop(top, pos, floor, random = Math.random) {
+  if (random() < palletHazard(floor)) return { collapsed: true, sway: true, at: pos, width: top.width, center: top.center };
+  const at = pos + gaussRnd(random) * palletWobble(floor);
+  const l = Math.max(top.center - top.width / 2, at - top.width / 2);
+  const r = Math.min(top.center + top.width / 2, at + top.width / 2);
+  const width = r - l;
+  if (width < PALLET_TOWER.minWidth) return { collapsed: true, at, width: Math.max(0, width), center: top.center };
+  return { collapsed: false, at, center: (l + r) / 2, width };
+}
+
+// Il Bugiardo del Consiglio: dadi bugiardi contro i 3 consiglieri. Ognuno ha 5 dadi coperti,
+// l'1 è jolly (vale per ogni numero). A turno si dichiara "ci sono almeno N dadi di valore F"
+// alzando la dichiarazione, oppure si dà del bugiardo a chi ha parlato prima. La prima sfida
+// chiude la mano: se il Berò la vince prende winPays, se la perde perde la puntata, se è tra due
+// consiglieri la puntata torna indietro. Bot con "prudenza" (caution), obiettivo sul medio.
+export const LIAR_DICE = {
+  dice: 5,
+  bots: 3,
+  caution: 0.04, // spinta verso il "Bugiardo!" (più alta = chiama prima)
+  bluff: 0.15, // a volte un consigliere rilancia su un numero che non ha
+  winPays: 1.87,
+  sidePays: 1,
+};
 
 // -----------------------------------------------------------------------------
 // BeròStars Poker — tavoli legati alle 3 puntate unificate
