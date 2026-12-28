@@ -266,10 +266,13 @@ async function bootstrap() {
       }, 3200);
     }
   });
-  // Pagina ricaricata a festa iniziata: il regalo non si perde.
-  setTimeout(() => {
-    if (gameState.getSurprisePartyStage() === 'party' && !birthdayModal?.isOpen) openBirthdayModal({ surprise: true });
-  }, 5000);
+  // Festa iniziata ma popup chiuso (pagina ricaricata o un'altra schermata l'ha coperto): appena
+  // torni a giocare riappare, così torta e Friggitore non restano in Cucina tutto il giorno.
+  setInterval(() => {
+    if (gameState.getSurprisePartyStage() === 'party' && gameState.mode === GameMode.PLAYING && !birthdayModal?.isOpen) {
+      openBirthdayModal({ surprise: true });
+    }
+  }, 4000);
 
   const openSocial = (tab = 'leaderboard') => {
     if (blockIfJuveLive()) return;

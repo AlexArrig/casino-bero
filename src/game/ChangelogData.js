@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.34.0';
+export const APP_VERSION = '5.34.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.34.1',
+    title: '🎂 La torta solo alla festa a sorpresa',
+    tag: 'ATTUALE',
+    changes: [
+      '🎂 Dopo aver scartato il regalo, ricaricando il gioco la torta e le Friggitore non ricompaiono più in Cucina.',
+      '🎁 Se un’altra schermata chiude il popup del compleanno prima del regalo, il popup riappare appena torni a giocare.',
+    ],
+  },
+  {
     version: '5.34.0',
     title: '🎂 Festa a sorpresa del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🕯️ Quando hai la missione del compleanno, una mattina ti svegli con la casa al buio: in mezzo alla Cucina c’è solo una torta con le candeline.',
       '🎉 Entra in Cucina: si accendono le luci e 20 Friggitore ballano intorno alla torta tirando coriandoli.',

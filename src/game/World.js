@@ -814,10 +814,16 @@ export class World {
     const stage = gameState?.getSurprisePartyStage?.() || null;
     const p = gameState?.todayFlags?.surpriseParty;
     const doneToday = p && p.day === gameState.dayNumber && p.stage === 'done';
-    if (doneToday && !this._partyDoneAt) this._partyDoneAt = this._time;
-    if (!doneToday) this._partyDoneAt = 0;
-    // Dopo il regalo la festa continua qualche secondo, poi sparisce tutto.
-    const lingering = doneToday && this._time - this._partyDoneAt < 6;
+    // Dopo il regalo la festa continua qualche secondo, poi sparisce tutto. Solo se il regalo è
+    // stato scartato adesso (festa vista in questa sessione): ricaricando la pagina la torta non torna.
+    if (stage === 'party') this._partySeenLive = true;
+    if (doneToday && this._partySeenLive && !this._partyDoneAt) this._partyDoneAt = this._time;
+    if (!doneToday) {
+      this._partyDoneAt = 0;
+      if (!stage) this._partySeenLive = false;
+    }
+    const lingering = Boolean(this._partyDoneAt) && this._time - this._partyDoneAt < 6;
+    if (doneToday && this._partyDoneAt && !lingering) this._partySeenLive = false;
     const visible = Boolean(stage) || lingering;
     this._partyGroup.visible = visible;
     this._applyPartyDarkness(dt, stage === 'dark');
