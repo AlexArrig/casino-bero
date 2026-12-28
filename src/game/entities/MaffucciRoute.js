@@ -152,6 +152,28 @@ export class MaffucciRoute {
     if (lines.length) this.group.add(new THREE.Mesh(mergeGeometries(lines), new THREE.MeshBasicMaterial({ color: 0xf3f4f6 })));
   }
 
+  /** Un edificio (punti mondo) tocca una strada guidabile? */
+  _blocksRoad(pts) {
+    const inside = (px, pz) => {
+      let hit = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
+        const [xi, zi] = pts[i];
+        const [xj, zj] = pts[j];
+        if (zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi) hit = !hit;
+      }
+      return hit;
+    };
+    for (const s of this.segments) {
+      for (const [px, pz] of pts) if (segDistance(px, pz, s.ax, s.az, s.bx, s.bz).d < s.hw + 0.8) return true;
+      const len = Math.hypot(s.bx - s.ax, s.bz - s.az);
+      const steps = Math.max(1, Math.ceil(len / 1.5));
+      for (let k = 0; k <= steps; k += 1) {
+        if (inside(s.ax + ((s.bx - s.ax) * k) / steps, s.az + ((s.bz - s.az) * k) / steps)) return true;
+      }
+    }
+    return false;
+  }
+
   _buildBuildings() {
     const groups = { house: [], house2: [], house3: [], glass: [], roof: [] };
     let n = 0;
@@ -160,6 +182,8 @@ export class MaffucciRoute {
       const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
       const cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
       if (inZone([cx, cz])) continue;
+      // v5.58.0: niente case sull'asfalto (una sbarrava l'ultimo tratto prima del Maffucci).
+      if (this._blocksRoad(pts)) continue;
       const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
       let g;
       try {

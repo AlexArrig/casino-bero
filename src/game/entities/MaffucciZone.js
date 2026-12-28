@@ -4,6 +4,7 @@ import { MAFFUCCI_PEOPLE, MAFFUCCI_TASKS } from '../MaffucciCatalog.js';
 import { DUDU_MAX, DUDU_TRAITS, duduName } from '../CapoCatalog.js';
 import { buildDudu, animateDudu, setDuduTag, faceDuduTag } from './DuduBuilder.js';
 import { formatNum } from '../utils/MoneyFormat.js';
+import { buildMaffucciLife, updateMaffucciLife } from './MaffucciLife.js';
 
 // === IL MAFFUCCI 3D (v5.35.0, contenuto DEV) ===
 // Zona lontana dalla casa (origine x = 500, la nebbia la nasconde): parcheggio, strada d'arrivo,
@@ -31,10 +32,21 @@ export function buildPerson({ shirt = 0x3b82f6, pants = 0x1f2937, skin = 0xf1c7a
   const skinM = mat(skin, { roughness: 0.65 });
   const hairM = mat(hair);
   const legY = seated ? 0.45 : 0.4;
+  const legs = [];
   for (const sx of [-0.12, 0.12]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.17, seated ? 0.2 : 0.8, seated ? 0.62 : 0.17), pantsM);
-    leg.position.set(sx, legY, seated ? 0.22 : 0);
-    g.add(leg);
+    if (seated) {
+      leg.position.set(sx, legY, 0.22);
+      g.add(leg);
+    } else {
+      // v5.58.0: gamba appesa all'anca, così chi cammina la muove
+      const hip = new THREE.Group();
+      hip.position.set(sx, 0.8, 0);
+      leg.position.y = -0.4;
+      hip.add(leg);
+      g.add(hip);
+      legs.push(hip);
+    }
     if (seated) {
       const shin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.16), pantsM);
       shin.position.set(sx, 0.22, 0.5);
@@ -80,6 +92,7 @@ export function buildPerson({ shirt = 0x3b82f6, pants = 0x1f2937, skin = 0xf1c7a
   }
   g.add(headPivot);
   g.userData.arms = arms;
+  g.userData.legs = legs;
   g.userData.head = headPivot;
   return g;
 }
@@ -106,6 +119,7 @@ export class MaffucciZone {
     this._buildOffices();
     this._buildParking(scooterTemplate, jeepTemplate);
     this._buildLights();
+    this._life = buildMaffucciLife(this, { buildPerson });
   }
 
   /** Collider in coordinate mondo a partire da coordinate locali. */
@@ -123,12 +137,12 @@ export class MaffucciZone {
   _buildGround() {
     const grass = new THREE.Mesh(new THREE.PlaneGeometry(520, 260), mat(0x5c8f3a, { roughness: 1 }));
     grass.rotation.x = -Math.PI / 2;
-    grass.position.set(-90, -0.01, 10);
+    grass.position.set(-90, 0.004, 10);
     this.group.add(grass);
     // Cortile in ghiaia tra serra e uffici
     const yard = new THREE.Mesh(new THREE.PlaneGeometry(96, 70), mat(0xb9ab8f, { roughness: 1 }));
     yard.rotation.x = -Math.PI / 2;
-    yard.position.set(16, 0, 5);
+    yard.position.set(16, 0.016, 5);
     this.group.add(yard);
     // Montagne Apuane sullo sfondo
     const mountM = mat(0x6b7a8f, { roughness: 1 });
@@ -149,13 +163,13 @@ export class MaffucciZone {
     const len = endX - startX + 20;
     const road = new THREE.Mesh(new THREE.PlaneGeometry(len, 7), mat(0x2b2d33, { roughness: 0.95 }));
     road.rotation.x = -Math.PI / 2;
-    road.position.set((startX + endX) / 2 - 10, 0.01, z);
+    road.position.set((startX + endX) / 2 - 10, 0.03, z);
     this.group.add(road);
     const lineM = new THREE.MeshBasicMaterial({ color: 0xf3f4f6 });
     for (let x = startX; x < endX; x += 6) {
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.18), lineM);
       dash.rotation.x = -Math.PI / 2;
-      dash.position.set(x, 0.02, z);
+      dash.position.set(x, 0.062, z);
       this.group.add(dash);
     }
     // Cipressi e pini lungo la strada
@@ -203,10 +217,10 @@ export class MaffucciZone {
     const maxZ = 8;
     const h = 5.5;
     const glassM = new THREE.MeshStandardMaterial({ color: 0xd6f5ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
-    const frameM = mat(0xe5e7eb, { metalness: 0.4, roughness: 0.4 });
+    const frameM = mat(0xe5e7eb, { metalness: 0.4, roughness: 0.4, emissive: 0x4b5563, emissiveIntensity: 0.35 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX, maxZ - minZ), mat(0x8a7a62, { roughness: 1 }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0.02, (minZ + maxZ) / 2);
+    floor.position.set(0, 0.03, (minZ + maxZ) / 2);
     this.group.add(floor);
 
     const wall = (w, x, z, rotY) => {
@@ -221,8 +235,9 @@ export class MaffucciZone {
     wall(19, -12.5, maxZ, Math.PI);
     wall(19, 12.5, maxZ, Math.PI);
     // Tetto a falde
+    const roofM = new THREE.MeshStandardMaterial({ color: 0xf0fdff, emissive: 0x9fd3e0, emissiveIntensity: 0.12, transparent: true, opacity: 0.14, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
     for (const side of [-1, 1]) {
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(22.3, 0.04, maxZ - minZ), glassM);
+      const roof = new THREE.Mesh(new THREE.PlaneGeometry(22.3, maxZ - minZ).rotateX(-Math.PI / 2), roofM);
       roof.position.set(side * 11, h + 1.6, (minZ + maxZ) / 2);
       roof.rotation.z = -side * 0.1445;
       this.group.add(roof);
@@ -506,11 +521,11 @@ export class MaffucciZone {
     const floorM = mat(0x9a8478, { roughness: 0.7 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX, maxZ - minZ), floorM);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set((minX + maxX) / 2, 0.02, (minZ + maxZ) / 2);
+    floor.position.set((minX + maxX) / 2, 0.03, (minZ + maxZ) / 2);
     this.group.add(floor);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX, maxZ - minZ), mat(0xffffff, { emissive: 0xe8e2d4, emissiveIntensity: 0.55 }));
     ceil.rotation.x = Math.PI / 2;
-    ceil.position.set((minX + maxX) / 2, h, (minZ + maxZ) / 2);
+    ceil.position.set((minX + maxX) / 2, h - 0.03, (minZ + maxZ) / 2);
     this.group.add(ceil);
     const box = (w, d, x, z, m = wallM, hh = h) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m);
@@ -702,21 +717,19 @@ export class MaffucciZone {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 0.08), mat(0x854d0e));
     frame.position.set(49, 2.5, minZ + 0.2);
     this.group.add(frame);
-    const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.6), mat(0x4ade80));
-    pic.position.set(49, 2.5, minZ + 0.26);
-    this.group.add(pic);
+    // Il dipinto sta in MaffucciLife (v5.58.0)
   }
 
   _buildParking(scooterTemplate, jeepTemplate) {
     const park = new THREE.Mesh(new THREE.PlaneGeometry(22, 14), mat(0x3a3d44, { roughness: 0.95 }));
     park.rotation.x = -Math.PI / 2;
-    park.position.set(2, 0.015, 29);
+    park.position.set(2, 0.046, 29);
     this.group.add(park);
     const lineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
     for (let x = -6; x <= 10; x += 4) {
       const l = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 4.5), lineM);
       l.rotation.x = -Math.PI / 2;
-      l.position.set(x, 0.02, 25);
+      l.position.set(x, 0.062, 25);
       this.group.add(l);
     }
     const homeInteract = {
@@ -769,6 +782,7 @@ export class MaffucciZone {
     const ch = gameState?.maffucci?.chapter || 1;
     if (this._councilDoor) this._councilDoor.visible = ch < 5;
     if (this._crank) this._crank.rotation.x += dt * 0.6;
+    updateMaffucciLife(this._life, dt, this._time, gameState?.currentMinutes);
     // Le persone si girano verso di te quando sei vicino.
     const ox = MAFFUCCI_ORIGIN.x;
     for (const npc of this._people) {

@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.57.0';
+export const APP_VERSION = '5.58.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.57.0',
+    version: '5.58.0',
     tag: 'ATTUALE',
+    title: '🌿 Il Maffucci prende vita',
+    changes: [
+      '🛣️ Strada per la serra: tolta la casa che sbarrava l’ultimo tratto prima del Maffucci (un muro marrone in mezzo alla strada). Ora nessun edificio sta sopra l’asfalto.',
+      '🏢 Uffici: sparite le righe nere che sfarfallavano sul soffitto e nella Sala del Consiglio. Strada, parcheggio e cortile non si sovrappongono più a terra.',
+      '🌸 Serra: tetto di vetro chiaro (prima blu scuro), timpani chiusi, capriate, irrigazione sopra i bancali, cesti fioriti appesi, ventilatori che girano, carrelli di piante, sacchi di terriccio e una carriola.',
+      '🚚 Cortile: furgone delle consegne con i portelloni aperti, operai che spingono i carrelli tra serra e furgone, cisterne dell’acqua, bancali, lampioni, bandiere al vento, rondini in cielo.',
+      '☕ Uffici: finestre, pensilina sull’ingresso, distributore di bibite e panchina fuori; dentro sala d’attesa, macchinetta del caffè, bacheca, orologio con l’ora del gioco, impiegati al computer, schedari e stampante.',
+      '👔 Ufficio del Capo con vetrata, tappeto, libreria e targa; la Sala del Consiglio ha moquette, lampade a sospensione, lo schermo con la produzione della serra, bicchieri sul tavolo e un quadro delle Apuane.',
+    ],
+  },
+  {
+    version: '5.57.0',
     title: '⚖️ Capo della Serra ribilanciato',
     changes: [
       '💼 Gli utili della settimana crescono con la squadra: +8% per ogni Dudu oltre il primo (×2,5 con 20 Dudu) e +50% a ogni Mandato, come i premi dei capitoli. Prima restavano sempre uguali.',
