@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.44.1';
+export const APP_VERSION = '5.44.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.44.1',
+    version: '5.44.2',
     tag: 'ATTUALE',
+    title: '🏷️ Insegna Casinò Berò più in alto',
+    changes: [
+      '⬆️ L’insegna "Casinò Berò" in cucina sta più in alto e non copre più l’insegna della Friggitora.',
+      '✂️ Tolta la scritta piccola sotto il titolo.',
+    ],
+  },
+  {
+    version: '5.44.1',
     title: '🍳 Ristorante della Friggitora',
     changes: [
       '🪧 Ogni cucina ha la sua insegna animata del Ristorante della Friggitora: lampadine a rincorsa, fiamme sotto la padella e stelle che brillano (Trattoria, Osteria, Bistrot, Ristorante, Stellato, Regina).',

@@ -58,7 +58,6 @@ function createCarpetTexture() {
 function createCasinoBannerTexture() {
   return createHdBannerTexture({
     title: '★ CASINÒ BERÒ ★',
-    subtitle: 'SCOMMESSE SUL MENÙ DELLA FRIGGITORA',
     accentHex: '#f5c249',
     style: 'hero',
     width: 1280,
@@ -553,7 +552,7 @@ export class World {
       roughness: 0.3,
     });
     const banner = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.9, 0.18), bannerMat);
-    banner.position.set(0, 4.35, this.kitchenNorthZ + 0.12);
+    banner.position.set(0, 4.85, this.kitchenNorthZ + 0.12); // v5.44.2: più in alto, senza sottotitolo
     this.root.add(banner);
   }
 
