@@ -151,8 +151,54 @@ export class World {
     this.particles = new ParticleSystem(this.scene);
     this.particles.init(this._extras.steamPosition);
 
+    this._installLightProxies();
     this.syncUnlocks(gameState);
     this.scene.add(this.root);
+  }
+
+  // === LUCI SEMPRE CONTATE (v5.34.2) ===
+  // Three.js ricompila TUTTI i materiali quando cambia il numero di luci visibili. Le luci dentro
+  // gruppi che si mostrano/nascondono (segnalino del letto col Babbo/INPS, torta della festa,
+  // Statua d'Oro, Stele…) facevano bloccare il gioco per qualche secondo quando apparivano.
+  // Ogni luce di questo tipo diventa una "copia" sempre accesa nella radice: l'originale resta
+  // nascosto e la copia ne segue posizione, colore e intensità (0 quando il suo gruppo è nascosto).
+  _installLightProxies() {
+    this._lightProxies = [];
+    const found = [];
+    this.root.traverse((obj) => {
+      if (obj.isPointLight && obj.parent && obj.parent !== this.root) found.push(obj);
+    });
+    for (const src of found) {
+      const proxy = new THREE.PointLight(src.color, 0, src.distance, src.decay);
+      proxy.userData.isLightProxy = true;
+      this.root.add(proxy);
+      this._lightProxies.push({ src, proxy });
+    }
+    this._syncLightProxies();
+  }
+
+  _syncLightProxies() {
+    if (!this._lightProxies?.length) return;
+    this.root.updateMatrixWorld();
+    for (const { src, proxy } of this._lightProxies) {
+      // L'originale non deve mai essere contato dal renderer: lo teniamo nascosto.
+      if (src.visible) {
+        src.userData.wasVisible = true;
+        src.visible = false;
+      }
+      let shown = src.userData.wasVisible !== false;
+      for (let p = src.parent; p && p !== this.root; p = p.parent) {
+        if (!p.visible) {
+          shown = false;
+          break;
+        }
+      }
+      proxy.intensity = shown ? src.intensity : 0;
+      proxy.color.copy(src.color);
+      proxy.distance = src.distance;
+      proxy.decay = src.decay;
+      src.getWorldPosition(proxy.position);
+    }
   }
 
   spawnConfetti(position) {
@@ -795,7 +841,7 @@ export class World {
     if (!this._partyOtherLights) {
       this._partyOtherLights = [];
       this.root.traverse((obj) => {
-        if (obj.isPointLight && obj !== this._partyCandleLight && !this._warmLights.includes(obj)) {
+        if (obj.isPointLight && !obj.userData.isLightProxy && obj !== this._partyCandleLight && !this._warmLights.includes(obj)) {
           this._partyOtherLights.push({ light: obj, base: obj.intensity });
         }
       });
@@ -1429,6 +1475,7 @@ export class World {
     this.particles?.update(dt);
     this._updateDayLighting(gameState, dt);
     this._updateSurpriseParty(dt, gameState, playerPos);
+    this._syncLightProxies();
   }
 
   _updateDayLighting(gameState, dt = 0.016) {

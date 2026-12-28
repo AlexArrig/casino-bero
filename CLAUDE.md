@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.34.1`
+- **Versione attuale:** `v5.34.2`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.34.1) + script build/deploy
+├── package.json                  # Versione corrente (5.34.2) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -91,6 +91,9 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── GameState.js          # Stato globale completo, salvataggio v6, playtimeSeconds, Prestigio, Ascensione,
     │   │                         # economia moltiplicativa, eventi giornalieri, Juve, compleanni, Monty, Maffucci
     │   ├── World.js              # Mondo 3D a 4 stanze + luci ciclo giorno/notte + Temi Casa Ascensione + Babbo 3D
+│   │                         # (`_installLightProxies`: le PointLight dentro gruppi nascondibili diventano copie sempre
+│   │                         #  contate nella radice, intensità 0 se nascoste → il numero di luci non cambia mai,
+│   │                         #  niente ricompilazione degli shader; nuove luci in gruppi che si nascondono vanno bene così)
     │   ├── DailyMenuSystem.js    # Generatore menù giornaliero (alta prob. piatti non scoperti, vongole dom., pizza, Matuffi ogni 14 giorni: `matuffiSlotForDay` → `meal.isMatuffi`, in `placeMealBet` il piatto scelto vince)
     │   ├── ShopCatalog.js        # Power-up, Console, Jeep Avenger (sabbia base), Liberty 150S, Condizionatore 32°C
     │   ├── MoneySinkCatalog.js   # Carte collezionabili, PolpoCoin, Vacanze, Vernici/Tuning Jeep, Statua d'Oro

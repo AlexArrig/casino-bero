@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.34.1';
+export const APP_VERSION = '5.34.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.34.2',
+    title: '👨 Niente più blocchi quando arriva il Babbo',
+    tag: 'ATTUALE',
+    changes: [
+      '👨 Quando arrivava il Babbo (o l’INPS) il gioco poteva bloccarsi per qualche secondo, soprattutto su telefono: la luce rossa del segnalino sul letto faceva ricaricare tutti i materiali della casa. Ora non succede più.',
+      '🎂 Stesso problema risolto per la torta della festa a sorpresa, la Statua d’Oro, la Stele del Patron e le altre luci che compaiono e scompaiono.',
+    ],
+  },
+  {
     version: '5.34.1',
     title: '🎂 La torta solo alla festa a sorpresa',
-    tag: 'ATTUALE',
     changes: [
       '🎂 Dopo aver scartato il regalo, ricaricando il gioco la torta e le Friggitore non ricompaiono più in Cucina.',
       '🎁 Se un’altra schermata chiude il popup del compleanno prima del regalo, il popup riappare appena torni a giocare.',
