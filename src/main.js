@@ -861,6 +861,7 @@ async function bootstrap() {
       resumeExploration();
     },
     onTravel: (vehicle) => driveToMaffucci(vehicle),
+    onKitchenPreview: () => world.syncUnlocks(gameState),
   });
   maffucciModal.init();
   // I capitoli completati vanno in coda: compaiono quando chiudi il dialogo o finisci il viaggio.

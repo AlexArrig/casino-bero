@@ -31,6 +31,11 @@ export class ParticleSystem {
     this.scene.add(this.group);
   }
 
+  /** Sposta il vapore della padella (cucina del Prestigio, v5.44.0). */
+  setSteamOrigin(v) {
+    if (v) this._steamOrigin = v.clone();
+  }
+
   spawnConfetti(origin, count = 34) {
     const pos = origin || new THREE.Vector3(0, 2.2, 0);
     for (let i = 0; i < count; i += 1) {

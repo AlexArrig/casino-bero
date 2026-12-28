@@ -169,6 +169,7 @@ export class KitchenExtras {
     this._momAwaySign = awaySign;
 
     this.group.add(zone);
+    this._momZone = zone;
 
     const momInteractable = {
       stationType: 'mom',
@@ -188,16 +189,19 @@ export class KitchenExtras {
       },
       interact: () => this.callbacks.onTalkMom?.(),
     };
+    this._momInteractable = momInteractable;
     for (const m of [stove, pan, body, head, sign, awaySign]) {
       m.userData.interactable = momInteractable;
       this.interactableMeshes.push(m);
     }
 
+    // Solo con la cucina del Prestigio 0 (dal P1 l'angolo fornelli sparisce).
     this.colliders.push({
       minX: -6.8,
       maxX: -4.4,
       minZ: -8.6,
       maxZ: -6.5,
+      isActive: () => zone.visible,
     });
   }
 

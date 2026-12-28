@@ -2850,6 +2850,15 @@ export class GameState {
     };
   }
 
+  /**
+   * Livello della cucina 3D (v5.44.0): solo il Prestigio (max 5). A ogni Ascensione riparte da 0.
+   * Il pannello Dev può simularne una con devKitchenPrestige (non salvato).
+   */
+  getKitchenPrestigeLevel() {
+    if (Number.isFinite(this.devKitchenPrestige)) return Math.max(0, Math.min(5, this.devKitchenPrestige));
+    return Math.max(0, Math.min(5, this.prestigeStars || 0));
+  }
+
   /** Flag dev del server (non salvato): lo imposta main.js da CloudSync. */
   setDevMode(on) {
     const next = Boolean(on);

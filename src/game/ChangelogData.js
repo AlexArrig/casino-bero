@@ -1,10 +1,23 @@
-export const APP_VERSION = '5.43.2';
+export const APP_VERSION = '5.44.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.44.0',
+    title: '👩‍🍳 La cucina cresce con il Prestigio',
+    tag: 'ATTUALE',
+    changes: [
+      '⭐ Prestigio 0: la cucina di sempre, con i tavoli un po\' più indietro (il Pranzo non sta più sulla passatoia della Sala Giochi).',
+      '🔁 Dipende solo dal Prestigio: a ogni Ascensione la cucina riparte da quella di sempre.',
+      '⭐ Prestigio 1: la Friggitora passa al centro della cucina, con un\'isola tutta sua e il frigo.',
+      '⭐ Prestigio 2: bancone dedicato in legno e marmo, mensole con i barattoli e piatti più ricchi sui tavoli.',
+      '⭐ Prestigio 3: bancone da ristorante in acciaio con padelle, mestoli e coltelli appesi, cappello da chef e piatti ancora più invitanti.',
+      '⭐ Prestigio 4: bancone da stellato lungo tutta la cucina. I piatti si scelgono direttamente dal bancone.',
+      '👑 Prestigio 5: la Friggitora siede su un trono sospeso sopra la cucina, e sotto le sue copie lavorano al miglior bancone del mondo.',
+    ],
+  },
+  {
     version: '5.43.2',
     title: '🍀 BeròStars: la Mano fortunata è una vittoria vera',
-    tag: 'ATTUALE',
     changes: [
       '🍀 La Mano fortunata ora è garantita: ogni tanto il Berò riceve la combinazione più forte del tavolo, con carte giocabili. Non viene annunciata: lo scopri a fine mano con "Era una Mano fortunata!".',
       '📈 Il Rank del Poker fa arrivare la Mano fortunata più spesso (a Rank 1 circa una volta ogni 50 mani, a Rank 5 ogni 19, a Rank 10 ogni 11). I bot giocano allo stesso modo a ogni Rank.',

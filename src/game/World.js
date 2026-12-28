@@ -4,6 +4,7 @@ import { SlotMachine } from './entities/SlotMachine.js';
 import { BettingStation } from './entities/BettingStation.js';
 import { BeroBedroom } from './entities/BeroBedroom.js';
 import { KitchenExtras } from './entities/KitchenCharacters.js';
+import { KitchenPrestige } from './entities/KitchenPrestige.js';
 import { ParticleSystem } from './ParticleSystem.js';
 import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
@@ -153,6 +154,7 @@ export class World {
 
     this.particles = new ParticleSystem(this.scene);
     this.particles.init(this._extras.steamPosition);
+    this._buildKitchenPrestige();
 
     this._installLightProxies();
     this.syncUnlocks(gameState);
@@ -1078,6 +1080,20 @@ export class World {
     }
   }
 
+  /** Cucina che cambia con il Prestigio (v5.44.0): vedi KitchenPrestige.js. */
+  _buildKitchenPrestige() {
+    const kp = new KitchenPrestige({
+      momTemplate: this._extras?._momGroup,
+      oldZone: this._extras?._momZone,
+      momInteractable: this._extras?._momInteractable,
+    });
+    kp.init();
+    this.root.add(kp.group);
+    this.colliders.push(...kp.colliders);
+    this.interactableMeshes.push(...kp.interactableMeshes);
+    this._kitchenPrestige = kp;
+  }
+
   _buildKitchenExtras() {
     this._extras = new KitchenExtras({
       onOpenRoulette: () => this.callbacks.onOpenCasinoGame?.('roulette'),
@@ -1342,6 +1358,8 @@ export class World {
       this._goldStatueGroup.visible = gameState.hasEndgameUpgrade('gold_statue');
     }
     this.applyHouseTheme(gameState.houseTheme || 'classic');
+    this._kitchenPrestige?.apply(gameState.getKitchenPrestigeLevel?.() ?? 0, this._mealStations, this.particles);
+    this._kitchenPrestige?.syncState(gameState);
     this._bedroom?.syncConsoles(gameState);
     this._extras?.syncState(gameState);
   }
@@ -1400,7 +1418,7 @@ export class World {
         name: 'Pranzo',
         subtitle: 'SCOMMETTI 13:30',
         accentColor: 0xd9384a,
-        position: new THREE.Vector3(-4.0, 0, -2.6),
+        position: new THREE.Vector3(-4.0, 0, -4.5), // v5.44.0: più indietro, fuori dalla passatoia
         rotationY: 0.14,
         onOpen: openStation,
       }),
@@ -1409,7 +1427,7 @@ export class World {
         name: 'Merenda',
         subtitle: 'SPUNTINO 17:00',
         accentColor: 0xf4a236,
-        position: new THREE.Vector3(0, 0, -3.2),
+        position: new THREE.Vector3(0, 0, -5.0),
         rotationY: 0,
         onOpen: openStation,
       }),
@@ -1418,7 +1436,7 @@ export class World {
         name: 'Cena',
         subtitle: 'SCOMMETTI 20:30',
         accentColor: 0x2a9d6f,
-        position: new THREE.Vector3(4.0, 0, -2.6),
+        position: new THREE.Vector3(4.0, 0, -4.5),
         rotationY: -0.14,
         onOpen: openStation,
       }),
@@ -1499,7 +1517,9 @@ export class World {
       }),
     ];
 
+    this._mealStations = {};
     for (const station of stations) {
+      if (['pranzo', 'merenda', 'cena'].includes(station.stationType)) this._mealStations[station.stationType] = station;
       station.init();
       this.root.add(station.group);
       this.entities.push(station);
@@ -1704,6 +1724,7 @@ export class World {
       this._jeepHeadlightMat.emissiveIntensity = 1.2 + Math.sin(this._time * 3.5) * 0.65;
     }
 
+    this._kitchenPrestige?.update(dt);
     this.particles?.update(dt);
     this._updateDayLighting(gameState, dt);
     this._updateSurpriseParty(dt, gameState, playerPos);

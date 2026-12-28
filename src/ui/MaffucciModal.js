@@ -67,6 +67,18 @@ export class MaffucciModal {
       </div>`;
   }
 
+  /** Simulazione della cucina del Prestigio (v5.44.0): solo grafica, non tocca i progressi. */
+  _kitchenSimHtml() {
+    const gs = this.gameState;
+    const cur = Number.isFinite(gs.devKitchenPrestige) ? gs.devKitchenPrestige : 'real';
+    const btn = (lv, label) =>
+      `<button type="button" class="stake-btn ${cur === lv ? 'active' : ''}" data-action="dev-kitchen" data-level="${lv}">${label}</button>`;
+    return `<div class="morning-subcard"><strong>🏠 Simula la cucina del Prestigio</strong><br><small>Cambia solo la grafica della cucina. "Vera" torna a quella del tuo Prestigio.</small></div>
+      <div class="sort-row" style="grid-template-columns:repeat(4,1fr)">
+        ${btn('real', '🔄 Vera')}${[0, 1, 2, 3, 4, 5].map((lv) => btn(lv, `⭐ P${lv}`)).join('')}
+      </div>`;
+  }
+
   _chapterBox() {
     const st = this.gameState.getMaffucciStatus();
     if (!st) return '';
@@ -107,6 +119,7 @@ export class MaffucciModal {
          ${st ? '<button type="button" class="btn-primary" data-action="dev-travel">🌱 Vai al Maffucci adesso</button>' : ''}
          ${st && !st.done ? '<button type="button" class="btn-secondary" data-action="dev-skip">⏭️ Completa il capitolo in corso</button>' : ''}
          ${st ? '<button type="button" class="btn-secondary" data-action="dev-reset">♻️ Ricomincia l’arco del Maffucci</button>' : ''}
+         ${this._kitchenSimHtml()}
          <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
       );
       return;
@@ -246,6 +259,14 @@ export class MaffucciModal {
     if (action === 'dev-skip') {
       this.gameState.devSkipMaffucciChapter();
       this.render();
+      return;
+    }
+    if (action === 'dev-kitchen') {
+      const lv = data.level === 'real' ? null : Number(data.level);
+      this.gameState.devKitchenPrestige = lv;
+      this.callbacks.onKitchenPreview?.();
+      this.gameState.notify(lv == null ? '🏠 Cucina vera (del tuo Prestigio).' : `🏠 Simulazione: cucina del Prestigio ${lv}.`, 'info');
+      this.close();
       return;
     }
     if (action === 'dev-reset') {

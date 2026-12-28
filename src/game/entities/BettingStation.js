@@ -59,6 +59,12 @@ export class BettingStation {
     this.interactableMeshes = [];
 
     this._floatingProp = null;
+    // Cucina del Prestigio (v5.44.0): parti del tavolo da nascondere quando i piatti stanno sul bancone.
+    this._tableParts = [];
+    this._counterMode = false;
+    this._dishDecor = {};
+    this._dishTier = 0;
+    this._collider = null;
     this._statusGem = null;
     this._statusGemMat = null;
     this._time = Math.random() * Math.PI * 2;
@@ -157,9 +163,11 @@ export class BettingStation {
       const flaskBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.2, 8), strawMat);
       flaskBottom.position.set(-0.68, 1.11, -0.25);
       this.group.add(flaskBottom);
+      this._tableParts.push(flaskBottom);
       const flaskNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.09, 0.24, 8), bottleMat);
       flaskNeck.position.set(-0.68, 1.31, -0.25);
       this.group.add(flaskNeck);
+      this._tableParts.push(flaskNeck);
     } else {
       const candleMat = new THREE.MeshStandardMaterial({ color: 0xfff3d6, roughness: 0.6 });
       const flameMat = new THREE.MeshStandardMaterial({
@@ -170,9 +178,11 @@ export class BettingStation {
       const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.26, 8), candleMat);
       candle.position.set(0.66, 1.14, -0.22);
       this.group.add(candle);
+      this._tableParts.push(candle);
       const flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 6), flameMat);
       flame.position.set(0.66, 1.32, -0.22);
       this.group.add(flame);
+      this._tableParts.push(flame);
     }
 
     // Insegna frontale
@@ -180,6 +190,7 @@ export class BettingStation {
     sign.position.set(0, 1.88, -0.78);
     this.group.add(sign);
 
+    this._tableParts.push(base, top);
     for (const mesh of [base, top, plate, dome, sign]) {
       mesh.userData.interactable = this;
       this.interactableMeshes.push(mesh);
@@ -240,6 +251,7 @@ export class BettingStation {
     sign.position.set(0, 1.92, -0.45);
     this.group.add(sign);
 
+    this._tableParts.push(counter, top);
     for (const mesh of [counter, top, stand, pastry, sign]) {
       mesh.userData.interactable = this;
       this.interactableMeshes.push(mesh);
@@ -559,7 +571,112 @@ export class BettingStation {
     }
   }
 
-  getColliderBounds() {
+  // ---------------------------------------------------------------------------
+  // Cucina del Prestigio (v5.44.0)
+  // ---------------------------------------------------------------------------
+
+  /** Sposta il tavolo (gruppo 3D e collisione). */
+  moveTo(x, z, rotationY = this.rotationY) {
+    this.position.set(x, this.position.y, z);
+    this.rotationY = rotationY;
+    this.group.position.copy(this.position);
+    this.group.rotation.y = rotationY;
+    if (this._collider) Object.assign(this._collider, this._computeBounds());
+  }
+
+  /** Piatti sul bancone: niente tavolo, niente collisione (la fa il bancone). */
+  setCounterMode(on) {
+    this._counterMode = Boolean(on);
+    for (const m of this._tableParts) m.visible = !this._counterMode;
+    this._placeDishDecor();
+  }
+
+  /** 0 = piatti di sempre, 1 = più ricchi, 2 = più invitanti, 3 = prelibatezze da stellato. */
+  setDishTier(tier) {
+    const t = Math.max(0, Math.min(3, Math.round(tier || 0)));
+    this._dishTier = t;
+    if (t > 0 && !this._dishDecor[t]) {
+      this._dishDecor[t] = this._buildDishDecor(t);
+      this.group.add(this._dishDecor[t]);
+    }
+    for (const [k, g] of Object.entries(this._dishDecor)) g.visible = Number(k) === t;
+    this._placeDishDecor();
+  }
+
+  _placeDishDecor() {
+    // Sul bancone (piano a y ≈ 1.03) i contorni vanno alla stessa altezza del piano.
+    const baseY = this.stationType === 'merenda' ? 1.06 : 1.01;
+    for (const g of Object.values(this._dishDecor)) g.position.y = this._counterMode ? 1.03 - baseY : 0;
+  }
+
+  _buildDishDecor(tier) {
+    const g = new THREE.Group();
+    const isMerenda = this.stationType === 'merenda';
+    const y = isMerenda ? 1.06 : 1.01;
+    const m = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, flatShading: true, ...extra });
+    const gold = m(0xf4c44e, { metalness: 0.9, roughness: 0.2 });
+    const white = m(0xfbf8f1, { roughness: 0.25 });
+    const add = (geo, material, x, yy, z) => {
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.set(x, yy, z);
+      g.add(mesh);
+      return mesh;
+    };
+    const plate = (x, z, r = 0.2, fancy = false) => add(new THREE.CylinderGeometry(r, r * 0.85, 0.03, 12), fancy ? gold : white, x, y + 0.015, z);
+    // Contorni lungo il piano (soprattutto a destra e sinistra, così entrano anche sul bancone).
+    const sides = [-0.75, 0.75];
+    const foodCols = isMerenda ? [0xd98a36, 0xf4a3b4, 0x7b4a2e] : [0xe9c46a, 0xc0392b, 0x8ab17d];
+
+    // Livello 1: due piatti di contorno e un cestino di pane / biscotti
+    sides.forEach((x, i) => {
+      plate(x, 0.15);
+      if (isMerenda) {
+        for (let k = 0; k < 3; k += 1) add(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 10), m(foodCols[k]), x - 0.07 + k * 0.07, y + 0.05 + k * 0.01, 0.15);
+      } else {
+        add(new THREE.SphereGeometry(0.1, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), m(foodCols[i]), x, y + 0.03, 0.15);
+      }
+    });
+    add(new THREE.CylinderGeometry(0.16, 0.12, 0.1, 8), m(0xb8863b), 0.42, y + 0.05, -0.28);
+    for (let k = 0; k < 3; k += 1) add(new THREE.CapsuleGeometry(0.035, 0.12, 2, 6), m(0xe8b86a), 0.38 + k * 0.04, y + 0.13, -0.28).rotation.z = Math.PI / 2;
+
+    if (tier >= 2) {
+      // Livello 2: alzatina a due piani, calici e tocchi di verde
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), gold, -0.42, y + 0.18, -0.28);
+      add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 12), white, -0.42, y + 0.12, -0.28);
+      add(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 12), white, -0.42, y + 0.32, -0.28);
+      for (let k = 0; k < 4; k += 1) add(new THREE.IcosahedronGeometry(0.045, 0), m(foodCols[k % 3]), -0.42 + Math.cos(k * 1.57) * 0.12, y + 0.16, -0.28 + Math.sin(k * 1.57) * 0.12);
+      for (let k = 0; k < 2; k += 1) add(new THREE.IcosahedronGeometry(0.04, 0), m(foodCols[(k + 1) % 3]), -0.42 + (k - 0.5) * 0.12, y + 0.35, -0.28);
+      for (const x of [-1.0, 1.0]) {
+        const glass = new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.45, roughness: 0.05 });
+        add(new THREE.CylinderGeometry(0.01, 0.01, 0.14, 6), glass, x, y + 0.07, -0.05);
+        add(new THREE.CylinderGeometry(0.06, 0.03, 0.12, 10), glass, x, y + 0.2, -0.05);
+        add(new THREE.CylinderGeometry(0.05, 0.03, 0.06, 10), m(isMerenda ? 0xf2c14e : 0x7a1730), x, y + 0.18, -0.05);
+      }
+      sides.forEach((x) => add(new THREE.IcosahedronGeometry(0.035, 0), m(0x3f9a3c), x + 0.05, y + 0.11, 0.18));
+    }
+
+    if (tier >= 3) {
+      // Livello 3: piatti d'oro con creazioni a torre, candelabro e fiore
+      sides.forEach((x, i) => {
+        plate(x, -0.2, 0.22, true);
+        add(new THREE.CylinderGeometry(0.07, 0.09, 0.08, 10), m(foodCols[(i + 2) % 3]), x, y + 0.07, -0.2);
+        add(new THREE.CylinderGeometry(0.05, 0.07, 0.07, 10), m(foodCols[(i + 1) % 3]), x, y + 0.145, -0.2);
+        add(new THREE.ConeGeometry(0.04, 0.1, 6), m(0xffd76a, { emissive: 0xb07a10, emissiveIntensity: 0.4 }), x, y + 0.23, -0.2);
+        for (let k = 0; k < 5; k += 1) add(new THREE.SphereGeometry(0.015, 6, 4), m(0x111111, { roughness: 0.1 }), x + Math.cos(k * 1.26) * 0.15, y + 0.04, -0.2 + Math.sin(k * 1.26) * 0.15);
+      });
+      add(new THREE.CylinderGeometry(0.03, 0.06, 0.5, 8), gold, 0.0, y + 0.25, -0.5);
+      for (const dx of [-0.14, 0, 0.14]) {
+        add(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6), m(0xfff3d6), dx, y + 0.58, -0.5);
+        add(new THREE.ConeGeometry(0.018, 0.05, 6), new THREE.MeshStandardMaterial({ color: 0xffc83d, emissive: 0xff8c1a, emissiveIntensity: 1.8 }), dx, y + 0.69, -0.5);
+      }
+      add(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 10), gold, 0.0, y + 0.5, -0.5);
+      add(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 8), m(0xe0f7ff, { transparent: true, opacity: 0.6 }), 1.0, y + 0.07, 0.25);
+      add(new THREE.IcosahedronGeometry(0.06, 0), m(0xe63977), 1.0, y + 0.2, 0.25);
+    }
+    return g;
+  }
+
+  _computeBounds() {
     if (this.stationType === 'shop') {
       if (Math.abs(Math.sin(this.rotationY)) > 0.7) {
         const facesNegX = Math.sin(this.rotationY) < 0;
@@ -583,6 +700,14 @@ export class BettingStation {
       minZ: this.position.z - 1.18,
       maxZ: this.position.z + 1.18,
     };
+  }
+
+  /** Collisione del tavolo: lo stesso oggetto viene aggiornato da moveTo e spento sul bancone. */
+  getColliderBounds() {
+    if (!this._collider) {
+      this._collider = { ...this._computeBounds(), isActive: () => !this._counterMode };
+    }
+    return this._collider;
   }
 
   dispose() {
