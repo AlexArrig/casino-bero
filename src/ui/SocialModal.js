@@ -160,25 +160,42 @@ export class SocialModal {
       const sameSeedCard =
         this.sort === 'weekly_seed'
           ? `
-            <div class="morning-subcard">
-              📅 <strong>Settimana Uguale (${isoWeek})</strong>: tutti gli amici giocano con lo stesso menù e gli stessi eventi! Tuo profitto settimanale: <strong>+${(gs.isoWeekProfit || 0).toLocaleString('it-IT')} €</strong>.
+            <div class="lb-seed-card">
+              <span>📅 Settimana ${isoWeek}</span>
+              <span>Il tuo guadagno: <strong>+${(gs.isoWeekProfit || 0).toLocaleString('it-IT')} €</strong></span>
             </div>
             ${
               !gs.isSameSeedMode
                 ? `<button type="button" class="btn-primary" data-action="activate-same-seed">📅 Attiva Seme Comune "${isoWeek}"</button>`
-                : `<div class="result-banner win"><div class="result-quote">✅ Seme Comune ${isoWeek} attivo! Il tuo punteggio si aggiorna automaticamente su Cloud D1.</div></div>`
+                : `<div class="lb-sort-desc">✅ Seme Comune attivo: il punteggio si aggiorna da solo.</div>`
             }
           `
           : '';
 
+      // v5.43.1: ordinamenti in una riga di chip piccole + riga "la tua posizione" in cima.
+      const SORTS = [
+        ['money', '💶 Soldi', 'Chi ha più soldi in tasca adesso.'],
+        ['ascension', '🔱 Ascensione', 'Grado di Ascensione, poi stelle di Prestigio.'],
+        ['weekly_seed', '📅 Settimana', 'Guadagno di questa settimana, stesso menù per tutti.'],
+        ['days_off', '🩹 A casa', 'Giorni di malattia e infortunio lontano dalla serra.'],
+        ['giaguaro', '🐆 Giaguari', 'Quante volte è riuscita la Mossa del Giaguaro.'],
+      ];
+      const sortInfo = SORTS.find(([id]) => id === this.sort) || SORTS[0];
+      const myIdx = myUser ? this.entries.findIndex((e) => e.username.toLowerCase() === myUser.toLowerCase()) : -1;
+      const myLine =
+        this.loading || !this.entries.length
+          ? ''
+          : myIdx >= 0
+            ? `<div class="lb-my-pos">Sei <strong>${myIdx === 0 ? '🥇 1°' : myIdx === 1 ? '🥈 2°' : myIdx === 2 ? '🥉 3°' : `${myIdx + 1}°`}</strong> su ${this.entries.length}${myIdx > 0 ? ` · davanti a te: <strong>${escapeHtml(this.entries[myIdx - 1].username)}</strong>` : ' · sei in testa!'}</div>`
+            : myUser
+              ? `<div class="lb-my-pos">Non sei ancora in questa classifica: gioca e salva per entrarci.</div>`
+              : '';
       bodyHtml = `
-        <div class="sort-row" style="grid-template-columns:repeat(2,1fr)">
-          <button type="button" class="stake-btn ${this.sort === 'money' ? 'active' : ''}" data-action="sort" data-sort="money">💶 Patrimonio</button>
-          <button type="button" class="stake-btn ${this.sort === 'ascension' ? 'active' : ''}" data-action="sort" data-sort="ascension">🔱 Ascensione</button>
-          <button type="button" class="stake-btn ${this.sort === 'weekly_seed' ? 'active' : ''}" data-action="sort" data-sort="weekly_seed">📅 Settimana Uguale</button>
-          <button type="button" class="stake-btn ${this.sort === 'days_off' ? 'active' : ''}" data-action="sort" data-sort="days_off">🩹 Giorni a Casa</button>
-          <button type="button" class="stake-btn ${this.sort === 'giaguaro' ? 'active' : ''}" data-action="sort" data-sort="giaguaro" style="grid-column:1 / -1">🐆 Giaguari</button>
+        <div class="lb-sort-chips" role="tablist" aria-label="Ordina la classifica">
+          ${SORTS.map(([id, label]) => `<button type="button" class="lb-chip ${this.sort === id ? 'active' : ''}" data-action="sort" data-sort="${id}">${label}</button>`).join('')}
         </div>
+        <div class="lb-sort-desc">${sortInfo[2]}</div>
+        ${myLine}
         ${sameSeedCard}
         ${
           !myUser
@@ -348,17 +365,24 @@ export class SocialModal {
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Community Casinò Berò</div>
-            <h2 class="modal-title">🏆 Amici, Bacheca & Obiettivi</h2>
+            <h2 class="modal-title">🏆 Classifica & Amici</h2>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
         </div>
 
-        <div class="meal-tabs">
-          <button type="button" class="meal-tab ${this.tab === 'leaderboard' ? 'active' : ''}" data-action="tab" data-tab="leaderboard"><span>🏆 Classifica</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'records' ? 'active' : ''}" data-action="tab" data-tab="records"><span>🥇 Record</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'wall' ? 'active' : ''}" data-action="tab" data-tab="wall"><span>💬 Bacheca</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'challenges' ? 'active' : ''}" data-action="tab" data-tab="challenges"><span>🎯 Sfide${gs.hasClaimableWeeklyChallenge() ? '!' : ''}</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'achievements' ? 'active' : ''}" data-action="tab" data-tab="achievements"><span>🏅 Obiettivi</span></button>
+        <div class="social-tabs">
+          ${[
+            ['leaderboard', '🏆', 'Classifica'],
+            ['records', '🥇', 'Record'],
+            ['wall', '💬', 'Bacheca'],
+            ['challenges', '🎯', 'Sfide'],
+            ['achievements', '🏅', 'Obiettivi'],
+          ]
+            .map(
+              ([id, icon, label]) =>
+                `<button type="button" class="social-tab ${this.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}"><span class="social-tab-icon">${icon}</span><span>${label}</span>${id === 'challenges' && gs.hasClaimableWeeklyChallenge() ? '<i class="social-tab-dot"></i>' : ''}</button>`
+            )
+            .join('')}
         </div>
 
         <div class="modal-body">

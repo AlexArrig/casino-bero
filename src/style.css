@@ -7098,3 +7098,20 @@ body.mobile-ui .chat-log {
 
 /* Poker (v5.43.0): mano fortunata sopra le carte del Berò */
 .ps-lucky-tag { position: absolute; left: 50%; transform: translate(-50%, -120%); top: 0; z-index: 3; padding: 2px 10px; border-radius: 999px; background: rgba(22, 101, 52, 0.92); border: 1px solid #4ade80; color: #dcfce7; font-size: 0.74rem; font-weight: 800; white-space: nowrap; box-shadow: 0 0 12px rgba(74, 222, 128, 0.55); }
+
+/* Classifica (v5.43.1): schede in una riga, ordinamenti a chip, la tua posizione in cima */
+.social-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px 16px 0; }
+.social-tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; opacity: 0.75; }
+.social-tab-icon { font-size: 1.15rem; line-height: 1; }
+.social-tab.active { opacity: 1; border-color: #f4c44e; background: rgba(244, 196, 78, 0.14); color: #fde68a; }
+.social-tab-dot { position: absolute; top: 5px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.lb-sort-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.lb-sort-chips .lb-chip { flex: 1 0 auto; }
+.lb-chip { padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; font-size: 0.74rem; white-space: nowrap; font-weight: 700; cursor: pointer; }
+.lb-chip.active { border-color: #f4c44e; background: #f4c44e; color: #1a1020; }
+.lb-sort-desc { font-size: 0.8rem; opacity: 0.72; margin-bottom: 8px; }
+.lb-my-pos { padding: 8px 12px; border-radius: 12px; margin-bottom: 10px; background: rgba(244, 196, 78, 0.1); border: 1px solid rgba(244, 196, 78, 0.35); font-size: 0.88rem; }
+.lb-seed-card { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; margin-bottom: 8px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); font-size: 0.86rem; }
+.social-tab { min-width: 0; }
+.social-tab > span:last-of-type { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .social-tabs { gap: 4px; padding: 8px 10px 0; } .social-tab { font-size: 0.66rem; padding: 6px 2px; } }

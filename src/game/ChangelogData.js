@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.43.0';
+export const APP_VERSION = '5.43.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.43.1',
+    title: '🏆 Classifica più ordinata',
+    tag: 'ATTUALE',
+    changes: [
+      '🗂️ Le 5 schede (Classifica, Record, Bacheca, Sfide, Obiettivi) stanno su una riga sola, con un pallino rosso se c\'è una Sfida da riscattare.',
+      '🔘 Gli ordinamenti sono piccoli pulsanti in una riga, con una frase che spiega cosa misura la classifica scelta.',
+      '📍 In cima vedi la tua posizione e chi hai davanti.',
+    ],
+  },
+  {
     version: '5.43.0',
     title: '♠️ BeròStars: la fortuna gioca con te',
-    tag: 'ATTUALE',
     changes: [
       '🍀 Mano fortunata: nel 30% delle mani il Berò pesca due coppie di carte e tiene la migliore (la vedi scritta sopra le carte).',
       '💰 Bonus Piatto: quando chiudi una mano in guadagno la casa aggiunge il 15% del guadagno (fino al 20% al Rank 5), al massimo 2 big blind a mano.',
