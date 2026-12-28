@@ -4,7 +4,80 @@ import { fitGameSheet, recordsHeaderButton, registerGameSheet } from './GameShee
 
 const AVIATOR_META = { icon: '✈️', name: 'Cabinato Aviator del Berò' };
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
-import { AVIATOR_RULES, GAME_MINUTES, aviatorClimbSpeed, aviatorCrashPoint, aviatorRocket } from '../game/GameBalance.js';
+import {
+  AVIATOR_RULES,
+  GAME_MINUTES,
+  aviatorClimbSpeed,
+  aviatorFlight,
+  aviatorPlanesForRank,
+  aviatorRocket,
+} from '../game/GameBalance.js';
+// Aviator: colori degli aerei, incasso automatico e numero di aerei salvati (v5.33.0).
+const AVIATOR_COLORS = ['#ff2a55', '#38bdf8', '#a3e635', '#c084fc'];
+const AVIATOR_PLANES_KEY = 'bero_aviator_planes_v1';
+const AVIATOR_AUTO_KEY = 'bero_aviator_auto_v1';
+function readAviatorPref(key, fallback) {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(key) || 'null');
+    return v ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function saveAviatorPref(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignora errori storage
+  }
+}
+
+/** Un aereoplanino nel canvas di Aviator. */
+function drawAviatorPlane(ctx, x, y, angle, color, flying, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  if (flying) {
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+    ctx.beginPath();
+    ctx.moveTo(-16, 1);
+    ctx.lineTo(-32 - Math.sin(t * 28) * 6, -2);
+    ctx.lineTo(-28, 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(19, 0);
+  ctx.quadraticCurveTo(8, -5.5, -14, -4);
+  ctx.lineTo(-18, -11);
+  ctx.lineTo(-11, -11);
+  ctx.lineTo(-6, -3);
+  ctx.lineTo(-16, 2);
+  ctx.quadraticCurveTo(4, 6.5, 19, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(5, 0);
+  ctx.lineTo(-6, 9);
+  ctx.lineTo(-11, 8);
+  ctx.lineTo(-2, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#e0f2fe';
+  ctx.beginPath();
+  ctx.ellipse(6, -1.5, 4.2, 2.1, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1.6;
+  const propLen = flying ? 5 + Math.sin(t * 55) * 3 : 6;
+  ctx.beginPath();
+  ctx.moveTo(20, -propLen);
+  ctx.lineTo(20, propLen);
+  ctx.stroke();
+  ctx.restore();
+}
 
 // Storico degli ultimi voli (dove sarebbe volato via l'aereo), come nell'Aviator vero.
 const AVIATOR_HIST_KEY = 'bero_aviator_history_v1';
@@ -160,14 +233,14 @@ export class ConsoleGameModal {
     `;
   }
 
-  _finishGame(stake, rawPayout, title, summary) {
+  _finishGame(stake, rawPayout, title, summary, { planes = 1 } = {}) {
     this._stopLoops();
     const isAviator = this.consoleId === 'aviator';
     const consoleMeta = isAviator ? AVIATOR_META : getConsoleById(this.consoleId);
     const label =
       rawPayout > 0 ? `${consoleMeta?.icon || '🎮'} ${title}` : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`;
     const res = isAviator
-      ? this.gameState.recordAviatorRound(stake, rawPayout, null)
+      ? this.gameState.recordAviatorRound(stake, rawPayout, null, { planes })
       : this.gameState.recordConsoleMiniGame(this.consoleId, stake, rawPayout, label);
     const ledgerCat = isAviator ? 'aviator' : 'console';
     if (res.ok) this.gameState.recordLedger(ledgerCat, { spent: res.stake, won: res.payout || 0, play: true });
@@ -194,7 +267,9 @@ export class ConsoleGameModal {
       delta > 0
         ? `+${delta.toLocaleString('it-IT')} € netti (incassati ${res.payout.toLocaleString('it-IT')} €)${crazy ? ` · 🎡 ×${crazy.mult}` : ''}`
         : delta < 0
-          ? `${delta} €`
+          ? won
+            ? `${delta.toLocaleString('it-IT')} € netti (incassati ${res.payout.toLocaleString('it-IT')} €)`
+            : `${delta.toLocaleString('it-IT')} €`
           : 'Pari (0 €)';
 
     this.root.innerHTML = `
@@ -210,8 +285,8 @@ export class ConsoleGameModal {
           </div>
         </div>
         <div class="modal-body">
-          <div class="result-banner ${won ? 'win' : 'loss'}">
-            <div class="result-title">${won ? `🎉 ${deltaLabel}` : `💥 PERSO! ${deltaLabel}`}</div>
+          <div class="result-banner ${won && delta >= 0 ? 'win' : 'loss'}">
+            <div class="result-title">${won ? (delta >= 0 ? `🎉 ${deltaLabel}` : `💸 ${deltaLabel}`) : `💥 PERSO! ${deltaLabel}`}</div>
             <div class="result-quote">${summary}</div>
             ${crazy ? `<div class="result-quote cw-win-line">${crazy.text}</div>` : ''}
           </div>
@@ -483,7 +558,6 @@ export class ConsoleGameModal {
     let crashed = false;
     let mult = 1.0;
     let elapsed = 0;
-    let crashAt = 1.0;
     let flyAwayT = 0;
     let rocket = false;
     let lastTs = performance.now();
@@ -491,7 +565,7 @@ export class ConsoleGameModal {
     const aviatorPayMult =
       this.gameState.getGameWinMultiplier('aviator') * (this.gameState.getBedroomAcMultiplier?.() || 1);
 
-    const drawAviatorCanvas = (canvas, curMult, curElapsed, isFlying, isCrashed, awayT = 0) => {
+    const drawAviatorCanvas = (canvas, curMult, curElapsed, isFlying, isCrashed, awayT = 0, planesVis = null) => {
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cssW = canvas.clientWidth || 340;
@@ -613,84 +687,90 @@ export class ConsoleGameModal {
         ctx.shadowBlur = 0;
       }
 
-      // Disegna l'aereoplanino rosso stile Aviator!
-      const planeX = isCrashed ? tipX + awayT * 260 : isFlying ? tipX : padL + 16;
-      const planeY = isCrashed
-        ? tipY - awayT * 130
-        : isFlying
-          ? tipY + Math.sin(curElapsed * 8) * 1.8
-          : h - padB - 10;
+      // Aerei (v5.33.0): uno per puntata, ognuno col suo colore. Chi vola via schizza fuori.
+      const list =
+        planesVis && planesVis.length
+          ? planesVis
+          : [{ color: AVIATOR_COLORS[0], alive: isFlying, away: isCrashed ? awayT : 0, gone: false }];
       const climbAngle = isFlying || isCrashed ? -0.28 - progressY * 0.24 : -0.1;
-
-      if (planeX < w + 40 && planeY > -40) {
-        ctx.save();
-        ctx.translate(planeX, planeY);
-        ctx.rotate(climbAngle);
-
-        // Scia motore luminosa
-        if (isFlying) {
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
-          ctx.beginPath();
-          ctx.moveTo(-16, 1);
-          ctx.lineTo(-32 - Math.sin(curElapsed * 28) * 6, -2);
-          ctx.lineTo(-28, 4);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Fusoliera rossa Aviator
-        ctx.fillStyle = '#ff2a55';
-        ctx.beginPath();
-        ctx.moveTo(19, 0);
-        ctx.quadraticCurveTo(8, -5.5, -14, -4);
-        ctx.lineTo(-18, -11);
-        ctx.lineTo(-11, -11);
-        ctx.lineTo(-6, -3);
-        ctx.lineTo(-16, 2);
-        ctx.quadraticCurveTo(4, 6.5, 19, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Ala centrale bianca/argento
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(5, 0);
-        ctx.lineTo(-6, 9);
-        ctx.lineTo(-11, 8);
-        ctx.lineTo(-2, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Cabina azzurra
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.ellipse(6, -1.5, 4.2, 2.1, -0.1, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Elica anteriore che gira
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 1.6;
-        const propLen = isFlying ? 5 + Math.sin(curElapsed * 55) * 3 : 6;
-        ctx.beginPath();
-        ctx.moveTo(20, -propLen);
-        ctx.lineTo(20, propLen);
-        ctx.stroke();
-
-        ctx.restore();
-      }
+      list.forEach((pl, idx) => {
+        if (pl.gone) return;
+        const inAir = isFlying || isCrashed;
+        const baseX = inAir ? tipX - idx * 12 : padL + 16 + idx * 34;
+        const baseY = inAir ? tipY + idx * 15 : h - padB - 10;
+        const away = pl.away || 0;
+        const planeX = baseX + away * 260;
+        const planeY = (pl.alive ? baseY + Math.sin(curElapsed * 8 + idx) * 1.8 : baseY) - away * 130;
+        if (planeX > w + 40 || planeY < -40) return;
+        drawAviatorPlane(ctx, planeX, planeY, climbAngle, pl.color, Boolean(pl.alive), curElapsed);
+      });
 
       ctx.restore();
     };
 
+    // Più aerei, incasso automatico e Volo d'Oro (v5.33.0).
+    const rank = this.gameState.getGameRank('aviator');
+    const maxPlanes = aviatorPlanesForRank(rank);
+    let nPlanes = Math.max(1, Math.min(maxPlanes, Number(readAviatorPref(AVIATOR_PLANES_KEY, maxPlanes)) || maxPlanes));
+    const savedAuto = readAviatorPref(AVIATOR_AUTO_KEY, []);
+    const autos = Array.from({ length: 4 }, (_, i) => {
+      const v = Number(Array.isArray(savedAuto) ? savedAuto[i] : 0);
+      return AVIATOR_RULES.autoTargets.includes(v) ? v : 0;
+    });
+    let planes = [];
+    let gold = false;
+    let lastCrashTs = 0;
+    const baseStake = () => (this.stake > 0 ? this.stake : 15);
+    const planePay = (m) => Math.round(baseStake() * m * aviatorPayMult);
+    const alivePlanes = () => planes.filter((p) => !p.cashedAt && !p.crashed);
+    const planesVis = (now = performance.now()) =>
+      (planes.length ? planes : Array.from({ length: nPlanes }, () => ({}))).map((p, i) => {
+        const away = p.crashed ? Math.min(1, (now - p.crashTs) / 480) : 0;
+        return {
+          color: AVIATOR_COLORS[i],
+          alive: flying && !p.cashedAt && !p.crashed,
+          away,
+          gone: Boolean(p.cashedAt) || (p.crashed && away >= 1),
+        };
+      });
+
+    const planeRowHtml = (i) => {
+      const color = AVIATOR_COLORS[i];
+      const tag = `<span class="av-plane-tag" style="--pc:${color}">✈️ ${i + 1}</span>`;
+      if (!flying && !crashed) {
+        const opts = [0, ...AVIATOR_RULES.autoTargets]
+          .map((t) => `<option value="${t}" ${autos[i] === t ? 'selected' : ''}>${t ? `🤖 Auto a ${t}x` : '✋ Incasso a mano'}</option>`)
+          .join('');
+        return `<div class="av-plane-row">${tag}<select class="av-auto-select ${autos[i] ? 'on' : ''}" data-auto="${i}">${opts}</select></div>`;
+      }
+      const p = planes[i];
+      if (!p) return '';
+      if (p.cashedAt) {
+        return `<div class="av-plane-row done">${tag}<span class="av-plane-state win">✅ ${p.cashedAt.toFixed(2)}x · ${planePay(p.cashedAt).toLocaleString('it-IT')} €${p.byAuto ? ' · auto' : ''}</span></div>`;
+      }
+      if (p.crashed) {
+        return `<div class="av-plane-row done">${tag}<span class="av-plane-state loss">💥 volato via a ${p.crash.toFixed(2)}x</span></div>`;
+      }
+      return `<div class="av-plane-row">${tag}<span class="av-plane-state small">${p.auto ? `🤖 ${p.auto}x` : ''}</span><button type="button" class="av-cash-one" data-cash="${i}">💸 <span data-ref="pv-${i}">${planePay(mult).toLocaleString('it-IT')}</span> €</button></div>`;
+    };
+
     const draw = () => {
-      const potential = Math.round((this.stake > 0 ? this.stake : 15) * mult * aviatorPayMult);
+      const totalStake = this.stake * nPlanes;
+      const canPay = this.stake <= 0 || this.gameState.canAfford(totalStake);
+      const aliveNow = alivePlanes().length;
+      const planeCountHtml = Array.from({ length: AVIATOR_RULES.planesBase + AVIATOR_RULES.extraPlaneAtRanks.length }, (_, k) => {
+        const n = k + 1;
+        const lockedAt = n > maxPlanes ? AVIATOR_RULES.extraPlaneAtRanks[n - AVIATOR_RULES.planesBase - 1] : 0;
+        const cantPay = this.stake > 0 && !this.gameState.canAfford(this.stake * n);
+        return `<button type="button" class="stake-btn ${nPlanes === n ? 'active' : ''}" data-planes="${n}" ${flying || lockedAt || cantPay ? 'disabled' : ''}>${lockedAt ? `🔒 Rank ${lockedAt}` : `${'✈️'.repeat(n)}`}</button>`;
+      }).join('');
       this.root.innerHTML = `
         <div class="modal-sheet">
           <div class="modal-header">
             <div>
-              <div class="modal-kicker">🕹️ Cabinato in Camera · ⏱️ +${GAME_MINUTES.aviator}m · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
+              <div class="modal-kicker">🕹️ Cabinato in Camera · ⏱️ +${GAME_MINUTES.aviator}m ad aereo · Max ${MAX_AVIATOR_MULT.toFixed(2)}x!</div>
               <h2 class="modal-title">✈️ Aviator del Berò</h2>
-              <div class="modal-sub">Decolla con l’aereoplanino fino a 50x! Incassa PRIMA che voli via!</div>
+              <div class="modal-sub">Fai decollare fino a ${maxPlanes} aerei: ognuno è una puntata e vola via per conto suo. Incassa PRIMA che scappino!</div>
             </div>
             <div class="modal-header-actions">
               ${recordsHeaderButton('aviator-records', false, flying)}
@@ -699,33 +779,34 @@ export class ConsoleGameModal {
           </div>
           <div class="modal-body">
             ${this._stakeSelectorHtml(flying)}
+            <div class="stake-row av-planes-count">${planeCountHtml}</div>
             ${
               flying
-                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 INCASSA ORA! (<span data-ref="btnVal">${potential.toLocaleString('it-IT')}</span> €)</button>`
-                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly">✈️ DECOLLA! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 ${aliveNow > 1 ? 'INCASSA TUTTI' : 'INCASSA ORA'}! (<span data-ref="btnVal">${(planePay(mult) * aliveNow).toLocaleString('it-IT')}</span> €)</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly" ${canPay ? '' : 'disabled'}>✈️ DECOLLA! (${this.stake > 0 ? `${nPlanes > 1 ? `${nPlanes} aerei · ` : ''}Punta ${totalStake.toLocaleString('it-IT')} €` : 'Gratis'})</button>`
             }
+            <div class="av-plane-rows ${(flying || crashed ? planes.length : nPlanes) > 1 ? 'two' : ''}" data-ref="planeRows">${Array.from({ length: flying || crashed ? planes.length : nPlanes }, (_, i) => `<div data-ref="prow-${i}">${planeRowHtml(i)}</div>`).join('')}</div>
 
             ${aviatorHistoryHtml()}
-            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''}" data-ref="aviatorStage">
+            <div class="aviator-stage ${flying ? 'live' : ''} ${crashed ? 'crashed' : ''} ${gold && flying ? 'gold' : ''}" data-ref="aviatorStage">
               <canvas class="aviator-canvas" data-ref="aviatorCanvas"></canvas>
               <div class="aviator-overlay">
                 <div class="aviator-status" data-ref="aviatorStatus">
-                  ${crashed ? '✈️ VOLATO VIA!' : flying ? 'IN VOLO...' : 'PRONTO AL DECOLLO'}
+                  ${crashed ? '✈️ VOLATI VIA!' : flying ? (gold ? '✨ VOLO D’ORO! Tutti almeno a 2x' : 'IN VOLO...') : 'PRONTO AL DECOLLO'}
                 </div>
                 <div class="aviator-mult" data-ref="mult">${mult.toFixed(2)}x</div>
                 <div class="aviator-pot" data-ref="pot">
-                  ${flying ? `Incasso attuale: ${potential.toLocaleString('it-IT')} €` : 'Fino a 50.00x — scegli la puntata e decolla!'}
+                  ${flying ? `In volo: ${aliveNow}/${planes.length}` : 'Ogni tanto arriva il ✨ Volo d’Oro: tutti gli aerei almeno a 2x!'}
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       `;
       fitGameSheet(this.root);
 
       const canvas = this.root.querySelector('[data-ref="aviatorCanvas"]');
-      drawAviatorCanvas(canvas, mult, elapsed, flying, crashed, flyAwayT);
+      drawAviatorCanvas(canvas, mult, elapsed, flying, crashed, flyAwayT, planesVis());
 
       this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
       this.root.querySelectorAll('[data-stake]').forEach((b) =>
@@ -734,26 +815,92 @@ export class ConsoleGameModal {
           draw();
         })
       );
-
+      this.root.querySelectorAll('[data-planes]').forEach((b) =>
+        b.addEventListener('click', () => {
+          nPlanes = Number(b.dataset.planes) || 1;
+          saveAviatorPref(AVIATOR_PLANES_KEY, nPlanes);
+          draw();
+        })
+      );
+      this.root.querySelectorAll('[data-auto]').forEach((b) =>
+        b.addEventListener('change', () => {
+          autos[Number(b.dataset.auto)] = Number(b.value) || 0;
+          saveAviatorPref(AVIATOR_AUTO_KEY, autos);
+          draw();
+        })
+      );
       this.root.querySelector('[data-action="aviator-records"]')?.addEventListener('click', () => {
         if (!flying) this._renderAviatorRecords();
       });
 
+      const finish = () => {
+        flying = false;
+        this._stopLoops();
+        for (const p of planes) pushAviatorHistory(Math.min(MAX_AVIATOR_MULT, p.crash));
+        const cashed = planes.filter((p) => p.cashedAt);
+        const raw = cashed.reduce((s, p) => s + Math.round(baseStake() * p.cashedAt), 0);
+        const best = cashed.reduce((m, p) => Math.max(m, p.cashedAt), 0);
+        const title = cashed.length
+          ? planes.length > 1
+            ? `✈️ ${cashed.length}/${planes.length} INCASSATI (fino a ${best.toFixed(2)}x)!`
+            : best >= MAX_AVIATOR_MULT
+              ? '🚀 VOLO LEGGENDARIO 50.00x!'
+              : `✈️ INCASSATO A ${best.toFixed(2)}x!`
+          : planes.length > 1
+            ? '✈️ TUTTI VOLATI VIA!'
+            : `✈️ VOLATO VIA A ${planes[0].crash.toFixed(2)}x!`;
+        const lines = planes
+          .map((p, i) =>
+            p.cashedAt
+              ? `✈️${i + 1} incassato a ${p.cashedAt.toFixed(2)}x${p.byAuto ? ' (auto)' : ''}, volava fino a ${p.crash.toFixed(2)}x`
+              : `✈️${i + 1} volato via a ${p.crash.toFixed(2)}x`
+          )
+          .join(' · ');
+        this._finishGame(totalStake, raw, title, `${gold ? '✨ Volo d’Oro! ' : ''}${lines}`, { planes: planes.length });
+      };
+
+      const updateRow = (i) => {
+        const el = this.root.querySelector(`[data-ref="prow-${i}"]`);
+        if (el) el.innerHTML = planeRowHtml(i);
+      };
+
+      const cashPlane = (i, at, byAuto = false) => {
+        const p = planes[i];
+        if (!p || p.cashedAt || p.crashed) return;
+        p.cashedAt = Math.round(at * 100) / 100;
+        p.byAuto = byAuto;
+        this.gameState.emitSound('win');
+        updateRow(i);
+      };
+
+      this.root.querySelector('.modal-body')?.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('[data-cash]');
+        if (!b || !flying) return;
+        cashPlane(Number(b.dataset.cash), mult);
+        if (!alivePlanes().length) finish();
+      });
+
+      this.root.querySelector('[data-action="cashout"]')?.addEventListener('pointerdown', () => {
+        if (!flying) return;
+        planes.forEach((p, i) => cashPlane(i, mult));
+        finish();
+      });
+
       this.root.querySelector('[data-action="fly"]')?.addEventListener('click', () => {
-        if (this.stake > 0 && !this.gameState.canAfford(this.stake)) return;
+        const n = nPlanes;
+        if (this.stake > 0 && !this.gameState.canAfford(this.stake * n)) return;
+        const flight = aviatorFlight(Math.random, rank, n);
+        gold = flight.gold;
+        planes = flight.crashes.map((crash, i) => ({ crash, auto: autos[i] || 0, cashedAt: 0, crashed: false, crashTs: 0 }));
         flying = true;
         crashed = false;
         mult = 1.0;
         elapsed = 0;
         flyAwayT = 0;
-
-        // Punto di crash a ritorno costante (GameBalance.aviatorCrashPoint)
-        crashAt = aviatorCrashPoint(Math.random, this.gameState.getGameRank('aviator'));
-        // Razzo: estratto a parte, non dice niente su dove volerà via l'aereo.
+        // Razzo: estratto a parte, non dice niente su dove voleranno via gli aerei.
         rocket = aviatorRocket();
-
         lastTs = performance.now();
-        this.gameState.emitSound('click');
+        this.gameState.emitSound(gold ? 'jackpot' : 'click');
         draw();
 
         const liveCanvas = this.root.querySelector('[data-ref="aviatorCanvas"]');
@@ -764,7 +911,7 @@ export class ConsoleGameModal {
         const stageEl = this.root.querySelector('[data-ref="aviatorStage"]');
         if (rocket) {
           stageEl?.classList.add('rocket');
-          if (statusEl) statusEl.textContent = '🚀 RAZZO! IN VOLO...';
+          if (statusEl) statusEl.textContent = gold ? '🚀✨ RAZZO D’ORO!' : '🚀 RAZZO! IN VOLO...';
         }
 
         const tick = (now) => {
@@ -772,79 +919,62 @@ export class ConsoleGameModal {
           const dt = Math.min((now - lastTs) / 1000, 0.05);
           lastTs = now;
           elapsed += dt;
-
-          // Salita dolce e ben controllabile (1.0x -> 2.0x in ~4.5s, poi accelera gradualmente fino a 50x!)
           const speed = aviatorClimbSpeed(mult, rocket);
           if (rocket && mult >= AVIATOR_RULES.rocketUntil && stageEl?.classList.contains('rocket')) {
             stageEl.classList.remove('rocket');
-            if (statusEl) statusEl.textContent = 'IN VOLO...';
+            if (statusEl) statusEl.textContent = gold ? '✨ VOLO D’ORO! Tutti almeno a 2x' : 'IN VOLO...';
           }
           mult = Math.min(MAX_AVIATOR_MULT, mult + dt * speed);
 
-          if (mult >= MAX_AVIATOR_MULT && crashAt >= MAX_AVIATOR_MULT - 0.05) {
+          planes.forEach((p, i) => {
+            if (p.cashedAt || p.crashed) return;
+            if (p.auto && p.auto <= p.crash && mult >= p.auto) cashPlane(i, p.auto, true);
+            else if (mult >= MAX_AVIATOR_MULT && p.crash >= MAX_AVIATOR_MULT - 0.05) cashPlane(i, MAX_AVIATOR_MULT);
+            else if (mult >= p.crash) {
+              p.crashed = true;
+              p.crashTs = now;
+              lastCrashTs = now;
+              this.gameState.emitSound('loss');
+              updateRow(i);
+            }
+          });
+
+          const alive = alivePlanes().length;
+          if (!alive) {
+            // L'ultimo aereo è volato via: breve animazione, poi il risultato.
             flying = false;
-            this._stopLoops();
-            pushAviatorHistory(MAX_AVIATOR_MULT);
-            const payout = this.stake > 0 ? Math.round(this.stake * MAX_AVIATOR_MULT) : Math.round(15 * MAX_AVIATOR_MULT);
-            this._finishGame(
-              this.stake,
-              payout,
-              '🚀 VOLO LEGGENDARIO 50.00x!',
-              'L’aereoplanino del Berò ha bucato la stratosfera raggiungendo il moltiplicatore massimo 50.00x!'
-            );
+            if (planes.every((p) => p.crashed)) {
+              crashed = true;
+              if (statusEl) statusEl.textContent = planes.length > 1 ? '✈️ VOLATI VIA!' : '✈️ VOLATO VIA!';
+              if (multEl) multEl.textContent = `${Math.max(...planes.map((p) => p.crash)).toFixed(2)}x`;
+            }
+            if (lastCrashTs === now) {
+              const animateAway = (ts) => {
+                if (!this.isOpen) return;
+                const t = Math.min(1, (ts - lastCrashTs) / 480);
+                drawAviatorCanvas(liveCanvas, mult, elapsed, false, true, t, planesVis(ts));
+                if (t < 1) this._rafId = requestAnimationFrame(animateAway);
+                else finish();
+              };
+              this._rafId = requestAnimationFrame(animateAway);
+              return;
+            }
+            finish();
             return;
           }
 
-          if (mult >= crashAt) {
-            flying = false;
-            crashed = true;
-            this._stopLoops();
-            pushAviatorHistory(crashAt);
-            if (statusEl) statusEl.textContent = '✈️ VOLATO VIA!';
-            if (multEl) multEl.textContent = `${crashAt.toFixed(2)}x`;
-            // Breve animazione dell'aereo che schizza via prima della schermata finale
-            let awayStart = performance.now();
-            const animateAway = (ts) => {
-              if (!this.isOpen) return;
-              flyAwayT = Math.min(1, (ts - awayStart) / 480);
-              drawAviatorCanvas(liveCanvas, crashAt, elapsed, false, true, flyAwayT);
-              if (flyAwayT < 1) {
-                this._rafId = requestAnimationFrame(animateAway);
-              } else {
-                this._finishGame(
-                  this.stake,
-                  0,
-                  `✈️ VOLATO VIA A ${crashAt.toFixed(2)}x!`,
-                  'L’aereoplanino è sparito tra le nuvole un attimo prima che incassassi!'
-                );
-              }
-            };
-            this._rafId = requestAnimationFrame(animateAway);
-            return;
-          }
-
-          const curPot = Math.round((this.stake > 0 ? this.stake : 15) * mult * aviatorPayMult);
+          const pay = planePay(mult);
           if (multEl) multEl.textContent = `${mult.toFixed(2)}x`;
-          if (potEl) potEl.textContent = `Incasso attuale: ${curPot.toLocaleString('it-IT')} €`;
-          if (btnValEl) btnValEl.textContent = curPot.toLocaleString('it-IT');
-          drawAviatorCanvas(liveCanvas, mult, elapsed, true, false, 0);
+          if (potEl) potEl.textContent = `In volo: ${alive}/${planes.length} · ${pay.toLocaleString('it-IT')} € ad aereo`;
+          if (btnValEl) btnValEl.textContent = (pay * alive).toLocaleString('it-IT');
+          planes.forEach((p, i) => {
+            const v = this.root.querySelector(`[data-ref="pv-${i}"]`);
+            if (v) v.textContent = pay.toLocaleString('it-IT');
+          });
+          drawAviatorCanvas(liveCanvas, mult, elapsed, true, false, 0, planesVis(now));
           this._rafId = requestAnimationFrame(tick);
         };
         this._rafId = requestAnimationFrame(tick);
-      });
-
-      this.root.querySelector('[data-action="cashout"]')?.addEventListener('pointerdown', () => {
-        if (!flying) return;
-        flying = false;
-        this._stopLoops();
-        pushAviatorHistory(crashAt);
-        const payout = this.stake > 0 ? Math.round(this.stake * mult) : Math.round(15 * mult);
-        this._finishGame(
-          this.stake,
-          payout,
-          `✈️ INCASSATO A ${mult.toFixed(2)}x!`,
-          `Atterraggio perfetto! L’aereoplanino sarebbe volato via a ${crashAt.toFixed(2)}x!`
-        );
       });
     };
 

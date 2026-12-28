@@ -43,6 +43,9 @@ import {
   foosballMode,
   aviatorClimbSpeed,
   aviatorCrashPoint,
+  aviatorFlight,
+  aviatorGoldChance,
+  AVIATOR_RULES,
   computeMinesMultiplier,
   minigameWinMultiplier,
   targetRtp,
@@ -238,7 +241,8 @@ function aviatorRtp(cashAt) {
   let secs = 0;
   const full = aviatorFlightSeconds(cashAt);
   for (let i = 0; i < N; i += 1) {
-    const crash = aviatorCrashPoint(rand);
+    // Volo d'Oro incluso (rank 1): regala un po' a chi incassa presto, voluto (v5.33.0).
+    const crash = aviatorFlight(rand, 1, 1).crashes[0];
     if (crash >= cashAt) {
       won += cashAt;
       secs += full;
@@ -661,7 +665,14 @@ for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { sec
 // Poker: il rank cambia i bot. Rank 1 deve stare in pari; oltre il rank 7 i bot non si allargano più.
 add('poker', 'medio · rank 1', pokerRtp('medio', pokerBotShift(1)), { seconds: '—', bonus: false, target: RANK_RULES.rank1Rtp });
 add('poker', 'medio · rank 10', pokerRtp('medio', pokerBotShift(10)), { seconds: '—', inModel: false, bonus: false });
-for (const c of [1.5, 2, 5, 20]) add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—' });
+// Volo d'Oro (v5.33.0): chi incassa entro goldMin riceve di più, voluto. Obiettivo = tavolo nei voli
+// normali + c nei Voli d'Oro.
+for (const c of [1.5, 2, 5, 20]) {
+  const g = aviatorGoldChance(1);
+  const base = tableRtp(GAME_MINUTES.aviator);
+  const target = c <= AVIATOR_RULES.goldMin ? (1 - g) * base + g * c : base;
+  add('aviator', `incassa a ${c}x`, aviatorRtp(c), { seconds: '—', target });
+}
 // Versilia: Gratta e Vinci d’Oro IP (1/giorno), Ruota VIP (1/sett.), High-Roller (1/giorno).
 const lv3Ratio = IP_SCRATCH.marikaLv3Cost / IP_SCRATCH.baseCost;
 add('ipScratch', 'normale', prizeTableRtp(IP_SCRATCH.prizes), { seconds: 8 });

@@ -1,10 +1,22 @@
-export const APP_VERSION = '5.32.0';
+export const APP_VERSION = '5.33.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.33.0',
+    title: '✈️ Aviator con più aerei, Volo d’Oro e Briscola da poker',
+    tag: 'ATTUALE',
+    changes: [
+      '✈️ Aviator: fai decollare più aerei insieme (2 al rank 1, 3 dal rank 4, 4 dal rank 8). Ogni aereo è una puntata, vola via per conto suo e ha il suo pulsante Incassa; in alto INCASSA TUTTI.',
+      '🤖 Incasso automatico per ogni aereo (1,3x · 1,5x · 2x · 3x · 5x · 10x): se l’aereo ci arriva incassa da solo.',
+      '✨ Volo d’Oro: ogni tanto, dopo il decollo, tutti gli aerei arrivano almeno a 2x. Capita il 7% dei voli al rank 1 e sale fino al 18% con il rank. Chi incassa presto guadagna un po’ di più.',
+      '💸 Se incassi meno di quanto hai puntato, il risultato lo dice chiaro (netto e incassato). Il Paracadute ridà la puntata di un aereo.',
+      '🃏 Briscola con carte da poker: Quadri, Cuori, Picche e Fiori, Asso–7, J, Q e K. Regole e punti uguali (la Donna vale come il Cavallo).',
+      '🗑️ Ruota Pazza: puoi saltarla o scartarla per il giorno (perdi le vincite potenziate rimaste) e il giorno dopo la rigiri, anche sullo stesso gioco.',
+    ],
+  },
+  {
     version: '5.32.0',
     title: '🌌 Leggenda del Patron (Ascensione V+)',
-    tag: 'ATTUALE',
     changes: [
       '🌌 Dall’Ascensione 🔱 V ogni Prestigio (e ogni Ascensione) ti fa scegliere 1 Reliquia su 3: 10 Reliquie permanenti che restano per sempre e salgono fino al livello 5 (piatti, premi dei capitoli, giorni degli Atti, partite di rank, Ruota Pazza, Juve, tetto del bonus, morale, soldi di partenza, 🪙 a ogni Ascensione).',
       '👑 Arrivando al Prestigio 10 la scelta è tra 3 Reliquie Leggendarie (Corona dei Dieci Atti, Clessidra Eterna, Tridente del Patron, Jackpot del Destino, Padella d’Oro Massiccio), una volta ciascuna.',

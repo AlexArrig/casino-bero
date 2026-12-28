@@ -87,9 +87,23 @@ export class CrazyWheelModal {
   _bind() {
     this.root.querySelectorAll('[data-action="close"]').forEach((b) => b.addEventListener('click', () => this.close()));
     this.root.querySelector('[data-action="cw-spin"]')?.addEventListener('click', () => this._spin());
+    this.root.querySelector('[data-action="cw-discard"]')?.addEventListener('click', () => {
+      if (this._spinning) return;
+      this.gameState.discardCrazyWheel();
+      this.render();
+    });
   }
 
   _resultCard(cw) {
+    if (cw.discarded) {
+      const gd = cw.game ? gameMeta(cw.game) : null;
+      return `
+      <div class="cw-result">
+        <div class="cw-result-mult">🗑️</div>
+        <div class="cw-result-game">${gd ? `${gd.icon} ${gd.name} · ×${cw.mult}` : 'Giro saltato'}</div>
+        <div class="cw-result-note">Ruota Pazza scartata per oggi. Domani la rigiri, anche sullo stesso gioco!</div>
+      </div>`;
+    }
     const g = gameMeta(cw.game);
     const left = Math.max(0, cw.winsLeft ?? 0);
     const done = left <= 0;
@@ -117,6 +131,7 @@ export class CrazyWheelModal {
           ${this._header('Cucina · 1 giro al giorno')}
           <div class="modal-body">
             ${this._resultCard(today)}
+            ${!today.discarded && today.winsLeft > 0 ? '<button type="button" class="btn-secondary" data-action="cw-discard">🗑️ Scarta la Ruota di oggi (domani la rigiri)</button>' : ''}
             <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
           </div>
         </div>`;
@@ -125,7 +140,7 @@ export class CrazyWheelModal {
     }
 
     const can = gs.canSpinCrazyWheel();
-    const prev = gs.crazyWheel && gs.crazyWheel.day === gs.dayNumber - 1 ? gameMeta(gs.crazyWheel.game) : null;
+    const prev = gs.crazyWheel && gs.crazyWheel.day === gs.dayNumber - 1 && !gs.crazyWheel.discarded ? gameMeta(gs.crazyWheel.game) : null;
     this.root.innerHTML = `
       <div class="modal-sheet cw-sheet">
         ${this._header('Cucina · 1 giro gratis al giorno')}
@@ -138,6 +153,7 @@ export class CrazyWheelModal {
           ${prev ? `<div class="cw-note">🚫 Ieri è uscito ${prev.icon} ${prev.name}: oggi non può ripetersi.</div>` : ''}
           ${!can.ok ? `<div class="result-banner info"><div class="result-quote">${can.reason}</div></div>` : ''}
           <button type="button" class="btn-primary big-tap-btn" data-action="cw-spin" ${can.ok ? '' : 'disabled'}>🎡 Gira la Ruota Pazza!</button>
+          <button type="button" class="btn-secondary" data-action="cw-discard">🗑️ Salta la Ruota di oggi</button>
         </div>
       </div>`;
     this._bind();
@@ -146,7 +162,7 @@ export class CrazyWheelModal {
   async _spin() {
     if (this._spinning) return;
     const gs = this.gameState;
-    const prev = gs.crazyWheel && gs.crazyWheel.day === gs.dayNumber - 1 ? gs.crazyWheel.game : '';
+    const prev = gs.crazyWheel && gs.crazyWheel.day === gs.dayNumber - 1 && !gs.crazyWheel.discarded ? gs.crazyWheel.game : '';
     const res = gs.spinCrazyWheel();
     if (!res.ok) return this.render();
     this._spinning = true;

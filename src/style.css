@@ -6925,3 +6925,25 @@ body.mobile-ui .chat-log {
 .legend-relic.legendary { border-color: rgba(253, 224, 71, 0.6); }
 .legend-relic small { opacity: 0.75; font-size: 0.8em; }
 .legend-edict-line { border-left: 3px solid #f4a236; }
+
+/* Aviator: più aerei, incasso automatico, Volo d'Oro (v5.33.0) */
+.av-planes-count { margin-top: -2px; }
+.av-plane-rows { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 6px 0; }
+.av-plane-rows.two { grid-template-columns: 1fr 1fr; }
+.av-auto-select { flex: 1; min-width: 0; font: inherit; font-size: 0.85em; padding: 4px 6px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(10, 12, 30, 0.85); color: inherit; }
+.av-auto-select.on { border-color: #fde047; color: #fde047; }
+.av-plane-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; padding: 4px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); min-height: 34px; }
+.av-plane-row.done { opacity: 0.85; }
+.av-plane-tag { font-weight: 800; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--pc) 30%, transparent); border: 1px solid var(--pc); white-space: nowrap; }
+.av-auto-label { font-size: 0.8em; opacity: 0.75; }
+.av-auto-chips { display: flex; flex-wrap: wrap; gap: 3px; flex: 1; }
+.av-auto-btn { font: inherit; font-size: 0.8em; padding: 3px 7px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(10, 12, 30, 0.6); color: inherit; cursor: pointer; }
+.av-auto-btn.active { border-color: #fde047; background: rgba(253, 224, 71, 0.18); color: #fde047; font-weight: 700; }
+.av-plane-state { flex: 1; font-size: 0.9em; }
+.av-plane-state.win { color: #7bed9f; font-weight: 700; }
+.av-plane-state.loss { color: #ff8a8a; }
+.av-cash-one { flex: 0 0 auto; padding: 5px 10px; border: none; border-radius: 8px; background: linear-gradient(180deg, #2ed573, #16a34a); color: #fff; font: inherit; font-weight: 800; font-size: 0.85em; white-space: nowrap; cursor: pointer; }
+.av-cash-one:active { transform: scale(0.97); }
+.av-plane-state.small { font-size: 0.8em; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aviator-stage.gold { box-shadow: 0 0 0 2px #fde047, 0 0 22px rgba(253, 224, 71, 0.55); }
+.aviator-stage.gold .aviator-status { color: #fde047; }

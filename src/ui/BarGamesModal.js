@@ -39,19 +39,20 @@ const GAME_TABS = [
 
 // === 1-2. PADELLA BOMBA & PLINKO: quote in ../game/GameBalance.js ===
 
-// === 3. BRISCOLA ITALIANA (40 carte reali o Lampo 16 carte) ===
+// === 3. BRISCOLA (40 carte o Lampo 16 carte) — dalla v5.33.0 con carte da poker ===
+// Gli id dei semi restano quelli italiani (salvataggi e logica), si vedono i semi francesi.
 const BRISCOLA_SUITS = [
-  { id: 'denari', icon: '🪙', name: 'Denari', color: '#facc15' },
-  { id: 'coppe', icon: '🏆', name: 'Coppe', color: '#f87171' },
-  { id: 'spade', icon: '⚔️', name: 'Spade', color: '#38bdf8' },
-  { id: 'bastoni', icon: '🪵', name: 'Bastoni', color: '#4ade80' },
+  { id: 'denari', icon: '♦', name: 'Quadri', color: '#f87171' },
+  { id: 'coppe', icon: '♥', name: 'Cuori', color: '#f87171' },
+  { id: 'spade', icon: '♠', name: 'Picche', color: '#e5e7eb' },
+  { id: 'bastoni', icon: '♣', name: 'Fiori', color: '#e5e7eb' },
 ];
 const BRISCOLA_RANKS_40 = [
   { id: 'A', shortRank: 'A', num: 1, label: 'Asso', pts: 11, power: 10 },
   { id: '3', shortRank: '3', num: 3, label: 'Tre', pts: 10, power: 9 },
-  { id: 'R', shortRank: 'R', num: 10, label: 'Re', pts: 4, power: 8 },
-  { id: 'C', shortRank: 'C', num: 9, label: 'Cavallo', pts: 3, power: 7 },
-  { id: 'F', shortRank: 'F', num: 8, label: 'Fante', pts: 2, power: 6 },
+  { id: 'R', shortRank: 'K', num: 10, label: 'Re', pts: 4, power: 8 },
+  { id: 'C', shortRank: 'Q', num: 9, label: 'Donna', pts: 3, power: 7 },
+  { id: 'F', shortRank: 'J', num: 8, label: 'Fante', pts: 2, power: 6 },
   { id: '7', shortRank: '7', num: 7, label: '7', pts: 0, power: 5 },
   { id: '6', shortRank: '6', num: 6, label: '6', pts: 0, power: 4 },
   { id: '5', shortRank: '5', num: 5, label: '5', pts: 0, power: 3 },
@@ -1115,7 +1116,7 @@ export class BarGamesModal {
   }
 
   // =========================================================================
-  // 3) BRISCOLA DEL BAR (Motore Grafico Dedicato con Carte Italiane Reali!)
+  // 3) BRISCOLA DEL BAR (motore grafico dedicato, carte da poker)
   // =========================================================================
   _buildBriscolaQuickButtonsHtml() {
     const b = this._briscola;
@@ -1124,7 +1125,7 @@ export class BarGamesModal {
       .map(
         (c, idx) => `
           <button type="button" class="briscola-quick-btn ${c.suit === brSuit ? 'is-briscola' : ''}" data-action="brisc-play" data-idx="${idx}" ${b.turn === 'player' ? '' : 'disabled'}>
-            <span>${c.suitIcon} ${c.rank}</span>
+            <span><b style="color:${c.color}">${c.suitIcon}</b> ${c.rank}</span>
             <small>${c.pts > 0 ? `${c.pts}pt` : 'Liscio'}${c.suit === brSuit ? ' ★' : ''}</small>
           </button>
         `
@@ -1206,7 +1207,7 @@ export class BarGamesModal {
         </div>
         ${b.result ? `<div class="result-banner ${b.result.tone}"><div class="result-title">${b.result.title}</div><div class="result-quote">${b.result.text}</div></div>` : ''}
         <div class="game-note">
-          🃏 Asso 11, Tre 10, Re 4, ${isClassic ? 'Cavallo 3, ' : ''}Fante 2${isClassic ? ', Lisci 0' : ''}. Vinci da <strong>${isClassic ? '61' : '55'} punti</strong> per <strong>${payoutMult}x</strong>: clicca le carte sul tavolo verde.
+          🃏 Asso 11, Tre 10, Re (K) 4, ${isClassic ? 'Donna (Q) 3, ' : ''}Fante (J) 2${isClassic ? ', Lisci 0' : ''}. Vinci da <strong>${isClassic ? '61' : '55'} punti</strong> per <strong>${payoutMult}x</strong>: clicca le carte sul tavolo verde.
         </div>
       `;
     }

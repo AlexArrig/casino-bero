@@ -202,6 +202,16 @@ export const AVIATOR_RULES = {
   rocketChance: 0.33,
   rocketBoost: 1.9,
   rocketUntil: 3,
+  // Più aerei, incasso automatico e Volo d'Oro (v5.33.0). Ogni aereo è una puntata con il suo
+  // punto di crash (indipendente). Nel Volo d'Oro (rivelato al decollo, mai prima di puntare)
+  // tutti gli aerei arrivano almeno a goldMin. Regala un po' a chi incassa presto: voluto.
+  planesBase: 2,
+  extraPlaneAtRanks: [4, 8],
+  goldChance: 0.07,
+  goldPerRank: 0.008,
+  maxGoldChance: 0.18,
+  goldMin: 2,
+  autoTargets: [1.3, 1.5, 2, 3, 5, 10],
 };
 
 export function aviatorInstantCrashChance(rank = 1) {
@@ -215,6 +225,28 @@ export function aviatorCrashPoint(random = Math.random, rank = 1) {
   const k = tableRtp(GAME_MINUTES.aviator) / (1 - instant);
   const u = random();
   return Math.min(AVIATOR_RULES.maxMult, Math.round((k / Math.max(1e-9, 1 - u)) * 100) / 100);
+}
+
+/** Aerei che puoi far volare insieme a questo rank. */
+export function aviatorPlanesForRank(rank = 1) {
+  const r = Math.max(1, Math.floor(rank || 1));
+  return AVIATOR_RULES.planesBase + AVIATOR_RULES.extraPlaneAtRanks.filter((x) => r >= x).length;
+}
+
+export function aviatorGoldChance(rank = 1) {
+  const r = Math.max(1, Math.floor(rank || 1));
+  return Math.min(AVIATOR_RULES.maxGoldChance, AVIATOR_RULES.goldChance + AVIATOR_RULES.goldPerRank * (r - 1));
+}
+
+/** Un volo con n aerei: { gold, crashes } (nel Volo d'Oro ogni aereo arriva almeno a goldMin). */
+export function aviatorFlight(random = Math.random, rank = 1, planes = 1) {
+  const gold = random() < aviatorGoldChance(rank);
+  const crashes = [];
+  for (let i = 0; i < Math.max(1, planes); i += 1) {
+    const c = aviatorCrashPoint(random, rank);
+    crashes.push(gold ? Math.max(AVIATOR_RULES.goldMin, c) : c);
+  }
+  return { gold, crashes };
 }
 
 // Velocità di salita del moltiplicatore (x al secondo): 1x → 2x in ~2,6 s (v5.29.0, era ~4,5 s),
@@ -480,6 +512,14 @@ export const raceSpeedForRank = (rank) =>
 
 /** Testo del vantaggio attuale e del prossimo sblocco del rank, per il riquadro del rank. */
 export function rankPerkInfo(key, rank) {
+  if (key === 'aviator') {
+    const n = aviatorPlanesForRank(rank);
+    const up = AVIATOR_RULES.extraPlaneAtRanks.find((x) => x > rank);
+    return {
+      now: `${n} aerei insieme · Volo d’Oro${rank > 1 ? ' più frequente' : ''}`,
+      next: up ? `rank ${up}: ${n + 1} aerei` : `rank ${rank + 1}: Volo d’Oro più frequente`,
+    };
+  }
   if (key === 'darts') {
     const sc = dartsSwayScale(rank);
     const nx = dartsSwayScale(rank + 1);

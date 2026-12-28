@@ -3125,7 +3125,9 @@ export class GameState {
   }
 
   canSpinCrazyWheel() {
-    if (this.getCrazyWheelToday()) return { ok: false, reason: '🎡 La Ruota Pazza l’hai già girata oggi: torna domani!' };
+    const today = this.getCrazyWheelToday();
+    if (today?.discarded) return { ok: false, reason: '🗑️ Ruota Pazza scartata per oggi: domani la rigiri!' };
+    if (today) return { ok: false, reason: '🎡 La Ruota Pazza l’hai già girata oggi: torna domani!' };
     if (this.dayPhase === DayPhase.MORNING) return { ok: false, reason: '☀️ Prima finisci la routine del mattino!' };
     if (this.isJuventusMatchActive()) return { ok: false, reason: '⚫⚪ C’è la Juve in TV: la Ruota aspetta!' };
     return { ok: true, reason: '' };
@@ -3139,13 +3141,33 @@ export class GameState {
     }
     // Lo stesso minigioco non può uscire due giorni di fila.
     const prev = this.crazyWheel;
-    const exclude = prev && prev.day === this.dayNumber - 1 ? prev.game : '';
+    // Una Ruota scartata ieri non conta: il suo gioco può uscire di nuovo.
+    const exclude = prev && prev.day === this.dayNumber - 1 && !prev.discarded ? prev.game : '';
     const roll = rollCrazyWheel(exclude);
     const winsLeft = Math.max(1, CRAZY_WHEEL.boostedWins + Math.round(this.getLegendBonus('crazy')));
     this.crazyWheel = { day: this.dayNumber, ...roll, winsLeft };
     this._saveLocal();
     this._emit('stateChange');
     return { ok: true, ...this.crazyWheel };
+  }
+
+  /**
+   * Scarta la Ruota Pazza di oggi (v5.33.0): prima di girarla (salti il giro) o dopo (perdi le
+   * vincite potenziate rimaste). Domani si gira di nuovo, anche sullo stesso gioco.
+   */
+  discardCrazyWheel() {
+    const today = this.getCrazyWheelToday();
+    if (today?.discarded) return { ok: false, reason: 'Già scartata oggi.' };
+    if (today) {
+      today.discarded = true;
+      today.winsLeft = 0;
+    } else {
+      this.crazyWheel = { day: this.dayNumber, game: '', mult: 1, low: 0, high: 0, isHigh: false, winsLeft: 0, discarded: true, skipped: true };
+    }
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify('🗑️ Ruota Pazza scartata per oggi: domani la rigiri!', 'info');
+    return { ok: true };
   }
 
   /**
@@ -5356,13 +5378,15 @@ export class GameState {
    * Aviator del Berò: gioco fisso (cabinato in Camera, o Steam Deck ovunque), senza limite
    * giornaliero. Puntata unificata, vincita col rank di Aviator e il bonus del condizionatore.
    */
-  recordAviatorRound(stakeEuro, rawPayoutEuro, label) {
+  /** planes = aerei del volo (v5.33.0): puntata e minuti per aereo, 1 partita di rank. */
+  recordAviatorRound(stakeEuro, rawPayoutEuro, label, { planes = 1 } = {}) {
+    const nPlanes = Math.max(1, Math.floor(planes || 1));
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}, hai sonno! Vai a letto.` };
     }
     const requestedStake = Math.max(0, Math.floor(Number(stakeEuro) || 0));
-    const stake = Math.min(this.getMaxGameBet(), requestedStake);
+    const stake = Math.min(this.getMaxGameBet() * nPlanes, requestedStake);
     const stakeRatio = requestedStake > 0 ? stake / requestedStake : 1;
     if (stake > 0 && !this.canAfford(stake)) {
       return { ok: false, reason: 'Fondi insufficienti per questa puntata!' };
@@ -5391,7 +5415,7 @@ export class GameState {
     } else {
       this._emit('sound', 'loss');
     }
-    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(GAME_MINUTES.aviator);
+    if (this.dayPhase !== DayPhase.MORNING) this.advanceClock(GAME_MINUTES.aviator * nPlanes);
     this._saveLocal();
     const delta = payout - stake;
     this._emit('chipsChange', { chips: this.money, delta });
@@ -5402,11 +5426,12 @@ export class GameState {
     let parachute = 0;
     if (payout <= 0 && stake > 0 && this.hasMasterPerk('aviator') && !this.todayFlags.parachuteUsed) {
       this.todayFlags.parachuteUsed = true;
-      parachute = stake;
-      this.money += stake;
+      // Con più aerei torna la puntata di un aereo.
+      parachute = Math.round(stake / nPlanes);
+      this.money += parachute;
       this._saveLocal();
-      this._emit('chipsChange', { chips: this.money, delta: stake });
-      this.notify(`🪂 Paracadute! Ti torna la puntata (+${stake.toLocaleString('it-IT')} €). Domani è di nuovo pronto.`, 'win');
+      this._emit('chipsChange', { chips: this.money, delta: parachute });
+      this.notify(`🪂 Paracadute! Ti torna la puntata (+${parachute.toLocaleString('it-IT')} €). Domani è di nuovo pronto.`, 'win');
     }
     return { ok: true, stake, payout, delta: delta + parachute, parachute };
   }

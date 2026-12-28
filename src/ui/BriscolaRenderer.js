@@ -1,14 +1,7 @@
-// Motore grafico dedicato per la Briscola Italiana con carte tradizionali ad alta definizione
-// Renderizza in offscreen cache tutte le 40 carte italiane (Denari, Coppe, Spade, Bastoni)
+// Motore grafico dedicato per la Briscola con carte da poker (v5.33.0)
+// Renderizza in offscreen cache le 40 carte francesi (Quadri, Cuori, Picche, Fiori: A–7, J, Q, K)
 // e anima a 60fps il tavolo da bar: mazzo 3D, briscola ruotata sotto al mazzo, mani a ventaglio,
 // lancio carte, raccolta prese e interazione diretta mouse/touch sul canvas.
-
-const SUIT_META = {
-  denari: { name: 'Denari', primary: '#d97706', accent: '#facc15', dark: '#92400e', trim: '#dc2626' },
-  coppe: { name: 'Coppe', primary: '#b91c1c', accent: '#f59e0b', dark: '#7f1d1d', trim: '#fde047' },
-  spade: { name: 'Spade', primary: '#1d4ed8', accent: '#93c5fd', dark: '#1e3a8a', trim: '#dc2626' },
-  bastoni: { name: 'Bastoni', primary: '#15803d', accent: '#a16207', dark: '#14532d', trim: '#dc2626' },
-};
 
 // Layout tradizionali dei semi per le carte numeriche (coordinate normalizzate 0..1 dentro l'area interna)
 const PIP_LAYOUTS = {
@@ -70,350 +63,120 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// Semi francesi da poker (v5.33.0): Quadri (denari), Cuori (coppe), Picche (spade), Fiori (bastoni).
+const FRENCH_RED = '#d0142c';
+const FRENCH_BLACK = '#111827';
+function suitInk(suit) {
+  return suit === 'denari' || suit === 'coppe' ? FRENCH_RED : FRENCH_BLACK;
+}
+
+/** Simbolo del seme centrato in (cx, cy), alto circa size. */
 function drawSuitSymbol(ctx, suit, cx, cy, size, rot = 0, isAce = false) {
+  const s = size / 2;
   ctx.save();
   ctx.translate(cx, cy);
   if (rot) ctx.rotate(rot);
-
+  ctx.fillStyle = suitInk(suit);
+  ctx.beginPath();
   if (suit === 'denari') {
-    const r = size * 0.52;
-    // Corona esterna dorata
-    const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-    grad.addColorStop(0, '#fef08a');
-    grad.addColorStop(0.55, '#f59e0b');
-    grad.addColorStop(1, '#b45309');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.moveTo(0, -s);
+    ctx.quadraticCurveTo(s * 0.35, -s * 0.35, s * 0.78, 0);
+    ctx.quadraticCurveTo(s * 0.35, s * 0.35, 0, s);
+    ctx.quadraticCurveTo(-s * 0.35, s * 0.35, -s * 0.78, 0);
+    ctx.quadraticCurveTo(-s * 0.35, -s * 0.35, 0, -s);
     ctx.fill();
-    ctx.lineWidth = Math.max(1.4, size * 0.06);
-    ctx.strokeStyle = '#78350f';
-    ctx.stroke();
-
-    // Anello rosso decorativo interno
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
-    ctx.strokeStyle = '#b91c1c';
-    ctx.lineWidth = Math.max(1.2, size * 0.055);
-    ctx.stroke();
-
-    // Stella solare a 8 punte
-    ctx.fillStyle = isAce ? '#dc2626' : '#fef9c3';
-    ctx.beginPath();
-    const spikes = 8;
-    for (let i = 0; i < spikes * 2; i += 1) {
-      const ang = (i * Math.PI) / spikes - Math.PI / 2;
-      const rad = i % 2 === 0 ? r * 0.58 : r * 0.24;
-      const px = Math.cos(ang) * rad;
-      const py = Math.sin(ang) * rad;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    // Centro gemma
-    ctx.fillStyle = isAce ? '#facc15' : '#b91c1c';
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.19, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (isAce) {
-      // Ghirlanda attorno all'Asso di Denari
-      ctx.strokeStyle = '#15803d';
-      ctx.lineWidth = Math.max(2, size * 0.06);
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.15, Math.PI * 0.15, Math.PI * 0.85);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.15, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-    }
   } else if (suit === 'coppe') {
-    const s = size * 0.52;
-    // Coppa superiore
-    const gCup = ctx.createLinearGradient(-s, -s, s, s);
-    gCup.addColorStop(0, '#fde047');
-    gCup.addColorStop(0.5, '#f59e0b');
-    gCup.addColorStop(1, '#b45309');
-    ctx.fillStyle = gCup;
-    ctx.strokeStyle = '#7c2d12';
-    ctx.lineWidth = Math.max(1.3, size * 0.055);
-
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.72, -s * 0.72);
-    ctx.lineTo(s * 0.72, -s * 0.72);
-    ctx.bezierCurveTo(s * 0.76, -s * 0.05, s * 0.36, s * 0.18, s * 0.16, s * 0.26);
-    ctx.lineTo(s * 0.16, s * 0.62);
-    ctx.lineTo(s * 0.55, s * 0.82);
-    ctx.lineTo(-s * 0.55, s * 0.82);
-    ctx.lineTo(-s * 0.16, s * 0.62);
-    ctx.lineTo(-s * 0.16, s * 0.26);
-    ctx.bezierCurveTo(-s * 0.36, s * 0.18, -s * 0.76, -s * 0.05, -s * 0.72, -s * 0.72);
-    ctx.closePath();
+    ctx.moveTo(0, s * 0.95);
+    ctx.bezierCurveTo(-s * 0.35, s * 0.55, -s, s * 0.15, -s, -s * 0.35);
+    ctx.bezierCurveTo(-s, -s * 0.95, -s * 0.2, -s * 1.0, 0, -s * 0.45);
+    ctx.bezierCurveTo(s * 0.2, -s * 1.0, s, -s * 0.95, s, -s * 0.35);
+    ctx.bezierCurveTo(s, s * 0.15, s * 0.35, s * 0.55, 0, s * 0.95);
     ctx.fill();
-    ctx.stroke();
-
-    // Fascia rubino sul calice
-    ctx.fillStyle = '#dc2626';
-    roundRectPath(ctx, -s * 0.58, -s * 0.56, s * 1.16, s * 0.28, s * 0.08);
-    ctx.fill();
-
-    // Nodo del fusto
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.ellipse(0, s * 0.42, s * 0.24, s * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (isAce) {
-      // Coperchio regale dell'Asso di Coppe
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.6, -s * 0.76);
-      ctx.quadraticCurveTo(0, -s * 1.25, s * 0.6, -s * 0.76);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(0, -s * 1.08, s * 0.13, 0, Math.PI * 2);
-      ctx.fill();
-    }
   } else if (suit === 'spade') {
-    const s = size * 0.58;
-    // Lama d'acciaio
-    const gBlade = ctx.createLinearGradient(-s * 0.2, -s, s * 0.2, s);
-    gBlade.addColorStop(0, '#eff6ff');
-    gBlade.addColorStop(0.5, '#60a5fa');
-    gBlade.addColorStop(1, '#1d4ed8');
-    ctx.fillStyle = gBlade;
-    ctx.strokeStyle = '#1e3a8a';
-    ctx.lineWidth = Math.max(1.2, size * 0.048);
-
+    ctx.moveTo(0, -s);
+    ctx.bezierCurveTo(s * 0.35, -s * 0.55, s, -s * 0.2, s, s * 0.22);
+    ctx.bezierCurveTo(s, s * 0.7, s * 0.3, s * 0.78, s * 0.08, s * 0.42);
+    ctx.quadraticCurveTo(s * 0.12, s * 0.8, s * 0.42, s);
+    ctx.lineTo(-s * 0.42, s);
+    ctx.quadraticCurveTo(-s * 0.12, s * 0.8, -s * 0.08, s * 0.42);
+    ctx.bezierCurveTo(-s * 0.3, s * 0.78, -s, s * 0.7, -s, s * 0.22);
+    ctx.bezierCurveTo(-s, -s * 0.2, -s * 0.35, -s * 0.55, 0, -s);
+    ctx.fill();
+  } else {
+    const r = s * 0.42;
+    ctx.arc(0, -s * 0.46, r, 0, Math.PI * 2);
+    ctx.moveTo(-s * 0.46 + r, s * 0.12);
+    ctx.arc(-s * 0.46, s * 0.12, r, 0, Math.PI * 2);
+    ctx.moveTo(s * 0.46 + r, s * 0.12);
+    ctx.arc(s * 0.46, s * 0.12, r, 0, Math.PI * 2);
+    ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(0, -s * 0.98);
-    ctx.lineTo(s * 0.2, -s * 0.58);
-    ctx.lineTo(s * 0.14, s * 0.36);
-    ctx.lineTo(-s * 0.14, s * 0.36);
-    ctx.lineTo(-s * 0.2, -s * 0.58);
+    ctx.moveTo(-s * 0.1, 0);
+    ctx.quadraticCurveTo(-s * 0.1, s * 0.75, -s * 0.42, s);
+    ctx.lineTo(s * 0.42, s);
+    ctx.quadraticCurveTo(s * 0.1, s * 0.75, s * 0.1, 0);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-
-    // Linea centrale lama
-    ctx.beginPath();
-    ctx.moveTo(0, -s * 0.85);
-    ctx.lineTo(0, s * 0.32);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = Math.max(1, size * 0.032);
-    ctx.stroke();
-
-    // Elsa dorata ricurva
-    ctx.fillStyle = '#f59e0b';
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = Math.max(1.2, size * 0.045);
-    ctx.beginPath();
-    ctx.ellipse(0, s * 0.4, s * 0.48, s * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Impugnatura rossa + pomolo d'oro
-    ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(-s * 0.09, s * 0.48, s * 0.18, s * 0.32);
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.arc(0, s * 0.86, s * 0.14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (isAce) {
-      // Corona di alloro attorno all'Asso di Spade
-      ctx.strokeStyle = '#15803d';
-      ctx.lineWidth = Math.max(2.2, size * 0.06);
-      ctx.beginPath();
-      ctx.arc(0, -s * 0.1, s * 0.65, -Math.PI * 0.35, Math.PI * 0.35);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, -s * 0.1, s * 0.65, Math.PI * 0.65, Math.PI * 1.35);
-      ctx.stroke();
-    }
-  } else {
-    // Bastoni: clava/bastone nodoso verde-marrone con fascia rossa e dorature
-    const s = size * 0.56;
-    const gWood = ctx.createLinearGradient(-s * 0.25, 0, s * 0.25, 0);
-    gWood.addColorStop(0, '#92400e');
-    gWood.addColorStop(0.45, '#d97706');
-    gWood.addColorStop(1, '#713f12');
-    ctx.fillStyle = gWood;
-    ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = Math.max(1.3, size * 0.05);
-
-    roundRectPath(ctx, -s * 0.18, -s * 0.9, s * 0.36, s * 1.8, s * 0.16);
-    ctx.fill();
-    ctx.stroke();
-
-    // Nodi / germogli verdi laterali
-    ctx.fillStyle = '#16a34a';
-    const knots = [
-      [-s * 0.22, -s * 0.46],
-      [s * 0.22, -s * 0.14],
-      [-s * 0.22, s * 0.28],
-      [s * 0.22, s * 0.56],
-    ];
-    for (const [kx, ky] of knots) {
-      ctx.beginPath();
-      ctx.ellipse(kx, ky, s * 0.14, s * 0.08, kx < 0 ? -0.5 : 0.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Fascia decorativa centrale rossa e oro
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(-s * 0.2, -s * 0.14, s * 0.4, s * 0.28);
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(-s * 0.2, -s * 0.04, s * 0.4, s * 0.08);
-
-    if (isAce) {
-      // Corona di foglie dell'Asso di Bastoni
-      ctx.strokeStyle = '#16a34a';
-      ctx.lineWidth = Math.max(2.2, size * 0.06);
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.64, -Math.PI * 0.35, Math.PI * 0.35);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.64, Math.PI * 0.65, Math.PI * 1.35);
-      ctx.stroke();
-    }
   }
-
+  if (isAce) {
+    // Asso: anello sottile attorno al seme grande, come nei mazzi da casinò.
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 1.35, 0, Math.PI * 2);
+    ctx.strokeStyle = suitInk(suit);
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
+/** Figura (J, Q, K): riquadro con lettera grande, corona e semi, stile mazzo da poker. */
 function drawCourtFigure(ctx, card, w, h) {
-  const meta = SUIT_META[card.suit] || SUIT_META.denari;
-  const cx = w / 2;
-  const cy = h / 2;
-  const boxX = w * 0.17;
-  const boxY = h * 0.17;
-  const boxW = w * 0.66;
-  const boxH = h * 0.66;
-
-  // Sfondo figurato pergamena dorata
-  const bg = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
-  bg.addColorStop(0, '#fef3c7');
-  bg.addColorStop(0.5, '#fffbeb');
-  bg.addColorStop(1, '#fde68a');
+  const ink = suitInk(card.suit);
+  const x = 26;
+  const y = 30;
+  const fw = w - 52;
+  const fh = h - 60;
+  roundRectPath(ctx, x, y, fw, fh, 6);
+  const bg = ctx.createLinearGradient(x, y, x, y + fh);
+  bg.addColorStop(0, ink === FRENCH_RED ? '#fff1f2' : '#f1f5f9');
+  bg.addColorStop(1, ink === FRENCH_RED ? '#ffe4e6' : '#e2e8f0');
   ctx.fillStyle = bg;
-  roundRectPath(ctx, boxX, boxY, boxW, boxH, 7);
   ctx.fill();
-  ctx.strokeStyle = meta.primary;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Mantello e tunica della figura
-  const robeGrad = ctx.createLinearGradient(cx - boxW * 0.35, cy, cx + boxW * 0.35, boxY + boxH);
-  robeGrad.addColorStop(0, meta.primary);
-  robeGrad.addColorStop(1, meta.dark);
-  ctx.fillStyle = robeGrad;
-  ctx.beginPath();
-  ctx.moveTo(cx - boxW * 0.38, boxY + boxH - 4);
-  ctx.quadraticCurveTo(cx - boxW * 0.34, cy - boxH * 0.02, cx, cy - boxH * 0.06);
-  ctx.quadraticCurveTo(cx + boxW * 0.34, cy - boxH * 0.02, cx + boxW * 0.38, boxY + boxH - 4);
-  ctx.closePath();
-  ctx.fill();
-
-  // Banda dorata diagonale sul petto
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(cx - boxW * 0.22, cy + boxH * 0.04);
-  ctx.lineTo(cx + boxW * 0.2, boxY + boxH - 8);
-  ctx.stroke();
-
-  // Testa / volto
-  const headY = cy - boxH * 0.18;
-  ctx.fillStyle = '#fed7aa';
-  ctx.strokeStyle = '#7c2d12';
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.55;
   ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(cx, headY, boxW * 0.17, 0, Math.PI * 2);
-  ctx.fill();
   ctx.stroke();
+  ctx.globalAlpha = 1;
 
-  // Occhi e baffi/barba per Re
-  ctx.fillStyle = '#1e293b';
+  const letter = card.num === 10 ? 'K' : card.num === 9 ? 'Q' : 'J';
+  // Corona (Re e Donna) o piuma (Fante)
+  ctx.fillStyle = '#d4a017';
   ctx.beginPath();
-  ctx.arc(cx - 4, headY - 1.5, 1.5, 0, Math.PI * 2);
-  ctx.arc(cx + 4, headY - 1.5, 1.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (card.num === 10) {
-    // Re: barba bianca/oro + Corona regale a 3 punte
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(cx, headY + 5, boxW * 0.11, 0, Math.PI);
-    ctx.fill();
-
-    ctx.fillStyle = '#facc15';
-    ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(cx - 15, headY - 10);
-    ctx.lineTo(cx - 13, headY - 24);
-    ctx.lineTo(cx - 5, headY - 16);
-    ctx.lineTo(cx, headY - 26);
-    ctx.lineTo(cx + 5, headY - 16);
-    ctx.lineTo(cx + 13, headY - 24);
-    ctx.lineTo(cx + 15, headY - 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (card.num === 9) {
-    // Cavallo: elmo piumato + profilo testa destriero stilizzato a lato
-    ctx.fillStyle = '#94a3b8';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(cx, headY - 5, boxW * 0.18, Math.PI, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Piuma rossa
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.ellipse(cx + 9, headY - 21, 9, 4.5, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-    // Scudo cavallo
-    ctx.fillStyle = '#78350f';
-    ctx.beginPath();
-    ctx.ellipse(cx - boxW * 0.22, cy + boxH * 0.18, 9, 13, 0.25, 0, Math.PI * 2);
-    ctx.fill();
+  const cx = w / 2;
+  const cy = y + 26;
+  if (letter === 'J') {
+    ctx.ellipse(cx, cy, 6, 12, 0.5, 0, Math.PI * 2);
   } else {
-    // Fante: berretto rinascimentale con piuma
-    ctx.fillStyle = meta.trim;
-    ctx.strokeStyle = '#450a0a';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.ellipse(cx, headY - 12, boxW * 0.21, 7, -0.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.ellipse(cx - 11, headY - 18, 7, 3, -0.5, 0, Math.PI * 2);
-    ctx.fill();
+    const cw = letter === 'K' ? 30 : 24;
+    ctx.moveTo(cx - cw / 2, cy + 8);
+    ctx.lineTo(cx - cw / 2, cy - 6);
+    ctx.lineTo(cx - cw / 4, cy + 1);
+    ctx.lineTo(cx, cy - 10);
+    ctx.lineTo(cx + cw / 4, cy + 1);
+    ctx.lineTo(cx + cw / 2, cy - 6);
+    ctx.lineTo(cx + cw / 2, cy + 8);
+    ctx.closePath();
   }
-
-  // Seme tenuto in mano dalla figura
-  drawSuitSymbol(ctx, card.suit, cx + boxW * 0.21, cy + boxH * 0.11, boxW * 0.36, 0, false);
-
-  // Targhetta titolo figura in basso nella cornice
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
-  roundRectPath(ctx, cx - boxW * 0.34, boxY + boxH - 18, boxW * 0.68, 15, 4);
   ctx.fill();
-  ctx.fillStyle = '#fde047';
-  ctx.font = 'bold 9.5px system-ui, -apple-system, sans-serif';
+
+  ctx.fillStyle = ink;
+  ctx.font = '900 66px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(card.rank.toUpperCase(), cx, boxY + boxH - 10.5);
+  ctx.fillText(letter, cx, h / 2 + 6);
+  drawSuitSymbol(ctx, card.suit, x + 16, y + fh - 18, 18);
+  drawSuitSymbol(ctx, card.suit, x + fw - 16, y + fh - 18, 18);
 }
 
 function getCardSprite(card) {
@@ -491,14 +254,13 @@ function getCardSprite(card) {
     return off;
   }
 
-  // FRONTE CARTA ITALIANA REALE
-  const meta = SUIT_META[card.suit] || SUIT_META.denari;
+  // FRONTE CARTA DA POKER
 
   // Base pergamena avorio
   roundRectPath(ctx, 1, 1, w - 2, h - 2, 12);
   const paper = ctx.createLinearGradient(0, 0, w, h);
-  paper.addColorStop(0, '#fffdf7');
-  paper.addColorStop(1, '#f4ebd4');
+  paper.addColorStop(0, '#ffffff');
+  paper.addColorStop(1, '#f1f5f9');
   ctx.fillStyle = paper;
   ctx.fill();
   ctx.lineWidth = 2;
@@ -507,7 +269,7 @@ function getCardSprite(card) {
 
   // Cornice tradizionale sottile
   roundRectPath(ctx, 7, 7, w - 14, h - 14, 8);
-  ctx.strokeStyle = 'rgba(146, 64, 14, 0.35)';
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
   ctx.lineWidth = 1.3;
   ctx.stroke();
 
@@ -519,8 +281,8 @@ function getCardSprite(card) {
       ctx.translate(w, h);
       ctx.rotate(Math.PI);
     }
-    ctx.fillStyle = meta.dark;
-    ctx.font = '900 18px Georgia, serif';
+    ctx.fillStyle = suitInk(card.suit);
+    ctx.font = '900 19px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(cornerText, 19, 10);
@@ -540,7 +302,7 @@ function getCardSprite(card) {
     const innerW = w - padX * 2;
     const innerH = h - padY * 2;
     const isAce = card.num === 1;
-    const baseSize = isAce ? 44 : 33;
+    const baseSize = isAce ? 52 : 30;
 
     for (const [nx, ny, sc, rot] of layout) {
       drawSuitSymbol(
