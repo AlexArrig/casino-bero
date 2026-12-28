@@ -714,11 +714,19 @@ const MAX_REQS_PER_CHAPTER = 5;
  * poi quelli del primo Atto (A) non già presenti, fino a 5; giorni = il massimo dei due;
  * premio = somma dei due.
  */
-function mergeChapters(a, b) {
+/**
+ * Requisiti che chiedono una cosa sbloccata da un Prestigio (v5.40.1): negli Atti prima di quel
+ * Prestigio non si mettono. La Carta del Maffucci (e la benzina alla famiglia, che si paga
+ * con la Carta) arriva al Prestigio 1.
+ */
+const REQ_MIN_PRESTIGE = { story_maffucci: 1 };
+
+function mergeChapters(a, b, actPrestige = 0) {
   const reqs = [];
   const keys = new Set();
   for (const r of [...b.reqs, ...a.reqs]) {
     if (r.key === 'days' || keys.has(r.key) || reqs.length >= MAX_REQS_PER_CHAPTER) continue;
+    if ((REQ_MIN_PRESTIGE[r.key] || 0) > actPrestige) continue;
     keys.add(r.key);
     reqs.push(r);
   }
@@ -734,7 +742,7 @@ for (let i = 0; i < LEGACY_ACTS.length; i += 2) {
   const num = i / 2 + 1;
   const last = i + 2 >= LEGACY_ACTS.length;
   const nextA = LEGACY_ACTS[i + 2];
-  const chapters = A.chapters.map((ch, j) => mergeChapters(ch, B.chapters[j] || ch));
+  const chapters = A.chapters.map((ch, j) => mergeChapters(ch, B.chapters[j] || ch, num - 1));
   const final = chapters[chapters.length - 1];
   final.unlockText = last
     ? `Sblocca il Prestigio ⭐${num} e il portale dell’Ascensione del Patron!`

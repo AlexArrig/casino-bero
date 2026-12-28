@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.40.0';
+export const APP_VERSION = '5.40.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.40.1',
+    title: '🛠️ Atto I senza la Carta del Maffucci',
+    tag: 'ATTUALE',
+    changes: [
+      '💳 Corretto: nell\'Atto I i capitoli 2 e 5 chiedevano di usare la Carta del Maffucci, che si sblocca solo al Prestigio 1. Ora quel requisito non c\'è più prima del Prestigio 1.',
+      '🧳 Al suo posto il capitolo 2 chiede di indovinare 3 piatti della Friggitora e il capitolo 5 di fare 3 Vacanze o Gite in giornata.',
+    ],
+  },
+  {
     version: '5.40.0',
     title: '✨ Meno attese, meno clic',
-    tag: 'ATTUALE',
     changes: [
       '📍 "Va\' qui" nel Quest Log: sotto le missioni dei giochi (e di PC e TV) un pulsante porta il Berò davanti al posto giusto, già girato verso il gioco. Non funziona mentre scappi dal Babbo o dall\'INPS.',
       '📜 In cima a ogni gioco c\'è la riga "Missione" con le partite che mancano (capitolo in corso e Prove del Patron), senza aprire il Quest Log.',
