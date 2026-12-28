@@ -2,7 +2,7 @@ import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRA
 import { capoRecallText } from './CapoText.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
-import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason } from '../game/CapoCatalog.js';
+import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
 
@@ -216,7 +216,7 @@ export class MaffucciModal {
         '🌱 Il Maffucci · Serre & Uffici',
         '🌱 Vai al Maffucci',
         `${this._chapterBox()}
-         <div class="morning-subcard">Il viaggio dura circa <strong>${MAFFUCCI_TRAVEL_MIN} minuti</strong> (andata). Si torna dal parcheggio della serra.</div>
+         <div class="morning-subcard">Il viaggio dura circa <strong>${this.gameState.getMaffucciTravelMin()} minuti</strong> (andata). Si torna dal parcheggio della serra.</div>
          ${chk.ok ? vehicles.map((id) => `<button type="button" class="btn-primary big-tap-btn" data-action="go" data-vehicle="${id}">${names[id]} · Parti</button>`).join('') : `<div class="result-banner loss"><div class="result-title">${esc(chk.message)}</div></div>`}
          <button type="button" class="btn-secondary" data-action="close">Non ora</button>`
       );
@@ -339,6 +339,18 @@ export class MaffucciModal {
     if (Number.isFinite(cheapUp)) medalBits.push(`🃏 Scusa da potenziare: da ${cheapUp} 🎖️`);
     if (medalsLeft) medalBits.push(`🎁 ancora ${medalsLeft} 🎖️ dai capitoli di questa Stagione`);
     const medalLine = medalBits.length ? `<small class="capo-medal-line">${medalBits.join(' · ')}</small>` : '';
+    const privBox = `<details class="capo-plan capo-priv" ${this._privOpen ? 'open' : ''}><summary>🏛️ Privilegi del Capo · vantaggi permanenti con le Medaglie</summary>
+        ${st.privileges
+          .map(
+            (p) => `<div class="capo-priv-row">
+              <div><strong>${p.icon} ${esc(p.name)}</strong> <small>${p.level ? `Lv.${p.level}/${p.max}` : 'da comprare'}</small>
+                <small class="capo-priv-text">${p.level ? `✅ ${esc(p.now)}` : ''}${p.next ? `${p.level ? '<br>' : ''}⬆️ ${esc(p.next)}` : ''}</small></div>
+              ${p.cost != null ? `<button type="button" class="stake-btn" data-action="capo-priv" data-id="${p.id}" ${st.medals >= p.cost ? '' : 'disabled'}>${p.cost} 🎖️</button>` : '<span class="capo-dudu-lv max">MAX</span>'}
+            </div>`
+          )
+          .join('')}
+        ${st.stampsLeft ? `<small>🗂️ Timbri ancora da usare questa settimana: ${st.stampsLeft}</small>` : ''}
+      </details>`;
     const historyBox = st.weekHistory?.length
       ? `<details class="capo-plan capo-history"><summary>📜 Le ultime settimane</summary>
           ${st.weekHistory
@@ -355,12 +367,19 @@ export class MaffucciModal {
         (task) =>
           `<button type="button" class="stake-btn ${d.task === task.id ? 'active' : ''} ${d.trait.bestTask === task.id ? 'capo-best' : ''}" data-action="capo-assign" data-n="${d.n}" data-task="${task.id}" title="${esc(task.name)}">${task.icon}</button>`
       ).join('');
+    const duduUp = (d) => {
+      const lv = d.level || 1;
+      const cost = lv < DUDU_LEVELS.max ? duduLevelCost(lv) : null;
+      return cost == null
+        ? '<span class="capo-dudu-lv max" title="Livello massimo">Lv.3</span>'
+        : `<button type="button" class="stake-btn capo-dudu-lv" data-action="capo-dudu-up" data-n="${d.n}" ${st.medals >= cost ? '' : 'disabled'} title="Porta ${esc(d.name)} al Lv.${lv + 1} (+15% di produzione)">Lv.${lv} ⬆️ ${cost}🎖️</button>`;
+    };
     const duduRows = st.dudus
       .map(
         (d) => `<div class="capo-dudu">
           ${this._duduBadge(d.n)}
           <div class="capo-dudu-info"><strong>${esc(d.name)}</strong><small>${d.trait.icon} ${esc(d.trait.name)}</small></div>
-          <div class="capo-dudu-tasks">${taskBtns(d)}</div>
+          <div class="capo-dudu-tasks">${taskBtns(d)}${duduUp(d)}</div>
         </div>`
       )
       .join('');
@@ -407,6 +426,7 @@ export class MaffucciModal {
        </div>` : ''}
        ${reached >= 4 ? `<div class="morning-subcard"><strong>${gs.isCapoCourtOpen() ? '👑 La Corte è aperta' : '🚪 La Corte è chiusa'}</strong><small>${gs.isCapoCourtOpen() ? 'Gli amici online entrano nell’Ala Reale come ospiti: si fanno la foto sul trono e giocano al tuo Banco del Re (a te va la commissione).' : 'Aprila e gli amici online potranno entrare nell’Ala Reale come ospiti.'}</small>
          <button type="button" class="${gs.isCapoCourtOpen() ? 'btn-secondary' : 'btn-primary'}" data-action="capo-court" style="margin-top:6px">${gs.isCapoCourtOpen() ? '🚪 Chiudi la Corte' : '👑 Apri la Corte'}</button></div>` : ''}
+       ${privBox}
        ${historyBox}
        <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`
     );
@@ -549,6 +569,19 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'capo-priv') {
+      this._privOpen = true;
+      const r = this.gameState.buyCapoPrivilege(data.id);
+      if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
+      this.render();
+      return;
+    }
+    if (action === 'capo-dudu-up') {
+      const r = this.gameState.upgradeCapoDudu(Number(data.n));
+      if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
+      this.render();
       return;
     }
     if (action === 'capo-travel') {

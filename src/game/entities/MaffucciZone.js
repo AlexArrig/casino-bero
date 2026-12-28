@@ -489,7 +489,8 @@ export class MaffucciZone {
       const wx = x + MAFFUCCI_ORIGIN.x;
       Object.assign(d.userData.col, { minX: wx - 0.3, maxX: wx + 0.3, minZ: z - 0.3, maxZ: z + 0.3 });
       const trait = DUDU_TRAITS[info.trait];
-      setDuduTag(d, duduName(info.n).toUpperCase(), trait ? `${trait.icon} ${trait.name}` : '');
+      const stars = (info.level || 1) > 1 ? ` ${'★'.repeat(info.level - 1)}` : '';
+      setDuduTag(d, duduName(info.n).toUpperCase() + stars, trait ? `${trait.icon} ${trait.name}` : '');
     }
   }
 

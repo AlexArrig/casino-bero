@@ -116,6 +116,16 @@ export const AVATAR_ITEMS = {
       color: '#0ea5e9',
       desc: 'Esclusivo Ascensione 🔱 I+: completo olografico ciano e oro 24K!',
     },
+    {
+      id: 'capo_suit',
+      name: 'Completo da Capo',
+      icon: '🧥',
+      price: 0,
+      reqCapoSeason: 1,
+      unlockLabel: '👑 Capo della Serra: chiudi la Primavera',
+      color: '#14532d',
+      desc: 'Giacca verde serra con cravatta d’oro: il Consiglio ti saluta per primo.',
+    },
   ],
 
   hat: [
@@ -209,6 +219,16 @@ export const AVATAR_ITEMS = {
       color: '#38e8ff',
       desc: 'Esclusiva Ascensione 🔱 I+: aureola olografica rotante sopra la testa!',
     },
+    {
+      id: 'serra_crown',
+      name: 'Corona della Serra',
+      icon: '👑',
+      price: 0,
+      reqCapoSeason: 5,
+      unlockLabel: '👑 Capo della Serra: chiudi la Stagione d’Oro',
+      color: '#22c55e',
+      desc: 'La corona del Re della Serra: oro e smeraldi, foglie comprese.',
+    },
   ],
 
   glasses: [
@@ -273,6 +293,16 @@ export const AVATAR_ITEMS = {
       unlockLabel: '🔱 Ascensione II (Imperatore della Versilia)',
       color: '#f472b6',
       desc: 'Doppia visiera olografica magenta & ciano per gli Ascesi di Grado II!',
+    },
+    {
+      id: 'capo_shades',
+      name: 'Occhiali da Capo',
+      icon: '🕶️',
+      price: 0,
+      reqCapoSeason: 3,
+      unlockLabel: '👑 Capo della Serra: chiudi l’Autunno',
+      color: '#16a34a',
+      desc: 'Montatura verde da riunione: nessuno capisce se stai dormendo.',
     },
   ],
 
@@ -348,6 +378,16 @@ export const AVATAR_ITEMS = {
       unlockLabel: '🔱 Ascensione I (Patron di Camaiore)',
       color: '#38e8ff',
       desc: 'Esclusiva Ascensione 🔱 I+: doppio sigillo olografico rotante!',
+    },
+    {
+      id: 'serra_aura',
+      name: 'Aura della Serra',
+      icon: '🌿',
+      price: 0,
+      reqCapoSeason: 4,
+      unlockLabel: '👑 Capo della Serra: chiudi l’Inverno',
+      color: '#4ade80',
+      desc: 'Un anello verde con le foglie che ti girano intorno, come i Dudu in serra.',
     },
   ],
 
@@ -474,6 +514,17 @@ export function getAvatarRewardsForAchievement(achievementId) {
   for (const [slot, list] of Object.entries(AVATAR_ITEMS)) {
     for (const item of list) {
       if (item.reqAchievement === achievementId) out.push({ slot, item });
+    }
+  }
+  return out;
+}
+
+/** Oggetti dell'Armadio che arrivano chiudendo la Stagione n del Capo (v5.56.0). */
+export function getAvatarRewardsForCapoSeason(season) {
+  const out = [];
+  for (const [slot, list] of Object.entries(AVATAR_ITEMS)) {
+    for (const item of list) {
+      if (item.reqCapoSeason === season) out.push({ slot, item });
     }
   }
   return out;

@@ -98,6 +98,38 @@ export const CAPO_SIGN_SUSPICION = 4;
 export const CAPO_WEEK_HISTORY = 5;
 
 /**
+ * Privilegi del Capo (v5.56.0): vantaggi permanenti comprati con le Medaglie nell'app Serra.
+ * Restano tra Prestigio, Ascensione e Mandati. Non toccano mai i minigiochi.
+ * values[livello - 1] = effetto a quel livello, costs[livello - 1] = Medaglie per arrivarci.
+ */
+export const CAPO_PRIVILEGES = [
+  { id: 'driver', icon: '🚗', name: 'Autista del Capo', costs: [3, 5, 8], values: [18, 12, 6], text: (v) => `viaggio al Maffucci in ${v} minuti invece di 25` },
+  { id: 'informant', icon: '📞', name: 'Informatore', costs: [4], values: [1], text: () => 'il messaggero ti dice l’ora esatta in cui passa il Consiglio' },
+  { id: 'stamp', icon: '🗂️', name: 'Timbro di presenza', costs: [5, 9], values: [1, 2], text: (v) => `${v} ${v === 1 ? 'giorno' : 'giorni'} a casa a settimana ${v === 1 ? 'conta' : 'contano'} come visita in serra` },
+  { id: 'alibi', icon: '⏱️', name: 'Alibi pronto', costs: [2, 4, 6], values: [4, 8, 12], text: (v) => `+${v} secondi per scappare dall’Ispettore` },
+  { id: 'expenses', icon: '💼', name: 'Rimborsi spese', costs: [4, 7, 10], values: [15, 30, 50], text: (v) => `utili della settimana +${v}%` },
+  { id: 'coffee', icon: '☕', name: 'Caffè del Re', costs: [3, 5, 8], values: [3, 6, 10], text: (v) => `+${v}% morale ogni mattina da Capo` },
+];
+export const capoPrivilege = (id) => CAPO_PRIVILEGES.find((p) => p.id === id) || null;
+
+/** Livelli dei Dudu (v5.56.0): Lv.1 di base, fino a Lv.3 con le Medaglie (+15% di produzione a livello). */
+export const DUDU_LEVELS = { max: 3, prodPerLevel: 0.15, costs: [3, 6] };
+export const duduLevelCost = (level) => DUDU_LEVELS.costs[level - 1] ?? null;
+
+/**
+ * Premi di fine Stagione (v5.56.0): la prima volta che chiudi una Stagione. Armadio (`reqCapoSeason` in
+ * AvatarCatalog), vernice della Jeep (`requiresCapoSeason` in MoneySinkCatalog) e coppa sulla Bacheca della
+ * Serra nella Sala del Trono.
+ */
+export const CAPO_SEASON_REWARDS = {
+  1: { icon: '🧥', text: 'Completo da Capo nell’Armadio' },
+  2: { icon: '🚙', text: 'vernice Verde Serra per la Jeep' },
+  3: { icon: '🕶️', text: 'Occhiali da Capo nell’Armadio' },
+  4: { icon: '🌿', text: 'Aura della Serra nell’Armadio' },
+  5: { icon: '👑', text: 'Corona della Serra nell’Armadio' },
+};
+
+/**
  * Quota della settimana (v5.52.0): segue la squadra. bestDaily = piante al giorno dei Dudu se
  * fossero tutti al loro lavoro preferito (bonus di Dudu Uno e dei Dudu rari compresi). La quota
  * chiede il 90% di quella cifra, +2% a settimana fino al 102% (+1,5% a Mandato): all'inizio basta

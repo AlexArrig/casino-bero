@@ -156,6 +156,11 @@ import {
   CAPO_BERO_PROD,
   CAPO_SIGN_SUSPICION,
   CAPO_WEEK_HISTORY,
+  CAPO_PRIVILEGES,
+  capoPrivilege,
+  DUDU_LEVELS,
+  duduLevelCost,
+  CAPO_SEASON_REWARDS,
   CAPO_WEEK_PROFIT,
   CAPO_WEEK_MEDALS,
   CAPO_OFFICE_PAY,
@@ -1272,6 +1277,9 @@ export class GameState {
       (this.ascensionLevel || 0) < 1
     ) {
       return item.unlockLabel || 'Capitolo non ancora completato';
+    }
+    if (item.reqCapoSeason && !this.hasCapoSeasonDone(item.reqCapoSeason)) {
+      return item.unlockLabel || 'Stagione del Capo non ancora chiusa';
     }
     if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
       return item.unlockLabel || `Richiede Prestigio ⭐${item.minPrestige}`;
@@ -3043,7 +3051,7 @@ export class GameState {
     if (this.atMaffucci) return { ok: false, message: 'Sei già al Maffucci.' };
     if (this.dayPhase === DayPhase.MORNING) return { ok: false, message: 'Prima finisci la routine del mattino.' };
     if (this.isJuventusMatchActive?.()) return { ok: false, message: 'Gioca la Juventus: dopo la partita!' };
-    if (this.currentMinutes + MAFFUCCI_TRAVEL_MIN * 2 > this.getBedtimeMinutes()) {
+    if (this.currentMinutes + this.getMaffucciTravelMin() * 2 > this.getBedtimeMinutes()) {
       return { ok: false, message: 'È troppo tardi: la serra a quest’ora è chiusa.' };
     }
     if (!this.getMaffucciVehicles().length) return { ok: false, message: 'Ti serve il Liberty 150S o la Jeep Avenger.' };
@@ -3059,7 +3067,7 @@ export class GameState {
     this.maffucciVehicle = v;
     this.maffucci.arrived += 1;
     this.markMaffucciCallSeen();
-    this.advanceClock(MAFFUCCI_TRAVEL_MIN);
+    this.advanceClock(this.getMaffucciTravelMin());
     this._checkMaffucciChapter();
     if (this.isCapoActive()) this._capoTrackPresence(this.currentMinutes, this.currentMinutes);
     this._saveLocal();
@@ -3070,7 +3078,7 @@ export class GameState {
   travelHomeFromMaffucci() {
     if (!this.atMaffucci) return { ok: false };
     this.atMaffucci = false;
-    this.advanceClock(MAFFUCCI_TRAVEL_MIN);
+    this.advanceClock(this.getMaffucciTravelMin());
     this._saveLocal();
     this._emit('stateChange');
     return { ok: true };
@@ -3203,6 +3211,7 @@ export class GameState {
         trait: i === 0 ? 'original' : DUDU_TRAITS[d.trait] && d.trait !== 'original' ? d.trait : HIRE_TRAITS[i % HIRE_TRAITS.length],
         task: taskIds.includes(d.task) ? d.task : taskIds[i % taskIds.length],
         look: int(d.look) % 4,
+        level: Math.max(1, Math.min(DUDU_LEVELS.max, int(d.level) || 1)),
       }));
     if (!dudus.length) dudus = [{ n: 1, trait: 'original', task: 'water', look: 0 }];
     const today = src.today && typeof src.today === 'object' ? src.today : {};
@@ -3240,6 +3249,14 @@ export class GameState {
         bankGuests: int(today.bankGuests),
       },
       courtOpen: Boolean(src.courtOpen),
+      privileges: (() => {
+        const out = {};
+        const o = src.privileges && typeof src.privileges === 'object' ? src.privileges : {};
+        for (const p of CAPO_PRIVILEGES) if (int(o[p.id]) > 0) out[p.id] = Math.min(p.costs.length, int(o[p.id]));
+        return out;
+      })(),
+      stampWeek: int(src.stampWeek),
+      stampsUsed: int(src.stampsUsed),
       window: src.window && typeof src.window === 'object' ? { day: int(src.window.day), band: String(src.window.band || ''), from: int(src.window.from), to: int(src.window.to) } : null,
       excuses: (() => {
         const out = {};
@@ -3330,13 +3347,14 @@ export class GameState {
   }
 
   /** Produzione di oggi dei Dudu (senza il Berò). */
-  getCapoDuduProduction({ best = false } = {}) {
+  getCapoDuduProduction({ best = false, levels = true } = {}) {
     const dudus = this.capo?.dudus || [];
     const hasOriginal = dudus.some((d) => d.trait === 'original');
     let total = 0;
     for (const d of dudus) {
       const t = DUDU_TRAITS[d.trait] || DUDU_TRAITS.slow_precise;
       let p = t.prod * (t.bestTask && (best || t.bestTask === d.task) ? 2 : 1);
+      if (levels) p *= 1 + DUDU_LEVELS.prodPerLevel * ((d.level || 1) - 1); // livelli dei Dudu (v5.56.0): fuori dalla quota
       if (hasOriginal && d.trait !== 'original') p *= 1 + DUDU_TRAITS.original.teamBonus;
       total += p;
     }
@@ -3355,7 +3373,7 @@ export class GameState {
 
   _computeCapoWeekQuota() {
     const c = this.capo;
-    return capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, this.getCapoDuduProduction({ best: true }));
+    return capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, this.getCapoDuduProduction({ best: true, levels: false }));
   }
 
   _fixCapoWeekQuota() {
@@ -3550,6 +3568,87 @@ export class GameState {
     return { ok: true };
   }
 
+  /** Una Stagione del Capo chiusa almeno una volta (premi estetici, v5.56.0). */
+  hasCapoSeasonDone(n) {
+    const c = this.capo;
+    if (!c?.started) return false;
+    return c.mandate > 1 || Boolean(c.mandateDone) || c.season > n;
+  }
+
+  /** Effetto del Privilegio al livello comprato (0 se non c'è). */
+  getCapoPrivilegeValue(id) {
+    const lv = Number(this.capo?.privileges?.[id]) || 0;
+    const p = capoPrivilege(id);
+    return lv && p ? p.values[lv - 1] : 0;
+  }
+
+  getCapoPrivileges() {
+    const c = this.capo;
+    return CAPO_PRIVILEGES.map((p) => {
+      const level = Number(c?.privileges?.[p.id]) || 0;
+      const max = p.costs.length;
+      return {
+        ...p,
+        level,
+        max,
+        now: level ? p.text(p.values[level - 1]) : '',
+        next: level < max ? p.text(p.values[level]) : '',
+        cost: level < max ? p.costs[level] : null,
+      };
+    });
+  }
+
+  buyCapoPrivilege(id) {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    const c = this.capo;
+    const p = capoPrivilege(id);
+    if (!p) return { ok: false };
+    const lv = Number(c.privileges[id]) || 0;
+    if (lv >= p.costs.length) return { ok: false, message: 'Privilegio già al massimo.' };
+    const cost = p.costs[lv];
+    if (c.medals < cost) return { ok: false, message: `Servono ${cost} 🎖️ Medaglie.` };
+    c.medals -= cost;
+    c.privileges[id] = lv + 1;
+    this._emit('sound', 'win');
+    this.notify(`${p.icon} ${p.name} Lv.${lv + 1}: ${p.text(p.values[lv])}.`, 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  /** Giorni a casa che il Timbro di presenza copre ancora questa settimana. */
+  getCapoStampsLeft() {
+    const c = this.capo;
+    const total = this.getCapoPrivilegeValue('stamp');
+    if (!total || !c) return 0;
+    const used = c.stampWeek === c.weekIndex ? c.stampsUsed || 0 : 0;
+    return Math.max(0, total - used);
+  }
+
+  /** Minuti del viaggio al Maffucci (Autista del Capo, v5.56.0). */
+  getMaffucciTravelMin() {
+    return (this.isCapoActive() && this.getCapoPrivilegeValue('driver')) || MAFFUCCI_TRAVEL_MIN;
+  }
+
+  /** Livello di un Dudu con le Medaglie (v5.56.0). */
+  upgradeCapoDudu(n) {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    const c = this.capo;
+    const d = c.dudus.find((x) => x.n === Number(n));
+    if (!d) return { ok: false };
+    const lv = d.level || 1;
+    const cost = duduLevelCost(lv);
+    if (lv >= DUDU_LEVELS.max || cost == null) return { ok: false, message: 'Questo Dudu è già al massimo.' };
+    if (c.medals < cost) return { ok: false, message: `Servono ${cost} 🎖️ Medaglie.` };
+    c.medals -= cost;
+    d.level = lv + 1;
+    this._emit('sound', 'win');
+    this.notify(`⬆️ ${duduName(d.n)} sale al Lv.${d.level}: produce di più!`, 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
   /** Carattere del prossimo Dudu, estratto in anticipo e salvato (v5.55.0): si vede prima di assumerlo. */
   getCapoNextTrait() {
     const c = this.capo;
@@ -3579,7 +3678,7 @@ export class GameState {
     const trait = this.getCapoNextTrait();
     c.nextTrait = '';
     const task = DUDU_TRAITS[trait].bestTask || CAPO_TASKS[n % CAPO_TASKS.length].id;
-    const dudu = { n, trait, task, look: Math.floor(Math.random() * 4) };
+    const dudu = { n, trait, task, look: Math.floor(Math.random() * 4), level: 1 };
     c.dudus.push(dudu);
     this._capoStat('hires');
     const retired = CAPO_RETIREMENTS[n - 2] || null;
@@ -3624,6 +3723,7 @@ export class GameState {
     let prod = this.getCapoDuduProduction();
     let dSusp = 0;
     let home = false;
+    let stamped = false;
     // Il Berò in serra (v5.52.0): una parte della produzione dei Dudu, così conta anche con tanti Dudu.
     const duduProd = prod;
     if (t.office) {
@@ -3634,12 +3734,18 @@ export class GameState {
       dSusp += t.hit ? CAPO_SUSPICION.visitWindow : CAPO_SUSPICION.visit;
     } else if (excused) {
       dSusp += CAPO_SUSPICION.excused;
+    } else if (this.getCapoStampsLeft() > 0) {
+      // Timbro di presenza (v5.56.0): il giorno a casa conta come una visita in serra.
+      prod += Math.max(CAPO_BERO_PROD.visit, Math.round(duduProd * CAPO_BERO_PROD.visitShare));
+      dSusp += CAPO_SUSPICION.visit;
+      home = true;
+      stamped = true;
     } else {
       dSusp += CAPO_SUSPICION.absent;
       home = true;
     }
     for (const d of c.dudus) dSusp -= DUDU_TRAITS[d.trait]?.suspicion || 0;
-    return { prod, dSusp, home };
+    return { prod, dSusp, home, stamped };
   }
 
   /** Oggi si chiude la settimana (stasera il bilancio). */
@@ -3678,8 +3784,16 @@ export class GameState {
     const t = c.today;
     const outcome = kind || this.todayFlags?.morningOutcome?.type || '';
     const excused = ['sick', 'injury', 'scooter_crash', 'ferie', 'vacation'].includes(outcome) || Boolean(this.leaveType);
-    const { prod, dSusp, home } = this._capoDayDelta(excused);
+    const { prod, dSusp, home, stamped } = this._capoDayDelta(excused);
     if (home) this._capoStat('homeDays');
+    if (stamped) {
+      if (c.stampWeek !== c.weekIndex) {
+        c.stampWeek = c.weekIndex;
+        c.stampsUsed = 0;
+      }
+      c.stampsUsed += 1;
+      this.notify('🗂️ Timbro di presenza: oggi per il Consiglio eri in serra.', 'info');
+    }
     c.suspicion = Math.max(0, Math.min(100, c.suspicion + dSusp));
     c.weekProd += prod;
     this._capoStat('production', prod);
@@ -3704,7 +3818,7 @@ export class GameState {
     let medals = 0;
     if (ok) {
       const ratio = Math.min(1.5, c.weekProd / Math.max(1, quota));
-      profit = Math.round(this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * (recall ? 0.5 : 1));
+      profit = Math.round(this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * (recall ? 0.5 : 1) * (1 + this.getCapoPrivilegeValue('expenses') / 100));
       medals = recall ? 0 : CAPO_WEEK_MEDALS;
       this._capoStat('weeksOk');
     } else {
@@ -3784,11 +3898,13 @@ export class GameState {
       quota: this.getCapoWeekQuota(),
       week: c.weekIndex + 1,
       daysLeft: Math.max(0, 6 - ((Math.max(1, this.dayNumber) - 1) % 7)),
-      windowHint: band ? band.hint : '',
+      windowHint: this.getCapoPrivilegeValue('informant') && w?.day === this.dayNumber ? `alle ${formatMinutesToClock(w.from)}` : band ? band.hint : '',
       messenger: this.getCapoMessenger(),
       today: { ...c.today },
       windowNow: this.isCapoWindowNow(),
       recallRisk: this.getCapoRecallRisk(),
+      privileges: this.getCapoPrivileges(),
+      stampsLeft: this.getCapoStampsLeft(),
       weekHistory: [...(c.weekHistory || [])].reverse(),
       nextTrait: c.dudus.length < DUDU_MAX ? DUDU_TRAITS[this.getCapoNextTrait()] : null,
       canTravel: !this.atMaffucci && this.canTravelToMaffucci().ok,
@@ -3864,6 +3980,10 @@ export class GameState {
       const finale = Boolean(seasonDone && st.season.id === CAPO_SEASONS.length);
       this._emit('capoChapter', { num: ch.num, seasonId: st.season.id, reward, medals: ch.medals || 0, seasonDone, card: card?.id || null, finale, mandate: this.capo.mandate });
       this.notify(`👑 Capo della Serra · ${st.season.icon} ${st.season.name} · Cap.${ch.num}: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
+      if (seasonDone && this.capo.mandate === 1 && CAPO_SEASON_REWARDS[st.season.id]) {
+        const rw = CAPO_SEASON_REWARDS[st.season.id];
+        this.notify(`🎁 Premio di fine Stagione: ${rw.icon} ${rw.text} e una coppa sulla Bacheca della Serra!`, 'win');
+      }
       if (ch.hireFree) this.hireCapoDudu({ free: true });
       if (finale) {
         this.capo.mandateDone = true;
@@ -4064,11 +4184,12 @@ export class GameState {
     if (!this.isCapoActive()) return false;
     this._ensureCapoStarted();
     this.capo.today.inspector = true;
-    this.capoInspectorAlert = { active: true, timeLeft: CAPO_INSPECTOR.seconds };
+    const inspectorSecs = CAPO_INSPECTOR.seconds + this.getCapoPrivilegeValue('alibi');
+    this.capoInspectorAlert = { active: true, timeLeft: inspectorSecs };
     const line = CAPO_INSPECTOR.lines[Math.floor(Math.random() * CAPO_INSPECTOR.lines.length)];
     this._emit('sound', 'alert');
     this._emit('capoInspectorChange', this.capoInspectorAlert);
-    this.notify(`🕵️ L’ISPETTORE DEL CONSIGLIO è alla Reggia: “${line}” Corri alla SCRIVANIA DELL’ALIBI nella Sala del Trono (${CAPO_INSPECTOR.seconds}s)!`, 'error');
+    this.notify(`🕵️ L’ISPETTORE DEL CONSIGLIO è alla Reggia: “${line}” Corri alla SCRIVANIA DELL’ALIBI nella Sala del Trono (${inspectorSecs}s)!`, 'error');
     this._saveLocal();
     return true;
   }
@@ -6204,6 +6325,11 @@ export class GameState {
     if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
     const paint = getJeepPremiumPaintById(paintId);
     if (!paint) return { ok: false, reason: 'Vernice non trovata' };
+    if (paint.requiresCapoSeason && !this.hasCapoSeasonDone(paint.requiresCapoSeason)) {
+      const msg = `Chiudi la Stagione ${paint.requiresCapoSeason} da Capo della Serra per sbloccare "${paint.name}"!`;
+      this.notify(msg, 'error');
+      return { ok: false, reason: msg };
+    }
     if (paint.requiresAscension && !this.hasAscension(paint.requiresAscension)) {
       const msg = `Serve Ascensione 🔱 ${toRoman(paint.requiresAscension)} per sbloccare "${paint.name}"!`;
       this.notify(msg, 'error');
@@ -8276,6 +8402,7 @@ export class GameState {
     this.dayPhase = DayPhase.MORNING;
     this.todayFlags = createDefaultTodayFlags(this.money);
     this.todayFlags.dailyBonusPct += this.getLegendBonus('morale');
+    if (this.isCapoActive()) this.todayFlags.dailyBonusPct += this.getCapoPrivilegeValue('coffee'); // Caffè del Re (v5.56.0)
     const nextWeek = this.getWeekNumber();
     if (!this.weekly || this.weekly.weekNumber !== nextWeek) {
       this.weekly = createDefaultWeeklyState(nextWeek);

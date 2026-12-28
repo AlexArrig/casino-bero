@@ -7386,3 +7386,10 @@ button.excuse-card { cursor: pointer; }
 /* Capo (v5.55.0): Richiamo e storico */
 .capo-recall { border: 1px solid rgba(248, 113, 113, 0.6); background: rgba(127, 29, 29, 0.35); }
 .capo-plan-row.miss { color: #fca5a5; }
+
+/* Capo (v5.56.0): Privilegi e livelli dei Dudu */
+.capo-priv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.capo-priv-row .stake-btn { flex: 0 0 auto; min-width: 64px; }
+.capo-priv-text { display: block; color: #cbd5e1; margin-top: 2px; }
+.capo-dudu-lv { font-size: 0.78em; white-space: nowrap; }
+.capo-dudu-lv.max { color: #fbbf24; font-weight: 700; padding: 0 6px; }

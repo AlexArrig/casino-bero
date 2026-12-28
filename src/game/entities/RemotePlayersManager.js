@@ -535,6 +535,22 @@ export class RemotePlayersManager {
       lapelR.position.x = 0.11;
       lapelR.rotation.z = 0.15;
       av.shirtDecorSlot.add(tie, lapelL, lapelR);
+    } else if (cfg.s === 'capo_suit') {
+      // Completo da Capo (v5.56.0): giacca verde serra, cravatta e risvolti d'oro.
+      av.shirtMat.color.setHex(0x14532d);
+      av.shirtMat.roughness = 0.42;
+      const goldTrim = new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0x8a5800, emissiveIntensity: 0.3, metalness: 0.9, roughness: 0.2 });
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.035), goldTrim);
+      tie.position.set(0, 0.1, 0.155);
+      const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.03), new THREE.MeshStandardMaterial({ color: 0x0b2e1a, roughness: 0.5 }));
+      lapelL.position.set(-0.1, 0.08, 0.15);
+      lapelL.rotation.z = -0.15;
+      const lapelR = lapelL.clone();
+      lapelR.position.x = 0.1;
+      lapelR.rotation.z = 0.15;
+      const leaf = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x166534, emissiveIntensity: 0.6 }));
+      leaf.position.set(-0.13, 0.2, 0.16);
+      av.shirtDecorSlot.add(tie, lapelL, lapelR, leaf);
     } else if (cfg.s === 'giaguaro_suit') {
       av.shirtMat.color.setHex(0xffffff);
       av.shirtMat.map = this._getGiaguaroTex();
@@ -669,12 +685,15 @@ export class RemotePlayersManager {
       puff.scale.set(1.05, 0.9, 1.05);
       puff.position.y = 0.42;
       av.hatSlot.add(cuff, puff);
-    } else if (effectiveHat === 'royal_crown') {
+    } else if (effectiveHat === 'royal_crown' || effectiveHat === 'serra_crown') {
       const crown = new THREE.Group();
       crown.position.y = 0.3;
       const crownBand = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.085, 10), goldMat);
       crown.add(crownBand);
-      const gemMat = new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xb91c1c, emissiveIntensity: 0.8 });
+      const gemMat =
+        effectiveHat === 'serra_crown'
+          ? new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.9 })
+          : new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xb91c1c, emissiveIntensity: 0.8 });
       for (let i = 0; i < 5; i += 1) {
         const a = (i / 5) * Math.PI * 2;
         const spike = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.095, 4), goldMat);
@@ -734,11 +753,13 @@ export class RemotePlayersManager {
 
     // 4. OCCHIALI
     clearGroupChildren(av.glassesSlot);
-    if (cfg.g === 'shades' || cfg.g === 'gold_shades') {
+    if (cfg.g === 'shades' || cfg.g === 'gold_shades' || cfg.g === 'capo_shades') {
       const frameMat =
         cfg.g === 'gold_shades'
           ? goldMat
-          : new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.4 });
+          : cfg.g === 'capo_shades'
+            ? new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.25, metalness: 0.6 })
+            : new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.4 });
       const lensMat = new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.1, metalness: 0.85 });
       const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.028, 0.04), frameMat);
       bridge.position.set(0, 0.035, 0.195);
@@ -838,6 +859,21 @@ export class RemotePlayersManager {
           coin.rotation.x = Math.PI / 2;
           coin.position.set(Math.cos(a) * 0.52, 0.16, Math.sin(a) * 0.52);
           spinGrp.add(coin);
+        }
+      } else if (effectiveAura === 'serra_aura') {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.38, 0.5, 24),
+          new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        spinGrp.add(ring);
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x166534, emissiveIntensity: 0.7, flatShading: true });
+        for (let i = 0; i < 5; i += 1) {
+          const a = (i / 5) * Math.PI * 2;
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 4), leafMat);
+          leaf.position.set(Math.cos(a) * 0.5, 0.22, Math.sin(a) * 0.5);
+          leaf.rotation.z = Math.PI / 2.6;
+          spinGrp.add(leaf);
         }
       } else if (effectiveAura === 'triplete_aura') {
         const ring = new THREE.Mesh(

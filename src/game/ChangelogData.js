@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.55.0';
+export const APP_VERSION = '5.56.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.55.0',
+    version: '5.56.0',
     tag: 'ATTUALE',
+    title: '🏛️ Privilegi del Capo, Dudu che crescono e premi di Stagione',
+    changes: [
+      '🏛️ Privilegi del Capo: nell’app Serra si spendono le Medaglie per vantaggi permanenti. 🚗 Autista del Capo (viaggio al Maffucci fino a 6 minuti invece di 25), 📞 Informatore (l’ora esatta del Consiglio), 🗂️ Timbro di presenza (fino a 2 giorni a casa a settimana contano come visita in serra), ⏱️ Alibi pronto (fino a +12 secondi con l’Ispettore), 💼 Rimborsi spese (utili della settimana fino a +50%) e ☕ Caffè del Re (fino a +10% morale ogni mattina). Restano per sempre, anche tra Prestigio, Ascensione e Mandati.',
+      '📈 I Dudu salgono di livello: fino al Lv.3 con le Medaglie, +15% di produzione a livello, e le ★ sul cartellino. I livelli non alzano la quota della settimana, quindi convengono davvero.',
+      '🎁 Premi di fine Stagione, la prima volta che la chiudi: 🧥 Completo da Capo (Primavera), 🚙 vernice Verde Serra per la Jeep (Estate), 🕶️ Occhiali da Capo (Autunno), 🌿 Aura della Serra (Inverno) e 👑 Corona della Serra (Stagione d’Oro). Si vedono anche addosso agli amici online.',
+      '🏆 Nella Sala del Trono c’è la Bacheca della Serra: una coppa per ogni Stagione chiusa.',
+    ],
+  },
+  {
+    version: '5.55.0',
     title: '⚠️ Il Consiglio non ti prende più alla sprovvista',
     changes: [
       '⚠️ Avviso del Richiamo: il giorno prima del bilancio e la sera stessa, se il Consiglio è troppo nervoso, il mattino e l’app Serra ti avvisano che rischi il Richiamo (utili dimezzati e niente Medaglie). Nel Da Fare compare “Bilancio stasera: fatti vedere dal Consiglio”.',

@@ -29,6 +29,16 @@ export const JEEP_PREMIUM_PAINTS = [
     metalness: 0.98,
     roughness: 0.06,
   },
+  // Capo della Serra (v5.56.0): premio dell'Estate.
+  {
+    id: 'verde_serra',
+    name: 'Verde Serra 👑',
+    hex: '#166534',
+    price: 0,
+    requiresCapoSeason: 2,
+    metalness: 0.78,
+    roughness: 0.22,
+  },
 ];
 
 export const JEEP_TUNING_PARTS = [

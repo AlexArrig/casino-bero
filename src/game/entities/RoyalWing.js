@@ -131,6 +131,7 @@ export class RoyalWing {
     this._buildRoom();
     this._buildDoor();
     this._buildThrone();
+    this._buildSeasonCups();
     this._buildBoard();
     this._buildGuests();
     this._buildAlibiDesk();
@@ -284,6 +285,51 @@ export class RoyalWing {
     this.group.add(sign);
     this._doorCollider = { minX, maxX, minZ: z - 0.2, maxZ: z + 0.2, isActive: () => !this._open };
     this.colliders.push(this._doorCollider);
+  }
+
+  /**
+   * Bacheca della Serra (v5.56.0): mensola sul muro Sud della Sala del Trono con una coppa per Stagione.
+   * La coppa si vede quando quella Stagione è stata chiusa almeno una volta (solo emissivi, niente luci).
+   */
+  _buildSeasonCups() {
+    const z = THRONE_ROOM.maxZ - 0.32;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 0.32), mat(0x5b3714, { roughness: 0.7 }));
+    shelf.position.set(10.8, 1.42, z);
+    this.group.add(shelf);
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 0.32),
+      new THREE.MeshStandardMaterial({ map: canvasTex(512, 64, (ctx, w, h) => {
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 36px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BACHECA DELLA SERRA', w / 2, h / 2 + 2);
+      }), emissive: 0xffffff, emissiveIntensity: 0.25 })
+    );
+    plate.material.emissiveMap = plate.material.map;
+    plate.rotation.y = Math.PI;
+    plate.position.set(10.8, 2.05, THRONE_ROOM.maxZ - 0.21);
+    this.group.add(plate);
+    const colors = [0x86efac, 0xfacc15, 0xf97316, 0x93c5fd, 0xffd700];
+    this._seasonCups = colors.map((col, i) => {
+      const cup = new THREE.Group();
+      cup.position.set(9.7 + i * 0.55, 1.46, z);
+      const gold = new THREE.MeshStandardMaterial({ color: 0xe8b923, metalness: 0.85, roughness: 0.25, emissive: 0x6b4a00, emissiveIntensity: 0.3 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.06, 10), gold);
+      base.position.y = 0.03;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.14, 8), gold);
+      stem.position.y = 0.13;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.05, 0.16, 12), gold);
+      bowl.position.y = 0.28;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.8 }));
+      gem.position.set(0, 0.28, -0.1);
+      cup.add(base, stem, bowl, gem);
+      cup.visible = false;
+      this.group.add(cup);
+      return cup;
+    });
   }
 
   _buildThrone() {
@@ -1013,6 +1059,7 @@ export class RoyalWing {
     const guest = !capo && this._open;
     this.decor.visible = capo;
     if (this._throneMax) this._throneMax.visible = Boolean(gameState?.isCapoKing?.());
+    this._seasonCups?.forEach((cup, i) => (cup.visible = capo && Boolean(gameState.hasCapoSeasonDone?.(i + 1))));
     const st = capo ? gameState.getCapoStatus() : null;
     this._drawBoard(st);
     // Ospiti: i Dudu dal Due in su, i più recenti nella Sala del Trono (3), gli altri a tavola nei Banchetti (6).
@@ -1033,7 +1080,7 @@ export class RoyalWing {
         g.n = info.n;
       }
       const trait = DUDU_TRAITS[info.trait];
-      setDuduTag(g.dudu, duduName(info.n).toUpperCase(), g.mode === 'sleep' ? '💤 in trasferta' : trait ? `${trait.icon} ${trait.name}` : '');
+      setDuduTag(g.dudu, duduName(info.n).toUpperCase() + ((info.level || 1) > 1 ? ` ${'★'.repeat(info.level - 1)}` : ''), g.mode === 'sleep' ? '💤 in trasferta' : trait ? `${trait.icon} ${trait.name}` : '');
     });
   }
 

@@ -148,9 +148,12 @@ export class GarageModal {
         const active = jeep.paintId === p.id;
         const prestigeLocked = Boolean(p.requiresPrestige && !gs.hasPrestige(p.requiresPrestige));
         const ascLocked = Boolean(p.requiresAscension && !gs.hasAscension?.(p.requiresAscension));
+        const capoLocked = Boolean(p.requiresCapoSeason && !gs.hasCapoSeasonDone?.(p.requiresCapoSeason));
         const price = gs.getScaledPrice(p.price);
-        const canBuy = !prestigeLocked && !ascLocked && (owned || gs.money >= price);
-        const tag = ascLocked
+        const canBuy = !prestigeLocked && !ascLocked && !capoLocked && (owned || gs.money >= price);
+        const tag = capoLocked
+          ? '🔒 👑 Capo'
+          : ascLocked
           ? `🔒 🔱 ${toRoman(p.requiresAscension)}`
           : prestigeLocked
             ? `🔒 P${p.requiresPrestige}`
