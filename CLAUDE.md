@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.34.2`
+- **Versione attuale:** `v5.34.3`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.34.2) + script build/deploy
+├── package.json                  # Versione corrente (5.34.3) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -85,7 +85,9 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   ├── SoundManager.js       # SFX WebAudio, musica anni '30 (slider volume), Radio MP3 + stazioni online
     │   ├── CloudSync.js          # Auth, cloud save debounced, leaderboard, records, recovery codes, admin API
     │   ├── LobbyClient.js        # Client WebSocket verso /api/lobby/ws con reconnect esponenziale e 10Hz sync
-    │   └── VersionWatcher.js     # Polling /api/version con avviso aggiornamento (mai dentro minigiochi/modali)
+    │   └── VersionWatcher.js     # Polling /api/version; dalla v5.34.3 `onUpdateDetected` in main.js mostra solo un avviso
+    │                             # e `installUpdateWhileSleeping` ricarica in `commitSleepToNextDay` (salva locale + cloud);
+    │                             # nel menù iniziale (GameMode.MENU) ricarica subito
     ├── game/
     │   ├── GameBalance.js        # FONTE UNICA di tempi e quote dei minigiochi + bonus progressione ridotto nei minigiochi
     │   ├── GameState.js          # Stato globale completo, salvataggio v6, playtimeSeconds, Prestigio, Ascensione,

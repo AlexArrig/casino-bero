@@ -1,10 +1,19 @@
-export const APP_VERSION = '5.34.2';
+export const APP_VERSION = '5.34.3';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.34.3',
+    title: '😴 Gli aggiornamenti arrivano mentre dormi',
+    tag: 'ATTUALE',
+    changes: [
+      '😴 Niente più schermata di aggiornamento con il conto alla rovescia in mezzo alla partita: quando esce una nuova versione compare solo un piccolo avviso.',
+      '🛏️ La nuova versione si installa da sola quando vai a dormire: salvataggio (anche sul cloud), ricarica e ti risvegli nel giorno nuovo.',
+      '🏠 Se sei ancora nel menù iniziale si aggiorna subito, senza aspettare.',
+    ],
+  },
+  {
     version: '5.34.2',
     title: '👨 Niente più blocchi quando arriva il Babbo',
-    tag: 'ATTUALE',
     changes: [
       '👨 Quando arrivava il Babbo (o l’INPS) il gioco poteva bloccarsi per qualche secondo, soprattutto su telefono: la luce rossa del segnalino sul letto faceva ricaricare tutti i materiali della casa. Ora non succede più.',
       '🎂 Stesso problema risolto per la torta della festa a sorpresa, la Statua d’Oro, la Stele del Patron e le altre luci che compaiono e scompaiono.',

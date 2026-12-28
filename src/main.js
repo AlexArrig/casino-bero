@@ -456,6 +456,9 @@ async function bootstrap() {
     }
   };
 
+  // Aggiornamento in attesa (v5.34.3): si installa solo mentre il Berò dorme. Impostato più sotto.
+  let installUpdateWhileSleeping = null;
+
   const commitSleepToNextDay = () => {
     if (blockIfJuveLive()) {
       resumeExploration();
@@ -466,6 +469,7 @@ async function bootstrap() {
       return;
     }
     player?.teleportToBedroom();
+    if (installUpdateWhileSleeping?.()) return;
     openMorningRoutine();
   };
 
@@ -1596,68 +1600,43 @@ async function bootstrap() {
     window.location.reload();
   };
 
-  const showLiveUpdateBanner = (serverVersion) => {
-    if (updateOverlayEl) return;
-    pendingUpdateVersion = null;
+  // Niente più interruzioni in mezzo alla partita: l'aggiornamento aspetta che tu vada a dormire.
+  // Solo nel menù iniziale (partita non ancora iniziata) si aggiorna subito, senza conto alla rovescia.
+  const onUpdateDetected = (serverVersion) => {
+    pendingUpdateVersion = serverVersion;
+    if (gameState.mode === GameMode.MENU && !isAnyMenuOrModalOpen()) {
+      triggerAppReload();
+      return;
+    }
+    gameState.notify(`🚀 È pronta la v${serverVersion}: si installa da sola quando vai a dormire.`, 'info');
+  };
+
+  installUpdateWhileSleeping = () => {
+    if (!pendingUpdateVersion || updateOverlayEl) return false;
+    const version = pendingUpdateVersion;
     input.exitPointerLock();
     input.resetInputs();
-    try {
-      gameState._saveLocal?.();
-      if (cloudSync.isLoggedIn()) {
-        cloudSync.pushSave(gameState.getSaveObject()).catch(() => {});
-      }
-    } catch {
-      // ignora
-    }
-    sound.playWhatsApp();
-
-    let secondsLeft = 4;
     updateOverlayEl = document.createElement('div');
     updateOverlayEl.className = 'update-overlay';
     updateOverlayEl.innerHTML = `
       <div class="update-card">
-        <div class="update-kicker">🚀 NUOVA VERSIONE DISPONIBILE · v${serverVersion}</div>
-        <h2 class="update-title">Aggiorna alla nuova versione.</h2>
-        <p class="update-desc">
-          I tuoi progressi sono stati salvati. Aggiornamento automatico tra <strong data-ref="updSec">${secondsLeft}</strong>s...
-        </p>
-        <button type="button" class="btn-primary" data-action="reload-now">
-          🔄 Aggiorna Ora
-        </button>
+        <div class="update-kicker">😴 BUONANOTTE BERÒ · v${version}</div>
+        <h2 class="update-title">Mentre dormi arriva la nuova versione.</h2>
+        <p class="update-desc">Progressi salvati. Ti risvegli tra un attimo…</p>
       </div>
     `;
     document.body.appendChild(updateOverlayEl);
-
-    const secEl = updateOverlayEl.querySelector('[data-ref="updSec"]');
-    updateOverlayEl
-      .querySelector('[data-action="reload-now"]')
-      ?.addEventListener('click', () => triggerAppReload());
-
-    updateReloadTimer = setInterval(() => {
-      secondsLeft -= 1;
-      if (secEl) secEl.textContent = String(Math.max(0, secondsLeft));
-      if (secondsLeft <= 0) {
-        triggerAppReload();
-      }
-    }, 1000);
-  };
-
-  const maybeShowPendingUpdate = () => {
-    if (!pendingUpdateVersion || updateOverlayEl) return;
-    if (isAnyMenuOrModalOpen()) return;
-    showLiveUpdateBanner(pendingUpdateVersion);
-  };
-
-  const onUpdateDetected = (serverVersion) => {
-    pendingUpdateVersion = serverVersion;
-    maybeShowPendingUpdate();
-  };
-
-  gameState.on('modeChange', ({ mode }) => {
-    if (mode === GameMode.PLAYING && pendingUpdateVersion && !updateOverlayEl) {
-      setTimeout(() => maybeShowPendingUpdate(), 150);
+    let saved = Promise.resolve();
+    try {
+      gameState._saveLocal?.();
+      if (cloudSync.isLoggedIn()) saved = cloudSync.pushSave(gameState.getSaveObject()).catch(() => {});
+    } catch {
+      // ignora
     }
-  });
+    // Ricarica dopo il salvataggio sul cloud (al massimo 3 s di attesa).
+    Promise.race([saved, new Promise((r) => setTimeout(r, 3000))]).then(() => setTimeout(triggerAppReload, 600));
+    return true;
+  };
 
   const versionWatcher = new VersionWatcher(onUpdateDetected);
   versionWatcher.init();
