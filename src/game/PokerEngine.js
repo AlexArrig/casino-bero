@@ -1,4 +1,5 @@
 import { POKER_RULES } from './GameBalance.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J, 12=Q, 13=K, 14=A
@@ -372,7 +373,7 @@ export class PokerEngine {
     this._postBlind(bbIdx, this.bigBlind, 'BB');
 
     this.activeIndex = this._nextActionableIndex(bbIdx);
-    this.log = `Nuova mano! Blinds ${this.smallBlind}/${this.bigBlind} €. Tocca a ${this.players[this.activeIndex]?.name || ''}.`;
+    this.log = `Nuova mano! Blinds ${formatNum(this.smallBlind)}/${formatNum(this.bigBlind)} €. Tocca a ${this.players[this.activeIndex]?.name || ''}.`;
     return true;
   }
 
@@ -384,7 +385,7 @@ export class PokerEngine {
     p.totalBet += paid;
     this.pot += paid;
     if (p.stack === 0) p.allIn = true;
-    p.lastAction = `${tag} ${paid}€`;
+    p.lastAction = `${tag} ${formatNum(paid)}€`;
     if (p.betThisStreet > this.currentBet) {
       this.currentBet = p.betThisStreet;
     }
@@ -438,11 +439,11 @@ export class PokerEngine {
       p.acted = true;
       if (p.stack === 0) {
         p.allIn = true;
-        p.lastAction = `ALL-IN ${p.betThisStreet}€`;
+        p.lastAction = `ALL-IN ${formatNum(p.betThisStreet)}€`;
       } else {
-        p.lastAction = paid === 0 ? 'CHECK' : `CALL ${paid}€`;
+        p.lastAction = paid === 0 ? 'CHECK' : `CALL ${formatNum(paid)}€`;
       }
-      this.log = paid === 0 ? `${p.name} fa Check.` : p.taunts?.call || `${p.name} vede (${paid} €).`;
+      this.log = paid === 0 ? `${p.name} fa Check.` : p.taunts?.call || `${p.name} vede (${formatNum(paid)} €).`;
     } else if (type === 'raise') {
       const minTarget = this.currentBet + this.minRaise;
       const maxTarget = p.betThisStreet + p.stack;
@@ -469,11 +470,11 @@ export class PokerEngine {
 
       if (p.stack === 0) {
         p.allIn = true;
-        p.lastAction = `ALL-IN ${p.betThisStreet}€`;
-        this.log = `${p.icon} ${p.name} VA ALL-IN (${p.betThisStreet} €)!`;
+        p.lastAction = `ALL-IN ${formatNum(p.betThisStreet)}€`;
+        this.log = `${p.icon} ${p.name} VA ALL-IN (${formatNum(p.betThisStreet)} €)!`;
       } else {
-        p.lastAction = `RAISE ${p.betThisStreet}€`;
-        this.log = p.taunts?.raise || `${p.name} rilancia a ${p.betThisStreet} €!`;
+        p.lastAction = `RAISE ${formatNum(p.betThisStreet)}€`;
+        this.log = p.taunts?.raise || `${p.name} rilancia a ${formatNum(p.betThisStreet)} €!`;
       }
     }
 
@@ -668,8 +669,8 @@ export class PokerEngine {
     const names = winners.map((w) => `${w.icon} ${w.name}`).join(' & ');
     this.log =
       winners.length > 1
-        ? `🤝 Split Pot! ${names} dividono ${this.pot} € (${handLabel})!`
-        : `🏆 ${names} vince ${this.pot} € con ${handLabel}!`;
+        ? `🤝 Split Pot! ${names} dividono ${formatNum(this.pot)} € (${handLabel})!`
+        : `🏆 ${names} vince ${formatNum(this.pot)} € con ${handLabel}!`;
   }
 
   /**

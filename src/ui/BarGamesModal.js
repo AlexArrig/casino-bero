@@ -24,6 +24,7 @@ import {
   diceTablesForRank,
   maxDiceForRank,
 } from '../game/GameBalance.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v2';
 
@@ -347,19 +348,19 @@ export class BarGamesModal {
     this.stake = validStake;
     const allInFallbackHtml =
       gs.money > 0 && gs.money < stakesList[0]
-        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${disabled ? 'disabled' : ''}>ALL-IN (${gs.money}€)</button>`
+        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${disabled ? 'disabled' : ''}>ALL-IN (${formatNum(gs.money)}€)</button>`
         : '';
     return `
       <div class="stake-section">
         <div class="stake-header">
-          <span>Puntata: <strong data-ref="stakeVal">${validStake.toLocaleString('it-IT')} €</strong></span>
-          <span>Max: ${maxCap.toLocaleString('it-IT')} €</span>
+          <span>Puntata: <strong data-ref="stakeVal">${formatNum(validStake)} €</strong></span>
+          <span>Max: ${formatNum(maxCap)} €</span>
         </div>
         <div class="stake-row">
           ${stakesList
             .map(
               (amt) =>
-                `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || disabled ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+                `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || disabled ? 'disabled' : ''}>${formatNum(amt)} €</button>`
             )
             .join('')}
           ${allInFallbackHtml}
@@ -407,7 +408,7 @@ export class BarGamesModal {
           <div>
             <div class="modal-kicker">🕹️ Sala Giochi del Bar · ⏰ <span data-ref="barClock">${gs.clockText}</span> · ${timeLabel}${mercBadge ? ` · ${mercBadge}` : ''}</div>
             <h2 class="modal-title">${curTab.icon} ${this._getTitle()}</h2>
-            <div class="modal-sub">Saldo: <strong data-ref="barMoney">${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong data-ref="barMoney">${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             <button type="button" class="modal-records-btn ${this._viewMode === 'records' ? 'active' : ''}" data-action="view-mode" data-mode="${this._viewMode === 'records' ? 'play' : 'records'}" title="Record del Gruppo" aria-label="Record del Gruppo" ${busy ? 'disabled' : ''}>${this._viewMode === 'records' ? '🎮' : '🏆'}</button>
@@ -532,7 +533,7 @@ export class BarGamesModal {
         m.active
           ? `
             <button type="button" class="btn-primary aviator-cashout" data-action="mines-cashout" ${safeHits > 0 ? '' : 'disabled'}>
-              ${safeHits > 0 ? `💸 INCASSA ORA (${curCashout.toLocaleString('it-IT')} € · ${curMult.toFixed(2)}x)` : m.hints.size ? '👆 Scopri almeno 1 padella coperta (non ✨)!' : '👆 Scopri almeno 1 coperchio!'}
+              ${safeHits > 0 ? `💸 INCASSA ORA (${formatNum(curCashout)} € · ${curMult.toFixed(2)}x)` : m.hints.size ? '👆 Scopri almeno 1 padella coperta (non ✨)!' : '👆 Scopri almeno 1 coperchio!'}
             </button>
             <div class="game-note" style="text-align:center">
               Ora <strong>${curMult.toFixed(2)}x</strong> · ${nextMult != null ? `prossimo coperchio <strong>${nextMult.toFixed(2)}x</strong>` : '👃 più è rischiosa la padella, più sale'}
@@ -554,7 +555,7 @@ export class BarGamesModal {
             </div>
             ${this._stakeBarHtml(false)}
             <button type="button" class="btn-primary" data-action="mines-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-              ${m.result ? '🔁 Rigioca subito' : '🍳 Prepara le 25 Padelle'} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.mines}m)
+              ${m.result ? '🔁 Rigioca subito' : '🍳 Prepara le 25 Padelle'} (${formatNum(this._validStake())} € · ⏱️ +${GAME_MINUTES.mines}m)
             </button>
           `
       }
@@ -568,8 +569,8 @@ export class BarGamesModal {
   _withCrazy(cat, res, payout) {
     const cz = this.gameState.takeCrazyBonus?.(cat);
     if (!cz || !res) return res;
-    const from = `+${payout.toLocaleString('it-IT')} €`;
-    const to = `+${(payout + cz.extra).toLocaleString('it-IT')} €`;
+    const from = `+${formatNum(payout)} €`;
+    const to = `+${formatNum(payout + cz.extra)} €`;
     res.title = `${res.title.includes(from) ? res.title.replace(from, to) : `${res.title} ${to}`} 🎡 ×${cz.mult}`;
     res.text = `${res.text} · ${cz.text}`;
     return res;
@@ -653,7 +654,7 @@ export class BarGamesModal {
       m.result = {
         won: false,
         title: '💥 PADELLA BRUCIATA!',
-        text: `Hai alzato il coperchio sbagliato e perso ${m.bet} €!`,
+        text: `Hai alzato il coperchio sbagliato e perso ${formatNum(m.bet)} €!`,
       };
       this.render();
       return;
@@ -697,7 +698,7 @@ export class BarGamesModal {
     gs.advanceClock(GAME_MINUTES.mines);
     m.result = this._withCrazy('mines', {
       won: true,
-      title: `🥔 INCASSATO +${payout.toLocaleString('it-IT')} € (${mult.toFixed(2)}x)!`,
+      title: `🥔 INCASSATO +${formatNum(payout)} € (${mult.toFixed(2)}x)!`,
       text: `Hai trovato ${m.revealed.size} Finocchini/Patate d'Oro senza bruciarti!`,
     }, payout);
     if (shouldRender) this.render();
@@ -728,7 +729,7 @@ export class BarGamesModal {
         ${this._stakeBarHtml(false)}
         <div class="plinko-drop-row">
           <button type="button" class="btn-primary" data-action="plinko-drop" data-ref="plinkoDropBtn" ${canDrop ? '' : 'disabled'}>
-            ${sleepy ? '😴 Attendi...' : `🥔 Lancia (${this._validStake()} €)`}
+            ${sleepy ? '😴 Attendi...' : `🥔 Lancia (${formatNum(this._validStake())} €)`}
           </button>
           <button type="button" class="btn-secondary plinko-burst-btn" data-action="plinko-burst" data-count="5" data-ref="plinkoBurst5" ${canDrop && this.gameState.money >= this._validStake() * 5 ? '' : 'disabled'}>
             🔥 ×5
@@ -767,13 +768,13 @@ export class BarGamesModal {
     const sleepy = gs.isSleepyTime();
 
     const moneyEl = this.root.querySelector('[data-ref="barMoney"]');
-    if (moneyEl) moneyEl.textContent = `${gs.money.toLocaleString('it-IT')} €`;
+    if (moneyEl) moneyEl.textContent = `${formatNum(gs.money)} €`;
     const clockEl = this.root.querySelector('[data-ref="barClock"]');
     if (clockEl) clockEl.textContent = gs.clockText;
     const countEl = this.root.querySelector('[data-ref="plinkoCount"]');
     if (countEl) countEl.textContent = inFlight > 0 ? `🥔 ×${inFlight} in volo` : '';
     const stakeValEl = this.root.querySelector('[data-ref="stakeVal"]');
-    if (stakeValEl) stakeValEl.textContent = `${validStake} €`;
+    if (stakeValEl) stakeValEl.textContent = `${formatNum(validStake)} €`;
 
     this.root.querySelectorAll('[data-action="plinko-risk"]').forEach((btn) => {
       btn.disabled = inFlight > 0;
@@ -798,8 +799,8 @@ export class BarGamesModal {
       dropBtn.textContent = sleepy
         ? '😴 Attendi...'
         : inFlight > 0
-          ? `🥔 Lancia! (${validStake} € · ×${inFlight})`
-          : `🥔 Lancia (${validStake} €)`;
+          ? `🥔 Lancia! (${formatNum(validStake)} € · ×${inFlight})`
+          : `🥔 Lancia (${formatNum(validStake)} €)`;
     }
     const b5 = this.root.querySelector('[data-ref="plinkoBurst5"]');
     if (b5) b5.disabled = sleepy || validStake <= 0 || gs.money < validStake * 5;
@@ -903,7 +904,7 @@ export class BarGamesModal {
     }
     gs.recordLedger('plinko', { spent: bet, won: payout, play: true, rankPlays: 0 });
     if (payout > 0) {
-      gs.submitRecord('plinko', payout, `${slotMult}x (puntata ${bet}€)`);
+      gs.submitRecord('plinko', payout, `${slotMult}x (puntata ${formatNum(bet)}€)`);
     }
     gs.recordGamblingOutcome(won);
     if (won) {
@@ -926,8 +927,8 @@ export class BarGamesModal {
     this._plinko.lastResult = this._withCrazy('plinko', {
       won,
       title: won
-        ? `${ball.golden ? '🥇 PATATA D’ORO' : '🥔 CENTRO'} ${slotMult}x! +${payout.toLocaleString('it-IT')} €`
-        : `😅 Tasca ${slotMult}x (+${payout} €)`,
+        ? `${ball.golden ? '🥇 PATATA D’ORO' : '🥔 CENTRO'} ${slotMult}x! +${formatNum(payout)} €`
+        : `😅 Tasca ${slotMult}x (+${formatNum(payout)} €)`,
       text: won
         ? `La Patata Novella è rimbalzata nella tasca d’oro ${slotMult}x!`
         : `Rimbalzo sfortunato al centro (${slotMult}x), spamma ancora!`,
@@ -1220,7 +1221,7 @@ export class BarGamesModal {
           </div>
           ${this._stakeBarHtml(false)}
           <button type="button" class="btn-primary" data-action="brisc-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-            ${b.result ? '🔁 Rigioca subito' : '🃏 Dai le Carte'} vs ${oppName} (${this._validStake()} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
+            ${b.result ? '🔁 Rigioca subito' : '🃏 Dai le Carte'} vs ${oppName} (${formatNum(this._validStake())} € · ⏱️ +${briscolaMinutes(this._briscola.mode)}m)
           </button>
         </div>
         ${b.result ? `<div class="result-banner ${b.result.tone}"><div class="result-title">${b.result.title}</div><div class="result-quote">${b.result.text}</div></div>` : ''}
@@ -1263,7 +1264,7 @@ export class BarGamesModal {
     b.result = {
       tone: 'loss',
       title: `🏳️ TI SEI ARRESO (${b.playerPts}–${b.aiPts})`,
-      text: `${oppName} incassa la puntata (-${b.bet.toLocaleString('it-IT')} €). La partita conta lo stesso!`,
+      text: `${oppName} incassa la puntata (-${formatNum(b.bet)} €). La partita conta lo stesso!`,
     };
     gs.advanceClock(briscolaMinutes(b.mode));
     this.render();
@@ -1453,7 +1454,7 @@ export class BarGamesModal {
           gs.submitRecord('briscola', payout, `${b.playerPts}–${b.aiPts} vs ${oppName}`);
           b.result = this._withCrazy('briscola', {
             tone: 'win',
-            title: `🏆 BRISCOLA VINTA (${b.playerPts}–${b.aiPts})! +${payout.toLocaleString('it-IT')} €`,
+            title: `🏆 BRISCOLA VINTA (${b.playerPts}–${b.aiPts})! +${formatNum(payout)} €`,
             text: `Hai stracciato ${oppName} al tavolino verde del bar!`,
           }, payout);
         } else if (b.playerPts === b.aiPts) {
@@ -1463,7 +1464,7 @@ export class BarGamesModal {
           b.result = {
             tone: 'info',
             title: `🤝 PAREGGIO (${b.playerPts}–${b.aiPts})!`,
-            text: `Stessi punti! Puntata restituita (${b.bet} €).`,
+            text: `Stessi punti! Puntata restituita (${formatNum(b.bet)} €).`,
           };
         } else {
           gs.recordLedger('briscola', { spent: b.bet, won: 0, play: true, mode: b.mode });
@@ -1538,7 +1539,7 @@ export class BarGamesModal {
       <div class="game-action-bar">
         ${this._stakeBarHtml(r.running)}
         <button type="button" class="btn-primary" data-action="race-start" ${r.running || this._validStake() <= 0 ? 'disabled' : ''}>
-          ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${this._validStake()} € · ⏱️ +${GAME_MINUTES.race}m)`}
+          ${r.running ? '🏁 Gara in corso...' : `🏁 Dai il Via alla Corsa! (${formatNum(this._validStake())} € · ⏱️ +${GAME_MINUTES.race}m)`}
         </button>
       </div>
       ${r.result ? `<div class="result-banner ${r.result.won ? 'win' : 'loss'}"><div class="result-title">${r.result.title}</div><div class="result-quote">${r.result.text}</div></div>` : ''}
@@ -1606,7 +1607,7 @@ export class BarGamesModal {
           gs.submitRecord('race', payout, `${winner.icon} ${winner.name} (${winner.mult}x)`);
           this._race.result = this._withCrazy('race', {
             won: true,
-            title: `🏆 VINCE ${winner.icon} ${winner.name.toUpperCase()} (${this._rankQuote(winner.mult)}x)! +${payout.toLocaleString('it-IT')} €`,
+            title: `🏆 VINCE ${winner.icon} ${winner.name.toUpperCase()} (${this._rankQuote(winner.mult)}x)! +${formatNum(payout)} €`,
             text: 'Volata pazzesca fino al traguardo! Hai azzeccato il mezzo giusto!',
           }, payout);
         } else {
@@ -1622,8 +1623,8 @@ export class BarGamesModal {
             won: false,
             title: `🏁 Ha vinto ${winner.icon} ${winner.name}!`,
             text: refund
-              ? `🥈 Piazzato! Il tuo mezzo è arrivato 2°: ti torna metà puntata (+${refund.toLocaleString('it-IT')} €).`
-              : `Il tuo mezzo è rimasto imbottigliato dietro un trattore (-${bet} €).`,
+              ? `🥈 Piazzato! Il tuo mezzo è arrivato 2°: ti torna metà puntata (+${formatNum(refund)} €).`
+              : `Il tuo mezzo è rimasto imbottigliato dietro un trattore (-${formatNum(bet)} €).`,
           };
         }
         this._race.eventText = '';
@@ -1696,7 +1697,7 @@ export class BarGamesModal {
         ${this._stakeBarHtml(d.rolling)}
         ${tableBtns}
         <button type="button" class="btn-primary" data-action="dice-roll" ${d.rolling || stake <= 0 ? 'disabled' : ''}>
-          ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 ${tables > 1 ? `${tables} Tiri` : 'Tira i Dadi'}! (${(stake * tables).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.dice * tables}m)`}
+          ${d.rolling ? '🎲 Dadi sul panno...' : `🎲 ${tables > 1 ? `${tables} Tiri` : 'Tira i Dadi'}! (${formatNum(stake * tables)} € · ⏱️ +${GAME_MINUTES.dice * tables}m)`}
         </button>
       </div>
       ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
@@ -1786,13 +1787,13 @@ export class BarGamesModal {
         hits > 0
           ? this._withCrazy('dice', {
               won: totalWon >= spent,
-              title: `🎲 ${tables > 1 ? `${hits} su ${tables} presi` : `PRESO ${sums}`}! +${totalWon.toLocaleString('it-IT')} €`,
-              text: `${spec.label} · ${this._rankQuote(spec.mult)}x${luckyNote}${tables > 1 ? ` · netto ${totalWon - spent >= 0 ? '+' : ''}${(totalWon - spent).toLocaleString('it-IT')} €` : ''}`,
+              title: `🎲 ${tables > 1 ? `${hits} su ${tables} presi` : `PRESO ${sums}`}! +${formatNum(totalWon)} €`,
+              text: `${spec.label} · ${this._rankQuote(spec.mult)}x${luckyNote}${tables > 1 ? ` · netto ${totalWon - spent >= 0 ? '+' : ''}${formatNum(totalWon - spent)} €` : ''}`,
             }, totalWon)
           : {
               won: false,
               title: `🎲 Uscito ${sums}`,
-              text: `Niente da fare stavolta su ${spec.label} (-${spent.toLocaleString('it-IT')} €)${luckyNote}.`,
+              text: `Niente da fare stavolta su ${spec.label} (-${formatNum(spent)} €)${luckyNote}.`,
             };
       gs.advanceClock(GAME_MINUTES.dice * tables);
       this.render();
@@ -1825,7 +1826,7 @@ export class BarGamesModal {
           </div>
           ${this._stakeBarHtml(false)}
           <button type="button" class="btn-primary" data-action="foos-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-            ${f.result ? '🔁 Rigioca subito' : '⚽ Metti la Pallina'} vs ${oppName} (${this._validStake()} € · ⏱️ +${foosballMode(f.mode).minutes || GAME_MINUTES.foosball}m)
+            ${f.result ? '🔁 Rigioca subito' : '⚽ Metti la Pallina'} vs ${oppName} (${formatNum(this._validStake())} € · ⏱️ +${foosballMode(f.mode).minutes || GAME_MINUTES.foosball}m)
           </button>
         </div>
         ${f.result ? `<div class="result-banner ${f.result.won ? 'win' : 'loss'}"><div class="result-title">${f.result.title}</div><div class="result-quote">${f.result.text}</div></div>` : ''}
@@ -1886,7 +1887,7 @@ export class BarGamesModal {
       gs.submitRecord('foosball', payout, `${pScore}–${aiScore} vs ${oppName}`);
       f.result = this._withCrazy('foosball', {
         won: true,
-        title: `⚽ VITTORIA AL BILIARDINO (${pScore}–${aiScore})! +${payout.toLocaleString('it-IT')} €`,
+        title: `⚽ VITTORIA AL BILIARDINO (${pScore}–${aiScore})! +${formatNum(payout)} €`,
         text: `Gancio secco all'incrocio! ${oppName} lancia le stecche sul bancone!`,
       }, payout);
     } else {
@@ -1897,12 +1898,12 @@ export class BarGamesModal {
         ? {
             won: false,
             title: `🏳️ TI SEI ARRESO (${pScore}–${aiScore})`,
-            text: `${oppName} incassa la puntata (-${f.bet.toLocaleString('it-IT')} €). La partita conta lo stesso!`,
+            text: `${oppName} incassa la puntata (-${formatNum(f.bet)} €). La partita conta lo stesso!`,
           }
         : {
             won: false,
             title: `😤 PERSA AL BALILLA (${pScore}–${aiScore})`,
-            text: `${oppName} ha fatto rullata illegale (-${f.bet} €)!`,
+            text: `${oppName} ha fatto rullata illegale (-${formatNum(f.bet)} €)!`,
           };
     }
     gs.advanceClock(foosballMode(f.mode).minutes || GAME_MINUTES.foosball);
@@ -1921,7 +1922,7 @@ export class BarGamesModal {
         <div class="game-action-bar">
           ${this._stakeBarHtml(false)}
           <button type="button" class="btn-primary" data-action="darts-start" ${this._validStake() > 0 ? '' : 'disabled'}>
-            ${d.result ? '🔁 Rigioca subito' : '🎯 Prendi le 3 Freccette'} (${this._validStake()} € · ⏱️ +${GAME_MINUTES.darts}m)
+            ${d.result ? '🔁 Rigioca subito' : '🎯 Prendi le 3 Freccette'} (${formatNum(this._validStake())} € · ⏱️ +${GAME_MINUTES.darts}m)
           </button>
         </div>
         ${d.result ? `<div class="result-banner ${d.result.won ? 'win' : 'loss'}"><div class="result-title">${d.result.title}</div><div class="result-quote">${d.result.text}</div></div>` : ''}
@@ -1996,10 +1997,10 @@ export class BarGamesModal {
         if (mult > 0) {
           const payout = this._payoutWin(d.bet * mult, mult >= 5);
           gs.recordLedger('darts', { spent: d.bet, won: payout, play: true });
-          gs.submitRecord('darts', d.total, `${breakdown} (+${payout.toLocaleString('it-IT')} €)`);
+          gs.submitRecord('darts', d.total, `${breakdown} (+${formatNum(payout)} €)`);
           d.result = this._withCrazy('darts', {
             won: true,
-            title: `🎯 ${d.total} PUNTI (${this._rankQuote(mult)}x)! +${payout.toLocaleString('it-IT')} €`,
+            title: `🎯 ${d.total} PUNTI (${this._rankQuote(mult)}x)! +${formatNum(payout)} €`,
             text: `Mano ferma da campione del bar (${breakdown})!`,
           }, payout);
         } else {
@@ -2010,7 +2011,7 @@ export class BarGamesModal {
           d.result = {
             won: false,
             title: `🎯 Solo ${d.total} punti (${breakdown})`,
-            text: `Servono almeno ${DARTS_TIERS[DARTS_TIERS.length - 1].minScore} punti per andare a premio (-${d.bet} €)!`,
+            text: `Servono almeno ${DARTS_TIERS[DARTS_TIERS.length - 1].minScore} punti per andare a premio (-${formatNum(d.bet)} €)!`,
           };
         }
         gs.advanceClock(GAME_MINUTES.darts);

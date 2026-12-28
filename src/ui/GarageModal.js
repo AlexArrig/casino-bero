@@ -6,6 +6,7 @@ import {
   JEEP_PREMIUM_PAINTS,
   JEEP_TUNING_PARTS,
 } from '../game/MoneySinkCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class GarageModal {
   /**
@@ -67,7 +68,7 @@ export class GarageModal {
                 : ''
             }
             <div class="morning-subcard">
-              Il posto auto è pronto! Compra la <strong>Jeep Avenger</strong> al Negozio (${gs.getScaledPrice(JEEP_AVENGER.cashPrice).toLocaleString('it-IT')} € cash oppure ${gs.getScaledPrice(JEEP_AVENGER.financeTotal).toLocaleString('it-IT')} € a rate da ${gs.getScaledPrice(JEEP_AVENGER.dailyRate).toLocaleString('it-IT')} €/giorno) per vederla parcheggiata qui e personalizzarla!
+              Il posto auto è pronto! Compra la <strong>Jeep Avenger</strong> al Negozio (${formatNum(gs.getScaledPrice(JEEP_AVENGER.cashPrice))} € cash oppure ${formatNum(gs.getScaledPrice(JEEP_AVENGER.financeTotal))} € a rate da ${formatNum(gs.getScaledPrice(JEEP_AVENGER.dailyRate))} €/giorno) per vederla parcheggiata qui e personalizzarla!
             </div>
             <button type="button" class="btn-secondary" data-action="shop">🛋️ Vai in Concessionaria</button>
           </div>
@@ -105,13 +106,13 @@ export class GarageModal {
                         <div class="shop-item-desc">Salda ora per riavere subito il bonus appena torna dal meccanico.</div>
                       </div>
                     </div>
-                    <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-jeep-bill" ${gs.money >= jeepBill ? '' : 'disabled'}>${jeepBill} €</button>
+                    <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-jeep-bill" ${gs.money >= jeepBill ? '' : 'disabled'}>${formatNum(jeepBill)} €</button>
                   </div>`
                 : ''
             }
             ${
               remaining > 0
-                ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
+                ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${formatNum(Math.min(jeep.dailyRate, remaining))} €)</button>`
                 : ''
             }
             ${
@@ -157,7 +158,7 @@ export class GarageModal {
               ? '✓'
               : price === 0
                 ? 'GRATIS'
-                : `${price.toLocaleString('it-IT')}€`;
+                : `${formatNum(price)}€`;
         return `
           <button
             type="button"
@@ -189,7 +190,7 @@ export class GarageModal {
             ${
               owned
                 ? `<span class="shop-badge-owned">MONTATO ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="buy-tuning" data-id="${part.id}" ${canBuy ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="buy-tuning" data-id="${part.id}" ${canBuy ? '' : 'disabled'}>${formatNum(price)} €</button>`
             }
           </div>
         `;
@@ -215,7 +216,7 @@ export class GarageModal {
               <div class="modal-kicker">Tuning in Tempo Reale 3D</div>
               <h2 class="modal-title">🚙 La tua Jeep Avenger</h2>
               <div class="modal-sub">
-                Adesivo: <strong>${jeep.sticker}</strong>${remaining > 0 ? ` · Residuo rate: <strong>${remaining.toLocaleString('it-IT')} €</strong>` : ' · 100% Pagata ✓'}
+                Adesivo: <strong>${jeep.sticker}</strong>${remaining > 0 ? ` · Residuo rate: <strong>${formatNum(remaining)} €</strong>` : ' · 100% Pagata ✓'}
               </div>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
@@ -235,7 +236,7 @@ export class GarageModal {
                         <div class="shop-item-desc">Bonus Jeep (+15%) in pausa finché non paghi.</div>
                       </div>
                     </div>
-                    <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-jeep-bill" ${gs.money >= jeepBill ? '' : 'disabled'}>${jeepBill} €</button>
+                    <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-jeep-bill" ${gs.money >= jeepBill ? '' : 'disabled'}>${formatNum(jeepBill)} €</button>
                   </div>`
                 : ''
             }
@@ -252,7 +253,7 @@ export class GarageModal {
                 gs.todayFlags.jeepWashedToday
                   ? `<span class="shop-badge-owned">LUCIDA ✓</span>`
                   : `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-                      <button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= JEEP_CARWASH_PRICE ? '' : 'disabled'}>${JEEP_CARWASH_PRICE} €</button>
+                      <button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= JEEP_CARWASH_PRICE ? '' : 'disabled'}>${formatNum(JEEP_CARWASH_PRICE)} €</button>
                       ${
                         gs.hasMaffucciCard()
                           ? `<button type="button" class="shop-buy-btn maffucci" data-action="maffucci-fuel" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>${gs.canUseMaffucciCard() ? '💳 0€' : '💳 Attendi'}</button>`
@@ -282,7 +283,7 @@ export class GarageModal {
 
             ${
               remaining > 0
-                ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${Math.min(jeep.dailyRate, remaining)} €)</button>`
+                ? `<button type="button" class="btn-secondary" data-action="pay-one" ${gs.money >= Math.min(jeep.dailyRate, remaining) ? '' : 'disabled'}>💵 Paga 1 rata anticipata (${formatNum(Math.min(jeep.dailyRate, remaining))} €)</button>`
                 : ''
             }
             ${

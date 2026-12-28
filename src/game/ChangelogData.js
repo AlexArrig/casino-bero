@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.45.0';
+export const APP_VERSION = '5.45.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.45.0',
+    version: '5.45.1',
     tag: 'ATTUALE',
+    title: '🔢 Cifre enormi in tutto il gioco',
+    changes: [
+      '💶 Saldo, Negozio, giochi, Bollette, Classifica, telefono e tabelloni 3D scrivono le cifre grandi con le sigle italiane: 1,25 Mln €, 80 Mld €, 4,7 Bld €, e oltre (Bln, Trl, Trd…).',
+      '🔢 Sotto il milione le cifre restano intere, ora con il punto delle migliaia anche a 4 cifre (1.150 € invece di 1150 €).',
+      '♠️ Anche i buio e le puntate del Poker usano lo stesso formato.',
+    ],
+  },
+  {
+    version: '5.45.0',
     title: '🕺 Emote in terza persona e vincite da raccontare',
     changes: [
       '🎥 Quando fai un’emote ti vedi in terza persona: la telecamera parte davanti al Berò e col mouse giri intorno per guardarti. Muoviti per tornare subito in prima persona.',

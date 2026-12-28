@@ -68,3 +68,25 @@ export function formatCompact(n, { words = false } = {}) {
 export function formatMoney(n, opts) {
   return `${formatCompact(n, opts)} €`;
 }
+
+/**
+ * Sostituto di `valore.toLocaleString('it-IT')` per tutta la UI (v5.45.1).
+ * Sotto il milione scrive come prima (fino a 3 decimali, con la virgola) ma mette il punto
+ * delle migliaia anche a 4 cifre; dal milione in su usa le sigle ("80 Mld").
+ * Se non riceve un numero (per esempio una data) lascia fare a toLocaleString.
+ */
+export function formatNum(value) {
+  if (typeof value !== 'number') {
+    if (value instanceof Number) return formatNum(value.valueOf());
+    if (value != null && typeof value.toLocaleString === 'function') return value.toLocaleString('it-IT');
+    return String(value ?? '');
+  }
+  if (!Number.isFinite(value)) return String(value);
+  if (Math.round(Math.abs(value)) >= 1e6) return formatCompact(value);
+  const rounded = Math.round(value * 1000) / 1000;
+  const sign = rounded < 0 ? '-' : '';
+  const [intPart, frac = ''] = Math.abs(rounded).toFixed(3).split('.');
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const decimals = frac.replace(/0+$/, '');
+  return `${sign}${grouped}${decimals ? `,${decimals}` : ''}`;
+}

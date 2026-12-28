@@ -19,6 +19,7 @@ import {
   NPC_PROFILES,
   PRESTIGE_TIERS,
 } from '../game/ExpansionCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const ROMAN_ACTS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const toRomanAct = (n) => ROMAN_ACTS[n - 1] || String(n);
@@ -93,7 +94,7 @@ export class ProgressionModal {
                 <div class="shop-item-left">
                   <span class="shop-icon">${ch.icon}</span>
                   <div>
-                    <div class="shop-item-title">Cap.${ch.num} — ${ch.name} ${ch.rewardEuro > 0 ? `<span class="shop-bonus">+${ch.rewardEuro.toLocaleString('it-IT')} €</span>` : ''}</div>
+                    <div class="shop-item-title">Cap.${ch.num} — ${ch.name} ${ch.rewardEuro > 0 ? `<span class="shop-bonus">+${formatNum(ch.rewardEuro)} €</span>` : ''}</div>
                     ${ch.story ? `<div class="shop-item-desc story-line">${ch.story}</div>` : ''}
                     <div class="shop-item-desc">${ch.unlockText}</div>
                   </div>
@@ -182,7 +183,7 @@ export class ProgressionModal {
       const econMultStr = Number.isInteger(econMult) ? `×${econMult}` : `×${econMult.toFixed(1)}`;
       const mealStakesStr = gs
         .getMealBetPresets()
-        .map((v) => `${v.toLocaleString('it-IT')}€`)
+        .map((v) => `${formatNum(v)}€`)
         .join(' / ');
       const ascReadyBanner = gs.canAscend()
         ? `
@@ -276,7 +277,7 @@ export class ProgressionModal {
               <div class="shop-item-left">
                 <span class="shop-icon">${m.icon}</span>
                 <div>
-                  <div class="shop-item-title">${m.title} <span class="shop-bonus">+${m.rewardEuro.toLocaleString('it-IT')} €</span></div>
+                  <div class="shop-item-title">${m.title} <span class="shop-bonus">+${formatNum(m.rewardEuro)} €</span></div>
                   <div class="shop-item-desc">Scopri ${m.count} piatti nel Ricettario (${Math.min(m.current, m.count)}/${m.count})</div>
                 </div>
               </div>
@@ -471,7 +472,7 @@ export class ProgressionModal {
                 <div class="shop-item-title">${t.name} → ${t.item.icon} ${t.item.name}</div>
                 <div class="shop-item-desc story-line">${t.story}</div>
                 <div class="shop-item-desc">🎁 <strong>${t.perk}</strong> · +${t.item.bonusPct}% · +1 🪙</div>
-                <div class="ch-req-list">${reqsHtml}<div class="ch-req ${t.done ? 'done' : ''}">${t.done ? '✅' : '⬜'} Compra ${t.item.name} (${t.price.toLocaleString('it-IT')} €)</div></div>
+                <div class="ch-req-list">${reqsHtml}<div class="ch-req ${t.done ? 'done' : ''}">${t.done ? '✅' : '⬜'} Compra ${t.item.name} (${formatNum(t.price)} €)</div></div>
               </div>
             </div>
             ${
@@ -479,7 +480,7 @@ export class ProgressionModal {
                 ? `<span class="shop-badge-owned">COMPLETATA ✓</span>`
                 : curAsc < 1
                   ? `<span class="ach-locked">🔒 🔱 I</span>`
-                  : `<button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${t.itemId}" ${canBuy ? '' : 'disabled'}>${t.allMet ? `${t.price.toLocaleString('it-IT')} €` : '🔒 Prova in corso'}</button>`
+                  : `<button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${t.itemId}" ${canBuy ? '' : 'disabled'}>${t.allMet ? `${formatNum(t.price)} €` : '🔒 Prova in corso'}</button>`
             }
           </div>
         `;
@@ -503,7 +504,7 @@ export class ProgressionModal {
                 ? `<span class="shop-badge-owned">TUO ✓</span>`
                 : curAsc < 1
                   ? `<span class="ach-locked">🔒 🔱 I</span>`
-                  : `<button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${item.price.toLocaleString('it-IT')} €</button>`
+                  : `<button type="button" class="shop-buy-btn trophy" data-action="buy-patron-mega" data-id="${item.id}" ${canBuy ? '' : 'disabled'}>${formatNum(item.price)} €</button>`
             }
           </div>
         `;

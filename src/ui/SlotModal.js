@@ -10,6 +10,7 @@ import {
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
 
@@ -145,8 +146,8 @@ export class SlotModal {
       const n = batch.results.length;
       this.gameState.notify(
         batch.totalPayout > 0
-          ? `🎰 ${n > 1 ? `${n} slot: ` : ''}incassi +${batch.totalPayout.toLocaleString('it-IT')} € (${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} € netti)${batch.crazy ? ` · ${batch.crazy.text}` : ''}`
-          : `🎰 ${n > 1 ? `${n} slot a vuoto` : 'Giro a vuoto'} (-${batch.totalBet.toLocaleString('it-IT')} €)`,
+          ? `🎰 ${n > 1 ? `${n} slot: ` : ''}incassi +${formatNum(batch.totalPayout)} € (${net >= 0 ? '+' : ''}${formatNum(net)} € netti)${batch.crazy ? ` · ${batch.crazy.text}` : ''}`
+          : `🎰 ${n > 1 ? `${n} slot a vuoto` : 'Giro a vuoto'} (-${formatNum(batch.totalBet)} €)`,
         batch.totalPayout > batch.totalBet ? 'win' : 'loss'
       );
       if (shouldRender && this.isOpen) this.render();
@@ -190,12 +191,12 @@ export class SlotModal {
     const stakesHtml = presets
       .map(
         (amt) =>
-          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || this._spinning ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || this._spinning ? 'disabled' : ''}>${formatNum(amt)} €</button>`
       )
       .join('');
     const allInFallbackHtml =
       gs.money > 0 && gs.money < presets[0]
-        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${this._spinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
+        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${this._spinning ? 'disabled' : ''}>ALL-IN (${formatNum(gs.money)} €)</button>`
         : '';
 
     // Durante il giro il risultato resta al suo posto ma invisibile: la scheda non cambia misura
@@ -210,9 +211,9 @@ export class SlotModal {
       <div class="modal-sheet ${this._viewMode === 'records' ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxSlotBet.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${formatNum(maxSlotBet)} € · ⏱️ +${GAME_MINUTES.slots}m/giro${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${gs.dailyEvent?.id === 'slot_calde' ? ' · 🔥 SLOT CALDE +35%!' : ''}</div>
             <h2 class="modal-title">🎰 ${title}</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('slot-records', this._viewMode === 'records', this._spinning)}
@@ -241,8 +242,8 @@ export class SlotModal {
                 <div class="stake-section game-action-bar">
                   ${this._modeHtml()}
                   <div class="stake-header">
-                    <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
-                    <span>Max: ${maxSlotBet.toLocaleString('it-IT')} €</span>
+                    <span>Puntata: <strong>${formatNum(validStake)} €</strong></span>
+                    <span>Max: ${formatNum(maxSlotBet)} €</span>
                   </div>
                   <div class="stake-row">
                     ${stakesHtml}
@@ -251,7 +252,7 @@ export class SlotModal {
                   ${
                     this._spinning
                       ? `${this._countHtml(validStake)}<button type="button" class="btn-primary game-skip-btn" data-action="skip">⏭️ Skip · Ferma Subito</button>`
-                      : `${this._countHtml(validStake)}<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 && gs.money >= validStake * this._machineCount(validStake) ? '' : 'disabled'}>🎰 ${this._machineCount(validStake) > 1 ? `Tira ${this._machineCount(validStake)} Leve` : 'Tira la Leva'} (${(validStake * this._machineCount(validStake)).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.slots * this._machineCount(validStake)}m)</button>`
+                      : `${this._countHtml(validStake)}<button type="button" class="btn-primary" data-action="spin" ${validStake > 0 && gs.money >= validStake * this._machineCount(validStake) ? '' : 'disabled'}>🎰 ${this._machineCount(validStake) > 1 ? `Tira ${this._machineCount(validStake)} Leve` : 'Tira la Leva'} (${formatNum(validStake * this._machineCount(validStake))} € · ⏱️ +${GAME_MINUTES.slots * this._machineCount(validStake)}m)</button>`
                   }
                 </div>
               `
@@ -386,14 +387,14 @@ export class SlotModal {
         return `
           <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${won ? 'won' : ''}">
             <div class="slot-adv-grid">${cells}</div>
-            ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} € · ${res.hits.length} ${res.hits.length === 1 ? 'linea' : 'linee'}` : 'nessuna linea'}</div>` : '<div class="slot-machine-tag result-hold">&nbsp;</div>'}
+            ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${formatNum(res.payout)} € · ${res.hits.length} ${res.hits.length === 1 ? 'linea' : 'linee'}` : 'nessuna linea'}</div>` : '<div class="slot-machine-tag result-hold">&nbsp;</div>'}
           </div>`;
       }
       const labels = res ? res.symbols.map((x) => x.label) : m === 0 ? this._reels : [randomLabel(), randomLabel(), randomLabel()];
       return `
         <div class="slot-stage ${this._spinning ? 'spinning' : ''} ${won ? 'won' : ''}">
           <div class="slot-reels-row">${labels.map((l) => `<div class="slot-reel-cell" data-cell="1">${l}</div>`).join('')}</div>
-          ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${res.payout.toLocaleString('it-IT')} €` : 'a vuoto'}</div>` : '<div class="slot-machine-tag result-hold">&nbsp;</div>'}
+          ${res ? `<div class="slot-machine-tag ${won ? 'win' : ''}">${won ? `+${formatNum(res.payout)} €` : 'a vuoto'}</div>` : '<div class="slot-machine-tag result-hold">&nbsp;</div>'}
         </div>`;
     }).join('');
     // Quote col rank (e Mercoldì) già dentro, come negli altri giochi.
@@ -417,7 +418,7 @@ export class SlotModal {
     const sub = jp.unlocked
       ? `💰💰💰 per vincerlo · intero con la puntata massima${jp.maxed ? ' · al massimo' : ''}`
       : `🔒 Si vince dal Rank ${MASTER_RANK} delle Slot · cresce con ogni giro a vuoto`;
-    return `<div class="slot-bigjp ${jp.unlocked ? '' : 'locked'}"><span>💰 BIG JACKPOT DELLA FRIGGITORA</span><strong data-ref="bigJpAmount">${jp.amount.toLocaleString('it-IT')} €</strong><small>${sub}</small></div>`;
+    return `<div class="slot-bigjp ${jp.unlocked ? '' : 'locked'}"><span>💰 BIG JACKPOT DELLA FRIGGITORA</span><strong data-ref="bigJpAmount">${formatNum(jp.amount)} €</strong><small>${sub}</small></div>`;
   }
 
   _batchResultHtml() {
@@ -428,13 +429,13 @@ export class SlotModal {
     const title =
       b.totalPayout <= 0
         ? `😅 ${n > 1 ? `${n} SLOT A VUOTO` : 'GIRO A VUOTO'}`
-        : `${tris ? '🌟' : '🎉'} +${b.totalPayout.toLocaleString('it-IT')} €${n > 1 ? ` su ${n} slot` : ''}`;
+        : `${tris ? '🌟' : '🎉'} +${formatNum(b.totalPayout)} €${n > 1 ? ` su ${n} slot` : ''}`;
     const quote =
       (n === 1 && !b.advanced
         ? b.crazy
-          ? b.results[0].message.replace(`+${b.results[0].payout.toLocaleString('it-IT')} €`, `+${b.totalPayout.toLocaleString('it-IT')} €`)
+          ? b.results[0].message.replace(`+${formatNum(b.results[0].payout)} €`, `+${formatNum(b.totalPayout)} €`)
           : b.results[0].message
-        : `Puntati ${b.totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${tris ? ` · ${tris} tris!` : ''}`) + (b.crazy ? ` · ${b.crazy.text}` : '');
+        : `Puntati ${formatNum(b.totalBet)} € · netto ${net >= 0 ? '+' : ''}${formatNum(net)} €${tris ? ` · ${tris} tris!` : ''}`) + (b.crazy ? ` · ${b.crazy.text}` : '');
     return `
       <div class="result-banner ${net >= 0 && b.totalPayout > 0 ? 'win' : 'loss'}">
         <div class="result-title">${title}${b.crazy ? ` 🎡 ×${b.crazy.mult}` : ''}</div>

@@ -1,3 +1,4 @@
+import { formatNum } from '../game/utils/MoneyFormat.js';
 export class DaySummaryModal {
   /**
    * @param {HTMLElement} container
@@ -57,11 +58,11 @@ export class DaySummaryModal {
           <div class="summary-grid">
             <div class="summary-tile">
               <span>💶 Bilancio Oggi</span>
-              <strong style="color:${deltaColor}">${deltaSign}${s.netDelta.toLocaleString('it-IT')} €</strong>
+              <strong style="color:${deltaColor}">${deltaSign}${formatNum(s.netDelta)} €</strong>
             </div>
             <div class="summary-tile">
               <span>🏦 Saldo Finale</span>
-              <strong>${s.endMoney.toLocaleString('it-IT')} €</strong>
+              <strong>${formatNum(s.endMoney)} €</strong>
             </div>
             <div class="summary-tile">
               <span>🍝 Pasti Presi</span>
@@ -77,7 +78,7 @@ export class DaySummaryModal {
             </div>
             <div class="summary-tile">
               <span>🐙 PolpoCoin</span>
-              <strong>${s.polpoPrice} €</strong>
+              <strong>${formatNum(s.polpoPrice)} €</strong>
             </div>
           </div>
 
@@ -98,12 +99,12 @@ export class DaySummaryModal {
           }
           ${
             s.billsDue > 0
-              ? `<div class="morning-subcard">🧾 Ricorda: hai ancora <strong>${s.billsDue.toLocaleString('it-IT')} €</strong> di bollette da pagare in Spese/VIP.</div>`
+              ? `<div class="morning-subcard">🧾 Ricorda: hai ancora <strong>${formatNum(s.billsDue)} €</strong> di bollette da pagare in Spese/VIP.</div>`
               : ''
           }
           ${
             s.jeepDebt > 0
-              ? `<div class="morning-subcard">🚙 Residuo finanziamento Jeep Avenger: <strong>${s.jeepDebt.toLocaleString('it-IT')} €</strong> (rata domani: 250 €).</div>`
+              ? `<div class="morning-subcard">🚙 Residuo finanziamento Jeep Avenger: <strong>${formatNum(s.jeepDebt)} €</strong> (rata domani: 250 €).</div>`
               : ''
           }
 

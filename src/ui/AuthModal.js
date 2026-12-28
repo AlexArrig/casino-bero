@@ -1,3 +1,4 @@
+import { formatNum } from '../game/utils/MoneyFormat.js';
 function escapeHtml(str) {
   return String(str || '')
     .replaceAll('&', '&amp;')
@@ -197,7 +198,7 @@ export class AuthModal {
                         <span class="shop-icon">👤</span>
                         <div>
                           <div class="shop-item-title">${escapeHtml(u.username)} ${badges ? `<span class="shop-bonus">${badges}</span>` : ''}</div>
-                          <div class="shop-item-desc">Saldo: ${Math.round(u.money || 0).toLocaleString('it-IT')} €</div>
+                          <div class="shop-item-desc">Saldo: ${formatNum(Math.round(u.money || 0))} €</div>
                         </div>
                       </div>
                       <div style="display:flex;gap:6px;flex:0 0 auto">

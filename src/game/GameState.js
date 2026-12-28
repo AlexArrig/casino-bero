@@ -133,6 +133,7 @@ import {
   MAFFUCCI_CHAPTERS,
   getMaffucciChapter,
 } from './MaffucciCatalog.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
 export const GameMode = Object.freeze({
   MENU: 'MENU',
@@ -1150,7 +1151,7 @@ export class GameState {
     }
     const price = this.getTechPrice(WARDROBE_ITEM.price);
     if (this.money < price) {
-      return { ok: false, message: `Ti servono ${price.toLocaleString('it-IT')} € per comprare l’Armadio del Berò!` };
+      return { ok: false, message: `Ti servono ${formatNum(price)} € per comprare l’Armadio del Berò!` };
     }
     this.money -= price;
     this.hasWardrobe = true;
@@ -1170,14 +1171,14 @@ export class GameState {
   offerBarRoundToFriend(friendUsername) {
     const cost = this.getScaledPrice(50);
     if (this.money < cost) {
-      return { ok: false, message: `Ti servono ${cost.toLocaleString('it-IT')} € per offrire un giro al bar!` };
+      return { ok: false, message: `Ti servono ${formatNum(cost)} € per offrire un giro al bar!` };
     }
     this.money -= cost;
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -cost });
     this._emit('sound', 'win');
     this._emit('stateChange');
-    this.notify(`🍻 Hai offerto un giro al bar a ${friendUsername} (-${cost.toLocaleString('it-IT')} €)!`, 'win');
+    this.notify(`🍻 Hai offerto un giro al bar a ${friendUsername} (-${formatNum(cost)} €)!`, 'win');
     return { ok: true, cost };
   }
 
@@ -1243,7 +1244,7 @@ export class GameState {
     if (!alreadyUnlocked) {
       const price = this.getScaledPrice(item.price || 0);
       if (this.money < price) {
-        return { ok: false, message: `Ti servono ${price.toLocaleString('it-IT')} € per comprare ${item.name}!` };
+        return { ok: false, message: `Ti servono ${formatNum(price)} € per comprare ${item.name}!` };
       }
       this.money -= price;
       this.avatarOwned.push(key);
@@ -1437,9 +1438,9 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: -paid });
     this._emit('stateChange');
     const summary = info.hasJuveSameEvening
-      ? `Sei dovuto andare al compleanno di ${info.friendName} (${info.venue}) proprio mentre giocava la Juventus! Conto cena -${paid} € e -${info.moraleDebuffPct}% morale. Rientri alle ${this.clockText}!`
-      : `Sei andato al compleanno di ${info.friendName} (${info.venue}) dalle 20:00 fino a sera tarda. Conto cena -${paid} € e -${info.moraleDebuffPct}% morale!`;
-    this.notify(`🎂 Compleanno di ${info.friendName}: -${paid} € e -${info.moraleDebuffPct}% morale!`, 'error');
+      ? `Sei dovuto andare al compleanno di ${info.friendName} (${info.venue}) proprio mentre giocava la Juventus! Conto cena -${formatNum(paid)} € e -${info.moraleDebuffPct}% morale. Rientri alle ${this.clockText}!`
+      : `Sei andato al compleanno di ${info.friendName} (${info.venue}) dalle 20:00 fino a sera tarda. Conto cena -${formatNum(paid)} € e -${info.moraleDebuffPct}% morale!`;
+    this.notify(`🎂 Compleanno di ${info.friendName}: -${formatNum(paid)} € e -${info.moraleDebuffPct}% morale!`, 'error');
     return { ok: true, dodged: false, paid, moraleDebuffPct: info.moraleDebuffPct, summary };
   }
 
@@ -1478,8 +1479,8 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -paid });
     this._emit('stateChange');
-    const summary = `😅 SGAMATO ONLINE! Gli amici ti hanno visto online e ti hanno trascinato al compleanno di ${info.friendName} (${info.venue})! Conto cena -${paid} €, -${info.moraleDebuffPct}% morale e serata finita (${this.clockText})!`;
-    this.notify(`😅 Pacco fallito! Trascinato al compleanno (-${paid} € e -${info.moraleDebuffPct}% morale)!`, 'error');
+    const summary = `😅 SGAMATO ONLINE! Gli amici ti hanno visto online e ti hanno trascinato al compleanno di ${info.friendName} (${info.venue})! Conto cena -${formatNum(paid)} €, -${info.moraleDebuffPct}% morale e serata finita (${this.clockText})!`;
+    this.notify(`😅 Pacco fallito! Trascinato al compleanno (-${formatNum(paid)} € e -${info.moraleDebuffPct}% morale)!`, 'error');
     return { ok: true, dodged: false, paid, moraleDebuffPct: info.moraleDebuffPct, summary };
   }
 
@@ -1509,7 +1510,7 @@ export class GameState {
         return { ok: false, message: 'Inserisci una puntata valida oppure scegli "Solo Tifo (0 €)"!' };
       }
       if (!this.canAfford(betStake)) {
-        return { ok: false, message: `Fondi insufficienti per puntare ${betStake.toLocaleString('it-IT')} €!` };
+        return { ok: false, message: `Fondi insufficienti per puntare ${formatNum(betStake)} €!` };
       }
       this.money -= betStake;
     }
@@ -1618,24 +1619,24 @@ export class GameState {
         mode === 'none'
           ? 'Hai tifato sul divano!'
           : betWon
-            ? `BOLLETTA PRESA (${betLabel} · ${betOdds}x): incassi +${payout.toLocaleString('it-IT')} €!`
-            : `Bolletta persa (-${betStake.toLocaleString('it-IT')} € su ${betLabel}), ma conta solo la vittoria!`;
+            ? `BOLLETTA PRESA (${betLabel} · ${betOdds}x): incassi +${formatNum(payout)} €!`
+            : `Bolletta persa (-${formatNum(betStake)} € su ${betLabel}), ma conta solo la vittoria!`;
       summary = `🎶 THE CHAMPIOOONS! La Juventus di ${JUVE_COACH} batte ${opp} ${juveGoals}-${oppGoals}! Morale +15% oggi! ${betPart}`;
     } else if (outcome === 'draw') {
       const betPart =
         mode === 'none'
           ? 'Un punticino tirato al 90°.'
           : betWon
-            ? `BOLLETTA PRESA (${betLabel} · ${betOdds}x): incassi +${payout.toLocaleString('it-IT')} €!`
-            : `Bolletta saltata (-${betStake.toLocaleString('it-IT')} € su ${betLabel}).`;
+            ? `BOLLETTA PRESA (${betLabel} · ${betOdds}x): incassi +${formatNum(payout)} €!`
+            : `Bolletta saltata (-${formatNum(betStake)} € su ${betLabel}).`;
       summary = `🤝 PAREGGIO! Juventus ${juveGoals} - ${oppGoals} ${opp}. ${betPart}`;
     } else {
       const betPart =
         mode === 'none'
           ? ''
           : betWon
-            ? ` Almeno hai azzeccato la giocata cinica (${betLabel} · ${betOdds}x): +${payout.toLocaleString('it-IT')} €!`
-            : ` E ci hai pure rimesso -${betStake.toLocaleString('it-IT')} € su ${betLabel}!`;
+            ? ` Almeno hai azzeccato la giocata cinica (${betLabel} · ${betOdds}x): +${formatNum(payout)} €!`
+            : ` E ci hai pure rimesso -${formatNum(betStake)} € su ${betLabel}!`;
       summary = `😤 SCONFITTA! Juventus ${juveGoals} - ${oppGoals} ${opp} (-15% morale oggi). ${blame.headline}${betPart}`;
     }
 
@@ -1649,10 +1650,10 @@ export class GameState {
     this._emit('stateChange');
     this.notify(
       outcome === 'win'
-        ? `🎶 THE CHAMPIOOONS! Juve ${juveGoals}-${oppGoals} ${opp} (+15% morale${payout > 0 ? `, +${payout.toLocaleString('it-IT')} €` : ''})!`
+        ? `🎶 THE CHAMPIOOONS! Juve ${juveGoals}-${oppGoals} ${opp} (+15% morale${payout > 0 ? `, +${formatNum(payout)} €` : ''})!`
         : outcome === 'loss'
           ? `😤 Juve ${juveGoals}-${oppGoals} ${opp} (-15% morale): colpa di ${blame.player.name} (#${blame.player.number})!`
-          : `⚫⚪ Finale: Juventus ${juveGoals}-${oppGoals} ${opp}${payout > 0 ? ` (+${payout.toLocaleString('it-IT')} €)` : ''}!`,
+          : `⚫⚪ Finale: Juventus ${juveGoals}-${oppGoals} ${opp}${payout > 0 ? ` (+${formatNum(payout)} €)` : ''}!`,
       outcome === 'loss' && !betWon ? 'loss' : 'win'
     );
     this._checkAchievements();
@@ -1890,7 +1891,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: ch.rewardEuro });
     this._emit('stateChange');
-    this.notify(`🎯 Sfida Riscattata: ${ch.title} (+${ch.rewardEuro} €${extraText})!`, 'win');
+    this.notify(`🎯 Sfida Riscattata: ${ch.title} (+${formatNum(ch.rewardEuro)} €${extraText})!`, 'win');
     return { ok: true };
   }
 
@@ -2327,7 +2328,7 @@ export class GameState {
     if (this.hasPatronTalent('patron_crit') && Math.random() < 0.22) {
       val *= 2;
       isCrit = true;
-      this.notify(`⚡ COLPO DEL PATRON ×2!! Vincita raddoppiata a +${val.toLocaleString('it-IT')} €!`, 'win');
+      this.notify(`⚡ COLPO DEL PATRON ×2!! Vincita raddoppiata a +${formatNum(val)} €!`, 'win');
     }
     return { amount: val, isCrit };
   }
@@ -2348,7 +2349,7 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: refund });
     this._emit('sound', 'win');
     this.notify(
-      `🛡️ Assicurazione High-Roller: recuperato il 50% (+${refund.toLocaleString('it-IT')} €)!`,
+      `🛡️ Assicurazione High-Roller: recuperato il 50% (+${formatNum(refund)} €)!`,
       'info'
     );
     return refund;
@@ -2409,7 +2410,7 @@ export class GameState {
     }
     const price = trialSt ? trialSt.price : item.price;
     if (!this.canAfford(price)) {
-      this.notify(`Servono ${price.toLocaleString('it-IT')} € per ${item.name}!`, 'error');
+      this.notify(`Servono ${formatNum(price)} € per ${item.name}!`, 'error');
       return { ok: false, message: 'Fondi insufficienti.' };
     }
     this.money -= price;
@@ -2937,7 +2938,7 @@ export class GameState {
       this._emit('sound', 'missionPassed');
       this._emit('confetti');
       this._emit('maffucciChapter', { num: ch.num, reward, isCapo: this.maffucci.isCapo });
-      this.notify(`🌱 Maffucci · Capitolo ${ch.num} completato: ${ch.icon} ${ch.name} (+${reward.toLocaleString('it-IT')} €)!`, 'win');
+      this.notify(`🌱 Maffucci · Capitolo ${ch.num} completato: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
     }
     if (advanced) {
       this._saveLocal();
@@ -3014,7 +3015,7 @@ export class GameState {
     this.advanceClock(MAFFUCCI_TASK_MIN);
     this._emit('chipsChange', { chips: this.money, delta: t.pay });
     this._emit('sound', 'win');
-    this.notify(`${t.icon} ${t.name}: fatto! +${t.pay.toLocaleString('it-IT')} €`, 'win');
+    this.notify(`${t.icon} ${t.name}: fatto! +${formatNum(t.pay)} €`, 'win');
     this._checkMaffucciChapter();
     this._saveLocal();
     this._emit('stateChange');
@@ -3150,7 +3151,7 @@ export class GameState {
     this._emit('confetti');
     this._emit('stateChange');
     this._emit('surprisePartyChange', { stage: 'done' });
-    this.notify(`🎂 Buon compleanno, Berò! La Friggitora ti regala il saldo raddoppiato: +${gift.toLocaleString('it-IT')} €!`, 'win');
+    this.notify(`🎂 Buon compleanno, Berò! La Friggitora ti regala il saldo raddoppiato: +${formatNum(gift)} €!`, 'win');
     return { ok: true, gift };
   }
 
@@ -3228,11 +3229,11 @@ export class GameState {
     if (left <= 0) {
       this.jeep.financed = false;
       this.jeep.missedPayments = 0;
-      msg = `💳 Carta del Maffucci: ultime rate saldate (${amount.toLocaleString('it-IT')} € a 0 €)! Jeep 100% TUA, ma il Babbo fiuta qualcosa (+${MAFFUCCI_DAD_SUSPICION_DELTA} Sospetto → ${this.dadSuspicion}/100)!`;
+      msg = `💳 Carta del Maffucci: ultime rate saldate (${formatNum(amount)} € a 0 €)! Jeep 100% TUA, ma il Babbo fiuta qualcosa (+${MAFFUCCI_DAD_SUSPICION_DELTA} Sospetto → ${this.dadSuspicion}/100)!`;
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
-      msg = `💳 Strisciata la Carta del Maffucci: pagati ${amount.toLocaleString('it-IT')} € di rate Jeep a 0 € (residuo: ${left.toLocaleString('it-IT')} €)! Sospetto del Babbo +${MAFFUCCI_DAD_SUSPICION_DELTA} (${this.dadSuspicion}/100)!`;
+      msg = `💳 Strisciata la Carta del Maffucci: pagati ${formatNum(amount)} € di rate Jeep a 0 € (residuo: ${formatNum(left)} €)! Sospetto del Babbo +${MAFFUCCI_DAD_SUSPICION_DELTA} (${this.dadSuspicion}/100)!`;
       this._emit('sound', 'win');
     }
 
@@ -3274,7 +3275,7 @@ export class GameState {
       this.notify(`👔 Nuovo stile sbloccato nell’Armadio: ${item.icon} ${item.name}!`, 'win');
     }
     this._emit('stateChange');
-    this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${st.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
+    this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${formatNum(st.rewardEuro)} €)!`, 'win');
     this._ensureQuestBill();
     this._ensureFamilyFuel();
     return { ok: true, chapter: st };
@@ -3322,7 +3323,7 @@ export class GameState {
     }
     if (!done.length) return { ok: false, message: 'Nessun premio pronto da raccogliere.' };
     const gained = this.money - startMoney;
-    this.notify(`🎁 Raccolti ${done.length} premi (+${gained.toLocaleString('it-IT')} €): ${done.join(' · ')}`, 'win');
+    this.notify(`🎁 Raccolti ${done.length} premi (+${formatNum(gained)} €): ${done.join(' · ')}`, 'win');
     for (const [msg, tone] of kept) this.notify(msg, tone);
     return { ok: true, count: done.length, gained };
   }
@@ -3447,7 +3448,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: m.rewardEuro });
     this._emit('stateChange');
-    this.notify(`📖 Traguardo Ricettario: ${m.icon} ${m.title} (+${m.rewardEuro.toLocaleString('it-IT')} €)!`, 'win');
+    this.notify(`📖 Traguardo Ricettario: ${m.icon} ${m.title} (+${formatNum(m.rewardEuro)} €)!`, 'win');
     return { ok: true };
   }
 
@@ -3527,7 +3528,7 @@ export class GameState {
     if (activeTicket) return { ok: false, message: 'Hai già giocato la Schedina di questo weekend!' };
     const maxSchedBet = this.getMaxGameBet();
     const stake = Math.max(1, Math.min(maxSchedBet, Math.floor(Number(stakeAmount) || 0)));
-    if (!this.canAfford(stake)) return { ok: false, message: `Ti servono ${stake} € per la Schedina!` };
+    if (!this.canAfford(stake)) return { ok: false, message: `Ti servono ${formatNum(stake)} € per la Schedina!` };
 
     let totalOdds = 1;
     for (const f of fixtures) {
@@ -3556,7 +3557,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -stake });
     this._emit('stateChange');
-    this.notify(`⚽ Schedina Weekend piazzata (${stake} € × ${totalOdds}x)! Controlla la TV Domenica dalle 18:00!`, 'info');
+    this.notify(`⚽ Schedina Weekend piazzata (${formatNum(stake)} € × ${totalOdds}x)! Controlla la TV Domenica dalle 18:00!`, 'info');
     return { ok: true, ticket: this.schedina };
   }
 
@@ -3584,7 +3585,7 @@ export class GameState {
       this._recordIsoWeekProfit(payout);
       this._emit('sound', 'jackpot');
       this._emit('confetti');
-      this.notify(`⚽ SCHEDINA PRESA! 3 su 3 centrati: vinci +${payout.toLocaleString('it-IT')} €!`, 'win');
+      this.notify(`⚽ SCHEDINA PRESA! 3 su 3 centrati: vinci +${formatNum(payout)} €!`, 'win');
     } else {
       activeTicket.payout = 0;
       this._emit('sound', 'loss');
@@ -3709,7 +3710,7 @@ export class GameState {
     if (!b || b.category !== category) return null;
     this._lastCrazyBonus = null;
     const left = b.winsLeft > 0 ? `ancora ${b.winsLeft} ${b.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'}` : 'ultima vincita potenziata di oggi';
-    return { ...b, text: `🎡 Ruota Pazza ×${b.mult}: +${b.extra.toLocaleString('it-IT')} € in più (${left})` };
+    return { ...b, text: `🎡 Ruota Pazza ×${b.mult}: +${formatNum(b.extra)} € in più (${left})` };
   }
 
   /** Vincite nette di un minigioco: le prime 5 del giorno sul gioco della Ruota valgono × moltiplicatore. */
@@ -3829,7 +3830,7 @@ export class GameState {
     const marikaLv = this.getNpcLevel('marika');
     const cost = this.getIpScratchCost();
     if (!this.canAfford(cost)) {
-      return { ok: false, message: `Ti servono ${cost.toLocaleString('it-IT')} € per il Gratta e Vinci d’Oro dell'IP!` };
+      return { ok: false, message: `Ti servono ${formatNum(cost)} € per il Gratta e Vinci d’Oro dell'IP!` };
     }
 
     this.money -= cost;
@@ -3923,7 +3924,7 @@ export class GameState {
     this._emit('stateChange');
     const msg =
       payout > 0
-        ? `${ticket.label} Hai vinto +${payout.toLocaleString('it-IT')} €!`
+        ? `${ticket.label} Hai vinto +${formatNum(payout)} €!`
         : `${ticket.label} Marika ti offre un sorriso di consolazione.`;
     this.notify(msg, payout > 0 ? 'win' : 'loss');
     return { ok: true, won: payout > 0, payout, cost: ticket.cost, message: msg };
@@ -3957,9 +3958,9 @@ export class GameState {
       this.jeep.mechanicReason = '';
       this.jeep.daysSinceLastBreakdown = 0;
       this._emit('unlocksChanged');
-      msg = `🔧 MIRACOLO IN OFFICINA! Jeep pronta SUBITO e -${billDiscount} € sulla fattura!`;
+      msg = `🔧 MIRACOLO IN OFFICINA! Jeep pronta SUBITO e -${formatNum(billDiscount)} € sulla fattura!`;
     } else {
-      msg = `🔧 Contrattazione riuscita! -${daysCut}g di attesa (${this.jeep.mechanicDaysLeft}g rimasti) e -${billDiscount} € di sconto!`;
+      msg = `🔧 Contrattazione riuscita! -${daysCut}g di attesa (${this.jeep.mechanicDaysLeft}g rimasti) e -${formatNum(billDiscount)} € di sconto!`;
     }
     this._emit('sound', 'win');
     this._saveLocal();
@@ -3981,7 +3982,7 @@ export class GameState {
     }
     const cost = this.getVipWheelCost();
     if (!this.canAfford(cost)) {
-      return { ok: false, message: `Servono ${cost.toLocaleString('it-IT')} € per girare la Ruota VIP!` };
+      return { ok: false, message: `Servono ${formatNum(cost)} € per girare la Ruota VIP!` };
     }
 
     this.money -= cost;
@@ -4021,7 +4022,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: finalPay - cost });
     this._emit('stateChange');
-    const msg = finalPay > 0 ? `${label} (+${finalPay.toLocaleString('it-IT')} €)` : label;
+    const msg = finalPay > 0 ? `${label} (+${formatNum(finalPay)} €)` : label;
     this.notify(msg, finalPay > 0 ? 'win' : 'loss');
     return { ok: true, payout: finalPay, message: msg };
   }
@@ -4045,7 +4046,7 @@ export class GameState {
     }
     const bet = this.getVipHighRollerBet();
     if (!this.canAfford(bet)) {
-      return { ok: false, message: `Servono ${bet.toLocaleString('it-IT')} € per il Tavolo High-Roller!` };
+      return { ok: false, message: `Servono ${formatNum(bet)} € per il Tavolo High-Roller!` };
     }
 
     this.money -= bet;
@@ -4071,8 +4072,8 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: payout - bet });
     this._emit('stateChange');
     const msg = won
-      ? `💎 COLPO HIGH-ROLLER RIUSCITO! Incassi +${payout.toLocaleString('it-IT')} €!`
-      : `💸 Il banco VIP vince stavolta (-${bet.toLocaleString('it-IT')} €)!`;
+      ? `💎 COLPO HIGH-ROLLER RIUSCITO! Incassi +${formatNum(payout)} €!`
+      : `💸 Il banco VIP vince stavolta (-${formatNum(bet)} €)!`;
     this.notify(msg, won ? 'win' : 'loss');
     return { ok: true, won, payout, message: msg };
   }
@@ -4131,7 +4132,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: payout - buyIn });
     this._emit('stateChange');
-    const msg = payout > 0 ? `🐙 ${place} (+${payout.toLocaleString('it-IT')} €)` : `🐙 ${place}`;
+    const msg = payout > 0 ? `🐙 ${place} (+${formatNum(payout)} €)` : `🐙 ${place}`;
     this.notify(msg, payout > 0 ? 'win' : 'loss');
     return { ok: true, payout, place, message: msg };
   }
@@ -4176,7 +4177,7 @@ export class GameState {
     if (this.scooterOwned) return { ok: false, reason: 'Hai già il motorino Liberty 150S!' };
     const price = this.getScaledPrice(LIBERTY_150S.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per il Liberty 150S.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per il Liberty 150S.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4197,7 +4198,7 @@ export class GameState {
     if (this.hasPityPerk) return { ok: false, reason: 'Hai già questo perk attivo!' };
     const price = this.getScaledPrice(GAMBLING_PITY_PERK.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${GAMBLING_PITY_PERK.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${GAMBLING_PITY_PERK.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4233,7 +4234,7 @@ export class GameState {
     if (this.hasSpeedShoes) return { ok: false, reason: 'Hai già le Scarpe da Corsa Turbo!' };
     const price = this.getTechPrice(SPEED_SHOES_POWERUP.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price} € per ${SPEED_SHOES_POWERUP.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${SPEED_SHOES_POWERUP.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4253,7 +4254,7 @@ export class GameState {
     if (this.hasRadio) return { ok: false, reason: 'Hai già la Radio Hi-Fi del Berò!' };
     const price = this.getTechPrice(RADIO_ITEM.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price} € per ${RADIO_ITEM.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${RADIO_ITEM.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4289,7 +4290,7 @@ export class GameState {
     if (this.hasAcHeater) return { ok: false, reason: 'Hai già il Condizionatore 32°C!' };
     const price = this.getTechPrice(AC_HEATER_POWERUP.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${AC_HEATER_POWERUP.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${AC_HEATER_POWERUP.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4332,7 +4333,7 @@ export class GameState {
     if (this.hasCyclistStance) return { ok: false, reason: 'Hai già la Posizione da Ciclista!' };
     const price = this.getTechPrice(CYCLIST_STANCE_POWERUP.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price} € per ${CYCLIST_STANCE_POWERUP.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${CYCLIST_STANCE_POWERUP.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4466,15 +4467,15 @@ export class GameState {
 
       const cyclistNote = this.hasCyclistStance ? ' · 🚴 +15%' : '';
       if (unlockedSslNow) {
-        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${reward} €${cyclistNote}${acNote})`;
+        message = `🌟 SUPERSONIC LEGEND (SSL) RAGGIUNTO! Stemma SSL appeso sul muro sopra il PC e +25% permanente su Rocket League! (+${formatNum(reward)} €${cyclistNote}${acNote})`;
         this._emit('sound', 'jackpot');
         this._emit('confetti');
         this._emit('unlocksChanged');
       } else if (nextIdx > prevIdx) {
-        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${reward} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote}${acNote})`;
+        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${formatNum(reward)} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote}${acNote})`;
         this._emit('sound', 'rankUp');
       } else {
-        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${reward} € · +25% SSL${cyclistNote}${acNote})!`;
+        message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${formatNum(reward)} € · +25% SSL${cyclistNote}${acNote})!`;
         this._emit('sound', 'jackpot');
         this._emit('confetti');
       }
@@ -4485,7 +4486,7 @@ export class GameState {
       this.money += reward;
       this.totalWon += reward;
       this._recordIsoWeekProfit(reward);
-      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${reward} €${this.hasCyclistStance ? ' · 🚴 +15%' : ''}${acNote}).`;
+      message = `⏱️ Supplementari infiniti! Resti in ${rankMeta.icon} ${rankMeta.name} (+${formatNum(reward)} €${this.hasCyclistStance ? ' · 🚴 +15%' : ''}${acNote}).`;
       this._emit('sound', 'click');
     } else {
       outcome = 'derank';
@@ -4564,8 +4565,8 @@ export class GameState {
     const tier = getPecNightTierById(tierId);
     if (!tier) return { ok: false, message: 'Pacchetto PEC non trovato.' };
     if (!this.canAfford(tier.price)) {
-      this.notify(`Ti servono ${tier.price.toLocaleString('it-IT')} € per ${tier.name}.`, 'error');
-      return { ok: false, message: `Servono ${tier.price.toLocaleString('it-IT')} € per prenotare.` };
+      this.notify(`Ti servono ${formatNum(tier.price)} € per ${tier.name}.`, 'error');
+      return { ok: false, message: `Servono ${formatNum(tier.price)} € per prenotare.` };
     }
 
     this.money -= tier.price;
@@ -4683,7 +4684,7 @@ export class GameState {
     }
     const price = this.getScaledPrice(trip.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per la gita a ${trip.place}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per la gita a ${trip.place}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -4706,7 +4707,7 @@ export class GameState {
     this._emit('stateChange');
     if (fine > 0) {
       this._emit('sound', 'alert');
-      this.notify(`🚨 L’INPS è passato mentre eri a ${trip.place}! Multa di ${fine.toLocaleString('it-IT')} € nelle Bollette.`, 'error');
+      this.notify(`🚨 L’INPS è passato mentre eri a ${trip.place}! Multa di ${formatNum(fine)} € nelle Bollette.`, 'error');
     } else {
       this._emit('sound', 'win');
       this.notify(`${trip.icon} Che giornata a ${trip.place}! Morale +${trip.bonusPct}% per oggi.`, 'win');
@@ -4735,7 +4736,7 @@ export class GameState {
     this.bills.scamDue = amount;
     this._saveLocal();
     this._emit('stateChange');
-    this.notify(`🧾⚡ È arrivata una bolletta dell'ENEL… da ${amount.toLocaleString('it-IT')} €! Puzza di truffa, ma va pagata (📱 Bollette).`, 'error');
+    this.notify(`🧾⚡ È arrivata una bolletta dell'ENEL… da ${formatNum(amount)} €! Puzza di truffa, ma va pagata (📱 Bollette).`, 'error');
     return true;
   }
 
@@ -4747,7 +4748,7 @@ export class GameState {
     if (this.hasEndgameUpgrade(id)) return { ok: false, reason: 'Già acquistato' };
     const price = item.room3d ? this.getTechPrice(item.price) : this.getScaledPrice(item.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -4782,7 +4783,7 @@ export class GameState {
     if (!this.hasJeepPremiumPaint(paintId)) {
       const price = this.getScaledPrice(paint.price);
       if (!this.canAfford(price)) {
-        this.notify(`Servono ${price.toLocaleString('it-IT')} € per vernice ${paint.name}.`, 'error');
+        this.notify(`Servono ${formatNum(price)} € per vernice ${paint.name}.`, 'error');
         return { ok: false, reason: 'Fondi insufficienti' };
       }
       this.money -= price;
@@ -4810,7 +4811,7 @@ export class GameState {
     if (this.hasJeepTuning(partId)) return { ok: false, reason: 'Già montato' };
     const price = this.getTechPrice(part.price);
     if (!this.canAfford(price)) {
-      this.notify(`Servono ${price.toLocaleString('it-IT')} € per ${part.name}.`, 'error');
+      this.notify(`Servono ${formatNum(price)} € per ${part.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -4839,7 +4840,7 @@ export class GameState {
       return { ok: false, reason: 'Jeep già lucidata e col pieno oggi!' };
     }
     if (!this.canAfford(JEEP_CARWASH_PRICE)) {
-      this.notify(`Servono ${JEEP_CARWASH_PRICE} € per Autolavaggio & Pieno VIP.`, 'error');
+      this.notify(`Servono ${formatNum(JEEP_CARWASH_PRICE)} € per Autolavaggio & Pieno VIP.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= JEEP_CARWASH_PRICE;
@@ -4858,7 +4859,7 @@ export class GameState {
     const due = this.bills[key] || 0;
     if (due <= 0) return { ok: false, reason: 'Nessuna bolletta da pagare!' };
     if (!this.canAfford(due)) {
-      this.notify(`Ti servono ${due.toLocaleString('it-IT')} € per saldare questa spesa.`, 'error');
+      this.notify(`Ti servono ${formatNum(due)} € per saldare questa spesa.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= due;
@@ -4869,12 +4870,12 @@ export class GameState {
     this._emit('stateChange');
     this.notify(
       billType === 'scam'
-        ? `⚡ Bolletta dell'ENEL pagata (${due} €). Truffa o no, adesso sei in regola!`
+        ? `⚡ Bolletta dell'ENEL pagata (${formatNum(due)} €). Truffa o no, adesso sei in regola!`
         : billType === 'inps'
-        ? `🧾 Multa INPS pagata (${due} €). La prossima volta stai a letto!`
+        ? `🧾 Multa INPS pagata (${formatNum(due)} €). La prossima volta stai a letto!`
         : billType === 'jeep'
-        ? `🚙 Bollo & Manutenzione Jeep saldati (${due} €)! Bonus Jeep riattivo!`
-        : `⚡ Bolletta Gaming & Fibra 10G saldata (${due} €)! Bonus Camera riattivi!`,
+        ? `🚙 Bollo & Manutenzione Jeep saldati (${formatNum(due)} €)! Bonus Jeep riattivo!`
+        : `⚡ Bolletta Gaming & Fibra 10G saldata (${formatNum(due)} €)! Bonus Camera riattivi!`,
       'win'
     );
     return { ok: true };
@@ -4891,7 +4892,7 @@ export class GameState {
     }
     const price = this.getScaledPrice(tier.price);
     if (!this.canAfford(price)) {
-      this.notify(`Servono ${price.toLocaleString('it-IT')} € per ${tier.name}.`, 'error');
+      this.notify(`Servono ${formatNum(price)} € per ${tier.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -4921,7 +4922,7 @@ export class GameState {
     if (!vac) return { ok: false, reason: 'Vacanza non trovata' };
     const price = this.getScaledPrice(vac.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${vac.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${vac.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -4993,7 +4994,7 @@ export class GameState {
     if (!pack) return { ok: false, reason: 'Bustina non trovata' };
     const price = this.getScaledPrice(pack.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${pack.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${pack.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -5059,7 +5060,7 @@ export class GameState {
     if (!this.hasVipTitle(titleId)) {
       const price = this.getScaledPrice(item.price);
       if (!this.canAfford(price)) {
-        this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.label}.`, 'error');
+        this.notify(`Ti servono ${formatNum(price)} € per ${item.label}.`, 'error');
         return { ok: false, reason: 'Fondi insufficienti' };
       }
       this.money -= price;
@@ -5099,7 +5100,7 @@ export class GameState {
     }
     const price = this.getScaledPrice(ROUND_FOR_FRIENDS_PRICE);
     if (!this.canAfford(price)) {
-      this.notify(`Servono ${price.toLocaleString('it-IT')} € per offrire il giro al gruppo!`, 'error');
+      this.notify(`Servono ${formatNum(price)} € per offrire il giro al gruppo!`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
     this.money -= price;
@@ -5321,7 +5322,7 @@ export class GameState {
       this.addChips(payout);
       this.recordGamblingOutcome(true);
       this._emit('confetti');
-      message = `💰💰💰 BIG JACKPOT! Vinci +${payout.toLocaleString('it-IT')} €!`;
+      message = `💰💰💰 BIG JACKPOT! Vinci +${formatNum(payout)} €!`;
     } else if (outcome === 'tris') {
       const sym = symbols[0];
       const boosted = this.applyPatronWinBoost(Math.round(bet * sym.payout3 * totalMult), {
@@ -5333,7 +5334,7 @@ export class GameState {
       this.recordGamblingOutcome(true);
       this.recordMercoldiWinIfActive();
       const prefix = sym.id === 'PAN' ? '🔥 FRITTURA JACKPOT!' : `🌟 TRIS DI ${sym.name.toUpperCase()}!`;
-      message = `${prefix} ${comboTxt} — Vinci +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
+      message = `${prefix} ${comboTxt} — Vinci +${formatNum(payout)} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
     } else if (outcome === 'pair') {
       const boosted = this.applyPatronWinBoost(Math.round(bet * SLOT_RULES.pairMult * totalMult), {
         isCasinoGame: true,
@@ -5343,20 +5344,20 @@ export class GameState {
       this.addChips(payout);
       this.recordGamblingOutcome(true);
       this.recordMercoldiWinIfActive();
-      message = `🎉 COPPIA! ${comboTxt} — Incassi +${payout.toLocaleString('it-IT')} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
+      message = `🎉 COPPIA! ${comboTxt} — Incassi +${formatNum(payout)} €${boosted.isCrit ? ' (⚡ CRITICO ×2!)' : ''}${extraTag}!`;
     } else {
       this.slotWinStreak = 0;
       this.recordGamblingOutcome(false);
       const refund = this.tryHighRollerRefund(bet);
       message = refund > 0
-        ? `${comboTxt} — Perso, ma 🛡️ Assicurazione High-Roller rimborsa +${refund.toLocaleString('it-IT')} €!`
+        ? `${comboTxt} — Perso, ma 🛡️ Assicurazione High-Roller rimborsa +${formatNum(refund)} €!`
         : `${comboTxt} — La Friggitora incassa stavolta!`;
     }
 
     // Più slot insieme (rank): conta come una partita sola per il rank, come la raffica di Plinko.
     this.recordLedger('slots', { spent: bet, won: payout, play: true, rankPlays: rankPlay ? undefined : 0 });
     if (payout > 0) {
-      this.submitRecord('slots', payout, `${comboTxt} (puntata ${bet}€)`);
+      this.submitRecord('slots', payout, `${comboTxt} (puntata ${formatNum(bet)}€)`);
     } else {
       this._feedSlotBigJackpot(bet);
     }
@@ -5424,7 +5425,7 @@ export class GameState {
     }
     const bet = Math.max(1, Math.min(Math.floor(Number(betAmount) || 0), this.getMaxGameBet()));
     if (!this.canAfford(bet * n)) {
-      return { ok: false, message: `Servono ${(bet * n).toLocaleString('it-IT')} € per ${n} slot insieme!` };
+      return { ok: false, message: `Servono ${formatNum(bet * n)} € per ${n} slot insieme!` };
     }
     const results = [];
     for (let i = 0; i < n; i += 1) {
@@ -5482,7 +5483,7 @@ export class GameState {
       this.addChips(payout);
       this.recordGamblingOutcome(true);
       this._emit('confetti');
-      this.notify(`💰💰💰 BIG JACKPOT! Vinci +${payout.toLocaleString('it-IT')} €!`, 'win');
+      this.notify(`💰💰💰 BIG JACKPOT! Vinci +${formatNum(payout)} €!`, 'win');
     } else if (raw > 0) {
       const boosted = this.applyPatronWinBoost(Math.max(1, Math.round(raw * mult)), { isCasinoGame: true });
       payout = boosted.amount;
@@ -5494,7 +5495,7 @@ export class GameState {
       this.recordGamblingOutcome(false);
     }
     this.recordLedger('slots', { spent: bet, won: payout, play: true, rankPlays: rankPlay ? undefined : 0 });
-    if (payout > 0) this.submitRecord('slots', payout, `Slot Avanzata: ${hits.length} linee (puntata ${bet}€)`);
+    if (payout > 0) this.submitRecord('slots', payout, `Slot Avanzata: ${hits.length} linee (puntata ${formatNum(bet)}€)`);
     else this._feedSlotBigJackpot(bet);
     this.advanceClock(GAME_MINUTES.slots);
     const tris = hits.filter((h) => h.kind === 'tris');
@@ -5506,7 +5507,7 @@ export class GameState {
     const spend = Math.floor(Number(euroAmount) || 0);
     if (spend < 50) return { ok: false, reason: 'Investimento minimo: 50 €.' };
     if (!this.canAfford(spend)) {
-      this.notify(`Ti servono ${spend.toLocaleString('it-IT')} € per comprare PolpoCoin.`, 'error');
+      this.notify(`Ti servono ${formatNum(spend)} € per comprare PolpoCoin.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -5528,7 +5529,7 @@ export class GameState {
     this._emit('sound', 'click');
     this._emit('stateChange');
     this.notify(
-      `🐙 Comprati ${boughtUnits.toFixed(2)} POLPO a ${this.polpo.price} € (comm. ${Math.round(feeRate * 100)}%)!`,
+      `🐙 Comprati ${boughtUnits.toFixed(2)} POLPO a ${formatNum(this.polpo.price)} € (comm. ${Math.round(feeRate * 100)}%)!`,
       'info'
     );
     return { ok: true, boughtUnits };
@@ -5556,7 +5557,7 @@ export class GameState {
     if (profit > 0) {
       this.totalWon += profit;
       this.polpo.profitedOnce = true;
-      this.submitRecord('polpocoin', profit, `Vendita a ${this.polpo.price} €/POLPO`);
+      this.submitRecord('polpocoin', profit, `Vendita a ${formatNum(this.polpo.price)} €/POLPO`);
     }
 
     this._saveLocal();
@@ -5566,8 +5567,8 @@ export class GameState {
     this._emit('stateChange');
     this.notify(
       profit >= 0
-        ? `🐙 Venduti PolpoCoin per +${payout.toLocaleString('it-IT')} € (profitto +${profit.toLocaleString('it-IT')} €)!`
-        : `🐙 Venduti PolpoCoin per ${payout.toLocaleString('it-IT')} € (${profit.toLocaleString('it-IT')} €).`,
+        ? `🐙 Venduti PolpoCoin per +${formatNum(payout)} € (profitto +${formatNum(profit)} €)!`
+        : `🐙 Venduti PolpoCoin per ${formatNum(payout)} € (${formatNum(profit)} €).`,
       profit >= 0 ? 'win' : 'loss'
     );
     this._checkAchievements();
@@ -5580,7 +5581,7 @@ export class GameState {
     if (this.hasRoomUpgrade(upgradeId)) return { ok: false, reason: 'Già installato' };
     const price = this.getTechPrice(item.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -5612,7 +5613,7 @@ export class GameState {
       if (this.getJeepRemainingDebt() <= 0) this.jeep.financed = false;
       prize = {
         icon: '🚙',
-        title: `SCONTO RATA JEEP -${discount} €!`,
+        title: `SCONTO RATA JEEP -${formatNum(discount)} €!`,
         desc: 'La finanziaria ha perso una fattura: debito ridotto!',
       };
       this._emit('sound', 'jackpot');
@@ -5781,7 +5782,7 @@ export class GameState {
     if (this.jeep.owned) return { ok: false, reason: 'Hai già la Jeep Avenger!' };
     const cashPrice = this.getScaledPrice(JEEP_AVENGER.cashPrice);
     if (!this.canAfford(cashPrice)) {
-      this.notify(`Servono ${cashPrice.toLocaleString('it-IT')} € in contanti!`, 'error');
+      this.notify(`Servono ${formatNum(cashPrice)} € in contanti!`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -5801,7 +5802,7 @@ export class GameState {
     this._emit('confetti');
     this._emit('stateChange');
     this.notify(
-      `🚙 JEEP AVENGER PRESA IN CONTANTI (${cashPrice.toLocaleString('it-IT')} €)! Vai a vederla nel Garage!`,
+      `🚙 JEEP AVENGER PRESA IN CONTANTI (${formatNum(cashPrice)} €)! Vai a vederla nel Garage!`,
       'win'
     );
     this._checkAchievements();
@@ -5826,7 +5827,7 @@ export class GameState {
     this._emit('confetti');
     this._emit('stateChange');
     this.notify(
-      `🚙 JEEP AVENGER PRESA A RATE! Totale ${financeTotal.toLocaleString('it-IT')} € (${dailyRate.toLocaleString('it-IT')} €/g). È già nel Garage!`,
+      `🚙 JEEP AVENGER PRESA A RATE! Totale ${formatNum(financeTotal)} € (${formatNum(dailyRate)} €/g). È già nel Garage!`,
       'win'
     );
     this._checkAchievements();
@@ -5855,7 +5856,7 @@ export class GameState {
 
     const amount = payFull ? remaining : Math.min(this.jeep.dailyRate, remaining);
     if (!this.canAfford(amount)) {
-      this.notify(`Ti servono ${amount.toLocaleString('it-IT')} € per questo pagamento.`, 'error');
+      this.notify(`Ti servono ${formatNum(amount)} € per questo pagamento.`, 'error');
       return { ok: false };
     }
 
@@ -5874,7 +5875,7 @@ export class GameState {
       this._emit('confetti');
     } else {
       this.notify(
-        `🚙 Pagati ${amount.toLocaleString('it-IT')} € di rata Jeep (residuo: ${left.toLocaleString('it-IT')} €)`,
+        `🚙 Pagati ${formatNum(amount)} € di rata Jeep (residuo: ${formatNum(left)} €)`,
         'info'
       );
       this._emit('sound', 'click');
@@ -5893,7 +5894,7 @@ export class GameState {
     if (this.hasConsole(consoleId)) return { ok: false, reason: 'Già acquistata' };
     const price = this.getTechPrice(consoleItem.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${consoleItem.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${consoleItem.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -5969,7 +5970,7 @@ export class GameState {
       this.money += parachute;
       this._saveLocal();
       this._emit('chipsChange', { chips: this.money, delta: parachute });
-      this.notify(`🪂 Paracadute! Ti torna la puntata (+${parachute.toLocaleString('it-IT')} €). Domani è di nuovo pronto.`, 'win');
+      this.notify(`🪂 Paracadute! Ti torna la puntata (+${formatNum(parachute)} €). Domani è di nuovo pronto.`, 'win');
     }
     return { ok: true, stake, payout, delta: delta + parachute, parachute };
   }
@@ -6126,7 +6127,7 @@ export class GameState {
     this.todayFlags.morningOutcome = {
       type: 'scooter_crash',
       title: '🚑 GRANDE INCIDENTE COL LIBERTY 150S! (1 MESE A CASA)',
-      description: `Sei stato investito mentre andavi in serra col Liberty 150S! Hai 30 giorni di infortunio (+${inail} € INAIL oggi), ma NON puoi uscire di casa né andare a donnine o in vacanza per tutto il mese!`,
+      description: `Sei stato investito mentre andavi in serra col Liberty 150S! Hai 30 giorni di infortunio (+${formatNum(inail)} € INAIL oggi), ma NON puoi uscire di casa né andare a donnine o in vacanza per tutto il mese!`,
     };
     this._emit('sound', 'alert');
     this._saveLocal();
@@ -6157,7 +6158,7 @@ export class GameState {
       this.todayFlags.morningOutcome = {
         type: 'injury',
         title: '🩹 INFORTUNIO COL MULETTO! (14 GIORNI A CASA)',
-        description: `Capriola memorabile tra i vasi di ficus! Sei in infortunio per 2 settimane (+${inail} € INAIL oggi). Tornato a casa in tempo per il Pranzo!`,
+        description: `Capriola memorabile tra i vasi di ficus! Sei in infortunio per 2 settimane (+${formatNum(inail)} € INAIL oggi). Tornato a casa in tempo per il Pranzo!`,
       };
       this._emit('sound', 'jackpot');
       this._emit('confetti');
@@ -6182,7 +6183,7 @@ export class GameState {
       this.todayFlags.morningOutcome = {
         type: 'sick',
         title: `🤒 MALATTIA PER IL RESTO DELLA SETTIMANA! (${daysUntilSunday}g)`,
-        description: `Colpo d'aria tra i gerani! Riposo fino a Domenica (+${mutua} € mutua oggi). Attento alla Visita Fiscale INPS mentre giri in cucina!`,
+        description: `Colpo d'aria tra i gerani! Riposo fino a Domenica (+${formatNum(mutua)} € mutua oggi). Attento alla Visita Fiscale INPS mentre giri in cucina!`,
       };
       this._emit('sound', 'win');
       this._saveLocal();
@@ -6201,9 +6202,9 @@ export class GameState {
           : 0;
     const vehicleLabel =
       vehicle === 'jeep' && vehicleExtra > 0
-        ? ` (+${vehicleExtra} € con Jeep Avenger!)`
+        ? ` (+${formatNum(vehicleExtra)} € con Jeep Avenger!)`
         : vehicle === 'liberty' && vehicleExtra > 0
-          ? ` (+${vehicleExtra} € col Liberty 150S!)`
+          ? ` (+${formatNum(vehicleExtra)} € col Liberty 150S!)`
           : '';
     const overtimeExtra = this.dailyEvent?.id === 'straordinario_serra' ? 60 : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
@@ -6227,8 +6228,8 @@ export class GameState {
       type: 'worked',
       title:
         outcome === 'fake_caught'
-          ? `🤨 FINTA SCOPERTA DAL CAPO! (+${pay} €)`
-          : `🚜 TURNO IN SERRA COMPLETATO (+${pay} €)`,
+          ? `🤨 FINTA SCOPERTA DAL CAPO! (+${formatNum(pay)} €)`
+          : `🚜 TURNO IN SERRA COMPLETATO (+${formatNum(pay)} €)`,
       description:
         outcome === 'fake_caught'
           ? `Il Capo ti ha visto buttarti a rallentatore sui fiori: ti ha fatto finire il turno! Maturati +${vacGain}g ferie (totale ${this.vacationDays.toFixed(2)}g). Pranzo saltato, torni alle 16:30.`
@@ -6257,7 +6258,7 @@ export class GameState {
     this.setClockMinutes(12 * 60 + 30);
     this.todayFlags.morningOutcome = {
       type: 'ferie',
-      title: `🏖️ "Oh raga, ma io c'ho le ferie da fare" (+${pay} €)`,
+      title: `🏖️ "Oh raga, ma io c'ho le ferie da fare" (+${formatNum(pay)} €)`,
       description: `Giorno di ferie pagate al 100%! Residuo ferie: ${this.vacationDays.toFixed(2)}g. Ti svegli alle 12:30, Pranzo della Friggitora salvo e il Babbo non può dire nulla!`,
     };
     this._emit('sound', 'win');
@@ -6265,7 +6266,7 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: pay });
     this._emit('stateChange');
     this._checkAchievements();
-    this.notify(`🏖️ "Oh raga, ma io c'ho le ferie da fare!" (+${pay} € ferie pagate!)`, 'win');
+    this.notify(`🏖️ "Oh raga, ma io c'ho le ferie da fare!" (+${formatNum(pay)} € ferie pagate!)`, 'win');
     return { ok: true, outcome: this.todayFlags.morningOutcome };
   }
 
@@ -6287,10 +6288,10 @@ export class GameState {
           ? `🩹 INFORTUNIO IN CORSO (${this.leaveDaysLeft}g rimasti)`
           : `🤒 MALATTIA IN CORSO (${this.leaveDaysLeft}g rimasti)`,
       description: isCrash
-        ? `Riposo forzato a casa (+${allowance} € INAIL oggi). Vietato uscire di casa o andare a donnine fino a fine mese — puoi comunque giocare al PC e scommettere in Cucina!`
+        ? `Riposo forzato a casa (+${formatNum(allowance)} € INAIL oggi). Vietato uscire di casa o andare a donnine fino a fine mese — puoi comunque giocare al PC e scommettere in Cucina!`
         : isInjury
-          ? `Niente muletto oggi! Indennità INAIL +${allowance} € accreditata. Tutta la giornata libera tra PC, Console e Cucina!`
-          : `Riposo fino a Domenica! Mutua +${allowance} € accreditata. Occhio a eventuali Visite Fiscali INPS!`,
+          ? `Niente muletto oggi! Indennità INAIL +${formatNum(allowance)} € accreditata. Tutta la giornata libera tra PC, Console e Cucina!`
+          : `Riposo fino a Domenica! Mutua +${formatNum(allowance)} € accreditata. Occhio a eventuali Visite Fiscali INPS!`,
     };
     this._emit('sound', 'win');
     this._saveLocal();
@@ -6326,7 +6327,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: bonus });
     this._emit('stateChange');
-    this.notify(`🛏️ MEDICO INPS FREGATO! Ti ha trovato sotto le coperte (+${bonus} €)!`, 'win');
+    this.notify(`🛏️ MEDICO INPS FREGATO! Ti ha trovato sotto le coperte (+${formatNum(bonus)} €)!`, 'win');
     this._checkAchievements();
   }
 
@@ -6340,7 +6341,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -fine });
     this._emit('stateChange');
-    this.notify(`🚨 BECCATO FUORI DAL LETTO! Multa INPS -${fine} €!`, 'error');
+    this.notify(`🚨 BECCATO FUORI DAL LETTO! Multa INPS -${formatNum(fine)} €!`, 'error');
   }
 
   // === VISITA CASUALE DEL PADRE (SCAPPA A LETTO E FAI FINTA DI DORMIRE!) ===
@@ -6380,7 +6381,7 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: bonus });
     this._emit('stateChange');
     this.notify(
-      `😴 FINTO SONNO PERFETTO! Il Babbo ti ha visto russare e se n'è andato (+${bonus} € e +8% oggi)!`,
+      `😴 FINTO SONNO PERFETTO! Il Babbo ti ha visto russare e se n'è andato (+${formatNum(bonus)} € e +8% oggi)!`,
       'win'
     );
     this._checkAchievements();
@@ -6398,7 +6399,7 @@ export class GameState {
     this._emit('chipsChange', { chips: this.money, delta: -fine });
     this._emit('stateChange');
     this.notify(
-      `👨 BECCATO SVEGLIO DAL BABBO! Predica sul lavoro (+45 min) e -${fine} € di paghetta!`,
+      `👨 BECCATO SVEGLIO DAL BABBO! Predica sul lavoro (+45 min) e -${formatNum(fine)} € di paghetta!`,
       'error'
     );
   }
@@ -6483,7 +6484,7 @@ export class GameState {
     const loss = Math.max(0, Math.min(this.money, Math.round(Math.min(this.money * MONTY_LOSS_SHARE, this.getScaledPrice(MONTY_LOSS_CAP)))));
     this.money -= loss;
     this.todayFlags.montyLoss = loss;
-    const lossTxt = loss > 0 ? `-${loss.toLocaleString('it-IT')} €` : 'tasche già vuote!';
+    const lossTxt = loss > 0 ? `-${formatNum(loss)} €` : 'tasche già vuote!';
     const banner = `🎙️ DEBUFF MONTY SU DISCORD! Si è intrufolato in vocale a darti fastidio (-20% morale oggi, ${lossTxt}) — "Il Monty mi sta proprio sulle palle"`;
     this._emit('sound', 'loss');
     this.notify(banner, 'error');
@@ -6534,11 +6535,11 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: dropMoney });
     this._emit('stateChange');
-    this.notify(`🖥️ Sessione nerd sul setup gaming (+1h)! +${dropMoney} €${acNote} e +8% bonus menù oggi!`, 'win');
+    this.notify(`🖥️ Sessione nerd sul setup gaming (+1h)! +${formatNum(dropMoney)} €${acNote} e +8% bonus menù oggi!`, 'win');
     return {
       ok: true,
       montyTriggered: false,
-      message: `Partita epica sul setup gaming (+60 min)! Hai guadagnato +${dropMoney} €${acNote} vendendo skin e +8% sulle vincite del menù.`,
+      message: `Partita epica sul setup gaming (+60 min)! Hai guadagnato +${formatNum(dropMoney)} €${acNote} vendendo skin e +8% sulle vincite del menù.`,
     };
   }
 
@@ -6643,14 +6644,14 @@ export class GameState {
       };
       bonusItemMsg = ` + 1× ${dropLabels[dropKey]}`;
 
-      message = `⚔️ BOSS ABBATTUTO CON GLI SPETTRI! Che serata epica su Discord fino alle ${this.getBedtimeLabel()}! Hai venduto il loot BoE all'Asta (+${rewardEuro} €${acNote}${bonusItemMsg}). Ora crolli dal sonno: vai a letto!`;
+      message = `⚔️ BOSS ABBATTUTO CON GLI SPETTRI! Che serata epica su Discord fino alle ${this.getBedtimeLabel()}! Hai venduto il loot BoE all'Asta (+${formatNum(rewardEuro)} €${acNote}${bonusItemMsg}). Ora crolli dal sonno: vai a letto!`;
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
       rewardEuro = Math.round(60 * acMult);
       this.money += rewardEuro;
       this.totalWon += rewardEuro;
-      message = `💀 WIPE ALL'1% CON GLI SPETTRI! Urla su Discord fino alle ${this.getBedtimeLabel()}, ma hai rivenduto le flask rimaste (+${rewardEuro} €${acNote}). La serata è volata: ora vai a letto!`;
+      message = `💀 WIPE ALL'1% CON GLI SPETTRI! Urla su Discord fino alle ${this.getBedtimeLabel()}, ma hai rivenduto le flask rimaste (+${formatNum(rewardEuro)} €${acNote}). La serata è volata: ora vai a letto!`;
       this._emit('sound', 'win');
     }
 
@@ -6667,7 +6668,7 @@ export class GameState {
     this._emit('stateChange');
     if (!monty.triggered) {
       this.notify(
-        `⚔️ Raid WoW con GLI SPETTRI concluso alle ${this.getBedtimeLabel()} (+${rewardEuro} €)! Vai a dormire!`,
+        `⚔️ Raid WoW con GLI SPETTRI concluso alle ${this.getBedtimeLabel()} (+${formatNum(rewardEuro)} €)! Vai a dormire!`,
         'win'
       );
     }
@@ -6726,11 +6727,11 @@ export class GameState {
           this.jeep.missedPayments = 0;
           jeepRateMsg = '🎉 Ultima rata della Jeep Avenger pagata! Ora è 100% tua!';
         } else {
-          jeepRateMsg = `🚙 Rata Jeep Avenger: -${due} € (residuo: ${leftAfter.toLocaleString('it-IT')} €)`;
+          jeepRateMsg = `🚙 Rata Jeep Avenger: -${formatNum(due)} € (residuo: ${formatNum(leftAfter)} €)`;
         }
       } else {
         this.jeep.missedPayments += 1;
-        jeepRateMsg = `⚠️ Rata Jeep (${due} €) saltata! Finanziaria furiosa (arretrati: ${this.jeep.missedPayments})`;
+        jeepRateMsg = `⚠️ Rata Jeep (${formatNum(due)} €) saltata! Finanziaria furiosa (arretrati: ${this.jeep.missedPayments})`;
       }
     }
 
@@ -6743,8 +6744,8 @@ export class GameState {
       this.bills.jeepDue += jeepBill;
       billsMsg =
         jeepBill > 0
-          ? `🧾 Arrivate le spese settimanali: Bolletta Gaming (${gamingBill} €) + Manutenzione Jeep (${jeepBill} €)!`
-          : `🧾 Arrivata la Bolletta Gaming & Fibra settimanale: ${gamingBill} € (pagala in Spese & Borsa!).`;
+          ? `🧾 Arrivate le spese settimanali: Bolletta Gaming (${formatNum(gamingBill)} €) + Manutenzione Jeep (${formatNum(jeepBill)} €)!`
+          : `🧾 Arrivata la Bolletta Gaming & Fibra settimanale: ${formatNum(gamingBill)} € (pagala in Spese & Borsa!).`;
     }
 
     // Gestione guasti periodici Jeep Avenger dal Meccanico (2-7 giorni)
@@ -6778,7 +6779,7 @@ export class GameState {
           this.jeep.totalBreakdowns = (this.jeep.totalBreakdowns || 0) + 1;
           this.bills.jeepDue += repairBill;
           unlocksDirty = true;
-          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} ${repairDays === 1 ? 'giorno' : 'giorni'}${this.hasPrestige(2) ? ' (Meccanico Amico P3: tempi dimezzati!)' : ''} (fattura officina: ${repairBill} €).`;
+          mechanicMsg = `🔧 GUASTO JEEP AVENGER! ${reason} Devi lasciarla dal meccanico per ${repairDays} ${repairDays === 1 ? 'giorno' : 'giorni'}${this.hasPrestige(2) ? ' (Meccanico Amico P3: tempi dimezzati!)' : ''} (fattura officina: ${formatNum(repairBill)} €).`;
         }
       }
     }
@@ -6855,7 +6856,7 @@ export class GameState {
       this.totalWon += passiveIncome;
       this._recordIsoWeekProfit(passiveIncome);
       this.notify(
-        `🏦 Rendita Socio IP & Polpo: +${passiveIncome.toLocaleString('it-IT')} € accreditati stamattina!`,
+        `🏦 Rendita Socio IP & Polpo: +${formatNum(passiveIncome)} € accreditati stamattina!`,
         'win'
       );
     }
@@ -6878,7 +6879,7 @@ export class GameState {
         this.money += allowance;
         this.totalDaysOff += 1;
         this.trackStory('serraOff');
-        leaveAllowanceTxt = ` (Indennità +${allowance} € comunque accreditata!)`;
+        leaveAllowanceTxt = ` (Indennità +${formatNum(allowance)} € comunque accreditata!)`;
       } else if (!noMoraleMalus) {
         this.adjustDadSuspicion(12);
       }
@@ -6960,7 +6961,7 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: bonus });
     this._emit('stateChange');
-    this.notify(`Paghetta della Mamma: +${bonus.toLocaleString('it-IT')} € accreditati!`, 'win');
+    this.notify(`Paghetta della Mamma: +${formatNum(bonus)} € accreditati!`, 'win');
     return true;
   }
 
@@ -6969,7 +6970,7 @@ export class GameState {
     if (!item) return { ok: false, reason: 'Oggetto non trovato' };
     const price = this.getScaledPrice(item.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per ${item.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -6989,7 +6990,7 @@ export class GameState {
     if (this.hasTrophy(trophyId)) return { ok: false, reason: 'Già sbloccato' };
     const price = this.getScaledPrice(trophy.price);
     if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${price.toLocaleString('it-IT')} € per sbloccare ${trophy.name}.`, 'error');
+      this.notify(`Ti servono ${formatNum(price)} € per sbloccare ${trophy.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
 
@@ -7054,8 +7055,8 @@ export class GameState {
       return { ok: false, message: 'Hai già ordinato questo piatto oggi! Scegline un altro.' };
     }
     if (!this.canAfford(dish.price)) {
-      this.notify(`Ti servono ${dish.price} € per ordinare ${dish.name}.`, 'error');
-      return { ok: false, message: `Servono ${dish.price} € per questo ordine.` };
+      this.notify(`Ti servono ${formatNum(dish.price)} € per ordinare ${dish.name}.`, 'error');
+      return { ok: false, message: `Servono ${formatNum(dish.price)} € per questo ordine.` };
     }
 
     this.money -= dish.price;
@@ -7099,7 +7100,7 @@ export class GameState {
         this.inventory[k] = (this.inventory[k] || 0) + 1;
         freebie = ' + 1 Power-Up omaggio nel sacchetto!';
       }
-      quote = `🛵 Rider alla porta! ${dish.icon} ${dish.name} consegnato (-${dish.price} €, +${dish.bonusPct}% morale oggi${freebie})`;
+      quote = `🛵 Rider alla porta! ${dish.icon} ${dish.name} consegnato (-${formatNum(dish.price)} €, +${dish.bonusPct}% morale oggi${freebie})`;
       this._emit('sound', 'whatsapp');
     }
 
@@ -7373,14 +7374,14 @@ export class GameState {
 
       this.notify(
         isMatuffi
-          ? `🙅 La Friggitora ha fatto i Matuffi… NAGATE! Ti fai ${picked.name}: +${payout.toLocaleString('it-IT')} €!`
+          ? `🙅 La Friggitora ha fatto i Matuffi… NAGATE! Ti fai ${picked.name}: +${formatNum(payout)} €!`
           : isSurprisePizza
-          ? `🍕 SORPRESA! Stasera la Friggitora ha ordinato la Pizza!! (+10% boost e vinci +${payout.toLocaleString('it-IT')} €!)`
+          ? `🍕 SORPRESA! Stasera la Friggitora ha ordinato la Pizza!! (+10% boost e vinci +${formatNum(payout)} €!)`
           : tripleteBonus > 0
-            ? `TRIPLETE DELLA MAMMA! +${payout.toLocaleString('it-IT')} € (+${tripleteBonus.toLocaleString('it-IT')} € bonus)!`
+            ? `TRIPLETE DELLA MAMMA! +${formatNum(payout)} € (+${formatNum(tripleteBonus)} € bonus)!`
             : veggieDebuff
-              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${payout.toLocaleString('it-IT')} €), ma sono verdure (-5% morale oggi)!`
-              : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${payout.toLocaleString('it-IT')} €!`,
+              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${formatNum(payout)} €), ma sono verdure (-5% morale oggi)!`
+              : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${formatNum(payout)} €!`,
         'win'
       );
     } else if (progress.activeShield) {
@@ -7390,7 +7391,7 @@ export class GameState {
       quote = randomFrom(BERO_QUOTES.refund);
       this._emit('sound', 'click');
       this.notify(
-        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${cappedBet.toLocaleString('it-IT')} €!${veggieDebuff ? ' (Verdure: -5% morale)' : ''}`,
+        `🛋️ Polizza Divano! Era ${meal.winner.name}, ma ti rimborsiamo ${formatNum(cappedBet)} €!${veggieDebuff ? ' (Verdure: -5% morale)' : ''}`,
         'info'
       );
     } else {
@@ -7399,7 +7400,7 @@ export class GameState {
       progress.payout = hrRefund;
       this.recordLedger('meals', { spent: cappedBet, won: hrRefund, play: true });
       quote = hrRefund > 0
-        ? `🛡️ Assicurazione High-Roller: era ${meal.winner.name}, ma recuperi +${hrRefund.toLocaleString('it-IT')} €!`
+        ? `🛡️ Assicurazione High-Roller: era ${meal.winner.name}, ma recuperi +${formatNum(hrRefund)} €!`
         : randomFrom(BERO_QUOTES.loss);
       this._emit('sound', hrRefund > 0 ? 'click' : 'loss');
       this.notify(

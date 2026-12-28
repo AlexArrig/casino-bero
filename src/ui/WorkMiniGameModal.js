@@ -1,3 +1,4 @@
+import { formatNum } from '../game/utils/MoneyFormat.js';
 export class WorkMiniGameModal {
   /**
    * @param {HTMLElement} container
@@ -188,7 +189,7 @@ export class WorkMiniGameModal {
       }
 
       timeEl.textContent = `${Math.ceil(timeLeft)}s`;
-      cratesEl.textContent = `+${crates * 5} €`;
+      cratesEl.textContent = `+${formatNum(crates * 5)} €`;
       crashesEl.textContent = String(crashes);
       layerEl.innerHTML = entities
         .map(

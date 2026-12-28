@@ -3,6 +3,7 @@ import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
 import { EMOTE_LIST } from '../game/AvatarCatalog.js';
 import { hasUnseenVersion } from './ChangelogModal.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class HUD {
   /**
@@ -53,7 +54,7 @@ export class HUD {
             <div class="chips-icon">€</div>
             <div>
               <div class="chips-label" data-ref="bonusLabel">Saldo Berò</div>
-              <div class="chips-value" data-ref="chips">${gameState.money.toLocaleString('it-IT')} €</div>
+              <div class="chips-value" data-ref="chips">${formatNum(gameState.money)} €</div>
             </div>
           </div>
           <div class="clock-card" data-ref="dayBadge">
@@ -672,7 +673,7 @@ export class HUD {
       <div class="quest-hud-list">${reqsHtml}</div>
       ${
         isReady
-          ? `<div class="quest-hud-cta">🏆 Clicca per riscattare (+${ch.rewardEuro.toLocaleString('it-IT')} €)!</div>`
+          ? `<div class="quest-hud-cta">🏆 Clicca per riscattare (+${formatNum(ch.rewardEuro)} €)!</div>`
           : ''
       }
     `;
@@ -770,7 +771,7 @@ export class HUD {
       if (billsDue > 0) {
         items.push({
           action: 'bills',
-          label: `🧾 Paga Bollette (${billsDue.toLocaleString('it-IT')} €)`,
+          label: `🧾 Paga Bollette (${formatNum(billsDue)} €)`,
           tone: 'urgent',
           key: 'U',
         });
@@ -985,7 +986,7 @@ export class HUD {
   setChips(amount) {
     const el = this._elements.chips;
     if (!el) return;
-    el.textContent = `${amount.toLocaleString('it-IT')} €`;
+    el.textContent = `${formatNum(amount)} €`;
     el.classList.remove('pulse');
     void el.offsetWidth;
     el.classList.add('pulse');
@@ -1060,7 +1061,7 @@ export class HUD {
         <div class="steam-ach-title">${meta.name}</div>
         <div class="steam-ach-desc">${meta.desc}</div>
       </div>
-      <div class="steam-ach-reward">+${Number(meta.reward || 0).toLocaleString('it-IT')} €</div>
+      <div class="steam-ach-reward">+${formatNum(Number(meta.reward || 0))} €</div>
       <div class="steam-ach-bar"></div>
     `;
     stack.appendChild(card);

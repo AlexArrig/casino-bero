@@ -8,8 +8,9 @@
 import { RANKED_GAMES } from './GameBalance.js';
 import { storyScale } from './StoryCatalog.js';
 import { legacyAscension } from './AscensionCatalog.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
-const fmt = (v) => Math.round(v).toLocaleString('it-IT');
+const fmt = (v) => formatNum(Math.round(v));
 
 function prestigeAt(stars) {
   return {

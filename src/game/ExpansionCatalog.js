@@ -1,5 +1,6 @@
 // Catalogo Espansione v2.0.0: Capitoli di Vita, NPC, Calendario Mensile, Ricettario, Schedina & Versilia
 import { TOTAL_CATALOG_DISHES } from './data/menuCatalog.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
 export const MAX_RECIPE_BOOK_DISHES = TOTAL_CATALOG_DISHES;
 
@@ -106,7 +107,7 @@ export const LIFE_CHAPTERS = [
       {
         key: 'won3k',
         label: 'Vinci almeno 3.000 € totali',
-        progress: (gs) => `${Math.min(3000, Math.round(gs.totalWon || 0)).toLocaleString('it-IT')}/3.000 €`,
+        progress: (gs) => `${formatNum(Math.min(3000, Math.round(gs.totalWon || 0)))}/3.000 €`,
         check: (gs) => (gs.totalWon || 0) >= 3000,
       },
     ],
@@ -129,7 +130,7 @@ export const LIFE_CHAPTERS = [
       {
         key: 'won12k',
         label: 'Vinci almeno 12.000 € totali',
-        progress: (gs) => `${Math.min(12000, Math.round(gs.totalWon || 0)).toLocaleString('it-IT')}/12.000 €`,
+        progress: (gs) => `${formatNum(Math.min(12000, Math.round(gs.totalWon || 0)))}/12.000 €`,
         check: (gs) => (gs.totalWon || 0) >= 12000,
       },
     ],

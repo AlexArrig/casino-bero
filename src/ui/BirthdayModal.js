@@ -1,3 +1,4 @@
+import { formatNum } from '../game/utils/MoneyFormat.js';
 export class BirthdayModal {
   /**
    * @param {HTMLElement} container
@@ -63,7 +64,7 @@ export class BirthdayModal {
           <div class="result-quote">${r.summary}</div>
         </div>
         <div class="morning-subcard">
-          ⏰ Ora sono le <strong>${gs.clockText}</strong> · Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>
+          ⏰ Ora sono le <strong>${gs.clockText}</strong> · Saldo: <strong>${formatNum(gs.money)} €</strong>
         </div>
         <button type="button" class="btn-primary" data-action="close">Continua</button>
       `;
@@ -87,7 +88,7 @@ export class BirthdayModal {
       bodyHtml = `
         <div class="morning-subcard">
           🎂 Sono le <strong>20:00</strong>! C’è il <strong>Compleanno di ${info.friendName}</strong> da <em>${info.venue}</em>.<br/>
-          Se decidi di andare ti porta via la serata fino alle <strong>${gs.getBedtimeLabel()}</strong> (conto cena circa <strong>${info.dinnerCost} €</strong>).
+          Se decidi di andare ti porta via la serata fino alle <strong>${gs.getBedtimeLabel()}</strong> (conto cena circa <strong>${formatNum(info.dinnerCost)} €</strong>).
         </div>
         ${juveNote}
         ${sickNote}
@@ -106,7 +107,7 @@ export class BirthdayModal {
           <button type="button" class="decision-card work" data-action="attend">
             <div class="decision-head">
               <span>🎂 Vai al Compleanno di ${info.friendName}</span>
-              <span class="decision-tag">~${info.dinnerCost} €</span>
+              <span class="decision-tag">~${formatNum(info.dinnerCost)} €</span>
             </div>
             <div class="decision-desc">
               Ti rassegni, esci a cena con gli amici e rientri tardi.
@@ -154,17 +155,17 @@ export class BirthdayModal {
     const body = r
       ? `
         <div class="result-banner win surprise-bday">
-          <div class="result-title">🎁 +${r.gift.toLocaleString('it-IT')} €! Saldo raddoppiato!</div>
+          <div class="result-title">🎁 +${formatNum(r.gift)} €! Saldo raddoppiato!</div>
           <div class="result-quote">"Tanti auguri Berò! Tutto quello che hai, te lo raddoppio io." — La Friggitora</div>
         </div>
-        <div class="morning-subcard">💰 Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · 🎂 Missione del compleanno fatta!</div>
+        <div class="morning-subcard">💰 Saldo: <strong>${formatNum(gs.money)} €</strong> · 🎂 Missione del compleanno fatta!</div>
         <button type="button" class="btn-primary big-tap-btn" data-action="close">🥳 Grazie mamma!</button>`
       : `
         <div class="result-banner win surprise-bday">
           <div class="result-title">🎉 SORPRESAAA! È IL TUO COMPLEANNO!</div>
           <div class="result-quote">Luci spente, una torta in mezzo alla Cucina e venti Friggitore che ballano. Il regalo? Il tuo saldo, raddoppiato.</div>
         </div>
-        <div class="morning-subcard">💰 Saldo attuale: <strong>${gs.money.toLocaleString('it-IT')} €</strong> → dopo il regalo: <strong>${(Math.max(0, gs.money) * 2).toLocaleString('it-IT')} €</strong></div>
+        <div class="morning-subcard">💰 Saldo attuale: <strong>${formatNum(gs.money)} €</strong> → dopo il regalo: <strong>${formatNum(Math.max(0, gs.money) * 2)} €</strong></div>
         <button type="button" class="btn-primary big-tap-btn" data-action="surprise-gift">🎁 Scarta il regalo!</button>`;
     this.root.innerHTML = `
       <div class="modal-sheet">

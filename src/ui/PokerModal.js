@@ -3,6 +3,7 @@ import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { GAME_MINUTES, POKER_RULES, pokerBotShift, pokerLuckyEvery, pokerTables } from '../game/GameBalance.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 import { fitGameSheet, registerGameSheet, recordsHeaderButton } from './GameSheetFit.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const POKER_HAND_MINUTES = GAME_MINUTES.poker;
 
@@ -87,7 +88,7 @@ export class PokerModal {
       if (remaining > 0) {
         this.gameState.addChips(remaining);
         this.gameState.notify(
-          `♠️ Incassati ${remaining.toLocaleString('it-IT')} € dal tavolo da Poker!`,
+          `♠️ Incassati ${formatNum(remaining)} € dal tavolo da Poker!`,
           'info'
         );
       }
@@ -109,7 +110,7 @@ export class PokerModal {
   _sitDown(buyIn, sb, bb) {
     const actualBuyIn = Math.min(buyIn, this.gameState.money);
     if (actualBuyIn < bb) {
-      this.gameState.notify(`Ti servono almeno ${bb} € per sederti a questo tavolo!`, 'error');
+      this.gameState.notify(`Ti servono almeno ${formatNum(bb)} € per sederti a questo tavolo!`, 'error');
       return;
     }
     if (!this.gameState.spendChips(actualBuyIn)) return;
@@ -155,7 +156,7 @@ export class PokerModal {
         if (this.engine.winners.includes(0)) {
           const potWon = Math.round(this.engine.pot / Math.max(1, this.engine.winners.length));
           if (potWon > 0) {
-            this.gameState.submitRecord('poker', potWon, `Piatto al tavolo ${this.engine.smallBlind}/${this.engine.bigBlind}€`);
+            this.gameState.submitRecord('poker', potWon, `Piatto al tavolo ${formatNum(this.engine.smallBlind)}/${formatNum(this.engine.bigBlind)}€`);
           }
           this.gameState.emitSound(this.engine.pot >= this.engine.bigBlind * 12 ? 'jackpot' : 'win');
           this.gameState.emitConfetti();
@@ -229,9 +230,9 @@ export class PokerModal {
         <button type="button" class="decision-card ${canJoin ? 'giaguaro' : ''}" data-join="${t.id}" ${canJoin ? '' : 'disabled'}>
           <div class="decision-head">
             <span>♠️ ${t.name}</span>
-            <span class="decision-tag">Buy-in ${t.buyIn.toLocaleString('it-IT')} €</span>
+            <span class="decision-tag">Buy-in ${formatNum(t.buyIn)} €</span>
           </div>
-          <div class="decision-desc">Blinds ${t.sb.toLocaleString('it-IT')}/${t.bb.toLocaleString('it-IT')} € · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
+          <div class="decision-desc">Blinds ${formatNum(t.sb)}/${formatNum(t.bb)} € · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
         </button>
       `;
     }).join('');
@@ -244,8 +245,8 @@ export class PokerModal {
         ? `
           <button type="button" class="decision-card work" data-join="custom-all">
             <div class="decision-head">
-              <span>♠️ Entra con tutto lo stack (${money} €)</span>
-              <span class="decision-tag">Blinds ${microSb}/${microBb} €</span>
+              <span>♠️ Entra con tutto lo stack (${formatNum(money)} €)</span>
+              <span class="decision-tag">Blinds ${formatNum(microSb)}/${formatNum(microBb)} €</span>
             </div>
             <div class="decision-desc">Tavolo micro (⏱️ +${POKER_HAND_MINUTES}m/mano) per sfidare subito Il Polpo e La Friggitora!</div>
           </button>
@@ -258,7 +259,7 @@ export class PokerModal {
           <div>
             <div class="modal-kicker">No-Limit Texas Hold'em · 6-Max · ⏱️ +${POKER_HAND_MINUTES}m/mano</div>
             <h2 class="modal-title">♠️ BeròStars Poker</h2>
-            <div class="modal-sub">Saldo disponibile: <strong>${money.toLocaleString('it-IT')} €</strong></div>
+            <div class="modal-sub">Saldo disponibile: <strong>${formatNum(money)} €</strong></div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-poker-records', this._showRecords)}
@@ -345,7 +346,7 @@ export class PokerModal {
 
         const betChipHtml =
           b.betThisStreet > 0
-            ? `<div class="ps-bet-chip"><span class="ps-chip-dot"></span>${b.betThisStreet} €</div>`
+            ? `<div class="ps-bet-chip"><span class="ps-chip-dot"></span>${formatNum(b.betThisStreet)} €</div>`
             : '';
 
         const dealerBtnHtml = isDealer ? `<div class="ps-dealer-btn">D</div>` : '';
@@ -371,7 +372,7 @@ export class PokerModal {
               <div class="ps-avatar">${b.icon}</div>
               <div class="ps-pod-info">
                 <div class="ps-pod-name">${b.name}</div>
-                <div class="ps-pod-stack">${b.stack.toLocaleString('it-IT')} €</div>
+                <div class="ps-pod-stack">${formatNum(b.stack)} €</div>
               </div>
             </div>
             ${
@@ -427,7 +428,7 @@ export class PokerModal {
       <div class="ps-seat seat-0 ${heroIsTurn ? 'is-turn' : ''} ${hero.folded ? 'is-folded' : ''} ${heroIsWinner ? 'is-winner' : ''}">
         ${
           hero.betThisStreet > 0
-            ? `<div class="ps-bet-chip"><span class="ps-chip-dot hero"></span>${hero.betThisStreet} €</div>`
+            ? `<div class="ps-bet-chip"><span class="ps-chip-dot hero"></span>${formatNum(hero.betThisStreet)} €</div>`
             : ''
         }
         ${heroIsDealer ? `<div class="ps-dealer-btn">D</div>` : ''}
@@ -439,7 +440,7 @@ export class PokerModal {
           <div class="ps-avatar hero">🛋️</div>
           <div class="ps-pod-info">
             <div class="ps-pod-name">Il Berò ${heroEval ? `<span class="ps-hand-strength">· ${heroEval.name}</span>` : ''}</div>
-            <div class="ps-pod-stack">${hero.stack.toLocaleString('it-IT')} €</div>
+            <div class="ps-pod-stack">${formatNum(hero.stack)} €</div>
           </div>
         </div>
         ${
@@ -468,7 +469,7 @@ export class PokerModal {
                 : `<button type="button" class="ps-btn ps-btn-raise" data-action="next-hand" ${hero.stack > 0 && !sleepy ? '' : 'disabled'}>🃏 Prossima Mano (+${POKER_HAND_MINUTES}m)</button>`
             }
             <button type="button" class="ps-btn ps-btn-fold" data-action="cashout">
-              💶 Incassa (${hero.stack.toLocaleString('it-IT')} €)
+              💶 Incassa (${formatNum(hero.stack)} €)
             </button>
           </div>
         </div>
@@ -498,7 +499,7 @@ export class PokerModal {
                       step="${Math.max(1, eng.smallBlind)}"
                       value="${this._raiseSliderVal}"
                     />
-                    <span class="ps-slider-val" data-ref="raiseValLabel">${this._raiseSliderVal} €</span>
+                    <span class="ps-slider-val" data-ref="raiseValLabel">${formatNum(this._raiseSliderVal)} €</span>
                   </div>
                 </div>
               `
@@ -509,13 +510,13 @@ export class PokerModal {
               <span>FOLD</span>
             </button>
             <button type="button" class="ps-btn ps-btn-call" data-action="call">
-              <span>${toCall === 0 ? 'CHECK' : `CALL ${Math.min(toCall, hero.stack)} €`}</span>
+              <span>${toCall === 0 ? 'CHECK' : `CALL ${formatNum(Math.min(toCall, hero.stack))} €`}</span>
             </button>
             ${
               canRaise
                 ? `
                   <button type="button" class="ps-btn ps-btn-raise" data-action="raise-confirm" data-ref="raiseBtn">
-                    <span>${this._raiseSliderVal >= maxRaiseTo ? 'ALL-IN' : `${raiseVerb} ${this._raiseSliderVal} €`}</span>
+                    <span>${this._raiseSliderVal >= maxRaiseTo ? 'ALL-IN' : `${raiseVerb} ${formatNum(this._raiseSliderVal)} €`}</span>
                   </button>
                 `
                 : ''
@@ -538,7 +539,7 @@ export class PokerModal {
         <div class="ps-topbar">
           <div class="ps-topbar-left">
             <span class="ps-brand">♠️ BERÒSTARS</span>
-            <span class="ps-meta-pill">Blinds ${eng.smallBlind}/${eng.bigBlind} €</span>
+            <span class="ps-meta-pill">Blinds ${formatNum(eng.smallBlind)}/${formatNum(eng.bigBlind)} €</span>
             <span class="ps-meta-pill">⏰ ${this.gameState.clockText} · +${POKER_HAND_MINUTES}m</span>
           </div>
           <button type="button" class="ps-leave-btn" data-action="cashout" aria-label="Incassa ed esci">
@@ -555,7 +556,7 @@ export class PokerModal {
               <div class="ps-center">
                 <div class="ps-pot-pill">
                   <span class="ps-pot-street">${eng.street}</span>
-                  <span class="ps-pot-val">POT: <strong>${eng.pot.toLocaleString('it-IT')} €</strong></span>
+                  <span class="ps-pot-val">POT: <strong>${formatNum(eng.pot)} €</strong></span>
                 </div>
                 <div class="ps-board">${boardSlots.join('')}</div>
                 <div class="ps-table-log">${eng.log}</div>
@@ -604,9 +605,9 @@ export class PokerModal {
       const clamped = Math.max(minRaiseTo, Math.min(maxRaiseTo, val));
       this._raiseSliderVal = clamped;
       if (raiseSlider) raiseSlider.value = String(clamped);
-      if (raiseValLabel) raiseValLabel.textContent = `${clamped} €`;
+      if (raiseValLabel) raiseValLabel.textContent = `${formatNum(clamped)} €`;
       if (raiseBtn) {
-        raiseBtn.innerHTML = `<span>${clamped >= maxRaiseTo ? 'ALL-IN' : `${raiseVerb} ${clamped} €`}</span>`;
+        raiseBtn.innerHTML = `<span>${clamped >= maxRaiseTo ? 'ALL-IN' : `${raiseVerb} ${formatNum(clamped)} €`}</span>`;
       }
     };
 

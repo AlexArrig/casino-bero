@@ -1,5 +1,6 @@
 import { MEAL_SLOTS, TAKEAWAY_DISHES } from '../game/data/menuCatalog.js';
 import { POWERUPS } from '../game/ShopCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 // Piatto sbagliato con la Friggitora in vacanza: ai fornelli c'è il Berò.
 const MOM_AWAY_MISS = [
@@ -295,13 +296,13 @@ export class BettingModal {
           .map((amount) => {
             const active = validStake === amount ? 'active' : '';
             const disabled = this.gameState.money < amount ? 'disabled' : '';
-            return `<button type="button" class="stake-btn ${active}" data-action="stake" data-amount="${amount}" ${disabled}>${amount.toLocaleString('it-IT')} €</button>`;
+            return `<button type="button" class="stake-btn ${active}" data-action="stake" data-amount="${amount}" ${disabled}>${formatNum(amount)} €</button>`;
           })
           .join('');
 
         const allInFallbackHtml =
           this.gameState.money > 0 && this.gameState.money < minPreset
-            ? `<button type="button" class="stake-btn ${validStake === this.gameState.money ? 'active' : ''}" data-action="stake" data-amount="allin">ALL-IN (${this.gameState.money} €)</button>`
+            ? `<button type="button" class="stake-btn ${validStake === this.gameState.money ? 'active' : ''}" data-action="stake" data-amount="allin">ALL-IN (${formatNum(this.gameState.money)} €)</button>`
             : '';
 
         const canBet = Boolean(selectedDish) && validStake > 0;
@@ -311,9 +312,9 @@ export class BettingModal {
         footerHtml = `
           <div class="stake-section">
             <div class="stake-header">
-              <span>Puntata: <strong>${validStake.toLocaleString('it-IT')} €</strong> (Max ${maxMealBet.toLocaleString('it-IT')}€${prestigeTag})</span>
+              <span>Puntata: <strong>${formatNum(validStake)} €</strong> (Max ${formatNum(maxMealBet)}€${prestigeTag})</span>
               <span class="potential-win">
-                ${selectedDish ? `Vincita: <strong>+${potentialWin.toLocaleString('it-IT')} €</strong>${maxPicks > 1 ? ` (${selectedDishes.length}/2 piatti)` : ''}` : maxPicks > 1 ? 'Scegli fino a 2 piatti 🍽️' : 'Scegli un piatto'}
+                ${selectedDish ? `Vincita: <strong>+${formatNum(potentialWin)} €</strong>${maxPicks > 1 ? ` (${selectedDishes.length}/2 piatti)` : ''}` : maxPicks > 1 ? 'Scegli fino a 2 piatti 🍽️' : 'Scegli un piatto'}
               </span>
             </div>
             <div class="stake-row">
@@ -322,7 +323,7 @@ export class BettingModal {
             </div>
             ${
               this.gameState.money < allowanceThreshold
-                ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+${minPreset.toLocaleString('it-IT')} €)</button>`
+                ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+${formatNum(minPreset)} €)</button>`
                 : ''
             }
             <button type="button" class="btn-primary" data-action="confirm" ${canBet ? '' : 'disabled'}>
@@ -342,21 +343,21 @@ export class BettingModal {
           : isPizzaSurprise
           ? `🍕 SORPRESA! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza!!`
           : progress.won
-            ? `🎉 PRESO! Hai vinto +${progress.payout} €`
+            ? `🎉 PRESO! Hai vinto +${formatNum(progress.payout)} €`
             : progress.refunded
-              ? `🛋️ Polizza Divano: rimborsati ${progress.payout} €`
+              ? `🛋️ Polizza Divano: rimborsati ${formatNum(progress.payout)} €`
               : this.gameState.isMomAway()
                 ? MOM_AWAY_MISS[(this.gameState.dayNumber + MEAL_SLOTS.findIndex((m) => m.id === this.activeMealId)) % MOM_AWAY_MISS.length]
                 : `😅 La Friggitora ha cucinato altro!`;
 
         const quoteText = isPizzaSurprise
-          ? `Pizza da asporto pagata dalla Friggitora! Boost <strong>+10%</strong> oggi e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`
+          ? `Pizza da asporto pagata dalla Friggitora! Boost <strong>+10%</strong> oggi e vinci <strong>+${formatNum(progress.payout)} €</strong> come se avessi indovinato!`
           : this.lastResult?.mealId === this.activeMealId
             ? this.lastResult.quote
             : isMatuffi
               ? (() => {
                   const d = menu.candidates.find((c) => c.id === progress.pickedId);
-                  return `Niente Matuffi: ti sei fatto ${d ? `${d.icon} ${d.name}` : 'da mangiare'} e vinci <strong>+${progress.payout} €</strong> come se avessi indovinato!`;
+                  return `Niente Matuffi: ti sei fatto ${d ? `${d.icon} ${d.name}` : 'da mangiare'} e vinci <strong>+${formatNum(progress.payout)} €</strong> come se avessi indovinato!`;
                 })()
               : progress.questLuck
                 ? (() => {
@@ -377,7 +378,7 @@ export class BettingModal {
               <div class="pizza-surprise-sub">${quoteText}</div>
               ${
                 this.lastResult?.tripleteBonus
-                  ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${this.lastResult.tripleteBonus} € extra!</div>`
+                  ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${formatNum(this.lastResult.tripleteBonus)} € extra!</div>`
                   : ''
               }
             </div>
@@ -388,7 +389,7 @@ export class BettingModal {
               <div class="result-quote">${quoteText}</div>
               ${
                 this.lastResult?.tripleteBonus
-                  ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${this.lastResult.tripleteBonus} € extra!</div>`
+                  ? `<div class="result-triplete">🏆 TRIPLETE DELLA MAMMA! +${formatNum(this.lastResult.tripleteBonus)} € extra!</div>`
                   : ''
               }
             </div>
@@ -462,7 +463,7 @@ export class BettingModal {
                       </div>
                     </div>
                     <button type="button" class="shop-buy-btn trophy" data-action="order-takeaway" data-id="${tk.id}" ${canOrder ? '' : 'disabled'}>
-                      ${alreadyOrdered ? 'Già preso' : `${tk.price} €`}
+                      ${alreadyOrdered ? 'Già preso' : `${formatNum(tk.price)} €`}
                     </button>
                   </div>
                 `;
@@ -527,7 +528,7 @@ export class BettingModal {
             </div>
             <h2 class="modal-title">${slotMeta.icon} ${slotMeta.label} in Cucina</h2>
             <div class="modal-sub">
-              Saldo: <strong>${this.gameState.money} €</strong>${passivePct > 0 ? ` · Bonus +${passivePct}%` : ''}${this.gameState.hasGroupRoundToday?.() ? ' · <strong>🍻 Giro: vincite ×2</strong>' : ''}
+              Saldo: <strong>${formatNum(this.gameState.money)} €</strong>${passivePct > 0 ? ` · Bonus +${passivePct}%` : ''}${this.gameState.hasGroupRoundToday?.() ? ' · <strong>🍻 Giro: vincite ×2</strong>' : ''}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>

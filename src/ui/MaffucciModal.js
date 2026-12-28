@@ -1,4 +1,5 @@
 import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRAVEL_MIN } from '../game/MaffucciCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
 
@@ -157,7 +158,7 @@ export class MaffucciModal {
         '🌱 Lavoro in serra',
         `${t.icon} ${esc(t.name)}`,
         v.result
-          ? `${v.result.ok ? `<div class="result-banner win"><div class="result-title">✅ Fatto! +${v.result.pay.toLocaleString('it-IT')} €</div></div>` : `<div class="result-banner loss"><div class="result-title">${esc(v.result.message)}</div></div>`}
+          ? `${v.result.ok ? `<div class="result-banner win"><div class="result-title">✅ Fatto! +${formatNum(v.result.pay)} €</div></div>` : `<div class="result-banner loss"><div class="result-title">${esc(v.result.message)}</div></div>`}
              ${this._chapterBox()}
              <button type="button" class="btn-primary big-tap-btn" data-action="close">Avanti</button>`
           : `<div class="morning-subcard">${esc(t.verb)}…</div>
@@ -193,7 +194,7 @@ export class MaffucciModal {
       this._sheet(
         `🌱 Maffucci · Capitolo ${v.num} completato`,
         `${ch.icon} ${esc(ch.name)}`,
-        `<div class="result-banner win"><div class="result-title">+${v.reward.toLocaleString('it-IT')} €</div></div>
+        `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €</div></div>
          ${
            v.isCapo
              ? `<div class="maffucci-line">👔 Da oggi sei il <strong>Capo della Serra</strong> del Maffucci. Il tuo nuovo lavoro comincia domani mattina.</div>

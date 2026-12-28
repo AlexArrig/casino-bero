@@ -1,4 +1,5 @@
 import { RADIO_ITEM, RADIO_STATIONS } from '../game/RadioCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 function escapeHtml(text) {
   return String(text)
@@ -115,13 +116,13 @@ export class RadioModal {
               </ul>
               <div class="jeep-actions" style="margin-top:12px">
                 <button type="button" class="btn-primary" data-action="buy-radio" ${canAfford ? '' : 'disabled'}>
-                  🛒 Compra Ora (${price} €)
+                  🛒 Compra Ora (${formatNum(price)} €)
                 </button>
                 <button type="button" class="btn-secondary" data-action="open-shop">
                   🛋️ Vai al Negozio
                 </button>
               </div>
-              <div class="radio-locked-note">Saldo attuale: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+              <div class="radio-locked-note">Saldo attuale: <strong>${formatNum(gs.money)} €</strong></div>
             </div>
           </div>
         </div>

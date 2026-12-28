@@ -13,6 +13,7 @@ import {
 } from '../game/ShopCatalog.js';
 import { ENDGAME_UPGRADES } from '../game/MoneySinkCatalog.js';
 import { RADIO_ITEM } from '../game/RadioCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 // Negozio del Berò a schede (v5.20.0): ogni oggetto è una riga compatta, i comprati stanno
 // chiusi in fondo e in cima ci sono al massimo 3 consigli.
@@ -24,7 +25,7 @@ const SHOP_TABS = [
   { id: 'endgame', icon: '👑', label: 'Endgame' },
 ];
 
-const euro = (v) => `${Math.round(v).toLocaleString('it-IT')} €`;
+const euro = (v) => `${formatNum(Math.round(v))} €`;
 
 export class ShopModal {
   /**
@@ -105,7 +106,7 @@ export class ShopModal {
     // Veicoli
     items.push({
       key: 'scooter', tab: 'vehicles', icon: LIBERTY_150S.icon, name: LIBERTY_150S.name,
-      bonus: `+${LIBERTY_150S.bonusPct}% · +${LIBERTY_150S.workBonusEuro}€ serra`, desc: LIBERTY_150S.description,
+      bonus: `+${LIBERTY_150S.bonusPct}% · +${formatNum(LIBERTY_150S.workBonusEuro)}€ serra`, desc: LIBERTY_150S.description,
       price: scaled(LIBERTY_150S.price), owned: Boolean(gs.scooterOwned), action: 'buy-scooter',
       ratio: LIBERTY_150S.bonusPct / Math.max(1, scaled(LIBERTY_150S.price)),
     });
@@ -113,7 +114,7 @@ export class ShopModal {
     const jeepDebt = gs.jeep.owned && gs.jeep.financed ? gs.getJeepRemainingDebt() : 0;
     items.push({
       key: 'jeep', tab: 'vehicles', icon: '🚙', name: JEEP_AVENGER.name,
-      bonus: `+${JEEP_AVENGER.bonusPct}% · +${JEEP_AVENGER.workBonusEuro}€ serra`, desc: JEEP_AVENGER.description,
+      bonus: `+${JEEP_AVENGER.bonusPct}% · +${formatNum(JEEP_AVENGER.workBonusEuro)}€ serra`, desc: JEEP_AVENGER.description,
       price: jeepCash, owned: gs.jeep.owned && jeepDebt <= 0, action: 'jeep-cash',
       ratio: JEEP_AVENGER.bonusPct / Math.max(1, jeepCash),
       buttons: gs.jeep.owned

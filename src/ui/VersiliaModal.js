@@ -2,6 +2,7 @@ import { IpScratchCardCanvas } from './ScratchCardWidget.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { GAME_MINUTES, IP_SCRATCH, VIP_HIGH_ROLLER, VIP_WHEEL } from '../game/GameBalance.js';
 import { rankInlineHtml } from './GameRankBadge.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class VersiliaModal {
   /**
@@ -103,7 +104,7 @@ export class VersiliaModal {
             ${
               gs.todayFlags.q8CoffeeToday
                 ? `<span class="shop-badge-owned">FATTO ✓</span>`
-                : `<button type="button" class="shop-buy-btn" data-action="q8-coffee" ${travel.ok && gs.money >= coffeeCost ? '' : 'disabled'}>${coffeeCost === 0 ? 'GRATIS' : `${coffeeCost} €`}</button>`
+                : `<button type="button" class="shop-buy-btn" data-action="q8-coffee" ${travel.ok && gs.money >= coffeeCost ? '' : 'disabled'}>${coffeeCost === 0 ? 'GRATIS' : `${formatNum(coffeeCost)} €`}</button>`
             }
           </div>
 
@@ -111,14 +112,14 @@ export class VersiliaModal {
             <div class="shop-item-left">
               <span class="shop-icon">🎟️</span>
               <div>
-                <div class="shop-item-title">Gratta e Vinci d’Oro IP <span class="shop-bonus">fino a ${goldTop.toLocaleString('it-IT')} €!</span></div>
+                <div class="shop-item-title">Gratta e Vinci d’Oro IP <span class="shop-bonus">fino a ${formatNum(goldTop)} €!</span></div>
                 <div class="shop-item-desc">${cap2 ? `Vero biglietto da grattare alla cassa dell'IP (⏱️ +${GAME_MINUTES.ipScratch}m) — trova 3 simboli uguali!${rankInlineHtml(gs, 'scratch')}` : '🔒 Richiede Capitolo 2 (Re del Mercoldì).'}</div>
               </div>
             </div>
             ${
               gs.todayFlags.q8GoldScratchToday
                 ? `<span class="shop-badge-owned">GRATTATO ✓</span>`
-                : `<button type="button" class="shop-buy-btn trophy" data-action="q8-scratch" ${travel.ok && cap2 && gs.money >= goldCost ? '' : 'disabled'}>${goldCost.toLocaleString('it-IT')} €</button>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="q8-scratch" ${travel.ok && cap2 && gs.money >= goldCost ? '' : 'disabled'}>${formatNum(goldCost)} €</button>`
             }
           </div>
           ${
@@ -185,7 +186,7 @@ export class VersiliaModal {
         ? `
           <div class="result-banner loss">
             <div class="result-title">🔧 Jeep Avenger sul Ponte (${gs.jeep.mechanicDaysLeft}g rimasti)</div>
-            <div class="result-quote">${gs.jeep.mechanicReason} · Fattura attuale: <strong>${gs.bills.jeepDue} €</strong></div>
+            <div class="result-quote">${gs.jeep.mechanicReason} · Fattura attuale: <strong>${formatNum(gs.bills.jeepDue)} €</strong></div>
           </div>
           ${
             gs.todayFlags.mechanicHaggledToday
@@ -219,7 +220,7 @@ export class VersiliaModal {
             <div class="modal-kicker">📍 Uscita in Versilia · ⏰ ${gs.clockText}</div>
             <h2 class="modal-title">${this.tab === 'mechanic' ? '🔧 Officina' : '⛽ IP da Marika'}</h2>
             <div class="modal-sub">
-              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Veicolo: <strong>${travel.hasJeepReady ? '🚙 Jeep Avenger' : travel.hasScooter ? '🛵 Liberty 150S' : 'Nessuno'}</strong>
+              Saldo: <strong>${formatNum(gs.money)} €</strong> · Veicolo: <strong>${travel.hasJeepReady ? '🚙 Jeep Avenger' : travel.hasScooter ? '🛵 Liberty 150S' : 'Nessuno'}</strong>
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>

@@ -1,5 +1,6 @@
 import { toRoman } from '../game/AscensionCatalog.js';
 import { getAvatarItem, sanitizeAvatarPayload } from '../game/AvatarCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -107,7 +108,7 @@ export class PlayerInspectModal {
           <div class="inspect-stats-grid">
             <div class="inspect-stat">
               <span>💶 Saldo</span>
-              <strong>${Number(p.money || 0).toLocaleString('it-IT')} €</strong>
+              <strong>${formatNum(Number(p.money || 0))} €</strong>
             </div>
             <div class="inspect-stat">
               <span>📅 Giorno</span>
@@ -142,7 +143,7 @@ export class PlayerInspectModal {
               👋 Saluta ${escapeHtml(p.username)}
             </button>
             <button type="button" class="btn-secondary" data-action="toast-round" ${canOffer ? '' : 'disabled'}>
-              🍻 Offri un Giro al Bar (${roundCost.toLocaleString('it-IT')} €)
+              🍻 Offri un Giro al Bar (${formatNum(roundCost)} €)
             </button>
             <button type="button" class="btn-secondary" data-action="cheer">
               🎉 Esulta Insieme

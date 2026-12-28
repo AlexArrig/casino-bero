@@ -1,5 +1,6 @@
 import { DayPhase } from '../game/GameState.js';
 import { familyFuelHtml } from './FamilyFuel.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class MorningModal {
   /**
@@ -83,7 +84,7 @@ export class MorningModal {
           <button type="button" class="decision-card giaguaro" data-action="leave-home">
             <div class="decision-head">
               <span>${gs.leaveType === 'scooter_crash' ? '🚑' : gs.leaveType === 'injury' ? '🩹' : '🤒'} Resta a Casa e Ritira Indennità</span>
-              <span class="decision-tag">+${Math.round((gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35) * gs.getEffortMultiplier())} €</span>
+              <span class="decision-tag">+${formatNum(Math.round((gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35) * gs.getEffortMultiplier()))} €</span>
             </div>
             <div class="decision-desc">Ti svegli alle 12:30. Puoi giocare al PC (Rocket League, Console) e scommettere su Pranzo, Merenda e Cena!</div>
           </button>
@@ -148,7 +149,7 @@ export class MorningModal {
               ? `<button type="button" class="decision-card rl" data-action="ferie">
                   <div class="decision-head">
                     <span>🏖️ "Oh raga, ma io c'ho le ferie da fare"</span>
-                    <span class="decision-tag">12:30 · +${Math.round(80 * gs.getEffortMultiplier())} € · Hai ${gs.vacationDays.toFixed(2)}g</span>
+                    <span class="decision-tag">12:30 · +${formatNum(Math.round(80 * gs.getEffortMultiplier()))} € · Hai ${gs.vacationDays.toFixed(2)}g</span>
                   </div>
                   <div class="decision-desc">
                     Usa <strong>1.00 giorno di ferie</strong> accumulate lavorando! Ti godi la giornata a casa, turno pagato e pranzo salvo.
@@ -264,7 +265,7 @@ export class MorningModal {
 
         <div class="morning-summary">
           <div>⏰ Ora attuale: <strong>${gs.clockText}</strong></div>
-          <div>💶 Saldo Berò: <strong>${gs.money} €</strong></div>
+          <div>💶 Saldo Berò: <strong>${formatNum(gs.money)} €</strong></div>
           <div>🔥 Bonus vincite oggi: <strong>+${gs.getPassiveBonusPct()}%</strong></div>
         </div>
 
@@ -286,7 +287,7 @@ export class MorningModal {
             <div class="modal-kicker">Camera del Berò · Sveglia ${gs.clockText}</div>
             <h2 class="modal-title">☀️ Giorno ${gs.dayNumber} · ${gs.weekdayName}</h2>
             <div class="modal-sub">
-              Saldo: <strong>${gs.money} €</strong> · Bonus oggi: <strong>+${gs.getPassiveBonusPct()}%</strong>
+              Saldo: <strong>${formatNum(gs.money)} €</strong> · Bonus oggi: <strong>+${gs.getPassiveBonusPct()}%</strong>
             </div>
           </div>
         </div>

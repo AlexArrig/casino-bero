@@ -1,6 +1,7 @@
 import { GAME_MINUTES } from '../game/GameBalance.js';
 import { CONSOLES } from '../game/ShopCatalog.js';
 import { PEC_NIGHT_TIERS } from '../game/MoneySinkCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class PcModal {
   /**
@@ -89,7 +90,7 @@ export class PcModal {
                       </div>
                     </div>
                     <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${canBook ? '' : 'disabled'}>
-                      ${t.price.toLocaleString('it-IT')} €
+                      ${formatNum(t.price)} €
                     </button>
                   </div>
                 `;
@@ -205,7 +206,7 @@ export class PcModal {
             <div class="shop-item-left">
               <span class="shop-icon">${c.icon}</span>
               <div>
-                <div class="shop-item-title">${c.name} <span class="shop-owned">${c.price} €</span></div>
+                <div class="shop-item-title">${c.name} <span class="shop-owned">${formatNum(c.price)} €</span></div>
                 <div class="shop-item-desc">Comprala al Negozio per giocare a "${c.gameTitle}"</div>
               </div>
             </div>
@@ -222,7 +223,7 @@ export class PcModal {
             <div class="modal-kicker">PC High-End del Berò</div>
             <h2 class="modal-title">🖥️ Postazione & Console</h2>
             <div class="modal-sub">
-              Giorno ${gs.dayNumber} (${gs.clockText}) · Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>
+              Giorno ${gs.dayNumber} (${gs.clockText}) · Saldo: <strong>${formatNum(gs.money)} €</strong>
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
@@ -249,7 +250,7 @@ export class PcModal {
           ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
           ${
             gs.todayFlags?.montyTriggeredToday && !this._log?.includes('DEBUFF MONTY')
-              ? `<div class="result-banner loss"><div class="result-quote">🎙️ <strong>Debuff Monty attivo oggi</strong> (-20% morale${gs.todayFlags.montyLoss ? `, -${gs.todayFlags.montyLoss.toLocaleString('it-IT')} €` : ''}) — "Il Monty mi sta proprio sulle palle"</div></div>`
+              ? `<div class="result-banner loss"><div class="result-quote">🎙️ <strong>Debuff Monty attivo oggi</strong> (-20% morale${gs.todayFlags.montyLoss ? `, -${formatNum(gs.todayFlags.montyLoss)} €` : ''}) — "Il Monty mi sta proprio sulle palle"</div></div>`
               : ''
           }
           ${

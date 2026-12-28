@@ -1,4 +1,5 @@
 import { getJuveExactScoreOdds, JUVE_1X2_ODDS, JUVE_COACH } from '../game/data/juveSquad2026.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const EXACT_PRESETS = [
   [1, 0],
@@ -110,8 +111,8 @@ export class JuveMatchModal {
               🎫 <strong>Bolletta (${r.betLabel} · ${r.betOdds}x):</strong>
               ${
                 r.betWon
-                  ? `<strong style="color:#2ed573">VINTA! +${r.payout.toLocaleString('it-IT')} €</strong> (puntati ${r.betStake.toLocaleString('it-IT')} €)`
-                  : `<strong style="color:#f87171">PERSA</strong> (-${r.betStake.toLocaleString('it-IT')} €)`
+                  ? `<strong style="color:#2ed573">VINTA! +${formatNum(r.payout)} €</strong> (puntati ${formatNum(r.betStake)} €)`
+                  : `<strong style="color:#f87171">PERSA</strong> (-${formatNum(r.betStake)} €)`
               }
             </div>
           `
@@ -143,7 +144,7 @@ export class JuveMatchModal {
         ${betRecapHtml}
 
         <div class="morning-subcard">
-          ⏰ Ora sono le <strong>${gs.clockText}</strong> · Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>. Tutte le attività della casa sono di nuovo sbloccate!
+          ⏰ Ora sono le <strong>${gs.clockText}</strong> · Saldo: <strong>${formatNum(gs.money)} €</strong>. Tutte le attività della casa sono di nuovo sbloccate!
         </div>
 
         <button type="button" class="btn-primary" data-action="close">Torna in Casa</button>
@@ -220,22 +221,22 @@ export class JuveMatchModal {
 
       const allInFallbackHtml =
         gs.money > 0 && gs.money < presets[0]
-          ? `<button type="button" class="stake-btn ${safeStake === gs.money ? 'active' : ''}" data-action="stake" data-val="${gs.money}">ALL-IN (${gs.money} €)</button>`
+          ? `<button type="button" class="stake-btn ${safeStake === gs.money ? 'active' : ''}" data-action="stake" data-val="${gs.money}">ALL-IN (${formatNum(gs.money)} €)</button>`
           : '';
       const stakeHtml =
         this._mode !== 'none'
           ? `
             <div class="juve-stake-box">
               <div class="juve-stake-head">
-                <span>Puntata (max ${maxCap.toLocaleString('it-IT')} € · saldo ${gs.money.toLocaleString('it-IT')} €)</span>
-                <strong>Vincita: +${estWin.toLocaleString('it-IT')} €</strong>
+                <span>Puntata (max ${formatNum(maxCap)} € · saldo ${formatNum(gs.money)} €)</span>
+                <strong>Vincita: +${formatNum(estWin)} €</strong>
               </div>
               <div class="stake-row">
                 ${presets
                   .map(
                     (amt) => `
                     <button type="button" class="stake-btn ${safeStake === amt ? 'active' : ''}" data-action="stake" data-val="${amt}" ${gs.money >= amt ? '' : 'disabled'}>
-                      ${amt.toLocaleString('it-IT')} €
+                      ${formatNum(amt)} €
                     </button>
                   `
                   )
@@ -279,7 +280,7 @@ export class JuveMatchModal {
           ${
             this._mode === 'none'
               ? '📺 Guarda la Partita Gratis (⏱️ +1h45m)'
-              : `📺 Punta ${safeStake.toLocaleString('it-IT')} € (${currentOdds}x) & Guarda la Partita!`
+              : `📺 Punta ${formatNum(safeStake)} € (${currentOdds}x) & Guarda la Partita!`
           }
         </button>
       `;

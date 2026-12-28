@@ -1,4 +1,5 @@
 import { BERO_CARDS, CARD_PACKS, CARD_RARITIES } from '../game/MoneySinkCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class CardsModal {
   /**
@@ -52,7 +53,7 @@ export class CardsModal {
     if (this.tab === 'packs') {
       const pullHtml = this.lastPull
         ? `
-          <div class="shop-section-title">✨ Carte Trovate${this.lastPull.totalRefund > 0 ? ` · Rimborso doppioni: +${this.lastPull.totalRefund} €` : ''}</div>
+          <div class="shop-section-title">✨ Carte Trovate${this.lastPull.totalRefund > 0 ? ` · Rimborso doppioni: +${formatNum(this.lastPull.totalRefund)} €` : ''}</div>
           <div class="cards-pull-grid">
             ${this.lastPull.pulled
               .map(({ card, isDuplicate, refund }) => {
@@ -64,7 +65,7 @@ export class CardsModal {
                     <div class="card-title">${card.name}</div>
                     <div class="card-quote">"${card.quote}"</div>
                     <div class="card-status ${isDuplicate ? 'dup' : 'new'}">
-                      ${isDuplicate ? `Doppione +${refund} €` : '★ NUOVA!'}
+                      ${isDuplicate ? `Doppione +${formatNum(refund)} €` : '★ NUOVA!'}
                     </div>
                   </div>
                 `;
@@ -92,7 +93,7 @@ export class CardsModal {
               data-action="buy-pack"
               data-id="${p.id}"
               ${canBuy ? '' : 'disabled'}
-            >${price.toLocaleString('it-IT')} €</button>
+            >${formatNum(price)} €</button>
           </div>
         `;
       }).join('');
@@ -143,7 +144,7 @@ export class CardsModal {
             <div class="modal-kicker">Collezionismo del Berò</div>
             <h2 class="modal-title">🃏 Bustine & Album Carte</h2>
             <div class="modal-sub">
-              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Album: <strong>${uniqueCount}/${totalCards}</strong>
+              Saldo: <strong>${formatNum(gs.money)} €</strong> · Album: <strong>${uniqueCount}/${totalCards}</strong>
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>

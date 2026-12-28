@@ -1,6 +1,7 @@
 import { AVATAR_ITEMS, AVATAR_SLOTS, getAvatarItem } from '../game/AvatarCatalog.js';
 import { toRoman } from '../game/AscensionCatalog.js';
 import { WARDROBE_ITEM } from '../game/ShopCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -493,7 +494,7 @@ export class WardrobeModal {
             <div>
               <div class="modal-kicker">Camera del Berò · Stile Avatar 3D</div>
               <h2 class="modal-title">🔒 Armadio non ancora acquistato</h2>
-              <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+              <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong></div>
             </div>
             <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
           </div>
@@ -504,7 +505,7 @@ export class WardrobeModal {
             </div>
             <div class="result-actions">
               <button type="button" class="btn-primary" data-action="buy-wardrobe-here" ${canBuy ? '' : 'disabled'}>
-                👔 Compra Armadio (${wPrice.toLocaleString('it-IT')} €)
+                👔 Compra Armadio (${formatNum(wPrice)} €)
               </button>
               <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
             </div>
@@ -561,7 +562,7 @@ export class WardrobeModal {
               : '<span class="shop-bonus">BASE</span>';
           btnHtml = `<button type="button" class="shop-buy-btn play" data-equip="${item.id}">Indossa</button>`;
         } else {
-          btnHtml = `<button type="button" class="shop-buy-btn trophy" data-equip="${item.id}" ${canAfford ? '' : 'disabled'}>${price.toLocaleString('it-IT')} €</button>`;
+          btnHtml = `<button type="button" class="shop-buy-btn trophy" data-equip="${item.id}" ${canAfford ? '' : 'disabled'}>${formatNum(price)} €</button>`;
         }
 
         const unlockLine = lockReason
@@ -591,7 +592,7 @@ export class WardrobeModal {
             <div class="modal-kicker">Stanza Condivisa · Personalizzazione 3D Live</div>
             <h2 class="modal-title">👔 Armadio & Stile del Berò</h2>
             <div class="modal-sub">
-              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Sbloccati: <strong>${colStats.unlocked}/${colStats.total}</strong> · Si conservano tra Prestigio e Ascensione!
+              Saldo: <strong>${formatNum(gs.money)} €</strong> · Sbloccati: <strong>${colStats.unlocked}/${colStats.total}</strong> · Si conservano tra Prestigio e Ascensione!
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>

@@ -12,6 +12,7 @@ import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL } from './entities/MaffucciZone.js';
 import { MaffucciRoute, MAFFUCCI_GATE } from './entities/MaffucciRoute.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
 function createCarpetTexture() {
   const canvas = document.createElement('canvas');
@@ -742,7 +743,7 @@ export class World {
               : '[E] o [Click] Personalizza la tua Jeep Avenger (Colore & Tuning 3D)'
             : isTouch
               ? 'Compra Jeep Avenger (Shop)'
-              : `[E] o [Click] Apri Concessionaria (${gs.getScaledPrice(JEEP_AVENGER.cashPrice).toLocaleString('it-IT')} € cash / ${gs.getScaledPrice(JEEP_AVENGER.financeTotal).toLocaleString('it-IT')} € a rate)`,
+              : `[E] o [Click] Apri Concessionaria (${formatNum(gs.getScaledPrice(JEEP_AVENGER.cashPrice))} € cash / ${formatNum(gs.getScaledPrice(JEEP_AVENGER.financeTotal))} € a rate)`,
       interact: () => this.callbacks.onOpenGarage?.(),
     };
 
@@ -1590,7 +1591,7 @@ export class World {
     ctx.shadowColor = '#f4c44e';
     ctx.shadowBlur = 24;
     ctx.font = '900 118px system-ui, sans-serif';
-    ctx.fillText(`${amount.toLocaleString('it-IT')} €`, canvas.width / 2, 205);
+    ctx.fillText(`${formatNum(amount)} €`, canvas.width / 2, 205);
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#fcd34d';
     ctx.font = '600 34px system-ui, sans-serif';

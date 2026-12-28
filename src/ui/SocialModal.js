@@ -2,6 +2,7 @@ import { ACHIEVEMENTS } from '../game/AchievementsCatalog.js';
 import { toRoman } from '../game/AscensionCatalog.js';
 import { getIsoWeekId } from '../game/ExpansionCatalog.js';
 import { formatRecordScore, RECORD_GAMES } from '../game/RecordsCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 function escapeHtml(text) {
   return String(text)
@@ -120,7 +121,7 @@ export class SocialModal {
                 const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
                 const statValue =
                   this.sort === 'weekly_seed'
-                    ? `+${(entry.profit || 0).toLocaleString('it-IT')} €`
+                    ? `+${formatNum(entry.profit || 0)} €`
                     : this.sort === 'ascension'
                       ? (entry.ascensionLevel || 0) > 0
                         ? `🔱 ${toRoman(entry.ascensionLevel)} · ⭐${entry.prestigeStars || 0}`
@@ -129,7 +130,7 @@ export class SocialModal {
                         ? `🩹 ${entry.daysOff}g a casa`
                         : this.sort === 'giaguaro'
                           ? `🐆 ${entry.giaguaroCount} giaguari`
-                          : `${entry.money.toLocaleString('it-IT')} €`;
+                          : `${formatNum(entry.money)} €`;
                 const ascHtml =
                   (entry.ascensionLevel || 0) > 0
                     ? `<span class="lb-vip-pill" style="background:rgba(56,232,255,0.22);border-color:#38e8ff;color:#e0f7ff">🔱 ${toRoman(entry.ascensionLevel)}</span>`
@@ -162,7 +163,7 @@ export class SocialModal {
           ? `
             <div class="lb-seed-card">
               <span>📅 Settimana ${isoWeek}</span>
-              <span>Il tuo guadagno: <strong>+${(gs.isoWeekProfit || 0).toLocaleString('it-IT')} €</strong></span>
+              <span>Il tuo guadagno: <strong>+${formatNum(gs.isoWeekProfit || 0)} €</strong></span>
             </div>
             ${
               !gs.isSameSeedMode
@@ -250,7 +251,7 @@ export class SocialModal {
               <div class="shop-item-left">
                 <span class="shop-icon">${c.icon}</span>
                 <div style="flex:1">
-                  <div class="shop-item-title">${c.title} <span class="shop-bonus">+${c.rewardEuro} €${c.rewardPack ? ' + PU' : ''}</span></div>
+                  <div class="shop-item-title">${c.title} <span class="shop-bonus">+${formatNum(c.rewardEuro)} €${c.rewardPack ? ' + PU' : ''}</span></div>
                   <div class="shop-item-desc">${c.desc} (${Math.min(c.progress, c.target)}/${c.target})</div>
                   <div class="jeep-progress" style="margin-top:5px"><div class="jeep-progress-bar" style="width:${pct}%"></div></div>
                 </div>
@@ -344,7 +345,7 @@ export class SocialModal {
             <div class="shop-item-left">
               <span class="shop-icon">${a.icon}</span>
               <div>
-                <div class="shop-item-title">${a.name} <span class="shop-bonus">+${a.reward} €</span></div>
+                <div class="shop-item-title">${a.name} <span class="shop-bonus">+${formatNum(a.reward)} €</span></div>
                 <div class="shop-item-desc">${a.desc}</div>
               </div>
             </div>

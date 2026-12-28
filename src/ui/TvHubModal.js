@@ -1,4 +1,5 @@
 import { getNextCalendarHighlight } from '../game/ExpansionCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class TvHubModal {
   /**
@@ -119,8 +120,8 @@ export class TvHubModal {
         bodyHtml = `
           ${this._schedinaMsg ? `<div class="result-banner ${this._schedinaTone}"><div class="result-quote">${this._schedinaMsg}</div></div>` : ''}
           <div class="morning-subcard">
-            🎟️ <strong>Schedina Settimana ${sched.weekNum}</strong> · Puntata: <strong>${tk.stake} €</strong> · Quota totale: <strong>${tk.totalOdds}x</strong>
-            ${tk.resolved ? (tk.won ? `<br/>🎉 <strong>VINTA (+${tk.payout.toLocaleString('it-IT')} €)!</strong>` : '<br/>😅 Non presa stavolta.') : '<br/>Si riscuote Domenica dalle 18:00!'}
+            🎟️ <strong>Schedina Settimana ${sched.weekNum}</strong> · Puntata: <strong>${formatNum(tk.stake)} €</strong> · Quota totale: <strong>${tk.totalOdds}x</strong>
+            ${tk.resolved ? (tk.won ? `<br/>🎉 <strong>VINTA (+${formatNum(tk.payout)} €)!</strong>` : '<br/>😅 Non presa stavolta.') : '<br/>Si riscuote Domenica dalle 18:00!'}
           </div>
           <div class="shop-list">${rows}</div>
           ${
@@ -177,15 +178,15 @@ export class TvHubModal {
           <div class="shop-list">${fixturesHtml}</div>
           <div class="stake-section">
             <div class="stake-header">
-              <span>Puntata: <strong>${this._stake.toLocaleString('it-IT')} €</strong></span>
-              <span>${allPicked ? `Quota ${finalOdds}x → <strong>+${potWin.toLocaleString('it-IT')} €</strong>` : 'Scegli 3 segni'}</span>
+              <span>Puntata: <strong>${formatNum(this._stake)} €</strong></span>
+              <span>${allPicked ? `Quota ${finalOdds}x → <strong>+${formatNum(potWin)} €</strong>` : 'Scegli 3 segni'}</span>
             </div>
             <div class="stake-row">
               ${gs
                 .getGameBetPresets()
                 .map(
                   (amt) =>
-                    `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+                    `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`
                 )
                 .join('')}
             </div>
@@ -203,7 +204,7 @@ export class TvHubModal {
           <div>
             <div class="modal-kicker">Camera del Berò · ⏰ ${gs.clockText}</div>
             <h2 class="modal-title">📺 TV del Berò</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong></div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
@@ -255,7 +256,7 @@ export class TvHubModal {
           const res = this.gameState.resolveWeekendSchedina();
           this._schedinaMsg = res.ok
             ? res.won
-              ? `🎉 PRESA! Hai incassato +${res.payout.toLocaleString('it-IT')} €!`
+              ? `🎉 PRESA! Hai incassato +${formatNum(res.payout)} €!`
               : '😅 Non è andata stavolta!'
             : res.message;
           this._schedinaTone = res.won ? 'win' : 'loss';

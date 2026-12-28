@@ -8,6 +8,7 @@ import {
   VACATIONS,
   VIP_TITLES,
 } from '../game/MoneySinkCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 function buildSparklineSvg(history) {
   const pts = history.length >= 2 ? history : [100, 100];
@@ -105,7 +106,7 @@ export class LifestyleModal {
           <div>
             <div class="modal-kicker">Crypto del Bar · Mercato Vivo</div>
             <div class="polpo-price">
-              ${p.price.toLocaleString('it-IT')} €
+              ${formatNum(p.price)} €
               <span class="polpo-delta ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${deltaPct}%</span>
             </div>
           </div>
@@ -120,8 +121,8 @@ export class LifestyleModal {
 
         <div class="morning-summary">
           <div>Wallet: <strong>${p.holdings.toFixed(2)} POLPO</strong></div>
-          <div>Valore netto: <strong>${netValue.toLocaleString('it-IT')} €</strong></div>
-          <div>P/L: <strong style="color:${pl >= 0 ? '#2ed573' : '#ff6b81'}">${pl >= 0 ? '+' : ''}${pl.toLocaleString('it-IT')} €</strong></div>
+          <div>Valore netto: <strong>${formatNum(netValue)} €</strong></div>
+          <div>P/L: <strong style="color:${pl >= 0 ? '#2ed573' : '#ff6b81'}">${pl >= 0 ? '+' : ''}${formatNum(pl)} €</strong></div>
         </div>
 
         <div class="shop-section-title">💸 Compra PolpoCoin (${feeRate === 0 ? '0% commissioni — Socio del Polpo ⭐2!' : `${Math.round(feeRate * 100)}% commissione del Polpo`})</div>
@@ -129,14 +130,14 @@ export class LifestyleModal {
           <button type="button" class="stake-btn" data-action="polpo-buy" data-val="100" ${gs.money >= 100 ? '' : 'disabled'}>100 €</button>
           <button type="button" class="stake-btn" data-action="polpo-buy" data-val="500" ${gs.money >= 500 ? '' : 'disabled'}>500 €</button>
           <button type="button" class="stake-btn" data-action="polpo-buy" data-val="2000" ${gs.money >= 2000 ? '' : 'disabled'}>2.000 €</button>
-          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${quarterBal}" ${gs.money >= 50 ? '' : 'disabled'}>25% (${quarterBal.toLocaleString('it-IT')}€)</button>
+          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${quarterBal}" ${gs.money >= 50 ? '' : 'disabled'}>25% (${formatNum(quarterBal)}€)</button>
         </div>
 
         <div class="shop-section-title">💰 Vendi PolpoCoin</div>
         <div class="polpo-sell-row">
           <button type="button" class="shop-buy-btn" data-action="polpo-sell" data-frac="0.25" ${p.holdings > 0.001 ? '' : 'disabled'}>Vendi 25%</button>
           <button type="button" class="shop-buy-btn" data-action="polpo-sell" data-frac="0.5" ${p.holdings > 0.001 ? '' : 'disabled'}>Vendi 50%</button>
-          <button type="button" class="shop-buy-btn trophy" data-action="polpo-sell" data-frac="1" ${p.holdings > 0.001 ? '' : 'disabled'}>Tutto (${netValue.toLocaleString('it-IT')} €)</button>
+          <button type="button" class="shop-buy-btn trophy" data-action="polpo-sell" data-frac="1" ${p.holdings > 0.001 ? '' : 'disabled'}>Tutto (${formatNum(netValue)} €)</button>
         </div>
       `;
     } else if (this.tab === 'bills') {
@@ -157,15 +158,15 @@ export class LifestyleModal {
                 <div class="shop-item-desc">
                   ${
                     gamingDue > 0
-                      ? `SCADUTA: bonus Camera/PC in pausa finché non saldi! (Prossima: ${nextGaming} €/sett)`
-                      : `Tutto pagato ✓ · Prossima Domenica: ${nextGaming} € (sale con gli upgrade in Camera)`
+                      ? `SCADUTA: bonus Camera/PC in pausa finché non saldi! (Prossima: ${formatNum(nextGaming)} €/sett)`
+                      : `Tutto pagato ✓ · Prossima Domenica: ${formatNum(nextGaming)} € (sale con gli upgrade in Camera)`
                   }
                 </div>
               </div>
             </div>
             ${
               gamingDue > 0
-                ? `<button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="gaming" ${gs.money >= gamingDue ? '' : 'disabled'}>Paga ${gamingDue} €</button>`
+                ? `<button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="gaming" ${gs.money >= gamingDue ? '' : 'disabled'}>Paga ${formatNum(gamingDue)} €</button>`
                 : `<span class="shop-badge-owned">OK ✓</span>`
             }
           </div>
@@ -181,15 +182,15 @@ export class LifestyleModal {
                       <div class="shop-item-desc">
                         ${
                           jeepDue > 0
-                            ? `SCADUTA: bonus Jeep (+15%) in pausa finché non saldi! (Prossima: ${nextJeep} €/sett)`
-                            : `In regola ✓ · Prossima Domenica: ${nextJeep} €`
+                            ? `SCADUTA: bonus Jeep (+15%) in pausa finché non saldi! (Prossima: ${formatNum(nextJeep)} €/sett)`
+                            : `In regola ✓ · Prossima Domenica: ${formatNum(nextJeep)} €`
                         }
                       </div>
                     </div>
                   </div>
                   ${
                     jeepDue > 0
-                      ? `<button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="jeep" ${gs.money >= jeepDue ? '' : 'disabled'}>Paga ${jeepDue} €</button>`
+                      ? `<button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="jeep" ${gs.money >= jeepDue ? '' : 'disabled'}>Paga ${formatNum(jeepDue)} €</button>`
                       : `<span class="shop-badge-owned">OK ✓</span>`
                   }
                 </div>
@@ -207,7 +208,7 @@ export class LifestyleModal {
                       <div class="shop-item-desc">Il doppio del solito, numero verde che non risponde… ma se non paghi ti staccano la luce del PC.</div>
                     </div>
                   </div>
-                  <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="scam" ${gs.money >= gs.bills.scamDue ? '' : 'disabled'}>Paga ${gs.bills.scamDue} €</button>
+                  <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="scam" ${gs.money >= gs.bills.scamDue ? '' : 'disabled'}>Paga ${formatNum(gs.bills.scamDue)} €</button>
                 </div>`
               : ''
           }
@@ -222,7 +223,7 @@ export class LifestyleModal {
                       <div class="shop-item-desc">Il medico è passato mentre eri in gita. Il Capo della Serra lo sa già…</div>
                     </div>
                   </div>
-                  <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="inps" ${gs.money >= gs.bills.inpsFineDue ? '' : 'disabled'}>Paga ${gs.bills.inpsFineDue} €</button>
+                  <button type="button" class="btn-danger strong" style="width:auto" data-action="pay-bill" data-bill="inps" ${gs.money >= gs.bills.inpsFineDue ? '' : 'disabled'}>Paga ${formatNum(gs.bills.inpsFineDue)} €</button>
                 </div>`
               : ''
           }
@@ -244,7 +245,7 @@ export class LifestyleModal {
               </div>
             </div>
             <button type="button" class="shop-buy-btn" data-action="day-trip" data-id="${t.id}" ${tripCan.ok && gs.money >= price ? '' : 'disabled'}>
-              ${price.toLocaleString('it-IT')} €
+              ${formatNum(price)} €
             </button>
           </div>`;
       }).join('');
@@ -253,7 +254,7 @@ export class LifestyleModal {
           <div class="boss-call">
             <div class="boss-call-head">📞 Chiamata in arrivo · <strong>Capo della Serra</strong></div>
             <div class="boss-call-quote">"Nicola! Lo sapevo che andavi a donnine.."</div>
-            <div class="boss-call-sub">🚨 Mentre eri a ${this._tripResult.trip.place} è passato il medico dell’INPS: multa di <strong>${this._tripResult.fine.toLocaleString('it-IT')} €</strong> da pagare nelle Bollette.</div>
+            <div class="boss-call-sub">🚨 Mentre eri a ${this._tripResult.trip.place} è passato il medico dell’INPS: multa di <strong>${formatNum(this._tripResult.fine)} €</strong> da pagare nelle Bollette.</div>
           </div>`
         : this._tripResult
           ? `<div class="result-banner win"><div class="result-quote">${this._tripResult.trip.icon} Rientrato da ${this._tripResult.trip.place}: morale +${this._tripResult.trip.bonusPct}% per il resto della giornata!</div></div>`
@@ -272,7 +273,7 @@ export class LifestyleModal {
               </div>
             </div>
             <button type="button" class="shop-buy-btn trophy" data-action="book-vac" data-id="${v.id}" ${canBuy ? '' : 'disabled'}>
-              ${price.toLocaleString('it-IT')} €
+              ${formatNum(price)} €
             </button>
           </div>
         `;
@@ -304,7 +305,7 @@ export class LifestyleModal {
             <div class="modal-kicker">${head.kicker}</div>
             <h2 class="modal-title">${head.title}</h2>
             <div class="modal-sub">
-              Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong>${totalBills > 0 ? ` · <span style="color:#ff8ca3">⚠️ Bollette: ${totalBills} €</span>` : ''}
+              Saldo: <strong>${formatNum(gs.money)} €</strong>${totalBills > 0 ? ` · <span style="color:#ff8ca3">⚠️ Bollette: ${formatNum(totalBills)} €</span>` : ''}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
@@ -360,7 +361,7 @@ export class LifestyleModal {
           ${
             active
               ? `<span class="shop-badge-owned">ATTIVO ✓</span>`
-              : `<button type="button" class="shop-buy-btn ${owned ? '' : 'trophy'}" data-action="vip-title" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Indossa' : `${price.toLocaleString('it-IT')} €`}</button>`
+              : `<button type="button" class="shop-buy-btn ${owned ? '' : 'trophy'}" data-action="vip-title" data-id="${t.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Indossa' : `${formatNum(price)} €`}</button>`
           }
         </div>
       `;
@@ -382,7 +383,7 @@ export class LifestyleModal {
         ${
           roundDone
             ? `<span class="shop-badge-owned">OFFERTO ✓</span>`
-            : `<button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= roundPrice ? '' : 'disabled'}>${roundPrice.toLocaleString('it-IT')} €</button>`
+            : `<button type="button" class="shop-buy-btn trophy" data-action="offer-round" ${gs.money >= roundPrice ? '' : 'disabled'}>${formatNum(roundPrice)} €</button>`
         }
       </div>
 
@@ -392,14 +393,14 @@ export class LifestyleModal {
           <div class="shop-item-left">
             <span class="shop-icon">🎡</span>
             <div>
-              <div class="shop-item-title">Ruota della Fortuna VIP (1/sett.) <span class="shop-bonus">fino a ${wheelTop.toLocaleString('it-IT')} €!</span></div>
-              <div class="shop-item-desc">Puntata ${wheelCost.toLocaleString('it-IT')} € (⏱️ +${GAME_MINUTES.vipWheel}m): vinci premi platino o kit Power-Up!${rankInlineHtml(gs, 'vipWheel')}</div>
+              <div class="shop-item-title">Ruota della Fortuna VIP (1/sett.) <span class="shop-bonus">fino a ${formatNum(wheelTop)} €!</span></div>
+              <div class="shop-item-desc">Puntata ${formatNum(wheelCost)} € (⏱️ +${GAME_MINUTES.vipWheel}m): vinci premi platino o kit Power-Up!${rankInlineHtml(gs, 'vipWheel')}</div>
             </div>
           </div>
           ${
             !vipWheelReady
               ? `<span class="shop-badge-owned">GIRATA ✓</span>`
-              : `<button type="button" class="shop-buy-btn trophy" data-action="vip-wheel" ${ready && gs.money >= wheelCost ? '' : 'disabled'}>${wheelCost.toLocaleString('it-IT')} €</button>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="vip-wheel" ${ready && gs.money >= wheelCost ? '' : 'disabled'}>${formatNum(wheelCost)} €</button>`
           }
         </div>
 
@@ -407,7 +408,7 @@ export class LifestyleModal {
           <div class="shop-item-left">
             <span class="shop-icon">💎</span>
             <div>
-              <div class="shop-item-title">Tavolo High-Roller (1/giorno · ${hrBet.toLocaleString('it-IT')} €)</div>
+              <div class="shop-item-title">Tavolo High-Roller (1/giorno · ${formatNum(hrBet)} €)</div>
               <div class="shop-item-desc">Colpo secco da veri ricchi (⏱️ +${GAME_MINUTES.vipHighRoller}m): Colore (${hrColor}x) o ${gs.hasMasterPerk('vipHighRoller') ? 'Doppio Numero ✌️' : 'Numero Secco'} (${hrNumber}x)!${rankInlineHtml(gs, 'vipHighRoller')}</div>
             </div>
           </div>

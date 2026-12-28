@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.45.0`
+- **Versione attuale:** `v5.45.1`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.45.0) + script build/deploy
+├── package.json                  # Versione corrente (5.45.1) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── public/                       # Audio soundtrack MP3, emblema SSL, asset statici
 ├── canzoni-nuove/                # Cartella di appoggio: MP3 da aggiungere alla Radio (non versionati)
@@ -119,7 +119,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
     │   │   └── maffucciRoute.js   # Vie, edifici e serre da OpenStreetMap in metri relativi (niente GPS né nomi)
     │   ├── utils/
     │   │   ├── BannerTextureBuilder.js # Generatore texture 3D HD stile casinò Art-Deco per tutti i banner
-    │   │   └── MoneyFormat.js    # Cifre del Berò (`v5.45.0`): `formatMoney`/`formatCompact`/`formatInt`, scala lunga `MONEY_UNITS` (Mln, Mld, Bln, Bld, Trl, Trd, Qdl, Qdd, Qnl, Qnd, poi ×10^n)
+    │   │   └── MoneyFormat.js    # Cifre del Berò (`v5.45.0`): `formatNum` (usato in tutta la UI, `v5.45.1`) /`formatMoney`/`formatCompact`/`formatInt`, scala lunga `MONEY_UNITS` (Mln, Mld, Bln, Bld, Trl, Trd, Qdl, Qdd, Qnl, Qnd, poi ×10^n)
     │   └── entities/
     │       ├── Player.js             # Controller FPS, stamina, salto, raycaster con check visibilità gerarchica
     │       ├── RemotePlayersManager.js # Avatar 3D low-poly animati, nametag live, corona P5, aura Ascensione, wave
@@ -244,7 +244,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 
 ### ✅ Fase 3 — Completata (`v5.5.0`)
 - **Emote 3D (tasti `1–5` + bottone HUD `😄 Emote`):** `wave` (👋 Saluta), `cheer` (🎉 Esulta), `monty` (😤 Il Monty), `giaguaro` (🐆 Giaguaro), `dance` (🕺 Balletto) con animazioni 3D dedicate su braccia/gambe/testa/corpo e fumetto live sopra la testa.
-- **Coriandoli Live:** broadcast `{ type: 'celebrate', label }` (max 80 caratteri) — esplodono coriandoli 3D sopra l'avatar dell'amico in stanza. Dalla `v5.45.0` parte solo dall'evento `bigWin` di `gameState._maybeAnnounceBigWin` (chiamato da `recordLedger`): gioco, moltiplicatore e vincita netta, se il moltiplicatore supera `minMult` del gioco (4 di base, Poker 2 sull'uscita dal tavolo, Blackjack 2,5, Piatti 6) oppure il guadagno supera 5 × la puntata più alta; il vecchio "Colpaccio al Casinò" sull'evento `confetti` è tolto. Le cifre usano `formatMoney` di `utils/MoneyFormat.js` (sotto il milione intere col punto delle migliaia, poi 3 cifre significative + sigla: "80 Mld €"); i circa 260 `toLocaleString('it-IT')` della UI sono da passare lì in un prossimo aggiornamento.
+- **Coriandoli Live:** broadcast `{ type: 'celebrate', label }` (max 80 caratteri) — esplodono coriandoli 3D sopra l'avatar dell'amico in stanza. Dalla `v5.45.0` parte solo dall'evento `bigWin` di `gameState._maybeAnnounceBigWin` (chiamato da `recordLedger`): gioco, moltiplicatore e vincita netta, se il moltiplicatore supera `minMult` del gioco (4 di base, Poker 2 sull'uscita dal tavolo, Blackjack 2,5, Piatti 6) oppure il guadagno supera 5 × la puntata più alta; il vecchio "Colpaccio al Casinò" sull'evento `confetti` è tolto. Le cifre usano `formatMoney` di `utils/MoneyFormat.js` (sotto il milione intere col punto delle migliaia, poi 3 cifre significative + sigla: "80 Mld €"); dalla `v5.45.1` tutta la UI usa `formatNum(valore)` al posto di `valore.toLocaleString('it-IT')` (e anche le cifre scritte senza formato prima di "€"): sotto il milione come prima ma col punto delle migliaia anche a 4 cifre, dal milione le sigle; le date passano intatte. Nuove cifre in UI: sempre `formatNum`, mai `toLocaleString('it-IT')`.
 - **Emote in terza persona (`v5.45.0`):** `triggerLocalEmote` in `main.js` chiama `remotePlayers.playSelfEmote(dati, emote)` (avatar `SELF_ID` `__self__`: niente radar, niente ispezione, visibile solo durante l'emote, 5 s) e `player.startThirdPerson(sec)`: telecamera orbitale (`_orbitYaw`/`_orbitPitch` col mouse, fino a 3,2 m, si accorcia contro i collider con `resolveCollisions`); muoversi la chiude (`onThirdPersonEnd` → `stopSelfEmote`). Le emote partono anche in Modalità Solo, l'invio agli altri solo se la lobby è connessa.
 - **Scheda Ispezione Amici (`PlayerInspectModal.js`):** puntando un amico `[E]` / Click si apre il profilo live (saldo, giorno, playtime, Jeep, obiettivi, stile) con azioni live: `👋 Saluta`, `🍻 Offri un Giro al Bar` (`toast_round` con coriandoli in sala) e `🎉 Esulta`.
 

@@ -1,3 +1,4 @@
+import { formatNum } from './utils/MoneyFormat.js';
 // Catalogo condiviso dei Record di Gruppo (Hall of Fame su D1) e delle categorie Estratto Conto
 
 export const RECORD_GAMES = [
@@ -27,9 +28,9 @@ export function getRecordGameMeta(gameId) {
 export function formatRecordScore(gameId, score) {
   const meta = getRecordGameMeta(gameId);
   const val = Math.round(Number(score) || 0);
-  if (meta.unit === 'pt') return `${val.toLocaleString('it-IT')} pt`;
+  if (meta.unit === 'pt') return `${formatNum(val)} pt`;
   if (meta.unit === 'x') return `${Number(score).toFixed(2)}x`;
-  return `${val.toLocaleString('it-IT')} €`;
+  return `${formatNum(val)} €`;
 }
 
 export const LEDGER_CATEGORIES = [

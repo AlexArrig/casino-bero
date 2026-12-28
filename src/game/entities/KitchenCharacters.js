@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 import { RANKED_GAMES } from '../GameBalance.js';
+import { formatNum } from '../utils/MoneyFormat.js';
 
 function createBoardTexture(title, subtitle, accentHex) {
   return createHdBannerTexture({
@@ -543,8 +544,8 @@ export class KitchenExtras {
       ctx.fillStyle = '#2ed573';
       ctx.font = 'bold 24px monospace';
       ctx.textAlign = 'right';
-      const eur = Math.round(Number(entry.money) || 0).toLocaleString('it-IT');
-      ctx.fillText(`${eur} €`, 546, ry + 22);
+      const eur = formatNum(Math.round(Number(entry.money) || 0));
+      ctx.fillText(`${formatNum(eur)} €`, 546, ry + 22);
     }
 
     // === COLONNA DESTRA: CONTATORI VINCITE LIVE & JACKPOT SALA ===
@@ -571,7 +572,7 @@ export class KitchenExtras {
     ctx.strokeRect(610, 164, 362, 66);
     ctx.fillStyle = '#ffe082';
     ctx.font = 'bold 38px monospace';
-    ctx.fillText(`${rollingJackpot.toLocaleString('it-IT')} €`, 791, 198);
+    ctx.fillText(`${formatNum(rollingJackpot)} €`, 791, 198);
 
     // 3 Righe live: Saldo attuale, Vincite totali, Miglior Record giochi
     const rec = gameState?.personalRecords || {};
@@ -579,12 +580,12 @@ export class KitchenExtras {
       .map(([k, v]) => ({ id: k, score: Number(v?.score) || 0 }))
       .sort((a, b) => b.score - a.score)[0];
     const bestLabel = topRecEntry && topRecEntry.score > 0
-      ? `${topRecEntry.id.toUpperCase()}: ${topRecEntry.score.toLocaleString('it-IT')}`
+      ? `${topRecEntry.id.toUpperCase()}: ${formatNum(topRecEntry.score)}`
       : 'PRONTO A SBANCARE!';
 
     const statCards = [
-      ['💰 TUO SALDO LIVE', `${liveBalance.toLocaleString('it-IT')} €`, '#38e8ff'],
-      ['🔥 VINCITE TOTALI', `${totalWon.toLocaleString('it-IT')} €`, '#2ed573'],
+      ['💰 TUO SALDO LIVE', `${formatNum(liveBalance)} €`, '#38e8ff'],
+      ['🔥 VINCITE TOTALI', `${formatNum(totalWon)} €`, '#2ed573'],
       ['🏅 RECORD MIGLIORE', bestLabel, '#f4c44e'],
     ];
     for (let i = 0; i < statCards.length; i += 1) {

@@ -2,6 +2,7 @@ import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
 import { LEDGER_CATEGORIES } from '../game/RecordsCatalog.js';
 import { UI_SCALE_BOUNDS } from '../core/SettingsManager.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 function buildNetWorthSvg(history, currentDay, currentMoney) {
   const pts = [...(Array.isArray(history) ? history : [])];
@@ -39,7 +40,7 @@ function buildNetWorthSvg(history, currentDay, currentMoney) {
     <div class="ledger-chart-box">
       <div class="ledger-chart-head">
         <span>📈 Patrimonio (ultimi ${pts.length} giorni)</span>
-        <strong style="color:${color}">Max: ${maxV.toLocaleString('it-IT')} €</strong>
+        <strong style="color:${color}">Max: ${formatNum(maxV)} €</strong>
       </div>
       <svg viewBox="0 0 ${w} ${h}" class="polpo-chart">
         <polygon points="${area}" fill="${up ? 'rgba(46,213,115,0.16)' : 'rgba(255,92,124,0.16)'}" />
@@ -150,7 +151,7 @@ export class PhoneModal {
               <div class="modal-kicker">Smartphone del Berò · ⏱️ Tempo di gioco: <strong data-ref="phonePlaytimeHeader">${gs.getFormattedPlaytime()}</strong></div>
               <h2 class="modal-title">📱 Le tue App</h2>
               <div class="modal-sub">
-                Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Bonus: <strong>+${gs.getPassiveBonusPct()}%</strong>
+                Saldo: <strong>${formatNum(gs.money)} €</strong> · Bonus: <strong>+${gs.getPassiveBonusPct()}%</strong>
               </div>
             </div>
             <button type="button" class="modal-close" data-action="close">✕</button>
@@ -184,7 +185,7 @@ export class PhoneModal {
             <div>
               <div class="modal-kicker">Smartphone del Berò · Cartella</div>
               <h2 class="modal-title">${folder.icon} ${folder.label}</h2>
-              <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong></div>
+              <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong></div>
             </div>
             <button type="button" class="modal-close" data-action="back">←</button>
           </div>
@@ -222,11 +223,11 @@ export class PhoneModal {
                       <span class="ledger-icon">${r.icon}</span>
                       <div>
                         <strong>${r.label}</strong>
-                        <small>${r.plays} giocate · Puntati ${r.spent.toLocaleString('it-IT')} € · Incassati ${r.won.toLocaleString('it-IT')} €</small>
+                        <small>${r.plays} giocate · Puntati ${formatNum(r.spent)} € · Incassati ${formatNum(r.won)} €</small>
                       </div>
                     </div>
                     <strong class="ledger-net ${r.net >= 0 ? 'pos' : 'neg'}">
-                      ${r.net >= 0 ? '+' : ''}${r.net.toLocaleString('it-IT')} €
+                      ${r.net >= 0 ? '+' : ''}${formatNum(r.net)} €
                     </strong>
                   </div>
                 `
@@ -239,7 +240,7 @@ export class PhoneModal {
             <div>
               <div class="modal-kicker">Banca della Versilia · Giorno ${gs.dayNumber}</div>
               <h2 class="modal-title">📊 Estratto Conto del Berò</h2>
-              <div class="modal-sub">Saldo attuale: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Bilancio giochi: <strong style="color:${totalNet >= 0 ? '#2ed573' : '#ff6b81'}">${totalNet >= 0 ? '+' : ''}${totalNet.toLocaleString('it-IT')} €</strong></div>
+              <div class="modal-sub">Saldo attuale: <strong>${formatNum(gs.money)} €</strong> · Bilancio giochi: <strong style="color:${totalNet >= 0 ? '#2ed573' : '#ff6b81'}">${totalNet >= 0 ? '+' : ''}${formatNum(totalNet)} €</strong></div>
             </div>
             <button type="button" class="modal-close" data-action="back">←</button>
           </div>
@@ -250,12 +251,12 @@ export class PhoneModal {
               <div class="ledger-hl good">
                 <span>🟢 Miniera d’Oro</span>
                 <strong>${best ? `${best.icon} ${best.label}` : 'Nessuna ancora'}</strong>
-                <small>${best ? `+${best.net.toLocaleString('it-IT')} €` : '—'}</small>
+                <small>${best ? `+${formatNum(best.net)} €` : '—'}</small>
               </div>
               <div class="ledger-hl bad">
                 <span>🔴 Pozzo Senza Fondo</span>
                 <strong>${worst ? `${worst.icon} ${worst.label}` : 'Tutto in attivo!'}</strong>
-                <small>${worst ? `${worst.net.toLocaleString('it-IT')} €` : 'Bravo Berò!'}</small>
+                <small>${worst ? `${formatNum(worst.net)} €` : 'Bravo Berò!'}</small>
               </div>
             </div>
 
@@ -504,8 +505,8 @@ export class PhoneModal {
       sleep: { id: 'sleep', icon: '🌙', label: 'Dormi', sub: `Vai a G${gs.dayNumber + 1}` },
       shop: { id: 'shop', icon: '🛋️', label: 'Negozio', sub: 'Upgrade & Spesa' },
       wardrobe: { id: 'wardrobe', icon: '👔', label: 'Armadio', sub: gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio', badge: gs.hasWardrobe ? '' : 'SHOP', soft: true },
-      polpo: { id: 'polpo', icon: '🐙', label: 'PolpoCoin', sub: `${gs.polpo.price} €` },
-      bills: { id: 'bills', icon: '🧾', label: 'Bollette', sub: billsDue > 0 ? `${billsDue} €` : 'Tutto pagato ✓', badge: billsDue > 0 ? 'PAGA!' : '', warn: billsDue > 0 },
+      polpo: { id: 'polpo', icon: '🐙', label: 'PolpoCoin', sub: `${formatNum(gs.polpo.price)} €` },
+      bills: { id: 'bills', icon: '🧾', label: 'Bollette', sub: billsDue > 0 ? `${formatNum(billsDue)} €` : 'Tutto pagato ✓', badge: billsDue > 0 ? 'PAGA!' : '', warn: billsDue > 0 },
       cards: { id: 'cards', icon: '🃏', label: 'Carte', sub: `Album ${cardsUnique}/16` },
       vip: vipOpen
         ? { id: 'vip', icon: '🎰', label: 'Sala VIP', sub: gs.hasGroupRoundToday() ? '🍻 Piatti ×2 oggi' : 'Ruota, Titoli, Giro', badge: gs.canPlayPolpoInvitational() ? 'TORNEO!' : '' }

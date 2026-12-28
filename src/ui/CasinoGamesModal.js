@@ -103,6 +103,7 @@ function scoreHand(cards) {
 }
 
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 export class CasinoGamesModal {
   /**
@@ -286,12 +287,12 @@ export class CasinoGamesModal {
     const stakesHtml = presets
       .map(
         (amt) =>
-          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || isSpinning ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+          `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt || isSpinning ? 'disabled' : ''}>${formatNum(amt)} €</button>`
       )
       .join('');
     const allInFallbackHtml =
       gs.money > 0 && gs.money < presets[0]
-        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${isSpinning ? 'disabled' : ''}>ALL-IN (${gs.money} €)</button>`
+        ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin" ${isSpinning ? 'disabled' : ''}>ALL-IN (${formatNum(gs.money)} €)</button>`
         : '';
 
     const maxBalls = rouletteBallsForRank(gs.getGameRank('roulette'));
@@ -333,7 +334,7 @@ export class CasinoGamesModal {
 
     const spinLabel =
       balls > 1
-        ? `🎡 Lancia ${balls} Palline (${(validStake * balls).toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette * balls}m)`
+        ? `🎡 Lancia ${balls} Palline (${formatNum(validStake * balls)} € · ⏱️ +${GAME_MINUTES.roulette * balls}m)`
         : `🎡 Lancia la Pallina (⏱️ +${GAME_MINUTES.roulette}m)`;
 
     const recordsKey = 'roulette';
@@ -341,9 +342,9 @@ export class CasinoGamesModal {
       <div class="modal-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.roulette}m/pallina${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${formatNum(maxCap)} € · ⏱️ +${GAME_MINUTES.roulette}m/pallina${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}</div>
             <h2 class="modal-title">🎡 Roulette della Friggitora</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-casino-records', this._showRecords, isSpinning)}
@@ -363,8 +364,8 @@ export class CasinoGamesModal {
               : `
                 <div class="stake-section game-action-bar">
                   <div class="stake-header">
-                    <span>Puntata a pallina: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
-                    <span>Max tavolo: ${maxCap.toLocaleString('it-IT')} €</span>
+                    <span>Puntata a pallina: <strong>${formatNum(validStake)} €</strong></span>
+                    <span>Max tavolo: ${formatNum(maxCap)} €</span>
                   </div>
                   <div class="stake-row">
                     ${stakesHtml}
@@ -597,13 +598,13 @@ export class CasinoGamesModal {
         won: totalWon >= spent,
         landed,
         text: isJackpot
-          ? `SOGNO DEL BERÒ! ${many} (${shownMult}x${merc}): +${totalWon.toLocaleString('it-IT')} €!`
-          : `${many} (${shownMult}x${merc})! Incassi +${totalWon.toLocaleString('it-IT')} €${landed.length > 1 ? ` · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €` : ''}!`,
+          ? `SOGNO DEL BERÒ! ${many} (${shownMult}x${merc}): +${formatNum(totalWon)} €!`
+          : `${many} (${shownMult}x${merc})! Incassi +${formatNum(totalWon)} €${landed.length > 1 ? ` · netto ${net >= 0 ? '+' : ''}${formatNum(net)} €` : ''}!`,
       };
       const cz = gs.takeCrazyBonus?.('roulette');
       if (cz) {
         const r = this._rouletteResult;
-        r.text = `${r.text.replace(`+${totalWon.toLocaleString('it-IT')} €`, `+${(totalWon + cz.extra).toLocaleString('it-IT')} €`)} ${cz.text}`;
+        r.text = `${r.text.replace(`+${formatNum(totalWon)} €`, `+${formatNum(totalWon + cz.extra)} €`)} ${cz.text}`;
         r.won = true;
       }
     } else {
@@ -611,7 +612,7 @@ export class CasinoGamesModal {
       this._rouletteResult = {
         won: false,
         landed,
-        text: `Niente da fare stavolta (-${spent.toLocaleString('it-IT')} €), gira ancora!`,
+        text: `Niente da fare stavolta (-${formatNum(spent)} €), gira ancora!`,
       };
     }
     gs.advanceClock(GAME_MINUTES.roulette * landed.length);
@@ -955,12 +956,12 @@ export class CasinoGamesModal {
       const stakesHtml = presets
         .map(
           (amt) =>
-            `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+            `<button type="button" class="stake-btn ${validStake === amt ? 'active' : ''}" data-action="stake" data-amt="${amt}" ${gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`
         )
         .join('');
       const allInFallbackHtml =
         gs.money > 0 && gs.money < presets[0]
-          ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin">ALL-IN (${gs.money} €)</button>`
+          ? `<button type="button" class="stake-btn ${validStake === gs.money ? 'active' : ''}" data-action="stake" data-amt="allin">ALL-IN (${formatNum(gs.money)} €)</button>`
           : '';
       const handBtns = Array.from({ length: maxHands }, (_, i) => i + 1)
         .map(
@@ -969,12 +970,12 @@ export class CasinoGamesModal {
         )
         .join('');
       const handsHtml = maxHands > 1 ? `<div class="multi-count-row"><span>🃏 Mani insieme:</span>${handBtns}</div>` : '';
-      const dealCost = hands > 1 ? `${hands} mani · ${(validStake * hands).toLocaleString('it-IT')} € · ` : '';
+      const dealCost = hands > 1 ? `${hands} mani · ${formatNum(validStake * hands)} € · ` : '';
       bjBody = `
         <div class="stake-section game-action-bar">
           <div class="stake-header">
-            <span>Puntata mano: <strong>${validStake.toLocaleString('it-IT')} €</strong></span>
-            <span>Max: ${maxCap.toLocaleString('it-IT')} €</span>
+            <span>Puntata mano: <strong>${formatNum(validStake)} €</strong></span>
+            <span>Max: ${formatNum(maxCap)} €</span>
           </div>
           <div class="stake-row">
             ${stakesHtml}
@@ -999,20 +1000,20 @@ export class CasinoGamesModal {
           const name = multi ? `${cur ? '👉 ' : ''}Mano ${i + 1}` : '🛋️ Berò';
           return `
             <div class="bj-hand ${cur ? 'bj-hand-active' : ''} ${h.result ? `bj-hand-${h.result.tone}` : ''}">
-              <div class="bj-label">${name} (${sc}) · ${h.bet} €${tag}</div>
+              <div class="bj-label">${name} (${sc}) · ${formatNum(h.bet)} €${tag}</div>
               <div class="bj-cards">${renderCards(h.cards, false)}</div>
             </div>`;
         })
         .join('');
       const curHand = bj.hands[bj.active];
-      const againCost = (bj.hands.length * bj.baseBet).toLocaleString('it-IT');
+      const againCost = formatNum(bj.hands.length * bj.baseBet);
       const doneHtml = sleepy
         ? `<button type="button" class="btn-primary" data-action="sleep">🌙 Sono le ${gs.clockText}! Vai a Dormire</button>`
-        : `<button type="button" class="btn-primary" data-action="bj-again">🔁 Stessa Puntata (${againCost} €)</button>
+        : `<button type="button" class="btn-primary" data-action="bj-again">🔁 Stessa Puntata (${formatNum(againCost)} €)</button>
            <button type="button" class="btn-secondary" data-action="bj-reset">🃏 Cambia Puntata</button>`;
       const doubleHtml =
         curHand && curHand.cards.length === 2 && gs.canAfford(curHand.bet)
-          ? `<button type="button" class="btn-secondary" data-action="bj-double">⚡ Raddoppia (+${curHand.bet} €)</button>`
+          ? `<button type="button" class="btn-secondary" data-action="bj-double">⚡ Raddoppia (+${formatNum(curHand.bet)} €)</button>`
           : '';
       bjBody = `
         ${
@@ -1054,9 +1055,9 @@ export class CasinoGamesModal {
       <div class="modal-sheet ${this._showRecords ? 'records-view' : ''}">
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${maxCap.toLocaleString('it-IT')} € · ⏱️ +${GAME_MINUTES.blackjack}m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
+            <div class="modal-kicker">⏰ ${gs.clockText} · Max ${formatNum(maxCap)} € · ⏱️ +${GAME_MINUTES.blackjack}m/mano${gs.isMercoldi() ? ' · 🎺 MERCOLDÌ 1.25x!' : ''}${friggitoraDebuff ? ' · 🍳 FRIGGITORA DISTRATTA!' : ''}</div>
             <h2 class="modal-title">🃏 Blackjack del Divano</h2>
-            <div class="modal-sub">Saldo: <strong>${gs.money.toLocaleString('it-IT')} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
+            <div class="modal-sub">Saldo: <strong>${formatNum(gs.money)} €</strong> · Limite sonno: ${gs.getBedtimeLabel()}</div>
           </div>
           <div class="modal-header-actions">
             ${recordsHeaderButton('toggle-casino-records', this._showRecords, Boolean(this._bj && !this._bj.done))}
@@ -1229,7 +1230,7 @@ export class CasinoGamesModal {
         totalWon += hrRefund;
         h.result = {
           tone: 'loss',
-          short: hrRefund ? `💥 sballata (🛡️ +${hrRefund.toLocaleString('it-IT')} €)` : '💥 sballata',
+          short: hrRefund ? `💥 sballata (🛡️ +${formatNum(hrRefund)} €)` : '💥 sballata',
         };
         gs.recordLedger('blackjack', { spent: h.bet, won: hrRefund, play: true, rankPlays });
         gs.recordGamblingOutcome(false);
@@ -1241,12 +1242,12 @@ export class CasinoGamesModal {
         payout = boosted.amount;
         anyCrit = anyCrit || boosted.isCrit;
         naturals += 1;
-        h.result = { tone: 'win', short: `🌟 Blackjack +${payout.toLocaleString('it-IT')} €` };
+        h.result = { tone: 'win', short: `🌟 Blackjack +${formatNum(payout)} €` };
       } else if (dScore > 21 || pScore > dScore) {
         const boosted = gs.applyPatronWinBoost(Math.round(h.bet * 2 * winMult), { isCasinoGame: true });
         payout = boosted.amount;
         anyCrit = anyCrit || boosted.isCrit;
-        h.result = { tone: 'win', short: `🎉 +${payout.toLocaleString('it-IT')} €` };
+        h.result = { tone: 'win', short: `🎉 +${formatNum(payout)} €` };
       } else if (pScore === dScore) {
         payout = h.bet;
         h.result = { tone: 'info', short: '🤝 pari' };
@@ -1257,7 +1258,7 @@ export class CasinoGamesModal {
       totalWon += payout;
       if (h.result.tone === 'win') {
         gs.recordLedger('blackjack', { spent: h.bet, won: payout, play: true, rankPlays });
-        gs.submitRecord('blackjack', payout, h.natural ? `Blackjack 21 (puntata ${h.bet}€)` : `${pScore} vs ${dScore}`);
+        gs.submitRecord('blackjack', payout, h.natural ? `Blackjack 21 (puntata ${formatNum(h.bet)}€)` : `${pScore} vs ${dScore}`);
         gs.recordGamblingOutcome(true);
         gs.recordMercoldiWinIfActive();
       } else if (h.result.tone === 'loss') {
@@ -1275,27 +1276,27 @@ export class CasinoGamesModal {
     if (bj.hands.length === 1) {
       const h = bj.hands[0];
       const pScore = scoreHand(h.cards);
-      const won = totalWon.toLocaleString('it-IT');
-      if (h.natural && dScore !== 21) bj.resultTitle = `🌟 BLACKJACK! +${won} €`;
-      else if (h.result.tone === 'win') bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${won} €` : `🎉 HAI VINTO! +${won} €`;
+      const won = formatNum(totalWon);
+      if (h.natural && dScore !== 21) bj.resultTitle = `🌟 BLACKJACK! +${formatNum(won)} €`;
+      else if (h.result.tone === 'win') bj.resultTitle = dScore > 21 ? `🍳 FRIGGITORA SBALLATA! +${formatNum(won)} €` : `🎉 HAI VINTO! +${formatNum(won)} €`;
       else if (h.result.tone === 'info') bj.resultTitle = '🤝 PAREGGIO (Push)';
-      else if (pScore > 21) bj.resultTitle = totalWon > 0 ? `🛡️ ASSICURAZIONE +${won} €` : '💥 SBALLATO!';
+      else if (pScore > 21) bj.resultTitle = totalWon > 0 ? `🛡️ ASSICURAZIONE +${formatNum(won)} €` : '💥 SBALLATO!';
       else bj.resultTitle = '👩 Vince La Friggitora!';
       bj.resultMsg =
         pScore > 21 ? `Hai fatto ${pScore}. La Friggitora raccoglie il piatto!` : `Berò ${pScore} vs La Friggitora ${dScore}${extra}.`;
     } else {
       const handsN = bj.hands.length;
-      if (net > 0) bj.resultTitle = `🎉 ${wins} MANI SU ${handsN}! +${totalWon.toLocaleString('it-IT')} €`;
+      if (net > 0) bj.resultTitle = `🎉 ${wins} MANI SU ${handsN}! +${formatNum(totalWon)} €`;
       else if (net === 0) bj.resultTitle = '🤝 In pari con la Friggitora';
       else bj.resultTitle = `👩 La Friggitora vince il giro (${wins}/${handsN} mani tue)`;
       const dealerTxt = dScore > 21 ? `sballata a ${dScore}` : `${dScore}`;
-      bj.resultMsg = `Friggitora ${dealerTxt} · puntati ${totalBet.toLocaleString('it-IT')} € · netto ${net >= 0 ? '+' : ''}${net.toLocaleString('it-IT')} €${naturals ? ` · ${naturals} Blackjack!` : ''}${extra}`;
+      bj.resultMsg = `Friggitora ${dealerTxt} · puntati ${formatNum(totalBet)} € · netto ${net >= 0 ? '+' : ''}${formatNum(net)} €${naturals ? ` · ${naturals} Blackjack!` : ''}${extra}`;
     }
     // Ruota Pazza: vincita del titolo già moltiplicata, col motivo scritto.
     const cz = gs.takeCrazyBonus?.('blackjack');
     if (cz && bj.resultTitle) {
-      const from = `+${totalWon.toLocaleString('it-IT')} €`;
-      const to = `+${(totalWon + cz.extra).toLocaleString('it-IT')} €`;
+      const from = `+${formatNum(totalWon)} €`;
+      const to = `+${formatNum(totalWon + cz.extra)} €`;
       bj.resultTitle = `${bj.resultTitle.includes(from) ? bj.resultTitle.replace(from, to) : `${bj.resultTitle} ${to}`} 🎡 ×${cz.mult}`;
       bj.resultMsg = `${bj.resultMsg} · ${cz.text}`;
       bj.tone = 'win';

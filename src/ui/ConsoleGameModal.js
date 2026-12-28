@@ -12,6 +12,7 @@ import {
   aviatorPlanesForRank,
   aviatorRocket,
 } from '../game/GameBalance.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 // Aviator: colori degli aerei, incasso automatico e numero di aerei salvati (v5.33.0).
 const AVIATOR_COLORS = ['#ff2a55', '#38bdf8', '#a3e635', '#c084fc'];
 const AVIATOR_PLANES_KEY = 'bero_aviator_planes_v1';
@@ -213,7 +214,7 @@ export class ConsoleGameModal {
       : presets
           .map(
             (amt) =>
-              `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${amt.toLocaleString('it-IT')} €</button>`
+              `<button type="button" class="stake-btn ${this.stake === amt ? 'active' : ''}" data-stake="${amt}" ${locked || money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`
           )
           .join('');
 
@@ -221,7 +222,7 @@ export class ConsoleGameModal {
       ${this.consoleId === 'aviator' ? rankBadgeHtml(this.gameState, 'aviator') : ''}
       <div class="stake-section ${locked ? 'locked-stake' : ''}">
         <div class="stake-header">
-          <span>Posta in gioco: <strong>${this.stake > 0 ? `${this.stake.toLocaleString('it-IT')} €` : 'Gratis (0 €)'}</strong></span>
+          <span>Posta in gioco: <strong>${this.stake > 0 ? `${formatNum(this.stake)} €` : 'Gratis (0 €)'}</strong></span>
           ${
             this.consoleId === 'aviator'
               ? ''
@@ -238,7 +239,7 @@ export class ConsoleGameModal {
     const isAviator = this.consoleId === 'aviator';
     const consoleMeta = isAviator ? AVIATOR_META : getConsoleById(this.consoleId);
     const label =
-      rawPayout > 0 ? `${consoleMeta?.icon || '🎮'} ${title}` : `${consoleMeta?.icon || '🎮'} ${title} (-${stake} €)`;
+      rawPayout > 0 ? `${consoleMeta?.icon || '🎮'} ${title}` : `${consoleMeta?.icon || '🎮'} ${title} (-${formatNum(stake)} €)`;
     const res = isAviator
       ? this.gameState.recordAviatorRound(stake, rawPayout, null, { planes })
       : this.gameState.recordConsoleMiniGame(this.consoleId, stake, rawPayout, label);
@@ -252,7 +253,7 @@ export class ConsoleGameModal {
     }
     if (isAviator && res.ok) {
       this.gameState.notify(
-        crazy ? `${label}: +${res.payout.toLocaleString('it-IT')} € · ${crazy.text}` : label,
+        crazy ? `${label}: +${formatNum(res.payout)} € · ${crazy.text}` : label,
         (res.delta || 0) >= 0 ? 'win' : 'loss'
       );
     }
@@ -265,11 +266,11 @@ export class ConsoleGameModal {
     const delta = res.delta || 0;
     const deltaLabel =
       delta > 0
-        ? `+${delta.toLocaleString('it-IT')} € netti (incassati ${res.payout.toLocaleString('it-IT')} €)${crazy ? ` · 🎡 ×${crazy.mult}` : ''}`
+        ? `+${formatNum(delta)} € netti (incassati ${formatNum(res.payout)} €)${crazy ? ` · 🎡 ×${crazy.mult}` : ''}`
         : delta < 0
           ? won
-            ? `${delta.toLocaleString('it-IT')} € netti (incassati ${res.payout.toLocaleString('it-IT')} €)`
-            : `${delta.toLocaleString('it-IT')} €`
+            ? `${formatNum(delta)} € netti (incassati ${formatNum(res.payout)} €)`
+            : `${formatNum(delta)} €`
           : 'Pari (0 €)';
 
     this.root.innerHTML = `
@@ -292,7 +293,7 @@ export class ConsoleGameModal {
           </div>
           ${isAviator ? aviatorHistoryHtml() : ''}
           <div class="morning-subcard">
-            Saldo: <strong>${this.gameState.money.toLocaleString('it-IT')} €</strong>${isAviator ? '' : ` · Partite rimaste oggi: <strong>${playsLeft}/3</strong>`}
+            Saldo: <strong>${formatNum(this.gameState.money)} €</strong>${isAviator ? '' : ` · Partite rimaste oggi: <strong>${playsLeft}/3</strong>`}
           </div>
           <div class="result-actions">
             ${
@@ -366,7 +367,7 @@ export class ConsoleGameModal {
             ${
               running
                 ? `<button type="button" class="btn-primary big-tap-btn" data-action="stop">🛑 FRENA ORA!</button>`
-                : `<button type="button" class="btn-primary big-tap-btn" data-action="go">🚀 PARTI! (${this.stake > 0 ? `Punta ${this.stake} €` : 'Gratis'})</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="go">🚀 PARTI! (${this.stake > 0 ? `Punta ${formatNum(this.stake)} €` : 'Gratis'})</button>`
             }
 
             <div class="timing-stage">
@@ -746,12 +747,12 @@ export class ConsoleGameModal {
       const p = planes[i];
       if (!p) return '';
       if (p.cashedAt) {
-        return `<div class="av-plane-row done">${tag}<span class="av-plane-state win">✅ ${p.cashedAt.toFixed(2)}x · ${planePay(p.cashedAt).toLocaleString('it-IT')} €${p.byAuto ? ' · auto' : ''}</span></div>`;
+        return `<div class="av-plane-row done">${tag}<span class="av-plane-state win">✅ ${p.cashedAt.toFixed(2)}x · ${formatNum(planePay(p.cashedAt))} €${p.byAuto ? ' · auto' : ''}</span></div>`;
       }
       if (p.crashed) {
         return `<div class="av-plane-row done">${tag}<span class="av-plane-state loss">💥 volato via a ${p.crash.toFixed(2)}x</span></div>`;
       }
-      return `<div class="av-plane-row">${tag}<span class="av-plane-state small">${p.auto ? `🤖 ${p.auto}x` : ''}</span><button type="button" class="av-cash-one" data-cash="${i}">💸 <span data-ref="pv-${i}">${planePay(mult).toLocaleString('it-IT')}</span> €</button></div>`;
+      return `<div class="av-plane-row">${tag}<span class="av-plane-state small">${p.auto ? `🤖 ${p.auto}x` : ''}</span><button type="button" class="av-cash-one" data-cash="${i}">💸 <span data-ref="pv-${i}">${formatNum(planePay(mult))}</span> €</button></div>`;
     };
 
     const draw = () => {
@@ -782,8 +783,8 @@ export class ConsoleGameModal {
             <div class="stake-row av-planes-count">${planeCountHtml}</div>
             ${
               flying
-                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 ${aliveNow > 1 ? 'INCASSA TUTTI' : 'INCASSA ORA'}! (<span data-ref="btnVal">${(planePay(mult) * aliveNow).toLocaleString('it-IT')}</span> €)</button>`
-                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly" ${canPay ? '' : 'disabled'}>✈️ DECOLLA! (${this.stake > 0 ? `${nPlanes > 1 ? `${nPlanes} aerei · ` : ''}Punta ${totalStake.toLocaleString('it-IT')} €` : 'Gratis'})</button>`
+                ? `<button type="button" class="btn-primary big-tap-btn aviator-cashout" data-action="cashout">💸 ${aliveNow > 1 ? 'INCASSA TUTTI' : 'INCASSA ORA'}! (<span data-ref="btnVal">${formatNum(planePay(mult) * aliveNow)}</span> €)</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="fly" ${canPay ? '' : 'disabled'}>✈️ DECOLLA! (${this.stake > 0 ? `${nPlanes > 1 ? `${nPlanes} aerei · ` : ''}Punta ${formatNum(totalStake)} €` : 'Gratis'})</button>`
             }
             <div class="av-plane-rows ${(flying || crashed ? planes.length : nPlanes) > 1 ? 'two' : ''}" data-ref="planeRows">${Array.from({ length: flying || crashed ? planes.length : nPlanes }, (_, i) => `<div data-ref="prow-${i}">${planeRowHtml(i)}</div>`).join('')}</div>
 
@@ -965,11 +966,11 @@ export class ConsoleGameModal {
 
           const pay = planePay(mult);
           if (multEl) multEl.textContent = `${mult.toFixed(2)}x`;
-          if (potEl) potEl.textContent = `In volo: ${alive}/${planes.length} · ${pay.toLocaleString('it-IT')} € ad aereo`;
-          if (btnValEl) btnValEl.textContent = (pay * alive).toLocaleString('it-IT');
+          if (potEl) potEl.textContent = `In volo: ${alive}/${planes.length} · ${formatNum(pay)} € ad aereo`;
+          if (btnValEl) btnValEl.textContent = formatNum(pay * alive);
           planes.forEach((p, i) => {
             const v = this.root.querySelector(`[data-ref="pv-${i}"]`);
-            if (v) v.textContent = pay.toLocaleString('it-IT');
+            if (v) v.textContent = formatNum(pay);
           });
           drawAviatorCanvas(liveCanvas, mult, elapsed, true, false, 0, planesVis(now));
           this._rafId = requestAnimationFrame(tick);

@@ -9,6 +9,7 @@
 import { RANKED_GAMES } from './GameBalance.js';
 import { legacyAscension, toRoman } from './AscensionCatalog.js';
 import { MAX_RECIPE_BOOK_DISHES } from './ExpansionCatalog.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
 export const STORY_VERSION = 2;
 
@@ -21,7 +22,7 @@ export function storyScale(ascensionLevel = 0) {
 // Ogni requisito: { key, label(gs, s), progress(gs, s), check(gs, s) } con s = storyScale.
 
 const n = (base, s) => Math.max(1, Math.ceil(base * s));
-const fmt = (v) => Math.round(v).toLocaleString('it-IT');
+const fmt = (v) => formatNum(Math.round(v));
 
 // Le etichette si scrivono al plurale: con quantità 1 passano al singolare.
 const SINGULAR = [

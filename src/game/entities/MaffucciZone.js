@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 import { MAFFUCCI_PEOPLE, MAFFUCCI_TASKS } from '../MaffucciCatalog.js';
+import { formatNum } from '../utils/MoneyFormat.js';
 
 // === IL MAFFUCCI 3D (v5.35.0, contenuto DEV) ===
 // Zona lontana dalla casa (origine x = 500, la nebbia la nasconde): parcheggio, strada d'arrivo,
@@ -370,7 +371,7 @@ export class MaffucciZone {
         getPrompt: (gs, isTouch = false) => {
           const st = gs.getMaffucciTaskState(t.id);
           if (st?.doneToday) return `${t.icon} ${t.name} · fatto oggi`;
-          return isTouch ? `${t.icon} ${t.name}` : `[E] o [Click] ${t.icon} ${t.name} (+${st?.pay?.toLocaleString('it-IT')} €)`;
+          return isTouch ? `${t.icon} ${t.name}` : `[E] o [Click] ${t.icon} ${t.name} (+${formatNum(st?.pay)} €)`;
         },
         interact: () => this.callbacks.onTask?.(t.id),
       });
