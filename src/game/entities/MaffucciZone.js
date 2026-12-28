@@ -585,6 +585,21 @@ export class MaffucciZone {
     const mon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.05), new THREE.MeshStandardMaterial({ color: 0x217346, emissive: 0x217346, emissiveIntensity: 0.6 }));
     mon.position.set(32.6, 1.12, -21.85);
     this.group.add(mon);
+    // v5.53.0: l'ufficio torna utile. Scrivania = firma le carte, poltrona = aspetta il Consiglio.
+    this._interact([capoDesk, mon], {
+      stationType: 'maffucci_capo_desk',
+      name: 'Scrivania del Capo',
+      getPrompt: (gs, isTouch = false) =>
+        gs.isCapoActive?.() ? (isTouch ? '🖋️ Firma le carte' : '[E] o [Click] 🖋️ Firma le carte del giorno') : '🖥️ Ufficio del Capo · non disturbare',
+      interact: () => this.callbacks.onCapoOffice?.('sign'),
+    });
+    this._interact([aSeat, aBack], {
+      stationType: 'maffucci_capo_wait',
+      name: 'Poltrona del Capo',
+      getPrompt: (gs, isTouch = false) =>
+        gs.isCapoActive?.() ? (isTouch ? '⏳ Aspetta il Consiglio' : '[E] o [Click] ⏳ Siediti e aspetta che passi il Consiglio') : '🛋️ La poltrona del Capo',
+      interact: () => this.callbacks.onCapoOffice?.('wait'),
+    });
 
     // Parete della Sala del Consiglio (x = 40) con porta centrale
     box(0.25, 23, 40, -12.5);

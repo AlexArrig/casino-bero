@@ -770,6 +770,7 @@ export class HUD {
         });
       }
       const capo = gameState.getCapoStatus?.();
+      if (capo?.windowNow) items.push({ action: 'capo-window', label: `👀 Il Consiglio è in serra adesso · vai al Maffucci`, tone: 'win' });
       if (capo?.councilPending) items.push({ action: 'capo-council', label: '🏛️ Il Consiglio ti aspetta · gioca le tue Scuse', tone: 'gold' });
       if (capo?.chapter) {
         const req = capo.reqs.find((r) => !r.done);

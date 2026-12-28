@@ -7364,3 +7364,8 @@ button.excuse-card { cursor: pointer; }
 .cs-history span.loss { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
 .modal-royal-btn.active { background: rgba(250, 204, 21, 0.25); }
 @keyframes fw-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+
+/* Capo della Serra (v5.53.0): previsione della settimana e Consiglio in serra adesso */
+.capo-forecast { display: block; margin-top: 4px; color: #fde68a; }
+.capo-window-now { background: rgba(34, 197, 94, 0.18); border-radius: 10px; padding: 6px 8px; animation: csPop 0.3s ease; }
+.capo-hint .quest-go { margin-left: 6px; }

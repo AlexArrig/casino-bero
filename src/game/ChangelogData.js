@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.52.0';
+export const APP_VERSION = '5.53.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.52.0',
+    version: '5.53.0',
     tag: 'ATTUALE',
+    title: '🏢 L’ufficio del Capo serve a qualcosa',
+    changes: [
+      '⏳ Al Maffucci, nell’Ufficio del Capo, la poltrona ora serve: “Aspetta il Consiglio” fa passare il tempo finché il Consiglio non arriva in serra. Prima con i soli lavori in serra spesso non ci si arrivava, e bisognava tornare a casa e ripartire.',
+      '🖋️ La scrivania del Capo: “Firma le carte del giorno”, una volta al giorno, abbassa un po’ il Sospetto.',
+      '💬 Quando il Consiglio arriva in serra e tu sei a casa, Mirko (poi Dudu Uno) ti scrive subito. Nel Da Fare compare “👀 Il Consiglio è in serra adesso”, che ti porta dritto al viaggio.',
+      '🔮 L’app Serra fa la previsione della settimana: a quante piante chiudi restando a casa e quanti giorni in ufficio ti servono per la quota.',
+      '⭐ Nuovo pulsante “Metti tutti al lavoro preferito”: sposta in un tocco i Dudu che non sono al loro lavoro migliore.',
+      '📍 “Va’ qui” anche nei capitoli del Capo: porta al trono, alla Scrivania dell’Alibi, alla Sala dei Banchetti, al Giardino, ai cabinati di Dice, Limbo e Keno, al Banco del Re e alla Torre di Bancali.',
+      '🛵 Nel giorno in ufficio conta il mezzo che hai davvero: chi ha solo il Liberty prende il suo bonus (prima contava sempre la Jeep).',
+    ],
+  },
+  {
+    version: '5.52.0',
     title: '🛵 La strada del Maffucci prende vita',
     changes: [
       '🛵 Durante il viaggio al Maffucci il Berò si vede: in sella al Liberty o al volante della Jeep (a sinistra, con i vestiti dell’Armadio). I vetri della Jeep sono più chiari e la telecamera un po’ più bassa.',

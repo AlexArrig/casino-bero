@@ -715,6 +715,10 @@ async function bootstrap() {
       openMaffucci({ type: 'council' });
     },
     onMaffucciGoHome: () => driveHomeFromMaffucci(),
+    onCapoOffice: (kind) => {
+      const r = kind === 'wait' ? gameState.capoWaitForCouncil() : gameState.capoSignPapers();
+      if (r?.message) gameState.notify(r.message, r.ok ? 'win' : 'info');
+    },
     onOpenAviator: () => openConsoleMiniGame('aviator', false),
     onToggleAcHeater: () => {
       if (blockIfJuveLive()) return;
@@ -922,6 +926,14 @@ async function bootstrap() {
     onKitchenPreview: () => world.syncUnlocks(gameState),
     onCapoChanged: () => world.syncUnlocks(gameState),
     onOpenScuse: (view) => openScuse(view),
+    // "📍 Va' qui" dai capitoli del Capo (v5.53.0): la schermata si è appena chiusa, quindi niente controllo sul modo di gioco.
+    onQuestGo: (placeId) => {
+      const place = QUEST_PLACES[placeId];
+      if (!place || !player || gameState.atMaffucci || world.isDriving?.()) return;
+      if (gameState.dadAlert?.active || gameState.inpsAlert?.active || gameState.capoInspectorAlert?.active) return;
+      player.teleportTo(place.x, place.z, place.yaw);
+      gameState.emitSound?.('click');
+    },
   });
   maffucciModal.init();
   // Capo della Serra · Fase 2 (v5.47.0): Consiglio con il Mazzo delle Scuse.
@@ -1243,6 +1255,7 @@ async function bootstrap() {
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
         else if (action === 'capo-council') openScuse('council');
+        else if (action === 'capo-window') openMaffucci({ type: 'travel' });
         else if (action === 'maffucci') {
           const st = gameState.getMaffucciStatus();
           const req = st?.reqs.find((r) => !r.done);

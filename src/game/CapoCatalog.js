@@ -92,6 +92,8 @@ export const CAPO_WINDOW_MIN = 60;
 
 /** Piante in più per il Berò: in ufficio supervisiona, in visita dà una mano. */
 export const CAPO_BERO_PROD = { office: 25, visit: 10, officeShare: 0.12, visitShare: 0.05 };
+/** Ufficio del Capo al Maffucci (v5.53.0): firmare le carte, una volta al giorno, toglie un po' di Sospetto. */
+export const CAPO_SIGN_SUSPICION = 4;
 
 /**
  * Quota della settimana (v5.52.0): segue la squadra. bestDaily = piante al giorno dei Dudu se

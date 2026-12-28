@@ -316,7 +316,7 @@ export class MaffucciModal {
       ? `<div class="maffucci-chapter">
           <div class="maffucci-ch-title">${st.season.icon} ${esc(st.season.name)} · Cap.${st.chapter.num}/${st.chapters.length} · ${st.chapter.icon} ${esc(st.chapter.name)}</div>
           <div class="capo-story">${esc(st.chapter.story)}</div>
-          ${st.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${r.progress})</span>${r.done ? '' : `<small class="capo-hint">👉 ${esc(r.hint)}</small>`}</div>`).join('')}
+          ${st.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${r.progress})</span>${r.done ? '' : `<small class="capo-hint">👉 ${esc(r.hint)}${r.place && !gs.atMaffucci ? ` <span class="quest-go" role="button" data-action="capo-go" data-go="${esc(r.place)}">📍 Va' qui</span>` : ''}</small>`}</div>`).join('')}
         </div>`
       : st.mandateDone
         ? `<div class="maffucci-chapter done">👑 Mandato ${toRoman(st.mandate)} chiuso: sei il Re della Serra!<br><small>${esc(CAPO_NEXT_SEASON_TEXT)} La serra intanto va avanti: quota, Consiglio e Dudu continuano.</small></div>`
@@ -338,6 +338,14 @@ export class MaffucciModal {
       )
       .join('');
     const next = st.dudus.length + 1;
+    const fc = st.forecast;
+    const forecastLine = !fc
+      ? ''
+      : fc.missing <= 0
+        ? `🔮 A questo ritmo chiudi a ${formatNum(fc.atHome)}/${formatNum(fc.quota)}: in quota anche restando a casa.`
+        : fc.enough
+          ? `🔮 A questo ritmo chiudi a ${formatNum(fc.atHome)}/${formatNum(fc.quota)}: ti mancano ${formatNum(fc.missing)} piante, circa ${fc.officeDays} ${fc.officeDays === 1 ? 'giorno' : 'giorni'} in ufficio.`
+          : `🔮 A questo ritmo chiudi a ${formatNum(fc.atHome)}/${formatNum(fc.quota)}: anche andando sempre in ufficio non basta${fc.notBest ? ', metti i Dudu al loro lavoro preferito' : ''}.`;
     this._sheet(
       `${st.king ? '👑 Re della Serra' : '👑 Capo della Serra'} · Mandato ${toRoman(st.mandate)}`,
       '🌿 Serra del Maffucci',
@@ -347,15 +355,17 @@ export class MaffucciModal {
            <strong>🌿 Settimana ${st.week}</strong> · quota ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante
            <div class="maffucci-bar"><div style="width:${pct}%"></div></div>
            <small>I Dudu fanno circa ${formatNum(st.duduProd)} piante al giorno · bilancio ${st.daysLeft ? `tra ${st.daysLeft} ${st.daysLeft === 1 ? 'giorno' : 'giorni'}` : 'stasera'}</small>
+           ${forecastLine ? `<small class="capo-forecast">${forecastLine}</small>` : ''}
          </div>
          <div class="morning-subcard capo-eye ${st.eye.tone}">
            <span class="capo-eye-icon">${st.eye.icon}</span>
            <div><strong>${esc(st.eye.label)}</strong><small>Sospetto del Consiglio</small></div>
          </div>
        </div>
-       <div class="maffucci-line">💬 <strong>${esc(st.messenger)}:</strong> “Capo, oggi il Consiglio passa ${esc(st.windowHint)}.”</div>
+       ${st.windowNow ? `<div class="maffucci-line capo-window-now">👀 <strong>${esc(st.messenger)}:</strong> “Capo, il Consiglio è in serra ADESSO! Vieni al Maffucci.”</div>` : `<div class="maffucci-line">💬 <strong>${esc(st.messenger)}:</strong> “Capo, oggi il Consiglio passa ${esc(st.windowHint)}.”${gs.atMaffucci && !t.hit ? ' <small>(in ufficio c’è la poltrona per aspettarlo)</small>' : ''}</div>`}
        <div class="morning-subcard">${todayLine}</div>
        <div class="capo-dudus-head"><strong>🧑‍🌾 I tuoi Dudu (${st.dudus.length})</strong><span>🎖️ ${formatNum(st.medals)} Medaglie</span></div>
+       ${fc?.notBest ? `<button type="button" class="btn-secondary" data-action="capo-best">⭐ Metti tutti al lavoro preferito (${fc.notBest} Dudu da spostare)</button>` : ''}
        <div class="capo-dudus">${duduRows}</div>
        ${rareLine}
        <small class="capo-legend">Tocca un lavoro per assegnarlo: 💧 annaffiare · 🚜 bancali · 🪟 finestre · 🏷️ cartellini. Il bordo giallo è il lavoro preferito di quel Dudu.</small>
@@ -507,6 +517,19 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'capo-best') {
+      const r = this.gameState.assignCapoBestTasks();
+      if (r.changed) this.gameState.notify(`⭐ ${r.changed} Dudu spostati al loro lavoro preferito.`, 'win');
+      this.render();
+      return;
+    }
+    if (action === 'capo-go') {
+      const place = data.go;
+      this.view = { type: 'serra' };
+      this.close();
+      setTimeout(() => this.callbacks.onQuestGo?.(place), 30);
       return;
     }
     if (action === 'capo-assign') {

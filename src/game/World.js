@@ -803,6 +803,7 @@ export class World {
       onCouncilDoor: () => this.callbacks.onMaffucciCouncilDoor?.(),
       onCouncil: () => this.callbacks.onMaffucciCouncil?.(),
       onGoHome: () => this.callbacks.onMaffucciGoHome?.(),
+      onCapoOffice: (kind) => this.callbacks.onCapoOffice?.(kind),
     });
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup });
     this.root.add(this._maffucci.group);

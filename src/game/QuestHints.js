@@ -105,7 +105,38 @@ export const QUEST_PLACES = {
   aviator: { x: -3.4, z: 8.6, yaw: Math.PI / 2 },
   pc: { x: 2.9, z: 10.6, yaw: -Math.PI / 2 },
   tv: { x: -3.0, z: 8.6, yaw: 0 },
+  // Ala Reale del Capo (v5.53.0)
+  capo_throne: { x: 11.5, z: 10.5, yaw: Math.PI / 2 },
+  capo_desk: { x: 12.3, z: 8.9, yaw: 0 },
+  capo_banquet: { x: 16.2, z: 8.0, yaw: Math.PI },
+  capo_garden: { x: 14.6, z: 3.9, yaw: Math.PI / 2 },
+  capo_dice: { x: 20.5, z: 7.7, yaw: -Math.PI / 2 },
+  capo_limbo: { x: 20.5, z: 9.3, yaw: -Math.PI / 2 },
+  capo_keno: { x: 20.9, z: 10.9, yaw: -Math.PI / 2 },
+  capo_bank: { x: 15.5, z: 12.1, yaw: Math.PI },
+  capo_tower: { x: 12.75, z: 4.0, yaw: Math.PI },
 };
+/** Requisiti dei capitoli del Capo → posto di "Va' qui". */
+const CAPO_KEY_PLACES = {
+  throne: 'capo_throne',
+  sign: 'capo_throne',
+  inspectorEscapes: 'capo_desk',
+  banquet: 'capo_banquet',
+  garden: 'capo_garden',
+  dice: 'capo_dice',
+  diceWins: 'capo_dice',
+  stakeWins: 'capo_dice',
+  limbo: 'capo_limbo',
+  limboHigh: 'capo_limbo',
+  keno: 'capo_keno',
+  kenoBig: 'capo_keno',
+  kingBank: 'capo_bank',
+  tower: 'capo_tower',
+  towerHigh: 'capo_tower',
+};
+export function capoPlaceFor(key) {
+  return CAPO_KEY_PLACES[key] || null;
+}
 const KEY_PLACES = { story_tv: 'tv', story_discord: 'pc', story_nerd: 'pc', story_rl: 'pc', story_wow: 'pc' };
 
 /** Luogo di "Va' qui" per un requisito (o null). */

@@ -13,7 +13,7 @@ import {
   rollRelicOptions,
   rollEdictOptions,
 } from './LegendCatalog.js';
-import { questHintFor, questPlaceFor } from './QuestHints.js';
+import { questHintFor, questPlaceFor, capoPlaceFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
   BIG_JACKPOT_SYMBOL,
@@ -154,6 +154,7 @@ import {
   CAPO_WINDOW_BANDS,
   CAPO_WINDOW_MIN,
   CAPO_BERO_PROD,
+  CAPO_SIGN_SUSPICION,
   CAPO_WEEK_PROFIT,
   CAPO_WEEK_MEDALS,
   CAPO_OFFICE_PAY,
@@ -1775,6 +1776,7 @@ export class GameState {
     this.currentMinutes = Math.min(bedtime, this.currentMinutes + scaledDelta);
     this.clockText = formatMinutesToClock(this.currentMinutes);
     if (this.atMaffucci && this.capo?.today?.visited) this._capoTrackPresence(prevMinutes, this.currentMinutes);
+    else if (this.capo?.started) this._capoWindowHeadsUp(prevMinutes, this.currentMinutes);
     if (this.currentMinutes >= 20 * 60) {
       this.dayPhase = DayPhase.EVENING;
     }
@@ -3231,6 +3233,8 @@ export class GameState {
         banquet: Boolean(today.banquet),
         garden: Boolean(today.garden),
         court: Boolean(today.court),
+        signed: Boolean(today.signed),
+        windowTold: Boolean(today.windowTold),
         stakeCard: Boolean(today.stakeCard),
         bankGuests: int(today.bankGuests),
       },
@@ -3297,7 +3301,7 @@ export class GameState {
   }
 
   _resetCapoToday() {
-    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, stakeCard: false, bankGuests: 0 };
+    this.capo.today = { day: this.dayNumber, office: false, visited: false, hit: false, throne: false, arrivedAt: 0, inspector: false, banquet: false, garden: false, court: false, signed: false, windowTold: false, stakeCard: false, bankGuests: 0 };
   }
 
   _rollCapoWindow() {
@@ -3381,10 +3385,112 @@ export class GameState {
     }
   }
 
+  /**
+   * Il Consiglio arriva in serra mentre sei a casa (v5.53.0): il messaggero ti scrive subito,
+   * così sai che hai un'ora per farti vedere.
+   */
+  _capoWindowHeadsUp(fromMin, toMin) {
+    const c = this.capo;
+    const t = c?.today;
+    const w = c?.window;
+    if (!t || !w || w.day !== this.dayNumber || t.windowTold || t.hit || t.office || this.atMaffucci) return;
+    if (!(fromMin < w.from && toMin >= w.from && toMin < w.to)) return;
+    if (!this.isCapoActive()) return;
+    t.windowTold = true;
+    this._emit('sound', 'whatsapp');
+    this.notify(`💬 ${this.getCapoMessenger()}: “Capo, il Consiglio è in serra ADESSO! Se vieni entro un’ora ti vedono.”`, 'info');
+    this._emit('stateChange');
+  }
+
+  /** Il Consiglio è in serra adesso e non ti ha ancora visto (per la voce Da Fare). */
+  isCapoWindowNow() {
+    const t = this.capo?.today;
+    if (!this.isCapoActive() || !t || t.hit || t.office || this.atMaffucci) return false;
+    return this._capoInWindow(this.currentMinutes, this.currentMinutes);
+  }
+
+  /**
+   * Ufficio del Capo al Maffucci (v5.53.0): "Aspetta il Consiglio" in poltrona. Al Maffucci il
+   * tempo passa solo con le azioni, e con i 4 lavori in serra spesso non si arrivava al passaggio.
+   */
+  capoWaitForCouncil() {
+    if (!this.isCapoActive() || !this.atMaffucci || !this._ensureCapoStarted()) return { ok: false, message: 'La poltrona è del Capo della Serra.' };
+    const c = this.capo;
+    const t = c.today;
+    const w = c.window;
+    if (t.hit) return { ok: false, message: '👀 Il Consiglio ti ha già visto oggi: puoi tornare a casa tranquillo.' };
+    if (!w || w.day !== this.dayNumber) return { ok: false, message: '🛋️ Oggi il Consiglio non passa.' };
+    if (this.currentMinutes >= w.to) return { ok: false, message: '🕰️ Il Consiglio oggi è già passato. Domattina il messaggero ti dice quando torna.' };
+    const bedtime = this.getBedtimeMinutes();
+    const start = this.currentMinutes;
+    for (let guard = 0; guard < 80 && !t.hit && this.currentMinutes < w.to && this.currentMinutes + 15 <= bedtime; guard += 1) {
+      const before = this.currentMinutes;
+      this.advanceClock(15);
+      if (this.currentMinutes === before) break;
+    }
+    const waited = this.currentMinutes - start;
+    this._saveLocal();
+    this._emit('stateChange');
+    const waitedText = waited >= 60 ? `${Math.floor(waited / 60)} ${waited >= 120 ? 'ore' : 'ora'}${waited % 60 ? ` e ${waited % 60} minuti` : ''}` : `${waited} minuti`;
+    if (t.hit) return { ok: true, message: `⏳ Aspetti in poltrona ${waitedText} facendo finta di leggere un fascicolo… ed ecco il Consiglio!` };
+    return { ok: false, message: '🌙 È troppo tardi per aspettare ancora: il Consiglio non arriva in tempo.' };
+  }
+
+  /** Ufficio del Capo: firma le carte (1 al giorno, un po' meno Sospetto, +15 minuti). */
+  capoSignPapers() {
+    if (!this.isCapoActive() || !this.atMaffucci || !this._ensureCapoStarted()) return { ok: false, message: 'La scrivania è del Capo della Serra.' };
+    const t = this.capo.today;
+    if (t.signed) return { ok: false, message: '🖋️ Le carte di oggi le hai già firmate. Il resto può aspettare domani (o dopodomani).' };
+    t.signed = true;
+    this.capo.suspicion = Math.max(0, this.capo.suspicion - CAPO_SIGN_SUSPICION);
+    this.advanceClock(15);
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, message: '🖋️ Firmi tre fogli senza leggerli e ne timbri un quarto a caso. Il Consiglio apprezza: il Sospetto scende un po’.' };
+  }
+
+  /** Tutti i Dudu al loro lavoro preferito (dall'app Serra). */
+  assignCapoBestTasks() {
+    if (!this._ensureCapoStarted()) return { ok: false };
+    let changed = 0;
+    for (const d of this.capo.dudus) {
+      const best = DUDU_TRAITS[d.trait]?.bestTask;
+      if (best && d.task !== best) {
+        d.task = best;
+        changed += 1;
+      }
+    }
+    if (changed) this._capoStat('assign');
+    this._checkCapoChapter();
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true, changed };
+  }
+
+  /** Previsione della settimana: piante a fine settimana restando a casa e cosa manca. */
+  getCapoWeekForecast() {
+    const c = this.capo;
+    if (!c) return null;
+    const quota = this.getCapoWeekQuota();
+    const daily = this.getCapoDuduProduction();
+    const closes = Math.max(1, 7 - ((Math.max(1, this.dayNumber) - 1) % 7)); // oggi compreso (si chiude a fine giornata)
+    const t = c.today;
+    const todayBero = t.office ? Math.max(CAPO_BERO_PROD.office, Math.round(daily * CAPO_BERO_PROD.officeShare)) : t.visited ? Math.max(CAPO_BERO_PROD.visit, Math.round(daily * CAPO_BERO_PROD.visitShare)) : 0;
+    const atHome = c.weekProd + daily * closes + todayBero;
+    const officeGain = Math.max(CAPO_BERO_PROD.office, Math.round(daily * CAPO_BERO_PROD.officeShare));
+    const missing = Math.max(0, quota - atHome);
+    const officeDays = missing ? Math.ceil(missing / officeGain) : 0;
+    const notBest = c.dudus.filter((d) => DUDU_TRAITS[d.trait]?.bestTask && DUDU_TRAITS[d.trait].bestTask !== d.task).length;
+    return { quota, atHome, missing, officeDays, closes, enough: officeDays <= closes, notBest };
+  }
+
   /** Mattino da Capo: in ufficio (conta come turno, il Consiglio ti vede tutto il giorno). */
   capoGoToOffice() {
     if (!this._ensureCapoStarted()) return { ok: false };
-    const out = this.applyWorkShiftOutcome('worked', 0, 'jeep');
+    // Si va in ufficio col mezzo che hai (v5.53.0: prima contava sempre la Jeep).
+    const vehicle = this.jeep?.owned && !this.isJeepAtMechanic?.() ? 'jeep' : this.scooterOwned ? 'liberty' : 'bus';
+    const out = this.applyWorkShiftOutcome('worked', 0, vehicle);
     const bonus = this.getScaledPrice(CAPO_OFFICE_PAY);
     this.money += bonus;
     this.totalWon += bonus;
@@ -3592,7 +3698,7 @@ export class GameState {
       ? ch.reqs.map((r0) => {
           const r = { ...r0, need: this._capoNeed(r0) };
           const have = Math.min(r.need, read(r.key));
-          return { ...r, label: capoLabel(r.label, r.need), have, done: have >= r.need, progress: `${formatNum(have)}/${formatNum(r.need)}` };
+          return { ...r, place: capoPlaceFor(r.key), label: capoLabel(r.label, r.need), have, done: have >= r.need, progress: `${formatNum(have)}/${formatNum(r.need)}` };
         })
       : [];
     const eye = capoEye(c.suspicion);
@@ -3616,6 +3722,8 @@ export class GameState {
       windowHint: band ? band.hint : '',
       messenger: this.getCapoMessenger(),
       today: { ...c.today },
+      windowNow: this.isCapoWindowNow(),
+      forecast: this.getCapoWeekForecast(),
       hireCost: this.getCapoHireCost(),
       canHire: c.dudus.length < DUDU_MAX && c.medals >= this.getCapoHireCost(),
       lastWeek: c.lastWeek,
