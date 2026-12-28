@@ -1,4 +1,5 @@
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
+import { formatMoney } from './utils/MoneyFormat.js';
 import {
   LEGEND_MIN_ASCENSION,
   RELIC_MAX_LEVEL,
@@ -3608,8 +3609,41 @@ export class GameState {
     cur.won = Math.max(0, Math.round((cur.won || 0) + (Number(won) || 0)));
     if (play) cur.plays = (cur.plays || 0) + 1;
     // Ruota Pazza: il bonus finisce anche nell'Estratto Conto.
-    cur.won += this._applyCrazyWheelBonus(category, spent, won);
+    const crazyExtra = this._applyCrazyWheelBonus(category, spent, won);
+    cur.won += crazyExtra;
     this.ledger[category] = cur;
+    this._maybeAnnounceBigWin(category, Number(spent) || 0, (Number(won) || 0) + crazyExtra);
+  }
+
+  /**
+   * Vincite da far vedere agli altri (v5.45.0): al posto del vecchio "Colpaccio al Casinò"
+   * manda il gioco, il moltiplicatore e quanto hai vinto. Solo vincite grosse: moltiplicatore
+   * alto per quel gioco, oppure un guadagno molto più grande della puntata più alta.
+   */
+  _maybeAnnounceBigWin(category, spent, won) {
+    const BIG_WIN_GAMES = {
+      meals: { icon: '🍝', name: 'Menù della Friggitora', minMult: 6 },
+      poker: { icon: '♠️', name: 'Texas Hold’em', minMult: 2 },
+      blackjack: { icon: '🃏', name: 'Blackjack', minMult: 2.5 },
+    };
+    if (!(spent > 0) || !(won > spent)) return;
+    const game = BIG_WIN_GAMES[category] || RANKED_GAMES.find((g) => g.key === category);
+    if (!game) return;
+    const mult = won / spent;
+    const net = won - spent;
+    const topStake = Math.max(...(this.getGameBetPresets?.() || [0]), 1);
+    const minMult = game.minMult ?? 4;
+    if (mult < minMult && net < topStake * 5) return;
+    const multTxt = mult >= 10 ? String(Math.round(mult)) : String(Math.round(mult * 10) / 10).replace('.', ',');
+    // Cifre enormi con le sigle della scala lunga ("80 Mld €"), sotto il milione intere.
+    const money = (n) => formatMoney(n);
+    let label;
+    if (category === 'poker') label = `${game.icon} Poker: lascia il tavolo a ×${multTxt}, +${money(net)}`;
+    else if (category === 'meals') label = `${game.icon} Indovina il piatto: ×${multTxt}, +${money(net)}`;
+    else if (mult >= 50) label = `${game.icon} ${game.name}: ×${multTxt}! LEGGENDARIO +${money(net)}`;
+    else if (mult >= 10) label = `${game.icon} ${game.name}: ×${multTxt}! +${money(net)}`;
+    else label = `${game.icon} ${game.name}: vince ${money(won)} su ${money(spent)}`;
+    this._emit('bigWin', { category, spent, won, mult, label });
   }
 
   // === RUOTA PAZZA DEL BERÒ (v5.23.0) ===

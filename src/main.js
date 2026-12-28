@@ -696,6 +696,8 @@ async function bootstrap() {
 
   player = new Player(engine.camera, input, world);
   player.init();
+  // Quando l'emote finisce (o ti muovi) il tuo avatar sparisce e torni in prima persona.
+  player.onThirdPersonEnd = () => remotePlayers.stopSelfEmote();
 
   let lobbyClient = null;
   let chatPanel = null;
@@ -1212,16 +1214,33 @@ async function bootstrap() {
   const triggerLocalEmote = (emoteId) => {
     const em = getEmoteById(emoteId);
     if (!em) return;
-    if (settingsManager.settings.multiplayerMode === 'off') {
-      gameState.notify('🔒 Attiva la Stanza Condivisa nel Telefono per usare le Emote live!', 'info');
-      return;
-    }
-    lobbyClient?.sendEmote(em.id);
+    const online = settingsManager.settings.multiplayerMode !== 'off' && lobbyClient?.isConnected();
+    if (online) lobbyClient.sendEmote(em.id);
     gameState.trackStory('emote');
     if (em.id === 'cheer' || em.id === 'dance') sound.playWin();
     else if (em.id === 'monty') sound.playLoss();
     else sound.playWhatsApp();
-    gameState.notify(`${em.icon} Emote inviata: ${em.bubble}`, 'info');
+    // v5.45.0: ti vedi in terza persona mentre fai l'emote, e col mouse giri intorno.
+    if (!world.isDriving() && !gameState.atMaffucci) {
+      const secs = remotePlayers.playSelfEmote(
+        {
+          x: player.position.x,
+          y: player.position.y,
+          z: player.position.z,
+          yaw: player.yaw,
+          username: cloudSync.getUsername() || 'Berò',
+          prestige: gameState.prestigeStars || 0,
+          ascension: gameState.ascensionLevel || 0,
+          vipTitle: gameState.getActiveVipTitleLabel?.() || '',
+          dayNumber: gameState.dayNumber || 1,
+          activity: '',
+          avatar: gameState.getPublicAvatarPayload?.(),
+        },
+        em.id
+      );
+      if (secs > 0) player.startThirdPerson(secs);
+    }
+    if (online) gameState.notify(`${em.icon} Emote inviata: ${em.bubble}`, 'info');
   };
 
   lobbyClient.on('wave', ({ fromId, fromName, isForMe }) => {
@@ -1243,7 +1262,7 @@ async function bootstrap() {
     if (pos) world.spawnConfetti(pos);
     if (settingsManager.settings.multiplayerMode !== 'off') {
       sound.playFromOthers(() => sound.playWin());
-      gameState.notify(`🎉 ${fromName}: ${label || 'Ha appena fatto un colpaccio!'}`, 'win');
+      gameState.notify(`🎉 ${fromName} · ${label || 'Ha appena fatto un colpaccio!'}`, 'win');
     }
   });
   lobbyClient.on('groupRound', ({ fromName }) => {
@@ -1384,10 +1403,13 @@ async function bootstrap() {
       .addScaledVector(confettiForward, 2.2);
     burstPos.y = Math.max(1.5, burstPos.y);
     world.spawnConfetti(burstPos);
+  });
+  // v5.45.0: agli altri arriva il gioco, il moltiplicatore e quanto hai vinto.
+  gameState.on('bigWin', ({ label }) => {
     const now = performance.now();
     if (now - lastCelebrateBroadcast > 4000) {
       lastCelebrateBroadcast = now;
-      lobbyClient?.sendCelebrate('jackpot', '💰 Colpaccio al Casinò!');
+      lobbyClient?.sendCelebrate('jackpot', label);
     }
   });
 

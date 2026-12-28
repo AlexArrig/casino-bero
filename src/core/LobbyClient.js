@@ -362,7 +362,7 @@ export class LobbyClient {
   sendCelebrate(kind = 'win', label = '') {
     if (!this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
     try {
-      this._ws.send(JSON.stringify({ type: 'celebrate', kind, label: String(label || '').slice(0, 56) }));
+      this._ws.send(JSON.stringify({ type: 'celebrate', kind, label: String(label || '').slice(0, 80) }));
       return true;
     } catch {
       return false;

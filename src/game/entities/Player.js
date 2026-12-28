@@ -40,6 +40,57 @@ export class Player {
 
     this._forward = new THREE.Vector3();
     this._right = new THREE.Vector3();
+
+    // Terza persona durante le emote (v5.45.0)
+    this.thirdPersonTime = 0;
+    this._orbitYaw = 0;
+    this._orbitPitch = 0;
+    this._orbitDist = 0;
+  }
+
+  /** Passa in terza persona per `seconds`: la telecamera parte davanti al Berò e gira col mouse. */
+  startThirdPerson(seconds) {
+    this.thirdPersonTime = Math.max(0, Number(seconds) || 0);
+    this._orbitYaw = this.yaw + Math.PI;
+    this._orbitPitch = 0.28;
+    this._orbitDist = 0.6;
+  }
+
+  isThirdPerson() {
+    return this.thirdPersonTime > 0;
+  }
+
+  stopThirdPerson() {
+    this.thirdPersonTime = 0;
+    this._syncCamera(0);
+  }
+
+  _updateThirdPerson(dt) {
+    const look = this.input.consumeLookDelta();
+    this._orbitYaw -= look.x * this.lookSensitivity;
+    // Pitch > 0 = telecamera più in alto che guarda giù.
+    this._orbitPitch = Math.max(-0.3, Math.min(1.1, this._orbitPitch + look.y * this.lookSensitivity));
+    // La telecamera si allontana piano fino a 3,2 m, ma si ferma prima di un muro.
+    this._orbitDist = Math.min(3.2, this._orbitDist + dt * 6);
+    const headY = this.position.y + 1.25;
+    const cp = Math.cos(this._orbitPitch);
+    const dirX = -Math.sin(this._orbitYaw) * cp;
+    const dirZ = -Math.cos(this._orbitYaw) * cp;
+    const up = Math.sin(this._orbitPitch);
+    let dist = 0;
+    for (let d = 0.2; d <= this._orbitDist + 1e-6; d += 0.1) {
+      const x = this.position.x - dirX * d;
+      const z = this.position.z - dirZ * d;
+      const r = this.world.resolveCollisions(x, z, 0.2);
+      if (Math.abs(r.x - x) > 0.01 || Math.abs(r.z - z) > 0.01) break;
+      dist = d;
+    }
+    this.camera.position.set(
+      this.position.x - dirX * dist,
+      Math.max(0.35, headY + up * dist),
+      this.position.z - dirZ * dist
+    );
+    this.camera.lookAt(this.position.x, headY, this.position.z);
   }
 
   init() {
@@ -81,6 +132,21 @@ export class Player {
     if (!isPlaying) {
       this.focusedInteractable = null;
       return;
+    }
+
+    if (this.thirdPersonTime > 0) {
+      this.focusedInteractable = null;
+      const mv = this.input.getMoveVector();
+      this.thirdPersonTime = Math.max(0, this.thirdPersonTime - dt);
+      // Muoversi o saltare chiude l'emote e torna in prima persona.
+      if (mv.x !== 0 || mv.z !== 0 || this.thirdPersonTime === 0) {
+        this.thirdPersonTime = 0;
+        this.onThirdPersonEnd?.();
+        this._syncCamera(0);
+      } else {
+        this._updateThirdPerson(dt);
+        return;
+      }
     }
 
     // Rotazione camera (prima persona)
@@ -163,8 +229,7 @@ export class Player {
       this.eyeHeight + this.position.y + bobOffset,
       this.position.z
     );
-    this.camera.rotation.y = this.yaw;
-    this.camera.rotation.x = this.pitch;
+    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
 
   _isMeshVisible(obj) {

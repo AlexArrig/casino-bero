@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.44.2';
+export const APP_VERSION = '5.45.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.44.2',
+    version: '5.45.0',
     tag: 'ATTUALE',
+    title: '🕺 Emote in terza persona e vincite da raccontare',
+    changes: [
+      '🎥 Quando fai un’emote ti vedi in terza persona: la telecamera parte davanti al Berò e col mouse giri intorno per guardarti. Muoviti per tornare subito in prima persona.',
+      '😄 Le emote si vedono anche in Modalità Solo (agli altri arrivano solo con la Stanza Condivisa accesa).',
+      '📣 Addio "Colpaccio al Casinò": agli altri arriva il gioco, il moltiplicatore e quanto hai vinto (es. "🎰 Slot Friggitora: ×24! +1.150 €", "✈️ Aviator: ×62! LEGGENDARIO").',
+      '🔢 Cifre enormi con le sigle italiane: sotto il milione intere (1.150 €), poi Mln (milioni), Mld (miliardi), Bln (bilioni), Bld (biliardi), Trl (trilioni) e oltre. Per ora negli avvisi di vincita, poi in tutto il gioco.',
+      '🎯 L’avviso parte solo per le vincite grosse: moltiplicatore alto per quel gioco, oppure un guadagno molto più grande della puntata più alta. Acquisti e capitoli non mandano più avvisi agli altri.',
+    ],
+  },
+  {
+    version: '5.44.2',
     title: '🏷️ Insegna Casinò Berò più in alto',
     changes: [
       '⬆️ L’insegna "Casinò Berò" in cucina sta più in alto e non copre più l’insegna della Friggitora.',

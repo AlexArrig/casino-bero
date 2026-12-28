@@ -3,6 +3,8 @@ import { disposeObject3D } from '../../core/Engine.js';
 import { toRoman } from '../AscensionCatalog.js';
 import { getEmoteById, sanitizeAvatarPayload } from '../AvatarCatalog.js';
 
+export const SELF_ID = '__self__';
+
 const SHIRT_PALETTE = [
   0x3b82f6, // Blu gaming
   0xe11d48, // Rosso Versilia
@@ -228,6 +230,7 @@ export class RemotePlayersManager {
   syncPlayerList(remotePlayersMap) {
     const activeIds = new Set(remotePlayersMap.keys());
     for (const id of [...this._avatars.keys()]) {
+      if (id === SELF_ID) continue;
       if (!activeIds.has(id)) {
         this.removePlayer(id);
       }
@@ -248,7 +251,8 @@ export class RemotePlayersManager {
       av = this._createAvatar(normalized);
       this._avatars.set(normalized.id, av);
       this.root.add(av.group);
-      this.world?.interactableMeshes?.push(...av.interactMeshes);
+      if (normalized.id === SELF_ID) av.isSelf = true;
+      else this.world?.interactableMeshes?.push(...av.interactMeshes);
     }
 
     av.targetPos.set(normalized.x ?? 0, normalized.y ?? 0, normalized.z ?? 0);
@@ -322,6 +326,29 @@ export class RemotePlayersManager {
     disposeObject3D(av.group);
   }
 
+  /**
+   * Il tuo avatar per le emote in terza persona (v5.45.0): compare dove sei, fa l'emote e sparisce.
+   * Non va sul radar e non si può ispezionare.
+   * @returns {number} durata dell'emote in secondi
+   */
+  playSelfEmote(data, emoteId) {
+    this.upsertPlayer({ ...data, id: SELF_ID, moving: false, sprinting: false, grounded: true });
+    const av = this._avatars.get(SELF_ID);
+    if (!av) return 0;
+    av.group.position.copy(av.targetPos);
+    av.group.rotation.y = av.targetYaw;
+    this.triggerEmote(SELF_ID, emoteId);
+    av.emoteTimer = 5; // un po' più lunga di quella degli altri, per guardarsi intorno
+    av.group.visible = true;
+    return av.emoteTimer;
+  }
+
+  /** Ferma subito l'emote del tuo avatar (quando ti muovi). */
+  stopSelfEmote() {
+    const av = this._avatars.get(SELF_ID);
+    if (av && av.emoteTimer > 0) av.emoteTimer = 0.0001;
+  }
+
   triggerWave(playerId) {
     this.triggerEmote(playerId, 'wave', '👋 Ti sta salutando!');
   }
@@ -359,6 +386,10 @@ export class RemotePlayersManager {
   }
 
   _syncAvatarVisibility(av) {
+    if (av.isSelf) {
+      av.group.visible = av.emoteTimer > 0;
+      return;
+    }
     if (this.visibilityMode === 'off') {
       av.group.visible = false;
       return;
@@ -1113,7 +1144,7 @@ export class RemotePlayersManager {
   getRadarPlayers() {
     const out = [];
     for (const av of this._avatars.values()) {
-      if (!av.group.visible) continue;
+      if (!av.group.visible || av.isSelf) continue;
       out.push({
         x: av.group.position.x,
         z: av.group.position.z,

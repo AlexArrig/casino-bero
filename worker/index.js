@@ -624,7 +624,7 @@ export class LobbyRoom extends DurableObject {
 
     if (data.type === 'celebrate') {
       const kind = sanitizeShortText(data.kind || 'win', 20).replace(/[^a-z0-9_-]/gi, '') || 'win';
-      const label = sanitizeShortText(data.label || '', 56);
+      const label = sanitizeShortText(data.label || '', 80);
       this._broadcast(
         {
           type: 'celebrate',
