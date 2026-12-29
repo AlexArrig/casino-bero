@@ -164,7 +164,7 @@ export function getMorningActivityById(id) {
 }
 
 /** Le cose di oggi: stesso giorno e stessa partita = stesse cose e stessi bonus. */
-export function morningActivitiesFor(dayNumber, runSeed = 1) {
+export function morningActivitiesFor(dayNumber, runSeed = 1, perDay = MORNING_PER_DAY) {
   let s = (Math.abs(Math.imul(dayNumber | 0, 2654435761) ^ Math.imul(runSeed | 0, 40503)) >>> 0) || 7;
   const rand = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -172,7 +172,7 @@ export function morningActivitiesFor(dayNumber, runSeed = 1) {
   };
   const pool = MORNING_ACTIVITIES.map((a) => a.id);
   const out = [];
-  while (out.length < MORNING_PER_DAY && pool.length) {
+  while (out.length < perDay && pool.length) {
     const id = pool.splice(Math.floor(rand() * pool.length), 1)[0];
     const bonus = MORNING_BONUS_MIN + Math.floor(rand() * (MORNING_BONUS_MAX - MORNING_BONUS_MIN + 1));
     out.push({ id, bonus });

@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.69.0';
+export const APP_VERSION = '5.70.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.69.0',
+    version: '5.70.0',
     tag: 'ATTUALE',
+    title: '🃏 Espansioni delle Carte, Armadio loadout e Camera del Campione',
+    changes: [
+      '🃏 Le Carte del Berò passano da 16 a 88, divise in 7 set: La Vita del Berò più 6 Nuove Espansioni (Cucina della Friggitora, IP di Bicchio, Il Polpo e la Coin, Serra del Maffucci, Juventus del Berò, Notti di Gaming).',
+      '📦 Una Nuova Espansione si apre ogni 2 Prestigi fatti (le Ascensioni contano tutti i loro Prestigi). Ogni Espansione ha le sue Bustine e il suo Box VIP, e costano di più man mano che si va avanti col Prestigio.',
+      '🎁 Completare un set attiva per sempre il suo premio: +1% fisso sulle vincite, +5% sui piatti, +1 Power-Up nel Gratta giornaliero, −20% sulle Bustine, Sospetto del Capo più lento (da Capo i Dudu producono +5%), +10% su Juve e Schedina, una cosa in più sotto le coperte ogni mattina.',
+      '⭐ I doppioni ora servono: danno le stelle alla carta (★★ a 3 copie, ★★★ a 6). Tutte le carte di un set a ★★★ = Set d’Oro, +1% fisso sulle vincite. Oltre le 6 copie un doppione rende soldi, ora in proporzione al Prestigio.',
+      '🤝 Ogni carta nuova delle Espansioni della Friggitora, di Marika e del Polpo fa salire la loro affinità.',
+      '👔 Armadio stile loadout: il tuo personaggio grande a sinistra (in alto sul telefono), le schede su due file e la lista accanto.',
+      '👑 In Camera il vecchio cartello è diventato l’insegna "Camera del Campione": cornice d’oro, scritta dorata e neon.',
+    ],
+  },
+  {
+    version: '5.69.0',
     title: '⚽ Schedina della Serie A, mattino nuovo e Gratta a Power-Up',
     changes: [
       '⚽ Schedina rifatta: ogni settimana una giornata vera di Serie A da 10 partite, con un campionato da 38 giornate andata e ritorno.',

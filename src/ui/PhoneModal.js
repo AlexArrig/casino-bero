@@ -1,3 +1,4 @@
+import { BERO_CARDS } from '../game/CardCatalog.js';
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { APP_VERSION } from '../game/ChangelogData.js';
 import { LEDGER_CATEGORIES } from '../game/RecordsCatalog.js';
@@ -560,7 +561,7 @@ export class PhoneModal {
       wardrobe: { id: 'wardrobe', icon: '👔', label: 'Armadio', sub: gs.hasWardrobe ? 'Avatar & Pet 3D' : 'Serve Armadio', badge: gs.hasWardrobe ? '' : 'SHOP', soft: true },
       polpo: { id: 'polpo', icon: '🐙', label: 'PolpoCoin', sub: `${formatNum(gs.polpo.price)} €` },
       bills: { id: 'bills', icon: '🧾', label: 'Bollette', sub: billsDue > 0 ? `${formatNum(billsDue)} €` : 'Tutto pagato ✓', badge: billsDue > 0 ? 'PAGA!' : '', warn: billsDue > 0 },
-      cards: { id: 'cards', icon: '🃏', label: 'Carte', sub: `Album ${cardsUnique}/16` },
+      cards: { id: 'cards', icon: '🃏', label: 'Carte', sub: `Album ${cardsUnique}/${BERO_CARDS.length}`, badge: gs.getNewCardSets?.().length ? 'NUOVA' : '' },
       vip: vipOpen
         ? { id: 'vip', icon: '🎰', label: 'Sala VIP', sub: gs.hasGroupRoundToday() ? '🍻 Piatti ×2 oggi' : 'Ruota, Titoli, Giro', badge: gs.canPlayPolpoInvitational() ? 'TORNEO!' : '' }
         : { id: 'vip', icon: '🔒', label: 'Sala VIP', sub: 'Cap.3 + Jeep', locked: true },

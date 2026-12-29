@@ -55,6 +55,163 @@ function createDoorSignTexture(title, subtitle, accentHex) {
   });
 }
 
+/** Insegna "Camera del Campione" (v5.70.0): cornice Art-Déco d'oro, scritta dorata con alone, neon. */
+function createChampionSignTexture() {
+  const W = 1280;
+  const H = 516;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Fondo blu notte con alone viola al centro
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0b0a1f');
+  bg.addColorStop(1, '#1a0d2e');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  const halo = ctx.createRadialGradient(W / 2, H * 0.52, 30, W / 2, H * 0.52, W * 0.55);
+  halo.addColorStop(0, 'rgba(232, 67, 101, 0.30)');
+  halo.addColorStop(0.5, 'rgba(124, 58, 237, 0.16)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, W, H);
+
+  // Raggi Art-Déco dal basso
+  ctx.save();
+  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = '#f4c44e';
+  for (let i = 0; i < 18; i += 1) {
+    const a0 = Math.PI + (i / 18) * Math.PI;
+    const a1 = a0 + Math.PI / 36;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, H + 40);
+    ctx.lineTo(W / 2 + Math.cos(a0) * W, H + 40 + Math.sin(a0) * W);
+    ctx.lineTo(W / 2 + Math.cos(a1) * W, H + 40 + Math.sin(a1) * W);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const gold = (y0, y1) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, '#fff6c9');
+    g.addColorStop(0.35, '#f4c44e');
+    g.addColorStop(0.62, '#b9831c');
+    g.addColorStop(1, '#ffe08a');
+    return g;
+  };
+
+  // Cornice doppia d'oro con angoli a gradino
+  const frame = (inset, lw, step) => {
+    const x0 = inset;
+    const y0 = inset;
+    const x1 = W - inset;
+    const y1 = H - inset;
+    ctx.beginPath();
+    ctx.moveTo(x0 + step, y0);
+    ctx.lineTo(x1 - step, y0);
+    ctx.lineTo(x1 - step, y0 + step);
+    ctx.lineTo(x1, y0 + step);
+    ctx.lineTo(x1, y1 - step);
+    ctx.lineTo(x1 - step, y1 - step);
+    ctx.lineTo(x1 - step, y1);
+    ctx.lineTo(x0 + step, y1);
+    ctx.lineTo(x0 + step, y1 - step);
+    ctx.lineTo(x0, y1 - step);
+    ctx.lineTo(x0, y0 + step);
+    ctx.lineTo(x0 + step, y0 + step);
+    ctx.closePath();
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  };
+  ctx.strokeStyle = gold(0, H);
+  ctx.shadowColor = 'rgba(244, 196, 78, 0.8)';
+  ctx.shadowBlur = 14;
+  frame(16, 9, 34);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(244, 196, 78, 0.55)';
+  frame(36, 3, 26);
+
+  // Neon rosa interno
+  ctx.strokeStyle = '#ff4f8b';
+  ctx.shadowColor = '#ff4f8b';
+  ctx.shadowBlur = 22;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(58, 58, W - 116, H - 116);
+  ctx.shadowBlur = 0;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Corona in alto
+  ctx.font = '64px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  ctx.fillText('👑', W / 2, 112);
+
+  // "CAMERA DEL" spaziato, con linee ai lati
+  ctx.font = '800 46px "Segoe UI", system-ui, sans-serif';
+  const kicker = 'C A M E R A   D E L';
+  ctx.fillStyle = '#ffd7e4';
+  ctx.shadowColor = '#ff4f8b';
+  ctx.shadowBlur = 16;
+  ctx.fillText(kicker, W / 2, 178);
+  ctx.shadowBlur = 0;
+  const kw = ctx.measureText(kicker).width;
+  ctx.strokeStyle = gold(170, 186);
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    const xa = W / 2 + side * (kw / 2 + 24);
+    const xb = W / 2 + side * (kw / 2 + 170);
+    ctx.beginPath();
+    ctx.moveTo(xa, 178);
+    ctx.lineTo(xb, 178);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(xb + side * 8, 178, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#f4c44e';
+    ctx.fill();
+  }
+
+  // "CAMPIONE" grande, oro con alone e contorno
+  ctx.font = '900 168px "Segoe UI Black", "Arial Black", system-ui, sans-serif';
+  const big = 'CAMPIONE';
+  let size = 168;
+  while (ctx.measureText(big).width > W - 220 && size > 90) {
+    size -= 6;
+    ctx.font = `900 ${size}px "Segoe UI Black", "Arial Black", system-ui, sans-serif`;
+  }
+  const by = 312;
+  ctx.shadowColor = 'rgba(244, 196, 78, 0.75)';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = gold(by - size / 2, by + size / 2);
+  ctx.fillText(big, W / 2, by);
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#5b3a06';
+  ctx.strokeText(big, W / 2, by);
+  // riflesso
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, by - size / 2, W, size * 0.42);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillText(big, W / 2, by);
+  ctx.restore();
+
+  // Riga in basso con stelle
+  ctx.font = '700 32px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = '#9ee7ff';
+  ctx.shadowColor = '#38bdf8';
+  ctx.shadowBlur = 14;
+  ctx.fillText('★  GAMING · CUCINA · VITTORIE  ★', W / 2, 428);
+  ctx.shadowBlur = 0;
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function createSslCrestTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -426,18 +583,17 @@ export class BeroBedroom {
     this.group.add(southWall);
 
     // Poster Iconico & Specchio di Berò sulla parete Sud della Camera
-    const posterTex = createDoorSignTexture(
-      'LA VITA DEL BERÒ',
-      'GAMING · CUCINA · VITA DA SOGNO',
-      '#e84365'
-    );
+    // v5.70.0: insegna "Camera del Campione" (era "La Vita del Berò")
+    const posterTex = createChampionSignTexture();
     const poster = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 1.05, 0.06),
       new THREE.MeshStandardMaterial({
         map: posterTex,
         emissive: 0xffffff,
         emissiveMap: posterTex,
-        emissiveIntensity: 0.4,
+        emissiveIntensity: 0.42,
+        roughness: 0.35,
+        metalness: 0.1,
       })
     );
     poster.position.set(-1.3, 2.25, 14.42);

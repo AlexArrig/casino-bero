@@ -82,9 +82,6 @@ import {
 } from './ShopCatalog.js';
 import { RADIO_ITEM } from './RadioCatalog.js';
 import {
-  BERO_CARDS,
-  CARD_PACKS,
-  CARD_RARITIES,
   getEndgameUpgradeById,
   getGourmetTierById,
   getJeepPremiumPaintById,
@@ -204,6 +201,7 @@ import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
 import { dailyMethods } from './DailyState.js';
 import { guideMethods, createNewGuide } from './GuideState.js';
+import { cardMethods, sanitizeCardSetsSeen } from './CardState.js';
 import { LORE_MAILS } from './MailCatalog.js';
 import { KING_BED } from './LifeCatalog.js';
 
@@ -977,6 +975,7 @@ export class GameState {
       saved?.cardCollection && typeof saved.cardCollection === 'object'
         ? { ...saved.cardCollection }
         : {};
+    this.cardSetsSeen = sanitizeCardSetsSeen(saved?.cardSetsSeen); // 🃏 Espansioni già viste (v5.70.0)
     this.bills = {
       gamingDue: Math.max(0, Math.round(Number(saved?.bills?.gamingDue) || 0)),
       jeepDue: Math.max(0, Math.round(Number(saved?.bills?.jeepDue) || 0)),
@@ -1163,6 +1162,7 @@ export class GameState {
       activeVipTitle: this.activeVipTitle,
       activeVipTitleLabel: this.getActiveVipTitleLabel(),
       cardCollection: this.cardCollection,
+      cardSetsSeen: [...this.cardSetsSeen],
       bills: this.bills,
       polpo: this.polpo,
       achievements: this.achievements,
@@ -1739,7 +1739,7 @@ export class GameState {
     const effortMult = this.getEffortMultiplier();
     const acMult = this.getBedroomAcMultiplier();
     const juveShareMult =
-      (this.hasPatronPurchase('juve_shares') ? 2 : 1) * Math.max(0.1, 1 + this.getLegendBonus('juve') / 100);
+      (this.hasPatronPurchase('juve_shares') ? 2 : 1) * Math.max(0.1, 1 + (this.getLegendBonus('juve') + this.getCardBonus('juve')) / 100);
 
     if (mode === '1x2' && betStake > 0) {
       betOdds = this.getJuve1x2Odds(JUVE_1X2_ODDS)[pick1x2] || 2.1;
@@ -1951,7 +1951,7 @@ export class GameState {
       if (m) pct += m.bonusPct;
     }
     const capped = Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
-    return capped + (this.hasKingBed?.() ? KING_BED.bonusPct : 0) + (this.getFriendsPassiveBonus?.() || 0); // Letto King: +5% fuori dal tetto (v5.59.0)
+    return capped + (this.hasKingBed?.() ? KING_BED.bonusPct : 0) + (this.getFriendsPassiveBonus?.() || 0) + this.getCardBonus('passive'); // Carte complete (v5.70.0) · Letto King: +5% fuori dal tetto (v5.59.0)
   }
 
   getPassiveMultiplier() {
@@ -2590,6 +2590,7 @@ export class GameState {
     }
     const nextAsc = (this.ascensionLevel || 0) + 1;
     const rank = getAscensionRank(nextAsc);
+    const cardTotalBefore = this.getCardPrestigeTotal();
     const completedPactsBonus = (this.activePacts || []).reduce(
       (sum, pid) => sum + (getPolpoPactById(pid)?.extraPatronPoints || 0) * 2,
       0
@@ -2628,6 +2629,7 @@ export class GameState {
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [],
       cardCollection: { ...this.cardCollection },
+      cardSetsSeen: [...this.cardSetsSeen],
       achievements: [...this.achievements],
       vipTitles: [...this.vipTitles],
       activeVipTitle: this.activeVipTitle,
@@ -2655,6 +2657,7 @@ export class GameState {
     );
     this._checkAchievements();
     this._notifyLegendPending();
+    this._announceNewCardSets(cardTotalBefore);
     return { ok: true, ascensionLevel: nextAsc, earnedPoints, rank };
   }
 
@@ -2773,6 +2776,7 @@ export class GameState {
 
   adjustBossSuspicion(delta) {
     if (!this.hasBossSuspicion() || !delta) return 0;
+    if (delta > 0 && this.getCardBonus('serra') > 0) delta = Math.max(1, Math.round(delta * (1 - this.getCardBonus('serra') / 100))); // Espansione della Serra (v5.70.0)
     const before = this.bossSuspicion ?? BOSS_SUSPICION.start;
     this.bossSuspicion = Math.max(0, Math.min(BOSS_SUSPICION.max, before + delta));
     return this.bossSuspicion - before;
@@ -3504,6 +3508,7 @@ export class GameState {
     }
     // Dudu rari dei Mandati (v5.50.0): +10% a tutta la serra ciascuno.
     total *= 1 + RARE_DUDU_PROD * this.getCapoRareDudus().length;
+    if (levels && this.getCardBonus('serra') > 0) total *= 1.05; // Espansione della Serra completa (v5.70.0): fuori dalla quota
     return Math.round(total);
   }
 
@@ -5022,6 +5027,7 @@ export class GameState {
     if (!this.canPrestige()) {
       return { ok: false, message: 'Completa prima il Capitolo 5 dell’Atto in corso!' };
     }
+    const cardTotalBefore = this.getCardPrestigeTotal();
     const nextStars = (this.prestigeStars || 0) + 1;
     const unlockedTier = getPrestigeTierByStars(nextStars);
     const ascEcon = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
@@ -5053,6 +5059,7 @@ export class GameState {
       discoveredDishes: [...this.discoveredDishes],
       claimedRecipeMilestones: [],
       cardCollection: { ...this.cardCollection },
+      cardSetsSeen: [...this.cardSetsSeen],
       achievements: [...this.achievements],
       vipTitles: [...this.vipTitles],
       activeVipTitle: this.activeVipTitle,
@@ -5092,6 +5099,7 @@ export class GameState {
     }
     this._notifyLegendPending();
     this._checkAchievements();
+    this._announceNewCardSets(cardTotalBefore);
     return { ok: true, prestigeStars: nextStars, unlockedTier, unlockedMaffucci: nextStars === 1 };
   }
 
@@ -5296,7 +5304,7 @@ export class GameState {
           this.getEffortMultiplier() *
           this.getBedroomAcMultiplier() *
           (this.hasPatronPurchase('juve_shares') ? 2 : 1) *
-          Math.max(0.1, 1 + this.getLegendBonus('juve') / 100)
+          Math.max(0.1, 1 + (this.getLegendBonus('juve') + this.getCardBonus('juve')) / 100)
       );
       activeTicket.payout = payout;
       this.money += payout;
@@ -6834,71 +6842,6 @@ export class GameState {
     return { ok: true, vacation: vac, isNew };
   }
 
-  openCardPack(packId) {
-    const pack = CARD_PACKS.find((p) => p.id === packId);
-    if (!pack) return { ok: false, reason: 'Bustina non trovata' };
-    const price = this.getScaledPrice(pack.price);
-    if (!this.canAfford(price)) {
-      this.notify(`Ti servono ${formatNum(price)} € per ${pack.name}.`, 'error');
-      return { ok: false, reason: 'Fondi insufficienti' };
-    }
-
-    this.money -= price;
-
-    const pickByRarity = (rarity) => {
-      const pool = BERO_CARDS.filter((c) => c.rarity === rarity);
-      return pool[Math.floor(Math.random() * pool.length)];
-    };
-
-    const rollRarity = (isVip, isFirstCard) => {
-      const r = Math.random();
-      if (isVip && isFirstCard) {
-        return r < 0.28 ? 'holo' : 'epic';
-      }
-      if (isVip) {
-        if (r < 0.14) return 'holo';
-        if (r < 0.44) return 'epic';
-        if (r < 0.82) return 'rare';
-        return 'common';
-      }
-      if (r < 0.035) return 'holo';
-      if (r < 0.14) return 'epic';
-      if (r < 0.42) return 'rare';
-      return 'common';
-    };
-
-    const pulled = [];
-    let totalRefund = 0;
-    let hasBigHit = false;
-
-    for (let i = 0; i < pack.cardsCount; i += 1) {
-      const rarity = rollRarity(pack.guaranteedEpicOrBetter, i === 0);
-      const card = pickByRarity(rarity);
-      const prevCount = this.cardCollection[card.id] || 0;
-      this.cardCollection[card.id] = prevCount + 1;
-
-      const isDuplicate = prevCount > 0;
-      const refund = isDuplicate ? CARD_RARITIES[card.rarity].duplicateRefund : 0;
-      totalRefund += refund;
-      if (rarity === 'holo' || rarity === 'epic') hasBigHit = true;
-
-      pulled.push({ card, isDuplicate, refund });
-    }
-
-    if (totalRefund > 0) {
-      this.money += totalRefund;
-    }
-
-    this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: totalRefund - price });
-    this._emit('unlocksChanged');
-    this._emit('sound', hasBigHit ? 'jackpot' : 'win');
-    if (hasBigHit) this._emit('confetti');
-    this._emit('stateChange');
-    this._checkAchievements();
-    return { ok: true, pulled, totalRefund };
-  }
-
   buyVipTitle(titleId) {
     const item = getVipTitleById(titleId);
     if (!item) return { ok: false, reason: 'Titolo non trovato' };
@@ -7458,7 +7401,9 @@ export class GameState {
       { id: 'sofaShield', name: 'Polizza Divano', icon: '🛋️' },
     ];
     const got = {};
-    for (let i = 0; i < tier.n; i += 1) {
+    const cardExtra = this.getCardBonus('scratch'); // Espansione IP di Bicchio completa (v5.70.0)
+    const count = tier.n + cardExtra;
+    for (let i = 0; i < count; i += 1) {
       const picked = puPool[Math.floor(Math.random() * puPool.length)];
       this.inventory[picked.id] = (this.inventory[picked.id] || 0) + 1;
       got[picked.id] = (got[picked.id] || 0) + 1;
@@ -7466,9 +7411,9 @@ export class GameState {
     const list = puPool.filter((p) => got[p.id]).map((p) => `${p.icon} ${p.name}${got[p.id] > 1 ? ` ×${got[p.id]}` : ''}`);
     const prize = {
       icon: tier.icon,
-      title: tier.n === 1 ? `${tier.title}!` : `${tier.title}: ${tier.n} Power-Up!`,
-      desc: `${list.join(' · ')}. Già nel tuo inventario per le scommesse sui piatti.`,
-      count: tier.n,
+      title: count === 1 ? `${tier.title}!` : `${tier.title}: ${count} Power-Up!`,
+      desc: `${list.join(' · ')}.${cardExtra ? ` (+${cardExtra} dalle carte dell'IP di Bicchio)` : ''} Già nel tuo inventario per le scommesse sui piatti.`,
+      count,
     };
     this._emit('sound', tier.n >= 3 ? 'jackpot' : 'win');
     if (tier.n >= 3) this._emit('confetti');
@@ -7873,7 +7818,7 @@ export class GameState {
   /** v5.69.0: le 2 cose di oggi da fare sotto le coperte, con bonus e se le hai già fatte. */
   getMorningActivities() {
     const done = Array.isArray(this.todayFlags.morningDone) ? this.todayFlags.morningDone : [];
-    return morningActivitiesFor(this.dayNumber, this.runSeed)
+    return morningActivitiesFor(this.dayNumber, this.runSeed, 2 + this.getCardBonus('morning'))
       .map(({ id, bonus }) => {
         const a = getMorningActivityById(id);
         return a ? { ...a, bonus, done: done.includes(id) } : null;
@@ -9156,7 +9101,7 @@ export class GameState {
       }
       if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
       // Reliquie ed Editto della Leggenda del Patron.
-      rawPayout = Math.round(rawPayout * Math.max(0.1, 1 + this.getLegendBonus('dish') / 100));
+      rawPayout = Math.round(rawPayout * Math.max(0.1, 1 + (this.getLegendBonus('dish') + this.getCardBonus('dish')) / 100));
       // Giro al gruppo della Sala VIP: piatti ×2 per il resto del giorno.
       rawPayout = Math.round(rawPayout * this.getGroupRoundDishMultiplier());
       const boosted = this.applyPatronWinBoost(rawPayout, { isCasinoGame: false });
@@ -9292,6 +9237,7 @@ export class GameState {
 Object.assign(GameState.prototype, lifeMethods);
 Object.assign(GameState.prototype, dailyMethods);
 Object.assign(GameState.prototype, guideMethods);
+Object.assign(GameState.prototype, cardMethods);
 
 // ✉️ Posta del PC (v5.66.0)
 Object.assign(GameState.prototype, {

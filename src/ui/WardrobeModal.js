@@ -86,8 +86,17 @@ export class WardrobeModal {
     const canvas = this.root?.querySelector('[data-ref="avatarPreview"]');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
+    // v5.70.0: disegno in coordinate fisse 220×196, risoluzione vera presa dalla misura a schermo (avatar grande stile loadout)
+    const w = 220;
+    const h = 196;
+    const shown = canvas.getBoundingClientRect().width || w;
+    const scale = Math.max(1, Math.min(6, Math.round(((shown * (window.devicePixelRatio || 1)) / w) * 4) / 4));
+    if (canvas.width !== Math.round(w * scale)) {
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+    }
+    const zoom = 1.14; // personaggio più grande nel riquadro (anello ai piedi dentro)
+    ctx.setTransform(scale * zoom, 0, 0, scale * zoom, -(zoom - 1) * 110 * scale, -(zoom - 1) * 118 * scale);
     const gs = this.gameState;
     const av = gs.getPublicAvatarPayload();
     const cx = w / 2;
@@ -622,7 +631,7 @@ export class WardrobeModal {
         </div>
 
         <div class="modal-body">
-          <div class="wardrobe-preview-card">
+          <div class="wardrobe-preview-card loadout">
             <canvas width="220" height="196" class="wardrobe-canvas" data-ref="avatarPreview"></canvas>
             <div class="wardrobe-preview-info">
               <div class="wardrobe-preview-name">${escapeHtml(username)}</div>
@@ -635,9 +644,10 @@ export class WardrobeModal {
             </div>
           </div>
 
-          <div class="stake-row wardrobe-tabs">${tabsHtml}</div>
-
-          <div class="shop-list wardrobe-list">${itemsHtml}</div>
+          <div class="wardrobe-side">
+            <div class="wardrobe-tabs wardrobe-tabs-grid">${tabsHtml}</div>
+            <div class="shop-list wardrobe-list">${itemsHtml}</div>
+          </div>
 
           <div class="result-actions">
             <button type="button" class="btn-primary" data-action="close">Fatto</button>

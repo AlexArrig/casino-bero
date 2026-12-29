@@ -1,5 +1,7 @@
-import { BERO_CARDS, CARD_PACKS, CARD_RARITIES } from '../game/MoneySinkCatalog.js';
+import { CARD_SETS, CARD_PACKS, CARD_RARITIES, CARD_MAX_STARS, CARD_STAR_COPIES, CARD_GOLD_SET_BONUS, BERO_CARDS, cardStars, getCardSetById } from '../game/CardCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+
+const starsHtml = (n) => `<span class="card-stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(Math.max(0, CARD_MAX_STARS - n))}</span></span>`;
 
 export class CardsModal {
   /**
@@ -15,6 +17,7 @@ export class CardsModal {
     this.root = null;
     this.isOpen = false;
     this.tab = 'packs'; // 'packs' | 'album'
+    this.albumSet = 'vita';
     this.lastPull = null;
   }
 
@@ -30,8 +33,11 @@ export class CardsModal {
   open(tab = 'packs') {
     this.tab = tab;
     this.isOpen = true;
+    this.lastPull = null;
     this.root.classList.remove('hidden');
     this.render();
+    // Le Espansioni nuove restano evidenziate in questa apertura, poi non sono più "nuove".
+    this.gameState.markCardSetsSeen?.();
   }
 
   close() {
@@ -41,118 +47,159 @@ export class CardsModal {
     this.callbacks.onClose?.();
   }
 
+  _cardHtml(card, copies, extra = '') {
+    const meta = CARD_RARITIES[card.rarity];
+    const stars = cardStars(copies);
+    return `
+      <div class="bero-card rarity-${card.rarity}${stars >= CARD_MAX_STARS ? ' maxed' : ''}">
+        <span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span>
+        <div class="card-big-icon">${card.icon}</div>
+        <div class="card-title">${card.name}</div>
+        <div class="card-quote">"${card.quote}"</div>
+        ${starsHtml(stars)}
+        ${extra}
+      </div>
+    `;
+  }
+
+  _nextStarText(copies) {
+    const next = CARD_STAR_COPIES.find((n) => n > copies);
+    return next ? `${copies}/${next} copie` : `${copies} copie`;
+  }
+
+  _pullHtml() {
+    const pull = this.lastPull;
+    if (!pull) return '';
+    const set = getCardSetById(pull.set);
+    return `
+      <div class="cards-pull">
+        <div class="shop-section-title">✨ ${set ? `${set.icon} ${set.name}` : 'Carte trovate'}${pull.totalRefund > 0 ? ` · Doppioni: +${formatNum(pull.totalRefund)} €` : ''}</div>
+        <div class="cards-pull-grid">
+          ${pull.pulled
+            .map(({ card, isDuplicate, refund, starUp, copies, stars }) => {
+              const status = !isDuplicate
+                ? '<div class="card-status new">★ NUOVA!</div>'
+                : starUp
+                  ? `<div class="card-status new">⬆️ ${'★'.repeat(stars)}!</div>`
+                  : refund > 0
+                    ? `<div class="card-status dup">+${formatNum(refund)} €</div>`
+                    : `<div class="card-status dup">${this._nextStarText(copies)}</div>`;
+              return this._cardHtml(card, copies, status);
+            })
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  _setRowHtml(st) {
+    const gs = this.gameState;
+    const { set } = st;
+    if (!st.unlocked) {
+      return `
+        <div class="card-set locked" style="--set-color:${set.color}">
+          <div class="card-set-head">
+            <span class="card-set-icon">🔒</span>
+            <div class="card-set-info">
+              <div class="card-set-name">${set.name}</div>
+              <div class="card-set-sub">Nuova Espansione: si apre con ${st.unlockAt} Prestigi fatti${st.prestigesLeft > 0 ? ` (ne mancano ${st.prestigesLeft})` : ''}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    const pct = Math.round((st.owned / st.total) * 100);
+    const buttons = CARD_PACKS.map((p) => {
+      const price = gs.getCardPackPrice(set.id, p.id);
+      return `
+        <button type="button" class="card-pack-btn ${p.id === 'vip' ? 'vip' : ''}" data-action="buy-pack" data-pack="${p.id}" data-set="${set.id}" ${gs.money >= price ? '' : 'disabled'}>
+          <span class="card-pack-name">${p.icon} ${p.name}</span>
+          <span class="card-pack-price">${formatNum(price)} €</span>
+        </button>
+      `;
+    }).join('');
+    return `
+      <div class="card-set${st.complete ? ' complete' : ''}${st.isNew ? ' is-new' : ''}" style="--set-color:${set.color}">
+        <div class="card-set-head">
+          <span class="card-set-icon">${set.icon}</span>
+          <div class="card-set-info">
+            <div class="card-set-name">${set.name}${st.isNew ? ' <span class="card-set-new">NUOVA</span>' : ''}</div>
+            <div class="card-set-sub">${st.owned}/${st.total} carte · ${st.stars}/${st.maxStars} ★${st.gold ? ' · 🌟 Set d’Oro' : ''}</div>
+          </div>
+          <button type="button" class="card-set-album" data-action="album" data-set="${set.id}">📖</button>
+        </div>
+        <div class="card-set-bar"><div style="width:${pct}%"></div></div>
+        <div class="card-set-perk ${st.complete ? 'on' : ''}">${st.complete ? '✅' : '🎁'} Set completo: ${set.perk.text}</div>
+        <div class="card-pack-row">${buttons}</div>
+      </div>
+    `;
+  }
+
   render() {
     if (!this.isOpen || !this.root) return;
 
     const gs = this.gameState;
+    const sets = gs.getCardSetsStatus();
     const uniqueCount = gs.getUniqueCardsCount();
-    const totalCards = BERO_CARDS.length;
+    const open = sets.filter((s) => s.unlocked);
+    const openTotal = open.reduce((a, s) => a + s.total, 0);
 
     let bodyHtml = '';
-
     if (this.tab === 'packs') {
-      const pullHtml = this.lastPull
-        ? `
-          <div class="shop-section-title">✨ Carte Trovate${this.lastPull.totalRefund > 0 ? ` · Rimborso doppioni: +${formatNum(this.lastPull.totalRefund)} €` : ''}</div>
-          <div class="cards-pull-grid">
-            ${this.lastPull.pulled
-              .map(({ card, isDuplicate, refund }) => {
-                const meta = CARD_RARITIES[card.rarity];
-                return `
-                  <div class="bero-card rarity-${card.rarity}">
-                    <span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span>
-                    <div class="card-big-icon">${card.icon}</div>
-                    <div class="card-title">${card.name}</div>
-                    <div class="card-quote">"${card.quote}"</div>
-                    <div class="card-status ${isDuplicate ? 'dup' : 'new'}">
-                      ${isDuplicate ? `Doppione +${formatNum(refund)} €` : '★ NUOVA!'}
-                    </div>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        `
-        : `<div class="morning-subcard">Colleziona tutte le ${totalCards} carte del mondo del Berò! A 6 carte diverse sblocchi l’<strong>Espositore Olografico 3D</strong> sulla mensola in Camera!</div>`;
-
-      const packsHtml = CARD_PACKS.map((p) => {
-        const price = gs.getScaledPrice(p.price);
-        const canBuy = gs.money >= price;
-        return `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${p.icon}</span>
-              <div>
-                <div class="shop-item-title">${p.name}</div>
-                <div class="shop-item-desc">${p.description}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              class="shop-buy-btn ${p.id === 'vip' ? 'trophy' : ''}"
-              data-action="buy-pack"
-              data-id="${p.id}"
-              ${canBuy ? '' : 'disabled'}
-            >${formatNum(price)} €</button>
-          </div>
-        `;
-      }).join('');
-
+      const intro = this.lastPull
+        ? ''
+        : `<div class="cards-intro">Completa un’Espansione per attivare il suo premio per sempre. I doppioni danno le stelle (★★ a ${CARD_STAR_COPIES[1]} copie, ★★★ a ${CARD_STAR_COPIES[2]}): tutte le carte di un set a ★★★ = Set d’Oro, +${CARD_GOLD_SET_BONUS}% fisso. Una nuova Espansione ogni 2 Prestigi.</div>`;
       bodyHtml = `
-        ${pullHtml}
-        <div class="shop-section-title">📦 Bustine Disponibili</div>
-        <div class="shop-list">${packsHtml}</div>
+        ${this._pullHtml()}
+        ${intro}
+        <div class="card-set-list">${sets.map((s) => this._setRowHtml(s)).join('')}</div>
       `;
     } else {
-      const pct = Math.round((uniqueCount / totalCards) * 100);
-      const albumGrid = BERO_CARDS.map((card) => {
-        const qty = gs.cardCollection[card.id] || 0;
-        const meta = CARD_RARITIES[card.rarity];
-        if (qty <= 0) {
-          return `
-            <div class="bero-card locked">
-              <span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span>
-              <div class="card-big-icon">❓</div>
-              <div class="card-title">???</div>
-            </div>
-          `;
-        }
-        return `
-          <div class="bero-card rarity-${card.rarity}">
-            <span class="card-rarity-pill" style="color:${meta.color}">${meta.label} · x${qty}</span>
-            <div class="card-big-icon">${card.icon}</div>
-            <div class="card-title">${card.name}</div>
-            <div class="card-quote">"${card.quote}"</div>
-          </div>
-        `;
-      }).join('');
-
+      const st = sets.find((s) => s.set.id === this.albumSet && s.unlocked) || sets[0];
+      this.albumSet = st.set.id;
+      const chips = open
+        .map((s) => `<button type="button" class="card-album-chip ${s.set.id === st.set.id ? 'active' : ''}" data-action="album" data-set="${s.set.id}" style="--set-color:${s.set.color}">${s.set.icon} ${s.owned}/${s.total}${s.complete ? ' ✅' : ''}</button>`)
+        .join('');
+      const grid = st.set.cards
+        .map((card) => {
+          const copies = gs.getCardCopies(card.id);
+          if (copies <= 0) {
+            const meta = CARD_RARITIES[card.rarity];
+            return `
+              <div class="bero-card locked">
+                <span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span>
+                <div class="card-big-icon">❓</div>
+                <div class="card-title">???</div>
+              </div>
+            `;
+          }
+          return this._cardHtml(card, copies, `<div class="card-copies">${this._nextStarText(copies)}</div>`);
+        })
+        .join('');
       bodyHtml = `
-        <div class="morning-subcard">
-          Completamento Album: <strong>${uniqueCount}/${totalCards}</strong> (${pct}%)
-          ${uniqueCount >= 6 ? ' · ✨ Espositore 3D sbloccato in Camera!' : ' · A 6 carte sblocchi l’Espositore 3D in Camera!'}
+        <div class="card-album-chips">${chips}</div>
+        <div class="card-set-perk big ${st.complete ? 'on' : ''}" style="--set-color:${st.set.color}">
+          <strong>${st.set.icon} ${st.set.name}</strong> · ${st.owned}/${st.total} carte · ${st.stars}/${st.maxStars} ★<br>
+          ${st.complete ? '✅ Premio attivo' : '🎁 Premio del set completo'}: ${st.set.perk.text}${st.gold ? ` · 🌟 Set d’Oro +${CARD_GOLD_SET_BONUS}%` : ''}
         </div>
-        <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pct}%"></div></div>
-        <div class="cards-album-grid">${albumGrid}</div>
+        <div class="cards-album-grid">${grid}</div>
       `;
     }
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet cards-sheet" data-balance>
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Collezionismo del Berò</div>
-            <h2 class="modal-title">🃏 Bustine & Album Carte</h2>
-            <div class="modal-sub">
-              Saldo: <strong>${formatNum(gs.money)} €</strong> · Album: <strong>${uniqueCount}/${totalCards}</strong>
-            </div>
+            <h2 class="modal-title">🃏 Carte del Berò</h2>
+            <div class="modal-sub">Album: <strong>${uniqueCount}/${BERO_CARDS.length}</strong> · Espansioni aperte: <strong>${open.length}/${CARD_SETS.length}</strong> (${openTotal} carte)</div>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
 
         <div class="meal-tabs">
-          <button type="button" class="meal-tab ${this.tab === 'packs' ? 'active' : ''}" data-action="tab" data-tab="packs"><span>📦 Bustine</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'album' ? 'active' : ''}" data-action="tab" data-tab="album"><span>📖 Album (${uniqueCount}/${totalCards})</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'packs' ? 'active' : ''}" data-action="tab" data-tab="packs"><span>📦 Espansioni</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'album' ? 'active' : ''}" data-action="tab" data-tab="album"><span>📖 Album</span></button>
         </div>
 
         <div class="modal-body">
@@ -173,11 +220,18 @@ export class CardsModal {
           this.render();
           return;
         }
+        if (action === 'album') {
+          this.tab = 'album';
+          this.albumSet = btn.dataset.set;
+          this.render();
+          return;
+        }
         if (action === 'buy-pack') {
-          const res = this.gameState.openCardPack(btn.dataset.id);
+          const res = this.gameState.openCardPack(btn.dataset.pack, btn.dataset.set);
           if (res.ok) {
             this.lastPull = res;
             this.render();
+            this.root.querySelector('.modal-body')?.scrollTo({ top: 0 });
           }
         }
       });

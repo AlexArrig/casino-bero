@@ -7826,3 +7826,53 @@ button.excuse-card { cursor: pointer; }
 .sched-table tr.rel td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
 .sched-table tr.juve td { background: rgba(255, 255, 255, 0.08); font-weight: 800; }
 .sched-tname { font-weight: 700; }
+
+/* 🃏 Carte del Berò · Espansioni (v5.70.0) */
+.cards-intro { font-size: 12px; color: var(--text-muted); line-height: 1.4; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.04); margin-bottom: 10px; }
+.cards-pull { margin-bottom: 12px; }
+.card-set-list { display: flex; flex-direction: column; gap: 10px; }
+.card-set { border: 1px solid color-mix(in srgb, var(--set-color) 45%, transparent); border-radius: 14px; padding: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--set-color) 14%, transparent), rgba(255,255,255,0.02)); }
+.card-set.complete { box-shadow: 0 0 16px color-mix(in srgb, var(--set-color) 35%, transparent); }
+.card-set.is-new { animation: cardSetNew 1.6s ease-in-out infinite; }
+@keyframes cardSetNew { 50% { box-shadow: 0 0 20px color-mix(in srgb, var(--set-color) 60%, transparent); } }
+.card-set.locked { opacity: 0.55; border-style: dashed; background: rgba(255,255,255,0.03); }
+.card-set-head { display: flex; align-items: center; gap: 10px; }
+.card-set-icon { font-size: 26px; width: 34px; text-align: center; }
+.card-set-info { flex: 1; min-width: 0; }
+.card-set-name { font-weight: 900; font-size: 14px; color: var(--text); }
+.card-set-sub { font-size: 11px; color: var(--text-muted); }
+.card-set-new { font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 6px; background: #2ed573; color: #06210f; vertical-align: middle; }
+.card-set-album { border: 0; border-radius: 10px; padding: 6px 9px; background: rgba(255,255,255,0.08); color: var(--text); font-size: 16px; cursor: pointer; }
+.card-set-bar { height: 5px; border-radius: 4px; background: rgba(255,255,255,0.08); margin: 8px 0 6px; overflow: hidden; }
+.card-set-bar > div { height: 100%; background: var(--set-color); }
+.card-set-perk { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+.card-set-perk.on { color: #9ff7c1; font-weight: 700; }
+.card-set-perk.big { padding: 8px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--set-color) 45%, transparent); background: color-mix(in srgb, var(--set-color) 10%, transparent); margin: 8px 0 10px; font-size: 12px; line-height: 1.45; }
+.card-pack-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card-pack-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); color: var(--text); cursor: pointer; font-weight: 800; }
+.card-pack-btn.vip { border-color: #f4c44e; background: linear-gradient(135deg, rgba(244,196,78,0.22), rgba(168,85,247,0.18)); }
+.card-pack-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.card-pack-name { font-size: 12px; }
+.card-pack-price { font-size: 13px; color: #ffe38f; }
+.card-album-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-album-chip { border: 1px solid color-mix(in srgb, var(--set-color) 45%, transparent); border-radius: 999px; padding: 5px 10px; background: rgba(255,255,255,0.05); color: var(--text); font-weight: 800; font-size: 12px; cursor: pointer; }
+.card-album-chip.active { background: color-mix(in srgb, var(--set-color) 30%, transparent); }
+.card-stars { font-size: 13px; letter-spacing: 1px; color: #f4c44e; }
+.card-stars .off { color: rgba(255,255,255,0.18); }
+.card-copies { font-size: 10px; color: var(--text-muted); }
+.bero-card.maxed { outline: 2px solid #f4c44e; outline-offset: -2px; }
+
+/* === v5.70.0: Armadio stile loadout (avatar grande, schede su due file) === */
+.modal-sheet.wardrobe-sheet { width: min(940px, calc((100vw - 24px - var(--safe-left) - var(--safe-right)) / var(--ui-scale))); }
+.wardrobe-sheet .modal-body { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 14px; }
+.wardrobe-sheet .wardrobe-preview-card.loadout { flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; padding: 10px; min-height: 0; overflow: hidden; }
+.wardrobe-sheet .wardrobe-preview-card.loadout .wardrobe-canvas { width: 100%; height: auto; max-height: 100%; aspect-ratio: 220 / 196; object-fit: contain; flex: 1 1 auto; min-height: 0; border-radius: 14px; }
+.wardrobe-sheet .wardrobe-preview-card.loadout .wardrobe-preview-info { align-items: center; text-align: center; gap: 2px; flex: none; }
+.wardrobe-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.wardrobe-sheet .wardrobe-tabs.wardrobe-tabs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; flex: none; margin: 0; }
+.wardrobe-sheet .wardrobe-tabs-grid > .stake-btn { min-width: 0; padding: 8px 6px; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px), (orientation: portrait) {
+  .wardrobe-sheet .modal-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+  .wardrobe-sheet .wardrobe-preview-card.loadout .wardrobe-canvas { width: auto; height: 100%; margin: 0 auto; }
+}
+.cards-sheet .cards-album-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

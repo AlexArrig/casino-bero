@@ -241,56 +241,7 @@ export const PEC_NIGHT_TIERS = [
   },
 ];
 
-export const CARD_RARITIES = {
-  common: { label: 'Comune', color: '#94a3b8', duplicateRefund: 25 },
-  rare: { label: 'Rara', color: '#38bdf8', duplicateRefund: 65 },
-  epic: { label: 'Epica', color: '#c084fc', duplicateRefund: 160 },
-  holo: { label: 'Olografica', color: '#f4c44e', duplicateRefund: 420 },
-};
-
-export const CARD_PACKS = [
-  {
-    id: 'standard',
-    name: 'Bustina del Bar',
-    icon: '🃏',
-    price: 250,
-    cardsCount: 3,
-    guaranteedEpicOrBetter: false,
-    description: '3 carte collezionabili del mondo del Berò. Doppioni rimborsati subito!',
-  },
-  {
-    id: 'vip',
-    name: 'Pacchetto VIP Oro',
-    icon: '✨',
-    price: 1000,
-    cardsCount: 3,
-    guaranteedEpicOrBetter: true,
-    description: '3 carte con almeno 1 Epica o Olografica garantita! Perfetto per completare l’album.',
-  },
-];
-
-export const BERO_CARDS = [
-  // Comuni (6)
-  { id: 'c_sveglia', icon: '⏰', name: 'Settima Sveglia Ignorata', rarity: 'common', quote: 'Ancora 5 minuti...' },
-  { id: 'c_muletto', icon: '🚜', name: 'Muletto della Serra', rarity: 'common', quote: 'Retromarcia tra i gerani.' },
-  { id: 'c_pesto', icon: '🍝', name: 'Pasta al Pesto Espresso', rarity: 'common', quote: 'Pronta in 9 minuti netti.' },
-  { id: 'c_schiacciata', icon: '🥪', name: 'Schiacciata Calda', rarity: 'common', quote: 'Merenda sacra delle 17.' },
-  { id: 'c_ciabatte', icon: '🥿', name: 'Ciabatte da Casa', rarity: 'common', quote: 'Grip certificato su parquet.' },
-  { id: 'c_discord', icon: '💬', name: 'Vocale su Discord', rarity: 'common', quote: 'Raga ma che si mangia?' },
-  // Rare (4)
-  { id: 'r_patate', icon: '🥔', name: 'Patate Novelle Croccanti', rarity: 'rare', quote: 'Rosmarino e forno ventilato.' },
-  { id: 'r_giaguaro', icon: '🐆', name: 'Mossa del Giaguaro', rarity: 'rare', quote: 'Silenzioso, letale, sotto le coperte.' },
-  { id: 'r_triplo', icon: '🖥️', name: 'Setup Triplo Monitor', rarity: 'rare', quote: '240 FPS e Discord sempre aperto.' },
-  { id: 'r_inps', icon: '🛏️', name: 'Scatto Anti-INPS', rarity: 'rare', quote: 'Da cucina a letto in 4.2 secondi.' },
-  // Epiche (4)
-  { id: 'e_jeep', icon: '🚙', name: 'Jeep Avenger Giallo Sun', rarity: 'epic', quote: 'Parcheggio VIP assicurato.' },
-  { id: 'e_poker', icon: '♠️', name: 'All-In al Tavolo 6-Max', rarity: 'epic', quote: 'Scala reale contro la Mamma.' },
-  { id: 'e_pollo', icon: '🍗', name: 'Pollo & Patate Novelle EX', rarity: 'epic', quote: 'Il classico che non delude mai.' },
-  { id: 'e_padella', icon: '🍳', name: 'Padella Ruggente', rarity: 'epic', quote: 'Olio a 180°C perfetti.' },
-  // Olografiche (2)
-  { id: 'h_finocchino', icon: '🥬', name: 'Finocchino Gratinato Shiny', rarity: 'holo', quote: 'Besciamella dorata leggendaria!' },
-  { id: 'h_polpo', icon: '🐙', name: "Il Polpo d'Oro Full-Art", rarity: 'holo', quote: 'Otto tentacoli, zero bluff.' },
-];
+// Carte collezionabili: spostate in CardCatalog.js (v5.70.0)
 
 export const POLPO_NEWS = {
   pump: [
