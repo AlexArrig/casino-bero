@@ -639,8 +639,8 @@ export class SoundManager {
     }
   }
 
-  selectRadioStation(stationId, { pushHistory = true } = {}) {
-    if (!this.radioUnlocked && stationId !== DEFAULT_RADIO_STATION_ID) {
+  selectRadioStation(stationId, { pushHistory = true, force = false } = {}) {
+    if (!force && !this.radioUnlocked && stationId !== DEFAULT_RADIO_STATION_ID) {
       return { ok: false, error: 'Compra prima la Radio Hi-Fi del Berò in Negozio!' };
     }
     const prevId = this._getEffectiveStationId();

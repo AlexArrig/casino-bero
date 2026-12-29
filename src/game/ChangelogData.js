@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.68.0';
+export const APP_VERSION = '5.69.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.68.0',
+    version: '5.69.0',
     tag: 'ATTUALE',
+    title: '⚽ Schedina della Serie A, mattino nuovo e Gratta a Power-Up',
+    changes: [
+      '⚽ Schedina rifatta: ogni settimana una giornata vera di Serie A da 10 partite, con un campionato da 38 giornate andata e ritorno.',
+      '📊 Le quote seguono la forza delle squadre (Inter, Napoli e Juve in alto, le piccole in basso) e la forma del momento (↗️ ↘️): le favorite vincono più spesso e pagano meno.',
+      '🎟️ Scegli da 3 a 10 partite, senza più il tetto di 10x. Tutte e 10 giuste = Tredici, vincita raddoppiata.',
+      '🏆 Nuova Classifica della Serie A in TV, aggiornata ogni domenica alle 18:00 con i risultati e i gol.',
+      '🛏️ Sotto le coperte ogni mattina escono 2 cose a caso fra 21 (Aggiornati sulla Juventus, Scrivi a Giada per il Raid, Meteo di Bicchio, Ascolta "Amore e Ottani", Guarda il Calciomercato, Riposino extra ×3…), ognuna con un bonus dall’1 al 5%.',
+      '☀️ Schermata del mattino più pulita: le notizie del giorno sono chip piccole (tocchi e leggi), un solo avviso grande quando conta, scelte con una riga sola.',
+      '🎟️ Il Gratta giornaliero dà solo Power-Up: da 1 a 5, più sei fortunato più ne trovi.',
+    ],
+  },
+  {
+    version: '5.68.0',
     title: '✏️ Cambia nome, Armadio comodo e Angolo Console rifinito',
     changes: [
       '✏️ Nuova app Nome nel telefono (cartella Sistema): cambi il nome dell’account quando vuoi, e appare subito in Classifica, Record, Bacheca e sopra il tuo avatar. Da lì in poi entri con il nome nuovo.',

@@ -18,6 +18,7 @@ export class MorningModal {
     this.isOpen = false;
     this._bedLog = '';
     this._pickingVehicle = false;
+    this._chipOpen = -1;
   }
 
   init() {
@@ -28,6 +29,7 @@ export class MorningModal {
 
   open() {
     this._bedLog = '';
+    this._chipOpen = -1;
     this._pickingVehicle = false;
     this.isOpen = true;
     this.root.classList.remove('hidden');
@@ -75,7 +77,7 @@ export class MorningModal {
       <div class="boss-susp ${tone}">
         <div class="boss-susp-head"><span>📞 Sospetto del Capo della Serra</span><strong>${s.value}/${s.max}</strong></div>
         <div class="boss-susp-bar"><div style="width:${s.pct}%"></div></div>
-        <div class="boss-susp-note">${note}</div>
+        ${s.maxed || s.warn ? `<div class="boss-susp-note">${note}</div>` : ''}
       </div>`;
   }
 
@@ -89,77 +91,40 @@ export class MorningModal {
     let bodyHtml = '';
 
     if (isStillInBed) {
-      const leaveBanner = gs.leaveType
-        ? `
-          <div class="result-banner ${gs.leaveType === 'scooter_crash' ? 'loss' : 'info'}">
-            <div class="result-title">
-              ${
-                gs.leaveType === 'scooter_crash'
-                  ? `🚑 Infortunio Grave Liberty 150S (${gs.leaveDaysLeft}g rimasti)`
-                  : gs.leaveType === 'injury'
-                    ? `🩹 Sei in Infortunio (${gs.leaveDaysLeft} giorni rimasti)`
-                    : `🤒 Sei in Malattia (${gs.leaveDaysLeft} giorni rimasti)`
-              }
-            </div>
-            <div class="result-quote">
-              ${
-                gs.leaveType === 'scooter_crash'
-                  ? 'Sei stato investito col motorino: riposo forzato a casa! Non puoi uscire né andare a donnine fino a guarigione.'
-                  : 'Niente muletto nella serra di fiori oggi! Hai tutta la giornata libera a casa.'
-              }
-            </div>
-          </div>
-        `
-        : gs.isCapoActive?.()
-          ? ''
-          : `
-          <div class="morning-subcard">
-            🚜 <strong>Turno in Serra di Fiori (7 giorni su 7):</strong> sei operatore di muletto senza giorno di riposo. Ogni turno lavorato maturi <strong>+0.25g di ferie</strong> (accumulate: <strong>${(gs.vacationDays || 0).toFixed(2)}g</strong>).
-          </div>
-        `;
-
       const canPickJeep = gs.jeep.owned && !gs.isJeepAtMechanic();
       const canPickScooter = Boolean(gs.scooterOwned);
+      const effort = gs.getEffortMultiplier();
 
       const mainDecisionHtml = gs.leaveType
         ? `
           <button type="button" class="decision-card giaguaro" data-action="leave-home">
             <div class="decision-head">
-              <span>${gs.leaveType === 'scooter_crash' ? '🚑' : gs.leaveType === 'injury' ? '🩹' : '🤒'} Resta a Casa e Ritira Indennità</span>
-              <span class="decision-tag">+${formatNum(Math.round((gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35) * gs.getEffortMultiplier()))} €</span>
+              <span>${gs.leaveType === 'scooter_crash' ? '🚑' : gs.leaveType === 'injury' ? '🩹' : '🤒'} Resta a casa e ritira l’indennità</span>
+              <span class="decision-tag">+${formatNum(Math.round((gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35) * effort))} €</span>
             </div>
-            <div class="decision-desc">Ti svegli alle 12:30. Puoi giocare al PC (Rocket League, Console) e scommettere su Pranzo, Merenda e Cena!</div>
+            <div class="decision-desc">Ti alzi alle 12:30 e hai tutta la giornata libera.</div>
           </button>
         `
         : this._pickingVehicle
           ? `
-            <div class="morning-subcard">🚦 <strong>Scegli con quale veicolo andare in Serra:</strong></div>
+            <div class="morning-subcard">🚦 <strong>Con cosa vai in serra?</strong></div>
             <button type="button" class="decision-card work" data-action="work-vehicle" data-vehicle="bus">
-              <div class="decision-head">
-                <span>🚶 A Piedi / Autobus</span>
-                <span class="decision-tag">Standard (+0 €)</span>
-              </div>
-              <div class="decision-desc">Arrivi in serra senza rischi stradali, paga base del turno.</div>
+              <div class="decision-head"><span>🚶 A piedi / Autobus</span><span class="decision-tag">+0 €</span></div>
+              <div class="decision-desc">Nessun rischio per strada, paga base.</div>
             </button>
             ${
               canPickScooter
                 ? `<button type="button" class="decision-card pec" data-action="work-vehicle" data-vehicle="liberty">
-                    <div class="decision-head">
-                      <span>🛵 Motorino Liberty 150S</span>
-                      <span class="decision-tag">+15 €</span>
-                    </div>
-                    <div class="decision-desc">Sfrecci nel traffico verso la serra (+15 € extra).</div>
+                    <div class="decision-head"><span>🛵 Liberty 150S</span><span class="decision-tag">+15 €</span></div>
+                    <div class="decision-desc">Sfrecci nel traffico verso la serra.</div>
                   </button>`
                 : ''
             }
             ${
               canPickJeep
                 ? `<button type="button" class="decision-card giaguaro" data-action="work-vehicle" data-vehicle="jeep">
-                    <div class="decision-head">
-                      <span>🚙 Jeep Avenger</span>
-                      <span class="decision-tag">+30 € · Sicura</span>
-                    </div>
-                    <div class="decision-desc">Arrivi da vero re del parcheggio (+30 € extra, zero rischi stradali!).</div>
+                    <div class="decision-head"><span>🚙 Jeep Avenger</span><span class="decision-tag">+30 € · Sicura</span></div>
+                    <div class="decision-desc">Arrivi da re del parcheggio, zero rischi.</div>
                   </button>`
                 : ''
             }
@@ -171,132 +136,84 @@ export class MorningModal {
           ${this._bossSuspicionHtml(gs)}
           <button type="button" class="decision-card work" data-action="work">
             <div class="decision-head">
-              <span>🚜 Vai a Lavoro (Muletto in Serra)</span>
-              <span class="decision-tag">${canPickScooter || canPickJeep ? 'Scegli Veicolo' : '+80 €'}</span>
+              <span>🚜 Vai a lavoro</span>
+              <span class="decision-tag">${canPickScooter || canPickJeep ? 'fino alle 16:30' : '+80 € · fino alle 16:30'}</span>
             </div>
-            <div class="decision-desc">
-              Turno al muletto fino alle 16:30, pranzo passato dal lavoro. Chissà come va oggi in serra...
-            </div>
+            <div class="decision-desc">Paga sicura e Sospetto del Capo giù, ma salti il pranzo.</div>
           </button>
-
           ${gs.todayFlags.bossForcedWork ? '' : `<button type="button" class="decision-card giaguaro ${gs.isBossSuspicionMax() ? 'boss-maxed' : ''}" data-action="giaguaro">
             <div class="decision-head">
-              <span>🐆 Mossa del Giaguaro (Continua a dormire)</span>
+              <span>🐆 Mossa del Giaguaro</span>
               <span class="decision-tag">12:30 · 0 €</span>
             </div>
-            <div class="decision-desc">
-              ${gs.isBossSuspicionMax()
-                ? 'Il Capo ti tiene d’occhio: col Sospetto al massimo ti chiamerà di sicuro e dovrai andare in serra.'
-                : 'Fai finta di non sentire le sveglie e salti il lavoro! Ti svegli alle 12:30 e NON perdi il Pranzo della Friggitora.'}
-            </div>
+            <div class="decision-desc">${gs.isBossSuspicionMax() ? 'Col Sospetto al massimo il Capo ti chiama di sicuro.' : 'Dormi fino alle 12:30 e giochi tutto il giorno.'}</div>
           </button>`}
-
           ${
             (gs.vacationDays || 0) >= 1 && !gs.isBossSuspicionMax()
               ? `<button type="button" class="decision-card rl" data-action="ferie">
                   <div class="decision-head">
-                    <span>🏖️ "Oh raga, ma io c'ho le ferie da fare"</span>
-                    <span class="decision-tag">12:30 · +${formatNum(Math.round(80 * gs.getEffortMultiplier()))} € · Hai ${gs.vacationDays.toFixed(2)}g</span>
+                    <span>🏖️ "Oh raga, c’ho le ferie da fare"</span>
+                    <span class="decision-tag">+${formatNum(Math.round(80 * effort))} € · ${gs.vacationDays.toFixed(2)}g</span>
                   </div>
-                  <div class="decision-desc">
-                    Usa <strong>1.00 giorno di ferie</strong> accumulate lavorando! Ti godi la giornata a casa, turno pagato e pranzo salvo.
-                  </div>
+                  <div class="decision-desc">Usi 1 giorno di ferie: turno pagato e pranzo salvo.</div>
                 </button>`
               : ''
           }
         `;
 
-      const calEventBanner = gs.calendarEvent
-        ? `
-          <div class="result-banner win">
-            <div class="result-title">📅 ${gs.calendarEvent.title}</div>
-            <div class="result-quote">${gs.calendarEvent.desc}</div>
-          </div>
-        `
-        : '';
-
+      // v5.69.0: le notizie del giorno sono chip piccole; tocchi e leggi il dettaglio.
+      const chips = [];
+      if (gs.leaveType) {
+        const crash = gs.leaveType === 'scooter_crash';
+        chips.push({
+          icon: crash ? '🚑' : gs.leaveType === 'injury' ? '🩹' : '🤒',
+          label: `${crash ? 'Incidente' : gs.leaveType === 'injury' ? 'Infortunio' : 'Malattia'} · ${gs.leaveDaysLeft}g`,
+          tone: 'loss',
+          detail: crash ? 'Investito col motorino: riposo forzato a casa finché non guarisci.' : 'Niente serra oggi: giornata libera a casa.',
+        });
+      }
+      if (gs.juveMatch) chips.push({ icon: '⚫⚪', label: `Juve ${gs.juveMatch.kickoffLabel}`, tone: 'juve', detail: `Juventus vs <strong>${gs.juveMatch.opponent}</strong> alle ${gs.juveMatch.kickoffLabel}: quando inizia, tutto si ferma finché non la guardi in TV.` });
+      if (gs.friendBirthday) chips.push({ icon: '🎂', label: `${gs.friendBirthday.friendName} · 20:00`, tone: 'loss', detail: `Stasera alle 20:00 cena di compleanno da ${gs.friendBirthday.venue}.` });
+      if (gs.calendarEvent) chips.push({ icon: '📅', label: gs.calendarEvent.title, tone: 'win', detail: gs.calendarEvent.desc });
       const shownEvent = gs.getShownDailyEvent();
-      const eventBanner = shownEvent
-        ? `
-          <div class="result-banner win">
-            <div class="result-title">${shownEvent.title}</div>
-            <div class="result-quote">${shownEvent.desc}</div>
-          </div>
-        `
+      if (shownEvent) chips.push({ icon: '', label: shownEvent.title, tone: 'win', detail: shownEvent.desc });
+      if (gs.isMomAway()) chips.push({ icon: '🧳', label: `Friggitora via · ${gs.momAwayDaysLeft}g`, tone: 'info', detail: `${gs.momAwayReason} In cucina: cibo spazzatura o Asporto.` });
+      if (gs.isJeepAtMechanic()) chips.push({ icon: '🔧', label: `Jeep dal meccanico · ${gs.jeep.mechanicDaysLeft}g`, tone: 'loss', detail: `${gs.jeep.mechanicReason} Oggi niente Jeep.` });
+      const openChip = chips[this._chipOpen] || null;
+      const chipsHtml = chips.length
+        ? `<div class="morning-chips">${chips
+            .map((ch, i) => `<button type="button" class="morning-chip ${ch.tone} ${i === this._chipOpen ? 'open' : ''}" data-chip="${i}">${ch.icon ? `${ch.icon} ` : ''}${ch.label}</button>`)
+            .join('')}</div>
+           ${openChip ? `<div class="morning-chip-detail ${openChip.tone}">${openChip.detail}</div>` : ''}`
         : '';
 
-      const mechanicBanner = gs.isJeepAtMechanic()
-        ? `
-          <div class="result-banner loss">
-            <div class="result-title">🔧 Jeep Avenger dal Meccanico (${gs.jeep.mechanicDaysLeft}g rimasti)</div>
-            <div class="result-quote">${gs.jeep.mechanicReason} Oggi si va senza Jeep!</div>
-          </div>
-        `
-        : '';
-
+      // Un solo avviso grande, solo quando conta davvero.
       const lazyBanner = gs.lazyPenaltyActive
-        ? `
-          <div class="result-banner loss">
-            <div class="result-title">😴 Malus Letargo Attivo (-25% guadagni!)</div>
-            <div class="result-quote">Hai dormito troppo spesso senza giocare! Fai almeno 2 azioni oggi per rimuovere il malus.</div>
-          </div>
-        `
+        ? `<div class="result-banner loss"><div class="result-title">😴 Malus Letargo (−25% guadagni)</div><div class="result-quote">Fai almeno 2 azioni oggi per toglierlo.</div></div>`
         : '';
 
-      const juveScheduleBanner = gs.juveMatch
-        ? `
-          <div class="result-banner juve-schedule">
-            <div class="result-title">⚫⚪ STASERA GIOCA LA JUVENTUS! (${gs.juveMatch.kickoffLabel})</div>
-            <div class="result-quote">Juventus vs <strong>${gs.juveMatch.opponent}</strong> alle ${gs.juveMatch.kickoffLabel}: quando inizia, tutto si ferma finché non la guardi!</div>
-          </div>
-        `
-        : '';
-
-      const momAwayBanner = gs.isMomAway()
-        ? `
-          <div class="result-banner info">
-            <div class="result-title">🧳 La Friggitora è Assente (${gs.momAwayDaysLeft}g rimasti)!</div>
-            <div class="result-quote">${gs.momAwayReason} In cucina devi cucinarti <strong>cibo spazzatura</strong> da solo oppure ordinare da <strong>Asporto</strong>!</div>
-          </div>
-        `
-        : '';
-
-      const birthdayBanner = gs.friendBirthday
-        ? `
-          <div class="result-banner loss">
-            <div class="result-title">🎂 STASERA COMPLEANNO DI ${gs.friendBirthday.friendName.toUpperCase()}! (dalle 20:00)</div>
-            <div class="result-quote">Stasera alle 20:00 c'è la cena di compleanno da ${gs.friendBirthday.venue}...</div>
-          </div>
-        `
+      const acts = gs.getMorningActivities();
+      const bedHtml = acts.length
+        ? `<div class="shop-section-title">🛏️ Sotto le coperte</div>
+           <div class="bed-actions-grid">${acts
+             .map(
+               (a) => `<button type="button" class="bed-btn" data-action="morning-act" data-id="${a.id}" ${a.done ? 'disabled' : ''}>
+                 <span class="bed-btn-icon">${a.icon}</span>
+                 <strong>${a.name}</strong>
+                 <small>${a.done ? 'Fatto ✓' : a.desc}</small>
+                 <span class="bed-btn-bonus">+${a.bonus}%</span>
+               </button>`
+             )
+             .join('')}</div>`
         : '';
 
       if (gs.isGuideStep?.('morning')) bodyHtml = this._guideMorningHtml(gs, mainDecisionHtml);
       else bodyHtml = `
-        ${juveScheduleBanner}
-        ${birthdayBanner}
-        ${calEventBanner}
-        ${momAwayBanner}
-        ${eventBanner}
-        ${familyFuelHtml(gs)}
+        ${chipsHtml}
         ${lazyBanner}
-        ${mechanicBanner}
-        ${leaveBanner}
+        ${familyFuelHtml(gs)}
         ${this._bedLog ? `<div class="whatsapp-hint"><div class="whatsapp-text">${this._bedLog}</div></div>` : ''}
-
-        <div class="shop-section-title">🛏️ Prima di svegliarti (sotto le coperte)</div>
-        <div class="bed-actions-grid">
-          <button type="button" class="bed-btn" data-action="insta" ${gs.todayFlags.scrolledInsta ? 'disabled' : ''}>
-            <span class="bed-btn-icon">📱</span>
-            <strong>Scrolla Instagram</strong>
-            <small>${gs.todayFlags.scrolledInsta ? 'Fatto ✓' : 'Dai un’occhiata al feed'}</small>
-          </button>
-          <button type="button" class="bed-btn" data-action="donnine" ${gs.todayFlags.watchedDonnine ? 'disabled' : ''}>
-            <span class="bed-btn-icon">👀</span>
-            <strong>Guarda le Donnine</strong>
-            <small>${gs.todayFlags.watchedDonnine ? 'Fatto ✓' : 'Un po’ di svago mattutino'}</small>
-          </button>
-        </div>
-
+        ${bedHtml}
         <div class="shop-section-title">⏰ Cosa fai oggi?</div>
         <div class="decision-stack">
           ${mainDecisionHtml}
@@ -355,7 +272,7 @@ export class MorningModal {
       (gs.vacationDays || 0) >= 1
         ? `<button type="button" class="decision-card rl" data-action="ferie">
             <div class="decision-head"><span>🏖️ Ferie anche da Capo</span><span class="decision-tag">12:30 · Hai ${gs.vacationDays.toFixed(2)}g</span></div>
-            <div class="decision-desc">Un giorno di ferie vero: il Consiglio non può dire niente (il Sospetto sale pochissimo).</div>
+            <div class="decision-desc">Il Consiglio non può dire niente.</div>
           </button>`
         : '';
     return `
@@ -363,16 +280,23 @@ export class MorningModal {
       ${st?.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
       <button type="button" class="decision-card work" data-action="capo-office">
         <div class="decision-head"><span>🏢 Vai in ufficio</span><span class="decision-tag">fino alle 16:30</span></div>
-        <div class="decision-desc">Il Consiglio ti vede tutto il giorno: il Sospetto scende molto e la serra produce di più. Pranzo dal lavoro.</div>
+        <div class="decision-desc">Il Consiglio ti vede: Sospetto giù e serra più produttiva.</div>
       </button>
       <button type="button" class="decision-card giaguaro" data-action="capo-home">
         <div class="decision-head"><span>📵 Resta a casa (il Capo è “in riunione”)</span><span class="decision-tag">12:30</span></div>
-        <div class="decision-desc">I Dudu lavorano, tu no. Il Sospetto sale un po’: se vuoi, fatti vedere in serra quando passa il Consiglio (🚙 Garage › Vai al Maffucci).</div>
+        <div class="decision-desc">I Dudu lavorano, tu no. Il Sospetto sale un po’.</div>
       </button>
       ${ferie}`;
   }
 
   _bindEvents() {
+    this.root.querySelectorAll('[data-chip]').forEach((chip) =>
+      chip.addEventListener('click', () => {
+        const i = Number(chip.dataset.chip);
+        this._chipOpen = this._chipOpen === i ? -1 : i;
+        this.render();
+      })
+    );
     const buttons = this.root.querySelectorAll('[data-action]');
     for (const btn of buttons) {
       btn.addEventListener('click', () => {
@@ -383,15 +307,8 @@ export class MorningModal {
           this.render();
           return;
         }
-        if (action === 'insta') {
-          const res = this.gameState.doScrollInstagram();
-          this._bedLog = res.text;
-          this.render();
-          return;
-        }
-
-        if (action === 'donnine') {
-          const res = this.gameState.doWatchDonnine();
+        if (action === 'morning-act') {
+          const res = this.gameState.doMorningActivity(btn.dataset.id);
           this._bedLog = res.text;
           this.render();
           return;

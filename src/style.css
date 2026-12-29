@@ -7789,3 +7789,40 @@ button.excuse-card { cursor: pointer; }
 .wardrobe-sheet .wardrobe-tabs::-webkit-scrollbar { display: none; }
 .wardrobe-sheet .wardrobe-tabs > .stake-btn { flex: 1 0 auto; min-width: 0; padding: 7px 10px; font-size: 0.82rem; white-space: nowrap; }
 .wardrobe-sheet .result-actions { display: none; }
+
+/* === v5.69.0: mattino più pulito === */
+.morning-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.morning-chip { border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #f1eaff; border-radius: 999px; padding: 5px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.morning-chip.win { border-color: rgba(74, 222, 128, 0.45); background: rgba(34, 197, 94, 0.12); }
+.morning-chip.loss { border-color: rgba(248, 113, 113, 0.45); background: rgba(239, 68, 68, 0.12); }
+.morning-chip.juve { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.1); }
+.morning-chip.info { border-color: rgba(56, 232, 255, 0.4); background: rgba(56, 232, 255, 0.1); }
+.morning-chip.open { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.55); }
+.morning-chip-detail { margin-top: -4px; padding: 8px 11px; border-radius: 12px; font-size: 0.82rem; line-height: 1.35; color: rgba(241, 234, 255, 0.9); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+.bed-btn { position: relative; }
+.bed-btn-bonus { position: absolute; top: 6px; right: 8px; font-size: 0.72rem; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); border-radius: 8px; padding: 1px 6px; }
+.bed-btn:disabled .bed-btn-bonus { opacity: 0.5; }
+
+/* === v5.69.0: Schedina della Serie A === */
+.sched-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.95rem; }
+.sched-head span { font-size: 0.75rem; color: rgba(235, 228, 248, 0.6); }
+.sched-views { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sched-view { padding: 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.05); color: #f1eaff; font-weight: 800; cursor: pointer; }
+.sched-view.active { border-color: #fde047; background: rgba(253, 224, 71, 0.14); color: #fde047; }
+.sched-team small { font-size: 0.7rem; }
+.sched-team.juve { color: #ffffff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); }
+.sched-vs { color: rgba(235, 228, 248, 0.45); font-weight: 600; font-size: 0.75rem; margin: 0 3px; }
+.sched-res-list { display: flex; flex-direction: column; gap: 4px; }
+.sched-res-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: 0.82rem; }
+.sched-res-row.mine { border: 1px solid rgba(253, 224, 71, 0.4); background: rgba(253, 224, 71, 0.07); }
+.sched-res-right { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sched-pick { font-size: 0.72rem; font-weight: 800; color: #fde047; }
+.sched-score { font-size: 0.9rem; color: #fff3c4; }
+.sched-table-note { font-size: 0.75rem; color: rgba(235, 228, 248, 0.6); }
+.sched-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.sched-table th { text-align: left; font-size: 0.7rem; color: rgba(235, 228, 248, 0.6); padding: 4px 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.sched-table td { padding: 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.sched-table tr.ucl td:first-child { box-shadow: inset 3px 0 0 #3b82f6; }
+.sched-table tr.rel td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
+.sched-table tr.juve td { background: rgba(255, 255, 255, 0.08); font-weight: 800; }
+.sched-tname { font-weight: 700; }

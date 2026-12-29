@@ -111,7 +111,7 @@ export class ScratchCardModal {
             <div class="scratch-under">
               <div class="scratch-prize-icon">✨</div>
               <div class="scratch-prize-title">PREMIO A SORPRESA!</div>
-              <div class="scratch-prize-desc">Soldi, Power-Up gratis o Sconto Rata Jeep!</div>
+              <div class="scratch-prize-desc">Da 1 a 5 Power-Up gratis: più sei fortunato, più ne trovi!</div>
             </div>
             <canvas class="scratch-canvas" data-ref="canvas" width="360" height="170"></canvas>
           </div>
@@ -156,7 +156,7 @@ export class ScratchCardModal {
     ctx.textBaseline = 'middle';
     ctx.fillText('🎟️ GRATTA QUI COL DITO', canvas.width / 2, canvas.height / 2 - 12);
     ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('Vinci € · Power-Up · Sconto Jeep', canvas.width / 2, canvas.height / 2 + 20);
+    ctx.fillText('Vinci da 1 a 5 Power-Up', canvas.width / 2, canvas.height / 2 + 20);
 
     let scratching = false;
     let strokeCount = 0;

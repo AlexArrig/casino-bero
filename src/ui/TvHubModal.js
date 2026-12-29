@@ -1,5 +1,6 @@
 import { getNextCalendarHighlight } from '../game/ExpansionCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { SCHEDINA_RULES, formArrow } from '../game/SchedinaEngine.js';
 
 export class TvHubModal {
   /**
@@ -20,6 +21,7 @@ export class TvHubModal {
     this._stake = 50;
     this._schedinaMsg = '';
     this._schedinaTone = 'info';
+    this._schedView = 'play'; // 'play' | 'table'
   }
 
   init() {
@@ -47,6 +49,110 @@ export class TvHubModal {
     this.isOpen = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
+  }
+
+  /** v5.69.0: Schedina della Serie A: giornata da 10, risultati e classifica. */
+  _schedinaHtml(gs, sched) {
+    const msg = this._schedinaMsg ? `<div class="result-banner ${this._schedinaTone}"><div class="result-quote">${this._schedinaMsg}</div></div>` : '';
+    const head = `<div class="sched-head"><strong>⚽ Serie A · Giornata ${sched.round + 1}</strong><span>Stagione ${sched.season + 1}</span></div>`;
+    const views = `<div class="sched-views">
+        <button type="button" class="sched-view ${this._schedView === 'play' ? 'active' : ''}" data-sched-view="play">🎟️ Giornata</button>
+        <button type="button" class="sched-view ${this._schedView === 'table' ? 'active' : ''}" data-sched-view="table">🏆 Classifica</button>
+      </div>`;
+    if (this._schedView === 'table') return `${head}${views}${this._standingsHtml(gs)}`;
+
+    const tk = sched.activeTicket && sched.activeTicket.v === 2 ? sched.activeTicket : null;
+    const showResults = sched.roundOver && (!sched.activeTicket || sched.activeTicket.resolved);
+    const team = (name, form) => `<span class="sched-team ${name === 'Juventus' ? 'juve' : ''}">${name} <small>${formArrow(form)}</small></span>`;
+
+    if (tk || showResults) {
+      const rows = sched.fixtures
+        .map((fx) => {
+          const pick = tk?.picks[fx.id];
+          const known = sched.roundOver && (tk ? tk.resolved : true);
+          const res = known ? `<b class="sched-score">${fx.score}</b>` : '<span class="sched-wait">⏳</span>';
+          const mark = pick ? (known ? (pick === fx.result ? '✅' : '❌') : '🎟️') : '';
+          return `<div class="sched-res-row ${pick ? 'mine' : ''}">
+              <span class="sched-res-teams">${team(fx.home, fx.homeForm)} – ${team(fx.away, fx.awayForm)}</span>
+              <span class="sched-res-right">${pick ? `<span class="sched-pick">${pick} · ${fx.odds[pick]}</span>` : ''}${res} ${mark}</span>
+            </div>`;
+        })
+        .join('');
+      const info = tk
+        ? `🎟️ ${tk.count} partite · quota <strong>${tk.totalOdds}x</strong> · puntata <strong>${formatNum(tk.stake)} €</strong>${
+            tk.resolved ? (tk.won ? `<br>🎉 <strong>Vinta: +${formatNum(tk.payout)} €</strong>${tk.tredici ? ' · TREDICI!' : ''}` : `<br>😅 ${tk.hits ?? 0} su ${tk.count}: non presa.`) : '<br>Risultati Domenica dalle 18:00.'
+          }`
+        : '📺 Risultati della giornata. La prossima Schedina apre Sabato.';
+      return `${msg}${head}${views}
+        <div class="morning-subcard">${info}</div>
+        <div class="sched-res-list">${rows}</div>
+        ${tk && !tk.resolved ? `<button type="button" class="btn-primary" data-action="resolve-schedina" ${sched.canResolveNow ? '' : 'disabled'}>${sched.canResolveNow ? '📺 Guarda i risultati e incassa!' : '⏳ Risultati Domenica alle 18:00'}</button>` : ''}`;
+    }
+    if (sched.activeTicket && !tk) {
+      return `${msg}${head}${views}<div class="morning-subcard">🎟️ Hai una Schedina della versione vecchia: Domenica dalle 18:00 ti viene restituita.</div>
+        <button type="button" class="btn-primary" data-action="resolve-schedina" ${sched.canResolveNow ? '' : 'disabled'}>${sched.canResolveNow ? '💶 Ritira la puntata' : '⏳ Domenica alle 18:00'}</button>`;
+    }
+
+    const open = sched.isWeekendDay && !sched.roundOver;
+    let total = 1;
+    let count = 0;
+    for (const fx of sched.fixtures) {
+      const p = this._picks[fx.id];
+      if (p) {
+        total *= fx.odds[p];
+        count += 1;
+      }
+    }
+    total = +Math.min(SCHEDINA_RULES.maxTotalOdds, total).toFixed(2);
+    const enough = count >= SCHEDINA_RULES.minPicks;
+    const tredici = count === sched.fixtures.length;
+    const potWin = enough ? Math.round(this._stake * total * (tredici ? SCHEDINA_RULES.tredici : 1)) : 0;
+    const rows = sched.fixtures
+      .map(
+        (fx) => `<div class="schedina-row">
+            <div class="schedina-match">${team(fx.home, fx.homeForm)} <span class="sched-vs">vs</span> ${team(fx.away, fx.awayForm)}</div>
+            <div class="schedina-btns">${['1', 'X', '2']
+              .map((s) => `<button type="button" class="stake-btn ${this._picks[fx.id] === s ? 'active' : ''}" data-pick-match="${fx.id}" data-pick-val="${s}" ${open ? '' : 'disabled'}>${s} <small>${fx.odds[s]}</small></button>`)
+              .join('')}</div>
+          </div>`
+      )
+      .join('');
+    return `${msg}${head}${views}
+      <div class="morning-subcard">${
+        open
+          ? `Scegli da <strong>${SCHEDINA_RULES.minPicks} a 10 partite</strong>: le quote seguono la forza delle squadre (↗️ in forma, ↘️ in calo). Tutte e 10 giuste = <strong>Tredici, vincita ×${SCHEDINA_RULES.tredici}</strong>.`
+          : '⚽ La Schedina si gioca <strong>Sabato e Domenica</strong> fino alle 18:00. Intanto guarda la giornata e la classifica.'
+      }</div>
+      ${
+        open
+          ? `<div class="stake-section sched-bet">
+              <div class="stake-header">
+                <span>${count} scelte · Quota <strong>${count ? total : 0}x</strong></span>
+                <span>${enough ? `→ <strong>+${formatNum(potWin)} €</strong>${tredici ? ' (Tredici)' : ''}` : `ancora ${SCHEDINA_RULES.minPicks - count}`}</span>
+              </div>
+              <div class="stake-row">${gs
+                .getGameBetPresets()
+                .map((amt) => `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`)
+                .join('')}</div>
+              <button type="button" class="btn-primary" data-action="place-schedina" ${enough && this._stake > 0 && gs.money >= this._stake ? '' : 'disabled'}>🎟️ Gioca la Schedina (⏱️ +15m)</button>
+            </div>`
+          : ''
+      }
+      <div class="shop-list">${rows}</div>`;
+  }
+
+  _standingsHtml(gs) {
+    const st = gs.getSerieAStandings();
+    if (st.last < 0) return '<div class="morning-subcard">🏆 La stagione è appena iniziata: la classifica parte dopo la prima giornata (Domenica alle 18:00).</div>';
+    const rows = st.table
+      .map(
+        (r, i) => `<tr class="${r.name === 'Juventus' ? 'juve' : ''} ${i < 4 ? 'ucl' : i >= 17 ? 'rel' : ''}">
+            <td>${i + 1}</td><td class="sched-tname">${r.name}</td><td><b>${r.pts}</b></td><td>${r.played}</td><td>${r.w}-${r.d}-${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td>
+          </tr>`
+      )
+      .join('');
+    return `<div class="sched-table-note">Dopo ${st.last + 1} ${st.last === 0 ? 'giornata' : 'giornate'} · 🔵 Champions · 🔴 retrocessione</div>
+      <table class="sched-table"><thead><tr><th>#</th><th>Squadra</th><th>Pt</th><th>G</th><th>V-N-P</th><th>DR</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   render() {
@@ -92,110 +198,7 @@ export class TvHubModal {
         }
       `;
     } else {
-      // Tab Schedina del Weekend
-      if (sched.activeTicket) {
-        const tk = sched.activeTicket;
-        const rows = sched.fixtures
-          .map((f) => {
-            const picked = tk.picks[f.id];
-            const resTxt = tk.resolved
-              ? f.result === picked
-                ? `✅ Esito: ${f.result}`
-                : `❌ Esito: ${f.result}`
-              : '⏳ In corso';
-            return `
-              <div class="shop-item">
-                <div class="shop-item-left">
-                  <span class="shop-icon">⚽</span>
-                  <div>
-                    <div class="shop-item-title">${f.home} vs ${f.away}</div>
-                    <div class="shop-item-desc">Tua giocata: <strong>${picked}</strong> (${f.odds[picked]}x) · ${resTxt}</div>
-                  </div>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
-
-        bodyHtml = `
-          ${this._schedinaMsg ? `<div class="result-banner ${this._schedinaTone}"><div class="result-quote">${this._schedinaMsg}</div></div>` : ''}
-          <div class="morning-subcard">
-            🎟️ <strong>Schedina Settimana ${sched.weekNum}</strong> · Puntata: <strong>${formatNum(tk.stake)} €</strong> · Quota totale: <strong>${tk.totalOdds}x</strong>
-            ${tk.resolved ? (tk.won ? `<br/>🎉 <strong>VINTA (+${formatNum(tk.payout)} €)!</strong>` : '<br/>😅 Non presa stavolta.') : '<br/>Si riscuote Domenica dalle 18:00!'}
-          </div>
-          <div class="shop-list">${rows}</div>
-          ${
-            !tk.resolved
-              ? `<button type="button" class="btn-primary" data-action="resolve-schedina" ${sched.canResolveNow ? '' : 'disabled'}>
-                  ${sched.canResolveNow ? '📺 Verifica Risultati e Incassa!' : '⏳ Risultati disponibili Domenica alle 18:00'}
-                </button>`
-              : ''
-          }
-        `;
-      } else if (!sched.isWeekendDay) {
-        bodyHtml = `
-          <div class="morning-subcard">
-            ⚽ La <strong>Schedina del Weekend</strong> apre ogni <strong>Sabato e Domenica</strong>! Scegli 3 risultati di Serie A (quote fino a 10x) e incassa Domenica sera davanti alla TV!
-          </div>
-        `;
-      } else {
-        let combinedOdds = 1;
-        let allPicked = true;
-        for (const f of sched.fixtures) {
-          const p = this._picks[f.id];
-          if (p) combinedOdds *= f.odds[p];
-          else allPicked = false;
-        }
-        const finalOdds = allPicked ? +Math.min(10, combinedOdds).toFixed(2) : 0;
-        const potWin = allPicked ? Math.round(this._stake * finalOdds) : 0;
-
-        const fixturesHtml = sched.fixtures
-          .map(
-            (f) => `
-              <div class="schedina-row">
-                <div class="schedina-match">⚽ ${f.home} vs ${f.away}</div>
-                <div class="schedina-btns">
-                  ${['1', 'X', '2']
-                    .map(
-                      (sym) => `
-                        <button type="button" class="stake-btn ${this._picks[f.id] === sym ? 'active' : ''}" data-pick-match="${f.id}" data-pick-val="${sym}">
-                          ${sym} <small>${f.odds[sym]}</small>
-                        </button>
-                      `
-                    )
-                    .join('')}
-                </div>
-              </div>
-            `
-          )
-          .join('');
-
-        bodyHtml = `
-          ${this._schedinaMsg ? `<div class="result-banner ${this._schedinaTone}"><div class="result-quote">${this._schedinaMsg}</div></div>` : ''}
-          <div class="morning-subcard">
-            ⚽ <strong>Schedina Serie A — Weekend ${sched.weekNum}</strong>: indovina tutti e 3 i segni per moltiplicare la puntata!
-          </div>
-          <div class="shop-list">${fixturesHtml}</div>
-          <div class="stake-section">
-            <div class="stake-header">
-              <span>Puntata: <strong>${formatNum(this._stake)} €</strong></span>
-              <span>${allPicked ? `Quota ${finalOdds}x → <strong>+${formatNum(potWin)} €</strong>` : 'Scegli 3 segni'}</span>
-            </div>
-            <div class="stake-row">
-              ${gs
-                .getGameBetPresets()
-                .map(
-                  (amt) =>
-                    `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`
-                )
-                .join('')}
-            </div>
-            <button type="button" class="btn-primary" data-action="place-schedina" ${allPicked && this._stake > 0 && gs.money >= this._stake ? '' : 'disabled'}>
-              🎟️ Gioca la Schedina (⏱️ +15m)
-            </button>
-          </div>
-        `;
-      }
+      bodyHtml = this._schedinaHtml(gs, sched);
     }
 
     this.root.innerHTML = `
@@ -257,7 +260,9 @@ export class TvHubModal {
           this._schedinaMsg = res.ok
             ? res.won
               ? `🎉 PRESA! Hai incassato +${formatNum(res.payout)} €!`
-              : '😅 Non è andata stavolta!'
+              : res.refunded
+                ? '💶 Puntata restituita.'
+                : `😅 ${res.hits} su ${res.count}: non è andata stavolta!`
             : res.message;
           this._schedinaTone = res.won ? 'win' : 'loss';
           this.render();
@@ -267,7 +272,16 @@ export class TvHubModal {
 
     this.root.querySelectorAll('[data-pick-match]').forEach((b) =>
       b.addEventListener('click', () => {
-        this._picks[b.dataset.pickMatch] = b.dataset.pickVal;
+        const id = b.dataset.pickMatch;
+        // Ritocca lo stesso segno per toglierlo.
+        if (this._picks[id] === b.dataset.pickVal) delete this._picks[id];
+        else this._picks[id] = b.dataset.pickVal;
+        this.render();
+      })
+    );
+    this.root.querySelectorAll('[data-sched-view]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this._schedView = b.dataset.schedView;
         this.render();
       })
     );

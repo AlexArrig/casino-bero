@@ -384,7 +384,7 @@ const LEGACY_ACTS = [
         story: 'Certe mattine il letto vince. Il Berò lo chiama strategia.',
         reqs: [
           counter('giaguaro', 'Fai la Mossa del Giaguaro {n} volte', 2, (gs) => gs.giaguaroCount || 0),
-          story('insta', 'Scrolla Instagram {n} mattine', 3),
+          story('insta', 'Fai {n} cose sotto le coperte la mattina', 3),
           counter('daysOff', 'Prenditi {n} giorni di ferie', 1, (gs) => gs.totalDaysOff || 0),
           days(7),
         ],

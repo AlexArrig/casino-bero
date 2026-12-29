@@ -110,7 +110,6 @@ import {
   pickJuveScorers,
 } from './data/juveSquad2026.js';
 import {
-  generateWeekendSchedinaFixtures,
   getIsoWeekId,
   getIsoWeekSeed,
   getMonthlyCalendarEvent,
@@ -118,6 +117,8 @@ import {
   NPC_PROFILES,
   RECIPE_MILESTONES,
 } from './ExpansionCatalog.js';
+import { getMorningActivityById, morningActivitiesFor, MORNING_MINUTES } from './MorningCatalog.js';
+import { schedinaRoundFor, schedinaRound, serieAStandings, SCHEDINA_RULES } from './SchedinaEngine.js';
 import {
   ASCENSION_MIN_PRESTIGE,
   getAscensionEconomyMultiplier,
@@ -479,6 +480,7 @@ function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
   return {
     scrolledInsta: false,
     watchedDonnine: false,
+    morningDone: [],
     nerdedPc: false,
     checkedDiscord: false,
     dailyBonusPct: 0,
@@ -665,7 +667,7 @@ export class GameState {
       doNerdAtPc: 'nerd',
       playRocketLeague: 'rl',
       doWowRaid: 'wow',
-      doScrollInstagram: 'insta',
+      doMorningActivity: 'insta',
       placeWeekendSchedina: 'schedina',
       claimWeeklyChallenge: 'weekly',
       buyJeepTuning: 'tuning',
@@ -5204,55 +5206,61 @@ export class GameState {
     };
   }
 
+  /** v5.69.0: giornata di Serie A della settimana (10 partite, quote dalla forza vera). */
   getWeekendSchedinaData() {
     const weekNum = this.getWeekNumber();
-    const fixtures = generateWeekendSchedinaFixtures(weekNum, this.runSeed);
+    const { season, round } = schedinaRoundFor(weekNum);
+    const fixtures = schedinaRound(this.runSeed || 1, season, round);
     const activeTicket = this.schedina && this.schedina.weekNumber === weekNum ? this.schedina : null;
     const weekdayIdx = getWeekdayIndex(this.dayNumber);
     const isWeekendDay = weekdayIdx === 5 || weekdayIdx === 6;
-    const canResolveNow =
-      Boolean(activeTicket && !activeTicket.resolved) &&
-      (weekdayIdx === 6 && this.currentMinutes >= 18 * 60);
-    return { weekNum, fixtures, activeTicket, isWeekendDay, canResolveNow };
+    const roundOver = weekdayIdx === 6 && this.currentMinutes >= 18 * 60;
+    const canResolveNow = Boolean(activeTicket && !activeTicket.resolved) && roundOver;
+    return { weekNum, season, round, fixtures, activeTicket, isWeekendDay, roundOver, canResolveNow };
+  }
+
+  /** Classifica della Serie A: giornate finite (quella di oggi dopo Domenica alle 18:00). */
+  getSerieAStandings() {
+    const { season, round, roundOver } = this.getWeekendSchedinaData();
+    const last = roundOver ? round : round - 1;
+    return { season, round, last, table: serieAStandings(this.runSeed || 1, season, last) };
   }
 
   placeWeekendSchedina(picks, stakeAmount) {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
-    const { weekNum, fixtures, activeTicket, isWeekendDay } = this.getWeekendSchedinaData();
+    const { weekNum, fixtures, activeTicket, isWeekendDay, roundOver } = this.getWeekendSchedinaData();
     if (!isWeekendDay) return { ok: false, message: 'La Schedina si gioca solo Sabato e Domenica!' };
+    if (roundOver) return { ok: false, message: 'Le partite sono già finite: ci si rivede il prossimo weekend!' };
     if (activeTicket) return { ok: false, message: 'Hai già giocato la Schedina di questo weekend!' };
     const maxSchedBet = this.getMaxGameBet();
     const stake = Math.max(1, Math.min(maxSchedBet, Math.floor(Number(stakeAmount) || 0)));
     if (!this.canAfford(stake)) return { ok: false, message: `Ti servono ${formatNum(stake)} € per la Schedina!` };
 
+    const chosen = {};
     let totalOdds = 1;
-    for (const f of fixtures) {
-      const p = picks[f.id];
-      if (!['1', 'X', '2'].includes(p)) {
-        return { ok: false, message: 'Seleziona 1, X o 2 su tutte e 3 le partite!' };
-      }
-      totalOdds *= f.odds[p];
+    for (const fx of fixtures) {
+      const p = picks?.[fx.id];
+      if (!p) continue;
+      if (!['1', 'X', '2'].includes(p)) return { ok: false, message: 'Segno non valido.' };
+      chosen[fx.id] = p;
+      totalOdds *= fx.odds[p];
     }
-    totalOdds = +Math.min(10, totalOdds).toFixed(2);
+    const count = Object.keys(chosen).length;
+    if (count < SCHEDINA_RULES.minPicks) {
+      return { ok: false, message: `Scegli almeno ${SCHEDINA_RULES.minPicks} partite!` };
+    }
+    totalOdds = +Math.min(SCHEDINA_RULES.maxTotalOdds, totalOdds).toFixed(2);
 
     this.money -= stake;
     this.markGameplayAction();
     this.recordActivityCategory('tv');
-    this.schedina = {
-      weekNumber: weekNum,
-      picks: { ...picks },
-      stake,
-      totalOdds,
-      resolved: false,
-      won: false,
-      payout: 0,
-    };
+    this.schedina = { v: 2, weekNumber: weekNum, picks: chosen, count, stake, totalOdds, resolved: false, won: false, payout: 0 };
     this.advanceClock(15);
     this._emit('sound', 'click');
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -stake });
     this._emit('stateChange');
-    this.notify(`⚽ Schedina Weekend piazzata (${formatNum(stake)} € × ${totalOdds}x)! Controlla la TV Domenica dalle 18:00!`, 'info');
+    this.notify(`⚽ Schedina giocata: ${count} partite, quota ${totalOdds}x! Risultati Domenica dalle 18:00 in TV.`, 'info');
     return { ok: true, ticket: this.schedina };
   }
 
@@ -5262,13 +5270,29 @@ export class GameState {
     if (!canResolveNow) {
       return { ok: false, message: 'Le partite terminano Domenica alle 18:00! Torna alla TV più tardi.' };
     }
-    const allHit = fixtures.every((f) => activeTicket.picks[f.id] === f.result);
     activeTicket.resolved = true;
+    // Schedina della vecchia versione (3 partite a caso): restituita.
+    if (activeTicket.v !== 2) {
+      activeTicket.payout = activeTicket.stake;
+      this.money += activeTicket.stake;
+      this._saveLocal();
+      this._emit('chipsChange', { chips: this.money, delta: activeTicket.stake });
+      this._emit('stateChange');
+      this.notify('⚽ La Schedina è cambiata: la tua giocata di questo weekend ti è stata restituita.', 'info');
+      return { ok: true, won: false, payout: activeTicket.stake, fixtures, refunded: true };
+    }
+    const mine = fixtures.filter((fx) => activeTicket.picks[fx.id]);
+    const hits = mine.filter((fx) => activeTicket.picks[fx.id] === fx.result).length;
+    const allHit = mine.length > 0 && hits === mine.length;
+    const tredici = allHit && mine.length === fixtures.length;
     activeTicket.won = allHit;
+    activeTicket.hits = hits;
+    activeTicket.tredici = tredici;
     if (allHit) {
       const payout = Math.round(
         activeTicket.stake *
           activeTicket.totalOdds *
+          (tredici ? SCHEDINA_RULES.tredici : 1) *
           this.getEffortMultiplier() *
           this.getBedroomAcMultiplier() *
           (this.hasPatronPurchase('juve_shares') ? 2 : 1) *
@@ -5280,16 +5304,19 @@ export class GameState {
       this._recordIsoWeekProfit(payout);
       this._emit('sound', 'jackpot');
       this._emit('confetti');
-      this.notify(`⚽ SCHEDINA PRESA! 3 su 3 centrati: vinci +${formatNum(payout)} €!`, 'win');
+      this.notify(
+        tredici ? `⚽ HAI FATTO TREDICI! Tutte e 10 giuste: vincita raddoppiata, +${formatNum(payout)} €!` : `⚽ SCHEDINA PRESA! ${hits} su ${mine.length}: +${formatNum(payout)} €!`,
+        'win'
+      );
     } else {
       activeTicket.payout = 0;
       this._emit('sound', 'loss');
-      this.notify('⚽ Schedina saltata per un soffio! Ci si riprova il prossimo weekend.', 'loss');
+      this.notify(`⚽ Schedina saltata: ${hits} su ${mine.length}. Ci si riprova il prossimo weekend.`, 'loss');
     }
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: activeTicket.payout });
     this._emit('stateChange');
-    return { ok: true, won: allHit, payout: activeTicket.payout, fixtures };
+    return { ok: true, won: allHit, payout: activeTicket.payout, fixtures, hits, count: mine.length, tredici };
   }
 
   // === ESTRATTO CONTO & RECORD DI GRUPPO (HALL OF FAME) ===
@@ -7421,54 +7448,30 @@ export class GameState {
     }
     this.todayFlags.scratchedToday = true;
 
+    // v5.69.0: solo Power-Up. Più fortuna = più Power-Up (1, 2, 3 o 5).
     const r = Math.random();
-    let prize;
-    const debt = this.getJeepRemainingDebt();
-
-    if (r < 0.2 && debt > 0) {
-      const discount = Math.min(500, debt);
-      this.jeep.paidAmount += discount;
-      if (this.getJeepRemainingDebt() <= 0) this.jeep.financed = false;
-      prize = {
-        icon: '🚙',
-        title: `SCONTO RATA JEEP -${formatNum(discount)} €!`,
-        desc: 'La finanziaria ha perso una fattura: debito ridotto!',
-      };
-      this._emit('sound', 'jackpot');
-      this._emit('confetti');
-    } else if (r < 0.42) {
-      const puPool = [
-        { id: 'sniff', name: 'Annusa il Corridoio', icon: '👃' },
-        { id: 'whatsapp', name: 'WhatsApp a Berò', icon: '📱' },
-        { id: 'oil2x', name: 'Olio Bollente 2x', icon: '🍳' },
-        { id: 'sofaShield', name: 'Polizza Divano', icon: '🛋️' },
-      ];
+    const tier = r < 0.5 ? { n: 1, title: 'POWER-UP GRATIS', icon: '🎁' } : r < 0.8 ? { n: 2, title: 'DOPPIO POWER-UP', icon: '🎁' } : r < 0.95 ? { n: 3, title: 'TRIS DI POWER-UP', icon: '💫' } : { n: 5, title: 'JACKPOT DEL BAR', icon: '🌟' };
+    const puPool = [
+      { id: 'sniff', name: 'Annusa il Corridoio', icon: '👃' },
+      { id: 'whatsapp', name: 'WhatsApp a Berò', icon: '📱' },
+      { id: 'oil2x', name: 'Olio Bollente', icon: '🍳' },
+      { id: 'sofaShield', name: 'Polizza Divano', icon: '🛋️' },
+    ];
+    const got = {};
+    for (let i = 0; i < tier.n; i += 1) {
       const picked = puPool[Math.floor(Math.random() * puPool.length)];
       this.inventory[picked.id] = (this.inventory[picked.id] || 0) + 1;
-      prize = {
-        icon: picked.icon,
-        title: `POWER-UP GRATIS: ${picked.name}!`,
-        desc: 'Aggiunto subito al tuo inventario per le prossime scommesse.',
-      };
-      this._emit('sound', 'win');
-    } else if (r < 0.72) {
-      this.money += 60;
-      this.totalWon += 60;
-      prize = { icon: '💶', title: 'HAI VINTO +60 €!', desc: 'Ottimo colpo al bar sotto casa!' };
-      this._emit('sound', 'win');
-    } else if (r < 0.92) {
-      this.money += 120;
-      this.totalWon += 120;
-      prize = { icon: '💰', title: 'SUPER PREMIO +120 €!', desc: 'Oggi la fortuna gira dalla tua parte!' };
-      this._emit('sound', 'jackpot');
-      this._emit('confetti');
-    } else {
-      this.money += 250;
-      this.totalWon += 250;
-      prize = { icon: '🌟', title: 'JACKPOT DEL BAR +250 €!', desc: 'Colpaccio leggendario sul Gratta & Vinci!' };
-      this._emit('sound', 'jackpot');
-      this._emit('confetti');
+      got[picked.id] = (got[picked.id] || 0) + 1;
     }
+    const list = puPool.filter((p) => got[p.id]).map((p) => `${p.icon} ${p.name}${got[p.id] > 1 ? ` ×${got[p.id]}` : ''}`);
+    const prize = {
+      icon: tier.icon,
+      title: tier.n === 1 ? `${tier.title}!` : `${tier.title}: ${tier.n} Power-Up!`,
+      desc: `${list.join(' · ')}. Già nel tuo inventario per le scommesse sui piatti.`,
+      count: tier.n,
+    };
+    this._emit('sound', tier.n >= 3 ? 'jackpot' : 'win');
+    if (tier.n >= 3) this._emit('confetti');
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: 0 });
@@ -7867,38 +7870,31 @@ export class GameState {
 
   // === MATTINA, LAVORO IN SERRA & CHIAMATA DEL CAPO ===
 
-  doScrollInstagram() {
-    if (this.todayFlags.scrolledInsta) {
-      return { ok: false, text: 'Hai già scrollato 40 reel stamattina!' };
-    }
-    this.todayFlags.scrolledInsta = true;
-    this.setClockMinutes(7 * 60 + 50);
-    this.todayFlags.dailyBonusPct += 3;
-    this._emit('sound', 'click');
-    this._saveLocal();
-    this._emit('stateChange');
-    const quotes = [
-      'Hai scrollato Instagram per 20 minuti sotto le coperte. (+3% bonus menù oggi!)',
-      'Reel di ricette toscane alle 7:45: ti è già venuta fame! (+3% bonus menù oggi!)',
-      'Hai mandato 6 meme nel gruppo mentre tutti sono già in ufficio. (+3% bonus menù oggi!)',
-    ];
-    return { ok: true, text: randomFrom(quotes) };
+  /** v5.69.0: le 2 cose di oggi da fare sotto le coperte, con bonus e se le hai già fatte. */
+  getMorningActivities() {
+    const done = Array.isArray(this.todayFlags.morningDone) ? this.todayFlags.morningDone : [];
+    return morningActivitiesFor(this.dayNumber, this.runSeed)
+      .map(({ id, bonus }) => {
+        const a = getMorningActivityById(id);
+        return a ? { ...a, bonus, done: done.includes(id) } : null;
+      })
+      .filter(Boolean);
   }
 
-  doWatchDonnine() {
-    if (this.todayFlags.watchedDonnine) {
-      return { ok: false, text: 'Basta per stamattina, altrimenti ti si scalda il telefono!' };
-    }
-    this.todayFlags.watchedDonnine = true;
-    this.setClockMinutes(8 * 60 + 5);
-    this.todayFlags.dailyBonusPct += 7;
-    this._emit('sound', 'whatsapp');
+  doMorningActivity(id) {
+    const act = this.getMorningActivities().find((a) => a.id === id);
+    if (!act) return { ok: false, text: 'Oggi questa non c’è.' };
+    if (act.done) return { ok: false, text: 'Fatto già stamattina!' };
+    if (this.dayPhase !== DayPhase.MORNING) return { ok: false, text: 'Ormai sei in piedi.' };
+    if (!Array.isArray(this.todayFlags.morningDone)) this.todayFlags.morningDone = [];
+    this.todayFlags.morningDone.push(id);
+    this.setClockMinutes(this.currentMinutes + MORNING_MINUTES);
+    this.todayFlags.dailyBonusPct += act.bonus;
+    if (act.song) this._emit('morningSong', act.song);
+    this._emit('sound', id === 'whatsapp' || id === 'giada_raid' ? 'whatsapp' : 'click');
     this._saveLocal();
     this._emit('stateChange');
-    return {
-      ok: true,
-      text: 'Like tattici delle 8 di mattina: morale del Berò alle stelle! (+7% bonus menù oggi!)',
-    };
+    return { ok: true, text: `${act.icon} ${randomFrom(act.lines)} (+${act.bonus}% sulle vincite di oggi)` };
   }
 
   chooseGiaguaro(excuseResult = null) {

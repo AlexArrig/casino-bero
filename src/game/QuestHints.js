@@ -48,7 +48,7 @@ const HINTS = {
   story_nerd: { hint: `${PC} › Nerda`, targets: ['act:nerd'] },
   story_rl: { hint: `${PC} › Rocket League`, targets: ['act:rocket-league'] },
   story_wow: { hint: `${PC} › Raid di WoW`, targets: ['act:wow-raid'] },
-  story_insta: { hint: `${MORNING} › Instagram`, targets: ['act:insta'] },
+  story_insta: { hint: `${MORNING} › Sotto le coperte`, targets: ['act:morning-act'] },
   story_schedina: { hint: '📱 Svago › TV & TG › Schedina del weekend', targets: ['app:tv', 'tab:schedina', 'act:place-schedina'] },
   story_weekly: { hint: '📱 📅 Oggi › Sfide: si completano da sole giocando', targets: ['app:oggi'] },
   story_tuning: { hint: `${GARAGE} › Tuning`, targets: ['act:buy-tuning'] },
