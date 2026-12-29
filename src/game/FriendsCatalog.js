@@ -1,5 +1,5 @@
-// 🤝 Gli amici del Berò (v5.72.0): 18 NPC con tratto, visite, scambi e due carte (Rara al Lv.3, Leggendaria al Lv.5).
-// Solo dati. Gli id sono salvati (life.friends, carte f3_/f5_): mai cambiarli. 'mauro' = Maurizio (id dei vecchi salvataggi).
+// 🤝 Gli amici del Berò (v5.77.0): 20 NPC con tratto, visite, scambi e due carte (Rara al Lv.3, Leggendaria al Lv.5).
+// Solo dati. Gli id sono salvati (life.friends, carte f3_/f5_): mai cambiarli. 'mauro' = Maurizio, 'michele' = Il Billy.
 
 // Scelte delle visite: bet = a fortuna, act = sicura, no = rifiuti.
 const bet = (label, minutes, chance, winMoney, winMorale, winText, loseCost, loseMorale, loseText) => ({ id: 'yes', label, minutes, chance, winMoney, winMorale, winText, loseCost, loseMorale, loseText });
@@ -218,15 +218,15 @@ export const FRIENDS = [
   },
   {
     id: 'michele',
-    name: 'Michele',
-    icon: '🏃',
-    role: 'Runner, non smette mai di correre',
+    name: 'Il Billy',
+    icon: '🧢',
+    role: 'Runner col cappellino blu, non smette mai di correre',
     look: { shirt: 0x22d3ee, pants: 0x0f172a, hair: 0x3f2a1d },
     trade: 'L’ho trovato correndo. Ti va uno scambio veloce?',
-    cards: { rare: ['👟', 'Michele in Allenamento', 'Ancora un chilometro.'], legend: ['🏃', 'Michele, l’Inarrestabile', 'Non si è mai fermato, nemmeno per la foto.'] },
+    cards: { rare: ['🧢', 'Il Billy in Allenamento', 'Ancora un chilometro col cappellino blu.'], legend: ['🏃', 'Il Billy, l’Inarrestabile', 'Non si è mai fermato, nemmeno per la foto.'] },
     scenes: [
-      { id: 'corsa', text: 'Michele saltella sul posto: «Facciamo un giro di corsa? Solo quindici chilometri.»', choices: [act('👟 Andiamo', { minutes: 60, morale: 8 }, 'Arrivi distrutto ma felice. Michele non ha nemmeno sudato.'), no('🛋️ Corro col pensiero', -1, 'Michele è già sparito in fondo alla strada.')] },
-      { id: 'isolato', text: 'Michele: «Scommettiamo che faccio il giro dell’isolato prima che tu finisca il caffè?»', choices: [bet('☕ Vai!', 5, 0.3, 30, 4, 'Si ferma ad allacciarsi una scarpa: vinci tu!', 15, -1, 'Torna prima che lo zucchero si sciolga.'), no('😂 Non ho chance', 0, 'Michele fa il giro lo stesso, per allenamento.')] },
+      { id: 'corsa', text: 'Il Billy saltella sul posto sistemandosi il cappellino blu: «Facciamo un giro di corsa? Solo quindici chilometri.»', choices: [act('👟 Andiamo', { minutes: 60, morale: 8 }, 'Arrivi distrutto ma felice. Il Billy non ha nemmeno sudato.'), no('🛋️ Corro col pensiero', -1, 'Il Billy è già sparito in fondo alla strada.')] },
+      { id: 'isolato', text: 'Il Billy: «Scommettiamo che faccio il giro dell’isolato prima che tu finisca il caffè?»', choices: [bet('☕ Vai!', 5, 0.3, 30, 4, 'Si ferma a raccogliere il cappellino blu: vinci tu!', 15, -1, 'Torna prima che lo zucchero si sciolga.'), no('😂 Non ho chance', 0, 'Il Billy fa il giro lo stesso, per allenamento.')] },
     ],
   },
   {
@@ -242,15 +242,49 @@ export const FRIENDS = [
       { id: 'cassa', text: 'Walter: «Scommettiamo che passo cinquanta prodotti alla cassa in un minuto?»', choices: [bet('⏱️ Cronometro alla mano', 10, 0.55, 30, 5, 'Quarantanove secondi. Applausi dalla fila.', 20, -1, 'Si blocca sul codice della frutta sfusa.'), no('😴 Ci credo', -1, 'Walter lo fa lo stesso con la spesa di casa tua.')] },
     ],
   },
+  {
+    id: 'lelito',
+    name: 'Lelito',
+    icon: '🌿',
+    role: 'Cugino del Berò, occhi rossi e relax',
+    look: { shirt: 0x15803d, pants: 0x1f2937, hair: 0x292524 },
+    trade: 'Oh cugi, questa mi è rimasta sul tavolino: facciamo cambio?',
+    cards: { rare: ['🌿', 'Lelito sul Divano', 'Occhi rossi, pensieri lenti.'], legend: ['💨', 'Lelito, Cugino del Relax', 'Calma cugi, c’è sempre tempo.'] },
+    scenes: [
+      { id: 'chill', text: 'Lelito entra con gli occhi rossi e un sorriso larghissimo: «Oh cugi, mi sono acceso una cosa rilassante sul balcone. Ti siedi mezz’ora con me?»', choices: [act('🌿 Relax col cugino', { minutes: 30, morale: 7 }, 'Mezz’ora di risate sul niente e musica lenta. Tensione a zero.'), no('🏃 Ho da fare, cugi', -1, 'Lelito annuisce lentissimo: «Tranquillo cugi, ci becchiamo dopo… forse.»')] },
+      { id: 'fame', text: 'Lelito fissa il frigo aperto da cinque minuti: «Cugi, fame chimica assurda. Scommettiamo che indovino cos’ha lasciato la Friggitora sul ripiano in fondo?»', choices: [bet('🍕 Scommettiamo', 15, 0.5, 35, 6, 'Sbaglia alla grande: aveva detto tiramisù ed era sedano. Paga lui le schiacciatine!', 20, -1, 'Ci prende al millimetro con gli occhi socchiusi. Offri tu gli snack.'), no('😅 Chiudi il frigo', -1, 'Lelito prende due grissini e sparisce in una nuvoletta.')] },
+    ],
+  },
+  {
+    id: 'valerio',
+    name: 'Valerio',
+    icon: '🥕',
+    role: 'Vegano, capelli arancioni e R moscia · ti manda subito a letto!',
+    forcedSleep: true,
+    look: { shirt: 0x22c55e, pants: 0x365314, hair: 0xf97316 },
+    trade: 'Ciaooo Bevò, questo è centopevcento vegano: scambiamo?',
+    cards: { rare: ['🥕', 'Valerio e la R Moscia', 'Bevò, devi pvovave il tofu bio!'], legend: ['🛏️', 'Valerio, Fine della Giornata', 'Appena avviva lui, tutti a letto!'] },
+    scenes: [
+      { id: 'seitan', text: 'Valerio entra con i capelli arancioni che brillano e una teglia fumante: «Ciaooo Bevò! Ti ho povtato il mio seitan biovegano alla cuvcvma e voglio pavlavti pev tve ove della dieta cwuelty-fwee!»', choices: [] },
+      { id: 'tofu', text: 'Valerio si piazza in mezzo alla stanza agitando delle carote: «Bevòòò! Ho pvepavato una pvesentazione sul tofu a kilometvo zevo, siediti che ci vogliono almeno due ove!»', choices: [] },
+    ],
+  },
 ];
 
 export function getFriendById(id) {
   return FRIENDS.find((f) => f.id === id) || null;
 }
 
-/** Visita di un amico ogni giorno (a fortuna), tra le 10 e le 20, resta 2 ore. Chi non conosci ancora arriva più spesso. */
-// v5.75.0: visite più frequenti (quasi ogni giorno, spesso due) e più lunghe.
-export const FRIEND_VISIT = { chance: 0.85, fromMin: 10 * 60, toMin: 20 * 60, stayMin: 180, unmetWeight: 2.5, secondChance: 0.65, secondGapMin: 30, secondLastMin: 19 * 60 };
+/** v5.77.0: spawn ogni 15 minuti dalle 12:00 alle 20:00, max 2 NPC al giorno, media ~0,75 NPC/giorno. */
+export const FRIEND_VISIT = {
+  fromMin: 12 * 60,
+  toMin: 20 * 60,
+  stepMin: 15,
+  slotChance: 0.029,
+  maxPerDay: 2,
+  stayMin: 180,
+  unmetWeight: 2.5,
+};
 
 /** Livelli dell'amicizia (v5.72.0): 100 XP a livello, fino al 5. */
 export const FRIEND_LEVELS = {

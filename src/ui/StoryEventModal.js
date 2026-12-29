@@ -15,6 +15,8 @@ export class StoryEventModal {
     this.callbacks = callbacks;
     this.root = null;
     this.isOpen = false;
+    this.isLocked = false;
+    this._onForceSleep = null;
     this._queue = [];
     this._current = null;
   }
@@ -23,11 +25,12 @@ export class StoryEventModal {
     this.root = document.createElement('div');
     this.root.className = 'modal-backdrop hidden';
     this.root.addEventListener('click', (e) => {
-      if (e.target === this.root) this.close();
+      if (e.target === this.root && !this.isLocked) this.close();
       const btn = e.target.closest('[data-ev]');
       if (!btn) return;
-      if (btn.dataset.ev === 'close') this.close();
+      if (btn.dataset.ev === 'close' && !this.isLocked) this.close();
       else if (btn.dataset.ev === 'choice') this._choose(btn.dataset.id);
+      else if (btn.dataset.ev === 'valerio-sleep') this._confirmValerioSleep();
     });
     this.container.appendChild(this.root);
   }
@@ -65,8 +68,30 @@ export class StoryEventModal {
     this.render();
   }
 
+  /** Visita obbligata di Valerio: chiude tutto e obbliga il Berò ad andare subito a letto. */
+  openValerioSleep(payload, onForceSleep) {
+    if (!payload?.friend) return;
+    this._onForceSleep = onForceSleep || null;
+    this.isLocked = true;
+    this._current = { type: 'valerioSleep', payload };
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.callbacks.onOpen?.();
+    this.render();
+  }
+
+  _confirmValerioSleep() {
+    const fn = this._onForceSleep;
+    this._onForceSleep = null;
+    this.isLocked = false;
+    this.isOpen = false;
+    this._current = null;
+    this.root.classList.add('hidden');
+    fn?.();
+  }
+
   close() {
-    if (!this.isOpen) return;
+    if (!this.isOpen || this.isLocked) return;
     this.isOpen = false;
     this._current = null;
     this.root.classList.add('hidden');
@@ -86,7 +111,7 @@ export class StoryEventModal {
     this.render();
   }
 
-  _sheet(kind, kicker, title, body) {
+  _sheet(kind, kicker, title, body, { hideClose = false } = {}) {
     this.root.innerHTML = `
       <div class="modal-sheet friend-sheet">
         <div class="modal-header">
@@ -94,7 +119,7 @@ export class StoryEventModal {
             <div class="modal-kicker">${kicker}</div>
             <h2 class="modal-title">${title}</h2>
           </div>
-          <button type="button" class="modal-close" data-ev="close">✕</button>
+          ${hideClose ? '' : '<button type="button" class="modal-close" data-ev="close">✕</button>'}
         </div>
         <div class="modal-body">${body}</div>
       </div>`;
@@ -171,6 +196,29 @@ export class StoryEventModal {
         </div>
         <div class="friend-foot">Puoi anche chiudere: resta in casa fino alle ${clock(leavesAt)}.</div>`
       );
+      return;
+    } else if (ev.type === 'valerioSleep') {
+      const p = ev.payload;
+      const up = p.before && p.after && p.after.level > Math.max(1, p.before.level);
+      this._sheet(
+        'friend',
+        '🚨 EMERGENZA IN CASA · FINE GIORNATA OBBLIGATA',
+        `${p.friend.icon || '🥕'} È arrivato ${esc(p.friend.name)}!`,
+        `${this._friendHero(p.friend, p.after, p.before, p.xp)}
+        ${up ? `<div class="friend-levelup">🎉 Siete saliti al <strong>Lv.${p.after.level}</strong> · ${esc(p.after.title)}!</div>` : ''}
+        <div class="friend-bubble"><span class="friend-bubble-who">${esc(p.friend.name)}</span>${esc(p.text)}</div>
+        <div class="result-banner loss">
+          <div class="result-title">🛏️ Il Berò molla tutto e scappa subito a letto!</div>
+          <div class="result-quote">Qualsiasi cosa stessi facendo o volessi fare oggi finisce qui: pur di non sentire Valerio, ti infili sotto le coperte fino a domani.</div>
+        </div>
+        ${p.gift ? `<div class="life-ev-gift">🎁 <strong>${esc(p.gift.title)}!</strong> ${esc(p.gift.text)}${p.gift.cash ? ` <strong>+${formatNum(p.gift.cash)} €</strong>` : ''}</div>` : ''}
+        <button type="button" class="btn-primary" data-ev="valerio-sleep">🛏️ Vai subito a letto (finisci la giornata)</button>`,
+        { hideClose: true }
+      );
+      requestAnimationFrame(() => {
+        const bar = this.root.querySelector('.friend-xp-bar > div');
+        if (bar && bar.dataset.to) bar.style.width = `${bar.dataset.to}%`;
+      });
       return;
     } else if (ev.type === 'friendResult') {
       const r = ev.res;

@@ -24,6 +24,8 @@ export const FRIEND_AVATARS = {
   giordano: { h: 'chef_hat' },
   michele: {},
   walter: {},
+  lelito: {},
+  valerio: {},
 };
 
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...extra });
@@ -382,8 +384,15 @@ export function addFriendExtras(model, id, look = {}) {
       break;
     }
     case 'michele': {
-      // Fascia in testa, pettorina da gara e passo da corsa.
-      head.add(box(0.39, 0.06, 0.39, M(0xef4444), 0, 0.09, 0));
+      // Il Billy: cappellino blu da baseball in testa, pettorina da gara e passo da corsa.
+      const capBlue = M(0x2563eb);
+      const brimBlue = M(0x1d4ed8);
+      head.add(
+        box(0.41, 0.14, 0.41, capBlue, 0, 0.19, 0),
+        box(0.36, 0.05, 0.36, capBlue, 0, 0.27, 0),
+        box(0.05, 0.025, 0.05, brimBlue, 0, 0.3, 0),
+        box(0.38, 0.028, 0.22, brimBlue, 0, 0.135, 0.24)
+      );
       const bib = new THREE.Mesh(
         new THREE.PlaneGeometry(0.26, 0.2),
         new THREE.MeshStandardMaterial({
@@ -416,6 +425,59 @@ export function addFriendExtras(model, id, look = {}) {
       basket.add(box(0.02, 0.18, 0.02, M(0x111827), 0, 0.08, 0));
       basket.add(box(0.07, 0.08, 0.07, M(0xfacc15), -0.05, -0.02, 0), box(0.06, 0.1, 0.06, M(0x22c55e), 0.06, -0.02, 0));
       hand(armL, basket, 0.04);
+      break;
+    }
+    case 'lelito': {
+      // Cugino del Berò: occhi rossi socchiusi, cannetta accesa e nuvolette di fumo rilassate.
+      const redEye = glow(0xef4444, 0.85);
+      const pupilM = M(0x111111);
+      const lidM = av.skinMat || M(0xf2c6a0);
+      for (const sx of [-0.08, 0.08]) {
+        head.add(
+          box(0.07, 0.045, 0.02, redEye, sx, 0.015, 0.192),
+          box(0.024, 0.024, 0.022, pupilM, sx, 0.012, 0.198),
+          box(0.076, 0.022, 0.026, lidM, sx, 0.04, 0.194)
+        );
+      }
+      const joint = new THREE.Group();
+      joint.add(
+        box(0.12, 0.024, 0.024, M(0xfafaf9), 0.06, 0, 0),
+        box(0.026, 0.022, 0.022, M(0x15803d), 0, 0, 0)
+      );
+      const ember = box(0.018, 0.026, 0.026, glow(0xf97316, 2), 0.125, 0, 0);
+      joint.add(ember);
+      joint.position.set(0.05, -0.075, 0.2);
+      joint.rotation.y = -0.55;
+      head.add(joint);
+      const smokeM = () => new THREE.MeshBasicMaterial({ color: 0xbbf7d0, transparent: true, opacity: 0.48, depthWrite: false });
+      const puff = floaters(head, () => new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), smokeM()), 5, { y0: 0.0, rise: 0.65, spread: 0.16, period: 2.8 });
+      const leaves = floaters(body, () => emojiSprite('🌿', 0.2), 2, { y0: 1.9, rise: 0.5, period: 3.4 });
+      ticks.push((t) => {
+        puff(t);
+        leaves(t);
+        ember.material.emissiveIntensity = 1.4 + Math.sin(t * 4) * 0.7;
+      });
+      speed = 0.78;
+      break;
+    }
+    case 'valerio': {
+      // Capelli arancioni folti, carota vegana in mano e nuvolette verdi.
+      const ginger = M(0xf97316);
+      head.add(
+        box(0.42, 0.12, 0.42, ginger, 0, 0.2, 0),
+        box(0.32, 0.08, 0.1, ginger, 0, 0.16, 0.18),
+        box(0.14, 0.09, 0.14, ginger, -0.1, 0.26, 0.06),
+        box(0.14, 0.08, 0.14, ginger, 0.1, 0.25, -0.04)
+      );
+      const carrot = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.22, 10), M(0xf97316));
+      cone.rotation.x = Math.PI;
+      cone.position.y = 0.04;
+      const top = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.08, 8), M(0x16a34a));
+      top.position.y = 0.17;
+      carrot.add(cone, top);
+      hand(armR, carrot, 0.08);
+      ticks.push(floaters(body, (i) => emojiSprite(i % 2 ? '🥕' : '🥦', 0.2), 3, { y0: 1.9, rise: 0.55, period: 2.6 }));
       break;
     }
     default:

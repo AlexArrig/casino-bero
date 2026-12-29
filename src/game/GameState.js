@@ -1884,6 +1884,7 @@ export class GameState {
     if (this.currentMinutes >= 20 * 60) {
       this.dayPhase = DayPhase.EVENING;
     }
+    this.tickFriendSpawns?.(prevMinutes, this.currentMinutes);
 
     const nowJuve = this.isJuventusMatchActive();
     const nowBirthday = this.isFriendBirthdayActive();

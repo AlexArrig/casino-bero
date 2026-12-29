@@ -34,7 +34,7 @@ export function createDefaultLife() {
   return {
     rl2: { invited: false, week: null, champion: 0, best: 0 },
     kingBed: false,
-    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null },
+    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null, daySpawned: 0, lastSlot: -1, spawnDay: 1, valerioPending: null },
     statue: 0,
     juve: {
       started: false,
@@ -85,13 +85,22 @@ export const lifeMethods = {
     friends.rewarded = friends.rewarded && typeof friends.rewarded === 'object' ? { ...friends.rewarded } : {};
     friends.drinks = friends.drinks && typeof friends.drinks === 'object' ? { ...friends.drinks } : {};
     friends.trade = friends.trade && typeof friends.trade === 'object' ? { ...friends.trade } : null;
+    friends.daySpawned = Math.max(0, Math.round(num(friends.daySpawned)));
+    friends.lastSlot = Number.isFinite(Number(friends.lastSlot)) ? Math.round(Number(friends.lastSlot)) : -1;
+    friends.spawnDay = Math.max(1, Math.round(num(friends.spawnDay, 1)));
+    friends.valerioPending = friends.valerioPending && typeof friends.valerioPending === 'object' ? { ...friends.valerioPending } : null;
     return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), juve, sim, shooter };
   },
 
-  /** Ogni nuovo giorno: visita di un amico, dividendi della Juve a inizio settimana. */
+  /** Ogni nuovo giorno: azzera gli spawn amici (ora avvengono ogni 15m tra 12:00 e 20:00), scambi e dividendi Juve. */
   _lifeNewDay() {
     if (!this.life) this.life = createDefaultLife();
-    this._rollFriendVisit();
+    const f = this._friendsState();
+    f.visit = null;
+    f.daySpawned = 0;
+    f.lastSlot = -1;
+    f.spawnDay = this.dayNumber;
+    f.valerioPending = null;
     this._rollFriendTrade();
     this._juvePayDividends();
   },
@@ -250,13 +259,8 @@ export const lifeMethods = {
     return f;
   },
 
-  _rollFriendVisit({ fromMin = null, second = false } = {}) {
+  _pickFriendForSpawn() {
     const f = this._friendsState();
-    f.visit = null;
-    if (Math.random() >= (second ? FRIEND_VISIT.secondChance : FRIEND_VISIT.chance)) {
-      if (second) f.visit = { day: this.dayNumber, id: null, done: true, second: true };
-      return;
-    }
     const pool = FRIENDS.filter((x) => x.id !== f.last);
     const weights = pool.map((x) => (this.getFriendLevel(x.id) > 0 ? 1 : FRIEND_VISIT.unmetWeight));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -269,25 +273,115 @@ export const lifeMethods = {
       }
     }
     const scene = friend.scenes[Math.floor(Math.random() * friend.scenes.length)];
-    const from = fromMin ?? FRIEND_VISIT.fromMin;
-    const span = Math.max(1, (Math.max(from + 10, FRIEND_VISIT.toMin) - from) / 10);
-    const at = second ? from + Math.floor(Math.random() * 6) * 10 : from + Math.floor(Math.random() * span) * 10;
-    f.visit = { day: this.dayNumber, id: friend.id, scene: scene.id, at, done: false, told: false, second };
-    f.last = friend.id;
+    return { friend, scene };
   },
 
-  /** v5.75.0: finita la prima visita del giorno, a volte passa un altro amico più tardi. */
-  _maybeSecondFriendVisit() {
-    const v = this.life?.friends?.visit;
-    if (!v || v.day !== this.dayNumber || v.second || !v.id) return;
-    const over = v.done || this.currentMinutes >= v.at + FRIEND_VISIT.stayMin;
-    if (!over || this.dayPhase === 'MORNING') return;
-    const from = Math.ceil((this.currentMinutes + FRIEND_VISIT.secondGapMin) / 10) * 10;
-    if (from > FRIEND_VISIT.secondLastMin) {
-      v.second = true;
-      return;
+  /**
+   * v5.77.0: spawn degli NPC amici ogni 15 minuti dalle 12:00 alle 20:00 (max 2 al giorno, media ~0,75/g).
+   * Se spawna Valerio (forcedSleep), obbliga subito il Berò ad andare a letto qualunque cosa stia facendo.
+   */
+  tickFriendSpawns(prevMinutes = null, nowMinutes = this.currentMinutes) {
+    const f = this._friendsState();
+    if (f.spawnDay !== this.dayNumber) {
+      f.spawnDay = this.dayNumber;
+      f.daySpawned = 0;
+      f.lastSlot = -1;
+      f.valerioPending = null;
+      if (f.visit && f.visit.day !== this.dayNumber) f.visit = null;
     }
-    this._rollFriendVisit({ fromMin: from, second: true });
+    if (this.dayPhase === 'MORNING' || nowMinutes < FRIEND_VISIT.fromMin) return null;
+    const clamped = Math.min(nowMinutes, FRIEND_VISIT.toMin);
+    const curSlot = Math.floor((clamped - FRIEND_VISIT.fromMin) / FRIEND_VISIT.stepMin);
+    if (curSlot < 0) return null;
+
+    const blocked =
+      Boolean(this.atMaffucci) ||
+      Boolean(this.isGuideActive?.()) ||
+      Boolean(this.isJuventusMatchActive?.()) ||
+      Boolean(this.inpsAlert?.active) ||
+      Boolean(this.dadAlert?.active) ||
+      Boolean(this.capoInspectorAlert?.active) ||
+      Boolean(f.valerioPending && f.valerioPending.day === this.dayNumber);
+
+    if (blocked) {
+      if (curSlot > f.lastSlot) f.lastSlot = curSlot;
+      return null;
+    }
+
+    let startSlot;
+    if (f.lastSlot < 0) {
+      startSlot = prevMinutes != null && prevMinutes < FRIEND_VISIT.fromMin ? 0 : curSlot;
+    } else {
+      startSlot = f.lastSlot + 1;
+    }
+    if (startSlot > curSlot) return null;
+
+    const maxPerDay = FRIEND_VISIT.maxPerDay || 2;
+    for (let slot = startSlot; slot <= curSlot; slot += 1) {
+      f.lastSlot = slot;
+      if (f.daySpawned >= maxPerDay) break;
+      const slotMin = FRIEND_VISIT.fromMin + slot * FRIEND_VISIT.stepMin;
+      const hasActive =
+        f.visit &&
+        f.visit.day === this.dayNumber &&
+        f.visit.id &&
+        !f.visit.done &&
+        slotMin < f.visit.at + FRIEND_VISIT.stayMin;
+      if (hasActive) continue;
+      if (Math.random() >= FRIEND_VISIT.slotChance) continue;
+
+      const { friend, scene } = this._pickFriendForSpawn();
+      f.daySpawned += 1;
+      f.last = friend.id;
+
+      if (friend.forcedSleep) {
+        const before = this.getFriendProgress(friend.id);
+        const levelBefore = before.level;
+        f.met[friend.id] = (f.met[friend.id] || 0) + 1;
+        let gift = null;
+        if (levelBefore >= 4) {
+          const pu = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+          this.inventory[pu.id] = (this.inventory[pu.id] || 0) + 1;
+          gift = { title: 'Regalo da amico stretto', text: `${friend.name} ti lascia ${pu.icon} ${pu.name}.`, cash: 0, morale: 0 };
+        }
+        this.addFriendXp(friend.id, FRIEND_LEVELS.visitXp);
+        const after = this.getFriendProgress(friend.id);
+        f.visit = { day: this.dayNumber, id: friend.id, scene: scene.id, at: nowMinutes, done: true, told: true };
+        f.valerioPending = {
+          day: this.dayNumber,
+          friendId: friend.id,
+          sceneId: scene.id,
+          text: scene.text,
+          before,
+          after,
+          xp: FRIEND_LEVELS.visitXp,
+          met: levelBefore === 0,
+          gift,
+        };
+        this._saveLocal();
+        const payload = this.getPendingValerioSleep();
+        queueMicrotask(() => this._emit('valerioForcedSleep', payload));
+        return { friend, scene, forcedSleep: true };
+      }
+
+      f.visit = { day: this.dayNumber, id: friend.id, scene: scene.id, at: nowMinutes, done: false, told: false };
+      this._saveLocal();
+      return { friend, scene, forcedSleep: false };
+    }
+    return null;
+  },
+
+  getPendingValerioSleep() {
+    const p = this.life?.friends?.valerioPending;
+    if (!p || p.day !== this.dayNumber) return null;
+    const friend = getFriendById(p.friendId);
+    if (!friend) return null;
+    return { ...p, friend };
+  },
+
+  clearValerioForcedSleep() {
+    const f = this._friendsState();
+    f.valerioPending = null;
     this._saveLocal();
   },
 
@@ -305,7 +399,9 @@ export const lifeMethods = {
 
   /** Avviso quando un amico arriva (chiamato spesso da main.js: avvisa una volta sola). */
   checkFriendArrival() {
-    this._maybeSecondFriendVisit();
+    this.tickFriendSpawns(this.currentMinutes, this.currentMinutes);
+    const valerio = this.getPendingValerioSleep();
+    if (valerio) return null;
     const visit = this.getFriendVisit();
     const v = this.life?.friends?.visit;
     if (!visit || !v || v.told) return null;

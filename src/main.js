@@ -1213,8 +1213,28 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
   });
   storyEventModal.init();
+  const openValerioForcedSleep = (payload) => {
+    if (!payload || storyEventModal.isLocked) return;
+    if (autoPlay.isRunning()) autoPlay._stop('È arrivato Valerio!');
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    sound.playAlarm?.();
+    storyEventModal.openValerioSleep(payload, () => {
+      gameState.clearValerioForcedSleep();
+      commitSleepToNextDay();
+    });
+  };
+  gameState.on('valerioForcedSleep', openValerioForcedSleep);
   gameState.on('lifeEvent', (ev) => storyEventModal.push(ev));
   setInterval(() => {
+    if (!storyEventModal.isLocked && gameState.mode !== GameMode.MENU && !morningModal.isOpen) {
+      const pendingValerio = gameState.getPendingValerioSleep?.();
+      if (pendingValerio) {
+        openValerioForcedSleep(pendingValerio);
+        return;
+      }
+    }
     storyEventModal.flush();
     gameState._maybeRl2Invite?.(); // Capo di prima della v5.59.0: l'invito arriva comunque
     // 📅 Il Calendario si apre da solo la prima volta del giorno (solo mentre giochi, mai sopra un altro popup).
@@ -2074,7 +2094,7 @@ async function bootstrap() {
 
   const closeActiveModal = () => {
     if (gameState.mode !== GameMode.MODAL) return;
-    if (morningModal.isOpen || workModal.isOpen || birthdayModal.isOpen) return;
+    if (morningModal.isOpen || workModal.isOpen || birthdayModal.isOpen || storyEventModal.isLocked) return;
     if (consoleGameModal.isOpen) consoleGameModal.close();
     else if (authModal.isOpen) authModal.close();
     else if (socialModal.isOpen) socialModal.close();

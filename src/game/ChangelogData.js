@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.76.1';
+export const APP_VERSION = '5.77.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.76.1',
+    version: '5.77.0',
     tag: 'ATTUALE',
+    title: '🧢 Il Billy, Lelito, Valerio e arrivi a sorpresa',
+    changes: [
+      '🧢 Michele ora si chiama "Il Billy" e corre per casa col suo cappellino blu in testa.',
+      '🌿 Nuovo amico: Lelito, il cugino del Berò, con gli occhi rossi, cannetta rilassata, 2 scene dedicate e le sue 2 carte (Rara al Lv.3, Leggendaria al Lv.5).',
+      '🥕 Nuovo amico: Valerio, vegano con i capelli arancioni e la R moscia. Attenzione: appena arriva in casa, il Berò molla tutto e scappa subito a letto per il resto della giornata!',
+      '⏰ Gli amici non si decidono più al mattino: ora possono passare a sorpresa ogni 15 minuti dalle 12:00 alle 20:00 (massimo 2 al giorno).',
+    ],
+  },
+  {
+    version: '5.76.1',
     title: '📱 Interfaccia mobile sistemata',
     changes: [
       '📱 In verticale la barra in alto a destra ora va a capo in modo ordinato e compatta Emote, Chat e Dormi a icona: Telefono, Pausa e Radar non escono più fuori schermo.',
