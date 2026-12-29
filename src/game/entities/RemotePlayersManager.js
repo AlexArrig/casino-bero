@@ -418,6 +418,46 @@ export class RemotePlayersManager {
     return g;
   }
 
+  /**
+   * v5.75.0: avatar degli amici in visita, uguale a quello dei giocatori (stesso corpo e stesso Armadio).
+   * Niente nametag, niente hitbox né profilo: il mondo ci mette il suo cartellino e il suo "Parla con".
+   * look: { shirt, pants, hair } colori da usare quando l'Armadio non dice altro; avatar: { s, h, g, a, p, hr }.
+   * Restituisce un gruppo che guarda +Z con userData.legs / arms / head / av.
+   */
+  buildNpcAvatar(id, look = {}, avatar = {}) {
+    const av = this._createAvatar({ id: `npc_${id}`, username: id, x: 0, y: 0, z: 0, yaw: 0, avatar });
+    const g = av.group;
+    g.remove(av.tagSprite);
+    av.tagTexture.dispose();
+    for (const m of av.interactMeshes) m.userData.interactable = null;
+    g.children.filter((ch) => ch.geometry && ch.material?.opacity === 0).forEach((ch) => g.remove(ch));
+    g.rotation.set(0, 0, 0);
+    const cfg = sanitizeAvatarPayload(avatar);
+    if (cfg.s === 'auto' && look.shirt != null) av.shirtMat.color.setHex(look.shirt);
+    if (cfg.hr === 'auto' && look.hair != null) av.hairMat.color.setHex(look.hair);
+    if (look.pants != null) av.pantsMat.color.setHex(look.pants);
+    if (look.shoes != null) av.shoeMat.color.setHex(look.shoes);
+    g.userData.legs = [av.leftLeg, av.rightLeg];
+    g.userData.arms = [av.leftArm, av.rightArm];
+    g.userData.head = av.headGroup;
+    g.userData.av = av;
+    g.userData.tickCosmetics = (dt, time) => {
+      if (av.auraSpinGroup) av.auraSpinGroup.rotation.y += dt * 1.5;
+      if (av.petObj) {
+        av.petObj.position.y = Math.sin(time * 3.1 + av.animPhase) * 0.09;
+        av.petObj.rotation.y += dt * 1.3;
+      }
+      if (av.rgbMaterials.length) {
+        const hue = (time * 0.24) % 1;
+        for (const mat of av.rgbMaterials) {
+          mat.color.setHSL(hue, 0.92, 0.58);
+          if (mat.emissive) mat.emissive.setHSL(hue, 0.92, 0.48);
+        }
+      }
+    };
+    return g;
+  }
+
   /** Ferma subito l'emote del tuo avatar (quando ti muovi). */
   stopSelfEmote() {
     const av = this._avatars.get(SELF_ID);
@@ -1298,6 +1338,9 @@ export class RemotePlayersManager {
       baldShine,
       shirtMat,
       hairMat,
+      pantsMat,
+      skinMat,
+      shoeMat,
       shirtDecorSlot,
       hatSlot,
       glassesSlot,

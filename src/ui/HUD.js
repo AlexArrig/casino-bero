@@ -834,7 +834,10 @@ export class HUD {
       }
       // v5.59.0: amico in visita, RLCS su RL2
       const friendVisit = gameState.getFriendVisit?.();
-      if (friendVisit) items.push({ action: 'friend', label: `🍻 ${friendVisit.friend.name} ti aspetta in Cucina · 📍 Va' qui`, tone: 'win' });
+      if (friendVisit) {
+        const isNew = (gameState.getFriendLevel?.(friendVisit.friend.id) || 0) === 0;
+        items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'} · 📍 Va' qui`, tone: 'win' });
+      }
       const friendTrade = gameState.getFriendTrade?.();
       if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold' });
       const juveClub = gameState.getJuveClubStatus?.();

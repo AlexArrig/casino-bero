@@ -903,6 +903,8 @@ async function bootstrap() {
       gameState.notify(`👋 Hai salutato ${target.username}!`, 'win');
     },
   });
+  // v5.75.0: gli amici in visita hanno lo stesso avatar dei giocatori.
+  world.setFriendAvatarFactory((seed, look, avatar) => remotePlayers.buildNpcAvatar(seed, look, avatar));
   remotePlayers.setVisibilityMode(settingsManager.settings.multiplayerMode);
 
   const touchControls = input.isTouchDevice ? new TouchControls(touchContainer, input) : null;
@@ -1570,7 +1572,9 @@ async function bootstrap() {
           if (gameState.atMaffucci || world.isDriving() || gameState.dadAlert?.active || gameState.inpsAlert?.active) {
             gameState.notify('🍻 Il tuo amico ti aspetta in Cucina: passa quando torni.', 'info');
           } else {
-            player.teleportTo(-2.6, 5.1, 0);
+            const spot = world.getFriendMeetSpot?.();
+            if (spot) player.teleportTo(spot.x, spot.z, spot.yaw);
+            else player.teleportTo(-2.6, 5.1, 0);
             gameState.notify('🍻 Eccolo! Premi [E] per parlarci.', 'info');
           }
         }

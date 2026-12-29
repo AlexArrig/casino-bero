@@ -1,4 +1,7 @@
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { FRIEND_PERKS, FRIEND_LEVELS } from '../game/FriendsCatalog.js';
+
+const clock = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
@@ -71,14 +74,60 @@ export class StoryEventModal {
   }
 
   _choose(id) {
+    const fid = this.gameState.getFriendVisit?.()?.friend?.id;
+    const before = fid ? this.gameState.getFriendProgress(fid) : null;
     const res = this.gameState.resolveFriendChoice(id);
     if (!res.ok) {
       if (res.message) this.gameState.notify(res.message, 'error');
       if (!this.gameState.getFriendVisit()) this.close();
       return;
     }
-    this._current = { type: 'friendResult', res };
+    this._current = { type: 'friendResult', res, before, after: this.gameState.getFriendProgress(res.friend.id), xp: id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp };
     this.render();
+  }
+
+  _sheet(kind, kicker, title, body) {
+    this.root.innerHTML = `
+      <div class="modal-sheet friend-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">${kicker}</div>
+            <h2 class="modal-title">${title}</h2>
+          </div>
+          <button type="button" class="modal-close" data-ev="close">✕</button>
+        </div>
+        <div class="modal-body">${body}</div>
+      </div>`;
+  }
+
+  /** Riquadro con avatar, mestiere e livello dell'amicizia (o "Nuova conoscenza"). */
+  _friendHero(friend, p, before = null, xpGain = 0) {
+    const isNew = !p || p.level === 0;
+    const max = p && p.level >= FRIEND_LEVELS.max;
+    const next = p ? FRIEND_PERKS.find((pk) => pk.lv > p.level) : FRIEND_PERKS[0];
+    // barra: parte da dove era prima (stesso livello) e si riempie
+    const from = before && p && before.level === p.level ? before.pct : 0;
+    const bar = isNew
+      ? ''
+      : `<div class="friend-xp-bar"><div style="width:${before ? from : p.pct}%" data-to="${p.pct}"></div></div>
+         <div class="friend-xp-text">${max ? '🌟 Livello massimo' : `${p.intoLevel}/${p.needed} XP`}${xpGain && !max ? ` <strong class="xp">+${xpGain} XP</strong>` : ''}</div>`;
+    const lvPips = isNew
+      ? ''
+      : `<div class="friend-pips">${[1, 2, 3, 4, 5].map((lv) => `<span class="${p.level >= lv ? 'on' : ''}">${lv}</span>`).join('')}</div>`;
+    return `
+      <div class="friend-hero ${isNew ? 'is-new' : ''}">
+        <div class="friend-avatar">${friend.icon || '🤝'}</div>
+        <div class="friend-hero-info">
+          <div class="friend-role">${esc(friend.role || '')}</div>
+          ${
+            isNew
+              ? `<div class="friend-new-badge">✨ NUOVA CONOSCENZA</div>
+                 <div class="friend-xp-text">Fate qualcosa insieme per diventare amici: al Lv.3 arriva la sua carta Rara, al Lv.5 la Leggendaria.</div>`
+              : `<div class="friend-lv"><span class="friend-lv-badge">Lv.${p.level}</span>${esc(p.title)}</div>${lvPips}${bar}`
+          }
+          ${!max && next ? `<div class="friend-next">🎁 Lv.${next.lv}: ${esc(next.text(friend))}</div>` : ''}
+        </div>
+      </div>`;
   }
 
   render() {
@@ -92,20 +141,18 @@ export class StoryEventModal {
         <p class="life-ev-text">${esc(ev.text)}</p>
         <button type="button" class="btn-primary" data-ev="close">Ok</button>`;
     } else if (ev.type === 'friend') {
-      const { friend, scene } = ev.visit;
+      // v5.75.0: scheda della visita in stile gioco: chi è, a che livello siete, cosa ti propone.
+      const { friend, scene, leavesAt } = ev.visit;
       const gs = this.gameState;
-      body = `
-        <div class="life-ev-icon">🚪</div>
-        <h2 class="life-ev-title">${friend.icon || ''} ${esc(friend.name)} è passato a trovarti</h2>
-        ${(() => {
-          const p = gs.getFriendProgress?.(friend.id);
-          if (!p) return '';
-          return p.level > 0
-            ? `<div class="life-ev-friend">🤝 Lv.${p.level} · ${esc(p.title)} · ${esc(friend.role || '')}</div>`
-            : `<div class="life-ev-friend">✨ Nuova conoscenza: ${esc(friend.role || '')}</div>`;
-        })()}
-        <p class="life-ev-text">${esc(scene.text)}</p>
-        <div class="life-ev-choices">
+      const p = gs.getFriendProgress?.(friend.id);
+      const xpFor = (c) => (p && p.level >= FRIEND_LEVELS.max ? '' : `+${c.id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp} XP`);
+      this._sheet(
+        'friend',
+        `🚪 In visita · se ne va alle ${clock(leavesAt)}`,
+        `${friend.icon || '🤝'} ${esc(friend.name)}`,
+        `${this._friendHero(friend, p)}
+        <div class="friend-bubble"><span class="friend-bubble-who">${esc(friend.name)}</span>${esc(scene.text)}</div>
+        <div class="friend-choices">
           ${scene.choices
             .map((c) => {
               const tags = [];
@@ -114,25 +161,40 @@ export class StoryEventModal {
               if (c.minutes) tags.push(`⏱️ ${c.minutes >= 60 ? `${Math.round((c.minutes / 60) * 10) / 10}h` : `${c.minutes}m`}`);
               if (c.morale > 0) tags.push(`+${c.morale}% oggi`);
               if (c.chance != null) tags.push('🎲 si vedrà');
-              return `<button type="button" class="decision-card work" data-ev="choice" data-id="${c.id}">
-                <div class="decision-head"><span>${esc(c.label)}</span><span class="decision-tag">${tags.join(' · ')}</span></div>
+              const xp = xpFor(c);
+              return `<button type="button" class="friend-choice ${c.id === 'no' ? 'no' : ''}" data-ev="choice" data-id="${c.id}">
+                <span class="friend-choice-label">${esc(c.label)}</span>
+                <span class="friend-choice-tags">${tags.map((t) => `<span>${t}</span>`).join('')}${xp ? `<span class="xp">${xp}</span>` : ''}</span>
               </button>`;
             })
             .join('')}
-        </div>`;
+        </div>
+        <div class="friend-foot">Puoi anche chiudere: resta in casa fino alle ${clock(leavesAt)}.</div>`
+      );
+      return;
     } else if (ev.type === 'friendResult') {
       const r = ev.res;
       const parts = [];
       if (r.delta) parts.push(`${r.delta > 0 ? '+' : '−'}${formatNum(Math.abs(r.delta))} €`);
       if (r.morale) parts.push(`${r.morale > 0 ? '+' : ''}${r.morale}% morale oggi`);
       if (r.minutes) parts.push(`⏱️ ${r.minutes} minuti`);
-      body = `
-        <div class="life-ev-icon">${r.won === false || r.morale < 0 ? '😅' : '🍻'}</div>
-        <h2 class="life-ev-title">${esc(r.friend.name)}</h2>
-        <p class="life-ev-text">${esc(r.text)}</p>
-        ${parts.length ? `<div class="life-ev-delta">${parts.join(' · ')}</div>` : ''}
+      const up = ev.before && ev.after && ev.after.level > Math.max(1, ev.before.level);
+      this._sheet(
+        'friend',
+        r.met ? '✨ Nuova conoscenza' : '🍻 Com’è andata',
+        `${r.friend.icon || '🤝'} ${esc(r.friend.name)}`,
+        `${this._friendHero(r.friend, ev.after, ev.before, ev.xp)}
+        ${up ? `<div class="friend-levelup">🎉 Siete saliti al <strong>Lv.${ev.after.level}</strong> · ${esc(ev.after.title)}!</div>` : ''}
+        <div class="friend-bubble result">${esc(r.text)}</div>
+        ${parts.length ? `<div class="friend-delta">${parts.map((t) => `<span>${t}</span>`).join('')}</div>` : ''}
         ${r.gift ? `<div class="life-ev-gift">🎁 <strong>${esc(r.gift.title)}!</strong> ${esc(r.gift.text)}${r.gift.cash ? ` <strong>+${formatNum(r.gift.cash)} €</strong>` : ''}${r.gift.morale ? ` · +${r.gift.morale}% oggi` : ''}</div>` : ''}
-        <button type="button" class="btn-primary" data-ev="close">Ciao ${esc(r.friend.name)}!</button>`;
+        <button type="button" class="btn-primary" data-ev="close">👋 Ciao ${esc(r.friend.name)}!</button>`
+      );
+      requestAnimationFrame(() => {
+        const bar = this.root.querySelector('.friend-xp-bar > div');
+        if (bar && bar.dataset.to) bar.style.width = `${bar.dataset.to}%`;
+      });
+      return;
     }
     this.root.innerHTML = `<div class="modal-sheet life-ev-sheet">${body}</div>`;
   }

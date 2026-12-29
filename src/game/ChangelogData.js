@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.74.1';
+export const APP_VERSION = '5.75.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.74.1',
+    version: '5.75.0',
     tag: 'ATTUALE',
+    title: '🤝 Amici in giro per casa',
+    changes: [
+      '🚶 Gli amici in visita non stanno più fermi in Cucina: girano tra Cucina e Sala Giochi, e quando ti avvicini si fermano, si girano e ti salutano.',
+      '🎨 Gli amici hanno lo stesso corpo dei giocatori (e qualche pezzo dell\'Armadio), più accessori ed effetti che ha solo ognuno di loro: il portatile e i caffè di Alex, la chitarra e le note di Diego, il cappellino e i coriandoli di Maurizio, la salopette e la chiave inglese di Sandro, la sfera dell\'AI di Paolo, le patatine e il 💤 di Tommaso, la rosa e la catena d\'oro di Adriano, la corona di foglie e il broccolo di Sonia, visiera e fiches di Alessio, il cuore tra Gabriele e Natalia, la console di Marco, il fiocco e i brillantini di Arianna, la sigaretta col fumo di Alberto, barba, mantello e bastone di Matteo, naso rosso e parrucca di Guiscardo, pizza e cappello di Giordano, fascia e pettorina di Michele (che corre), gilet e cestino di Walter.',
+      '💬 Parlarci apre una scheda nuova: mestiere, livello dell\'amicizia con la barra dell\'esperienza e il prossimo premio (o "✨ Nuova conoscenza"), la sua proposta in un fumetto e le scelte con quanta esperienza danno. Dopo la scelta vedi la barra che sale.',
+      '📋 Con un amico in casa compare tra le cose Da Fare, con la stanza dove si trova: "📍 Va\' qui" ti porta proprio davanti a lui.',
+      '🚪 Visite più frequenti: un amico passa quasi ogni giorno e resta 3 ore, e spesso dopo ne arriva un secondo.',
+    ],
+  },
+  {
+    version: '5.74.1',
     title: '👑 Leggendaria più rara, feste fuori dai pulsanti',
     changes: [
       '👑 La Vincita Leggendaria esce solo con colpi davvero incredibili: ×100 di base (Slot, Aviator, Keno, Limbo…), ×40 al Plinko e ai piatti, ×50 alle Freccette, mano da 240 big blind al Poker. Dura anche meno (3,5 secondi, sempre chiudibile con un tocco).',

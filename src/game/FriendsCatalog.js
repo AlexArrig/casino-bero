@@ -249,7 +249,8 @@ export function getFriendById(id) {
 }
 
 /** Visita di un amico ogni giorno (a fortuna), tra le 10 e le 20, resta 2 ore. Chi non conosci ancora arriva più spesso. */
-export const FRIEND_VISIT = { chance: 0.5, fromMin: 10 * 60, toMin: 20 * 60, stayMin: 120, unmetWeight: 2.5 };
+// v5.75.0: visite più frequenti (quasi ogni giorno, spesso due) e più lunghe.
+export const FRIEND_VISIT = { chance: 0.85, fromMin: 10 * 60, toMin: 20 * 60, stayMin: 180, unmetWeight: 2.5, secondChance: 0.65, secondGapMin: 30, secondLastMin: 19 * 60 };
 
 /** Livelli dell'amicizia (v5.72.0): 100 XP a livello, fino al 5. */
 export const FRIEND_LEVELS = {

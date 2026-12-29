@@ -250,10 +250,13 @@ export const lifeMethods = {
     return f;
   },
 
-  _rollFriendVisit() {
+  _rollFriendVisit({ fromMin = null, second = false } = {}) {
     const f = this._friendsState();
     f.visit = null;
-    if (Math.random() >= FRIEND_VISIT.chance) return;
+    if (Math.random() >= (second ? FRIEND_VISIT.secondChance : FRIEND_VISIT.chance)) {
+      if (second) f.visit = { day: this.dayNumber, id: null, done: true, second: true };
+      return;
+    }
     const pool = FRIENDS.filter((x) => x.id !== f.last);
     const weights = pool.map((x) => (this.getFriendLevel(x.id) > 0 ? 1 : FRIEND_VISIT.unmetWeight));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -266,16 +269,32 @@ export const lifeMethods = {
       }
     }
     const scene = friend.scenes[Math.floor(Math.random() * friend.scenes.length)];
-    const span = (FRIEND_VISIT.toMin - FRIEND_VISIT.fromMin) / 10;
-    const at = FRIEND_VISIT.fromMin + Math.floor(Math.random() * span) * 10;
-    f.visit = { day: this.dayNumber, id: friend.id, scene: scene.id, at, done: false, told: false };
+    const from = fromMin ?? FRIEND_VISIT.fromMin;
+    const span = Math.max(1, (Math.max(from + 10, FRIEND_VISIT.toMin) - from) / 10);
+    const at = second ? from + Math.floor(Math.random() * 6) * 10 : from + Math.floor(Math.random() * span) * 10;
+    f.visit = { day: this.dayNumber, id: friend.id, scene: scene.id, at, done: false, told: false, second };
     f.last = friend.id;
+  },
+
+  /** v5.75.0: finita la prima visita del giorno, a volte passa un altro amico più tardi. */
+  _maybeSecondFriendVisit() {
+    const v = this.life?.friends?.visit;
+    if (!v || v.day !== this.dayNumber || v.second || !v.id) return;
+    const over = v.done || this.currentMinutes >= v.at + FRIEND_VISIT.stayMin;
+    if (!over || this.dayPhase === 'MORNING') return;
+    const from = Math.ceil((this.currentMinutes + FRIEND_VISIT.secondGapMin) / 10) * 10;
+    if (from > FRIEND_VISIT.secondLastMin) {
+      v.second = true;
+      return;
+    }
+    this._rollFriendVisit({ fromMin: from, second: true });
+    this._saveLocal();
   },
 
   /** Amico in casa adesso? Restituisce { friend, scene } o null. */
   getFriendVisit() {
     const v = this.life?.friends?.visit;
-    if (!v || v.done || v.day !== this.dayNumber) return null;
+    if (!v || !v.id || v.done || v.day !== this.dayNumber) return null;
     if (this.dayPhase === 'MORNING' || this.atMaffucci) return null;
     if (this.currentMinutes < v.at || this.currentMinutes >= v.at + FRIEND_VISIT.stayMin) return null;
     const friend = getFriendById(v.id);
@@ -286,12 +305,13 @@ export const lifeMethods = {
 
   /** Avviso quando un amico arriva (chiamato spesso da main.js: avvisa una volta sola). */
   checkFriendArrival() {
+    this._maybeSecondFriendVisit();
     const visit = this.getFriendVisit();
     const v = this.life?.friends?.visit;
     if (!visit || !v || v.told) return null;
     v.told = true;
     const known = this.getFriendLevel(visit.friend.id) > 0;
-    this.notify(known ? `📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · È in Cucina` : '🚪 Suona il campanello: c’è qualcuno che non conosci in Cucina!', 'win');
+    this.notify(known ? `📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · Gira per casa (📋 Da Fare)` : '🚪 Suona il campanello: c’è qualcuno di nuovo in casa! (📋 Da Fare)', 'win');
     this._emit('sound', 'whatsapp');
     this._saveLocal();
     return visit;

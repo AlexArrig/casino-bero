@@ -12,6 +12,23 @@ import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, buildPerson } from './entities/MaffucciZone.js';
+import { buildFriend } from './entities/FriendBuilder.js';
+import { FRIEND_AVATARS, addFriendExtras, addCoupleHeart } from './entities/FriendStyles.js';
+
+// v5.75.0: punti liberi dove camminano gli amici in visita (Cucina e Sala Giochi, passando dall'arco).
+const FRIEND_WALK_NODES = {
+  A: { x: -2.6, z: 3.6, area: 'Cucina' },
+  B: { x: 3.5, z: 2.2, area: 'Cucina' },
+  C: { x: -5.5, z: 1.2, area: 'Cucina' },
+  D: { x: -7.0, z: -1.5, area: 'Cucina' },
+  E: { x: 1.0, z: 0.6, area: 'Cucina' },
+  F: { x: -10.5, z: -1.5, area: 'Sala Giochi' },
+  G: { x: -14.5, z: -3.2, area: 'Sala Giochi' },
+  H: { x: -21.0, z: -2.5, area: 'Sala Giochi' },
+  I: { x: -21.0, z: 6.8, area: 'Sala Giochi' },
+  J: { x: -13.6, z: 6.4, area: 'Sala Giochi' },
+};
+const FRIEND_WALK_EDGES = { A: ['B', 'C', 'E'], B: ['A', 'E'], C: ['A', 'E', 'D'], D: ['C', 'F'], E: ['A', 'B', 'C'], F: ['D', 'G', 'J'], G: ['F', 'H'], H: ['G', 'I'], I: ['H', 'J'], J: ['I', 'F'] };
 import { FRIENDS } from './LifeCatalog.js';
 import { RoyalWing, ROYAL_DOOR } from './entities/RoyalWing.js';
 import { MaffucciRoute, MAFFUCCI_GATE } from './entities/MaffucciRoute.js';
@@ -1447,46 +1464,82 @@ export class World {
     this._friendNpcs = {};
     const spot = { x: -2.6, z: 3.6 };
     for (const f of FRIENDS) {
-      // v5.72.0: la coppia sono due persone vicine, Sonia è alta 1,20
-      let npc;
-      if (f.look2) {
-        npc = new THREE.Group();
-        const a = buildPerson({ ...f.look });
-        const b = buildPerson({ ...f.look2 });
-        a.position.x = -0.32;
-        b.position.x = 0.32;
-        b.scale.setScalar(0.94);
-        npc.add(a, b);
-      } else {
-        npc = buildPerson({ ...f.look });
-      }
+      // v5.75.0: contenitore fisso (cartellino + hitbox invisibile per "Parla con"), modello dentro
+      // rifatto quando arriva il costruttore degli avatar dei giocatori (setFriendAvatarFactory).
+      const npc = new THREE.Group();
       const s = f.look?.scale || 1;
       npc.scale.setScalar(s);
       npc.position.set(spot.x, 0, spot.z);
       npc.visible = false;
       const tag = this._friendTag(f.name);
-      tag.position.y = (1.9 * s + 0.35) / s;
-      tag.scale.multiplyScalar(1 / s);
+      tag.position.y = 2.3;
       npc.add(tag);
-      const meshes = [];
-      npc.traverse((o) => {
-        if (o.isMesh && o !== tag) meshes.push(o);
-      });
-      const interactable = {
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(f.look2 ? 1.6 : 0.8, 1.9, 0.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.position.y = 0.95;
+      npc.add(hit);
+      hit.userData.interactable = {
         stationType: 'friend',
         name: f.name,
         getPrompt: (gs, isTouch = false) => (isTouch ? `💬 Parla con ${f.name}` : `[E] o [Click] 💬 Parla con ${f.name}`),
         interact: () => this.callbacks.onFriend?.(f.id),
       };
-      for (const m of meshes) {
-        m.userData.interactable = interactable;
-        this.interactableMeshes.push(m);
-      }
+      this.interactableMeshes.push(hit);
       this.root.add(npc);
       this._friendNpcs[f.id] = npc;
+      this._setFriendModel(f, npc);
     }
-    this.colliders.push({ minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) });
+    this._friendCol = { minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) };
+    this.colliders.push(this._friendCol);
+    this._friendWalk = null;
     this._buildSimRig();
+  }
+
+  /** v5.75.0: gli amici usano l'avatar dei giocatori (main.js passa remotePlayers.buildNpcAvatar). */
+  setFriendAvatarFactory(factory) {
+    this._friendAvatarFactory = factory;
+    for (const f of FRIENDS) {
+      const npc = this._friendNpcs?.[f.id];
+      if (npc) this._setFriendModel(f, npc);
+    }
+  }
+
+  _setFriendModel(f, npc) {
+    if (npc.userData.model) npc.remove(npc.userData.model);
+    const factory = this._friendAvatarFactory;
+    const ticks = [];
+    let speed = 1;
+    const make = (look, seed, styleId) => {
+      if (!factory) return buildFriend({ ...look }, seed);
+      const m = factory(seed, look, FRIEND_AVATARS[f.id] || {});
+      const ex = addFriendExtras(m, styleId, look);
+      if (ex.tick) ticks.push(ex.tick);
+      speed = Math.max(speed, ex.speed || 1);
+      return m;
+    };
+    let model;
+    if (f.look2) {
+      // la coppia: due persone vicine col cuore in mezzo
+      model = new THREE.Group();
+      const a = make(f.look, f.id, f.id);
+      const b = make(f.look2, `${f.id}_2`, `${f.id}_2`);
+      a.position.x = -0.42;
+      b.position.x = 0.42;
+      b.scale.setScalar(0.94);
+      model.add(a, b);
+      model.userData.legs = [...(a.userData.legs || []), ...(b.userData.legs || [])];
+      model.userData.arms = [...(a.userData.arms || []), ...(b.userData.arms || [])];
+      if (factory) ticks.push(addCoupleHeart(model));
+      for (const m of [a, b]) if (m.userData.tickCosmetics) ticks.push(m.userData.tickCosmetics);
+    } else {
+      model = make(f.look, f.id, f.id);
+      if (model.userData.tickCosmetics) ticks.push(model.userData.tickCosmetics);
+    }
+    npc.add(model);
+    npc.userData.model = model;
+    npc.userData.legs = model.userData.legs || [];
+    npc.userData.arms = model.userData.arms || [];
+    npc.userData.ticks = ticks;
+    npc.userData.speed = speed;
   }
 
   _friendTag(name) {
@@ -1499,9 +1552,14 @@ export class World {
     g.roundRect(4, 8, 248, 48, 20);
     g.fill();
     g.fillStyle = '#fde68a';
-    g.font = 'bold 30px sans-serif';
+    let size = 30;
+    g.font = `bold ${size}px sans-serif`;
+    while (size > 16 && g.measureText(`🍻 ${name}`).width > 232) {
+      size -= 2;
+      g.font = `bold ${size}px sans-serif`;
+    }
     g.textAlign = 'center';
-    g.fillText(`🍻 ${name}`, 128, 44);
+    g.fillText(`🍻 ${name}`, 128, 32 + size * 0.4);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
@@ -1662,12 +1720,93 @@ export class World {
     if (id !== this._activeFriend) {
       for (const [fid, npc] of Object.entries(this._friendNpcs)) npc.visible = fid === id;
       this._activeFriend = id;
+      // arriva dalla Cucina e comincia il suo giro
+      this._friendWalk = id ? { node: 'A', to: null, wait: 2.5, x: FRIEND_WALK_NODES.A.x, z: FRIEND_WALK_NODES.A.z, phase: 0, yaw: 0 } : null;
     }
     const npc = id ? this._friendNpcs[id] : null;
-    if (!npc) return;
-    if (playerPos) npc.rotation.y = Math.atan2(playerPos.x - npc.position.x, playerPos.z - npc.position.z);
-    const arm = npc.userData.arms?.[1];
-    if (arm) arm.rotation.x = Math.sin(this._time * 2.2) > 0.6 ? -2.6 + Math.sin(this._time * 12) * 0.3 : 0;
+    if (!npc || !this._friendWalk) {
+      gameState._friendWhere = null;
+      return;
+    }
+    this._stepFriendWalk(dt, npc, playerPos);
+    for (const tick of npc.userData.ticks || []) tick(dt, this._time);
+    const w = this._friendWalk;
+    const here = FRIEND_WALK_NODES[w.to && w.phase > 0.5 ? w.to : w.node];
+    gameState._friendWhere = here?.area || 'Cucina';
+  }
+
+  /** v5.75.0: l'amico va da un punto all'altro della casa; se ti avvicini si ferma, si gira e saluta. */
+  _stepFriendWalk(dt, npc, playerPos) {
+    const w = this._friendWalk;
+    const legs = npc.userData.legs || [];
+    const arms = npc.userData.arms || [];
+    const near = playerPos && Math.hypot(playerPos.x - w.x, playerPos.z - w.z) < 3.2;
+    let walking = false;
+    if (near) {
+      const want = Math.atan2(playerPos.x - w.x, playerPos.z - w.z);
+      w.yaw += Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw)) * Math.min(1, dt * 6);
+      w.wait = Math.max(w.wait, 1.5);
+    } else if (w.to) {
+      const a = FRIEND_WALK_NODES[w.node];
+      const b = FRIEND_WALK_NODES[w.to];
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      w.phase = Math.min(1, w.phase + (dt * 1.05 * (npc.userData.speed || 1)) / len);
+      w.x = a.x + (b.x - a.x) * w.phase;
+      w.z = a.z + (b.z - a.z) * w.phase;
+      const want = Math.atan2(b.x - a.x, b.z - a.z);
+      w.yaw += Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw)) * Math.min(1, dt * 8);
+      walking = true;
+      if (w.phase >= 1) {
+        w.node = w.to;
+        w.to = null;
+        w.phase = 0;
+        w.wait = 2 + Math.random() * 5;
+      }
+    } else {
+      w.wait -= dt;
+      if (w.wait <= 0) {
+        const next = FRIEND_WALK_EDGES[w.node];
+        w.to = next[Math.floor(Math.random() * next.length)];
+        w.phase = 0;
+      }
+    }
+    npc.position.set(w.x, 0, w.z);
+    npc.rotation.y = w.yaw;
+    const col = this._friendCol;
+    if (col) {
+      col.minX = w.x - 0.3;
+      col.maxX = w.x + 0.3;
+      col.minZ = w.z - 0.3;
+      col.maxZ = w.z + 0.3;
+    }
+    const fast = (npc.userData.speed || 1) > 1.2;
+    const swing = walking ? Math.sin(this._time * (fast ? 12 : 7.5)) * (fast ? 0.8 : 0.55) : 0;
+    legs.forEach((leg, i) => {
+      leg.rotation.x += ((i % 2 ? -swing : swing) - leg.rotation.x) * Math.min(1, dt * 12);
+    });
+    arms.forEach((arm, i) => {
+      // braccio destro saluta quando sei vicino, sennò le braccia oscillano camminando
+      const target = near && i % 2 === 1 ? -2.5 + Math.sin(this._time * 10) * 0.3 : walking ? (i % 2 ? swing : -swing) * 0.7 : 0;
+      arm.rotation.x += (target - arm.rotation.x) * Math.min(1, dt * 10);
+    });
+  }
+
+  /** Punto libero più vicino all'amico in visita (per "📍 Va' qui"): { x, z, yaw } o null. */
+  getFriendMeetSpot() {
+    const w = this._friendWalk;
+    if (!w || !this._activeFriend) return null;
+    let best = null;
+    let bd = Infinity;
+    for (const n of Object.values(FRIEND_WALK_NODES)) {
+      const d = Math.hypot(n.x - w.x, n.z - w.z);
+      if (d > 0.8 && d < bd) {
+        bd = d;
+        best = n;
+      }
+    }
+    if (!best) return null;
+    // la telecamera guarda -Z con yaw 0: yaw verso l'amico
+    return { x: best.x, z: best.z, yaw: Math.atan2(-(w.x - best.x), -(w.z - best.z)) };
   }
 
   syncUnlocks(gameState) {
