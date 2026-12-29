@@ -445,7 +445,7 @@ const LEGACY_ACTS = [
         reqs: [
           story('triplete', 'Fai il Triplete (tutti i pasti indovinati in un giorno) {n} volte', 1),
           plays('slots', 'Fai {n} giri alla Slot Friggitora', 20),
-          story('weekly', 'Riscatta {n} Sfide Settimanali', 2, WEEKLY),
+          story('weekly', 'Completa {n} Sfide del giorno', 2, WEEKLY),
         ],
       },
       {
@@ -604,7 +604,7 @@ const LEGACY_ACTS = [
         rewardEuro: 7000,
         unlockText: 'Le Sfide Settimanali non fanno più paura.',
         story: 'Una settimana senza sbavature: sfide, bollette e un piatto dopo l’altro.',
-        reqs: [story('weekly', 'Riscatta {n} Sfide Settimanali', 3, WEEKLY), bills('Paga {n} bollette', 3), days(8)],
+        reqs: [story('weekly', 'Completa {n} Sfide del giorno', 3, WEEKLY), bills('Paga {n} bollette', 3), days(8)],
       },
       {
         name: 'Il Banco',

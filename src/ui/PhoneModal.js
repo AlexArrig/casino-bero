@@ -63,7 +63,7 @@ const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '�
 
 // Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
 // 'serra' (v5.46.0) compare solo da Capo della Serra.
-const PHONE_ROOT_APPS = ['oggi', 'serra', 'juveClub', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
+const PHONE_ROOT_APPS = ['serra', 'juveClub', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
@@ -155,7 +155,10 @@ export class PhoneModal {
                 Saldo: <strong>${formatNum(gs.money)} €</strong> · Bonus: <strong>+${gs.getPassiveBonusPct()}%</strong>
               </div>
             </div>
-            <button type="button" class="modal-close" data-action="close">✕</button>
+            <div class="phone-head-btns">
+              ${this._oggiRoundHtml()}
+              <button type="button" class="modal-close" data-action="close">✕</button>
+            </div>
           </div>
 
           <div class="modal-body">
@@ -555,6 +558,17 @@ export class PhoneModal {
         return { id: 'serra', icon: '🌿', label: 'Serra', sub: `${formatNum(st.weekProd)}/${formatNum(st.quota)} · ${st.eye.icon}`, badge: st.canHire ? 'DUDU!' : '' };
       })() : null,
     };
+  }
+
+  /** v5.67.0: 📅 Oggi come icona tonda in alto, accesa quando c'è un premio da ritirare. */
+  _oggiRoundHtml() {
+    const gs = this.gameState;
+    const cal = gs.getCalendarStatus?.();
+    const ch = gs.getDailyChallenges?.()?.list || [];
+    const done = ch.filter((c) => c.done).length;
+    const ready = Boolean(cal?.canClaim);
+    const title = ready ? 'Oggi: premio del Calendario da ritirare!' : `Oggi: Calendario e Sfide (${done}/3)`;
+    return `<button type="button" class="phone-oggi-round ${ready ? 'glow' : ''}" data-app="oggi" title="${title}" aria-label="${title}">📅${ready ? '<span class="phone-oggi-dot">🎁</span>' : `<span class="phone-oggi-count">${done}/3</span>`}</button>`;
   }
 
   _appTileHtml(app) {

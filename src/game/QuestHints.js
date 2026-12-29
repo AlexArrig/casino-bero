@@ -50,7 +50,7 @@ const HINTS = {
   story_wow: { hint: `${PC} › Raid di WoW`, targets: ['act:wow-raid'] },
   story_insta: { hint: `${MORNING} › Instagram`, targets: ['act:insta'] },
   story_schedina: { hint: '📱 Svago › TV & TG › Schedina del weekend', targets: ['app:tv', 'tab:schedina', 'act:place-schedina'] },
-  story_weekly: { hint: '📱 Carriera › Amici & Sfide › Riscatta la Sfida', targets: ['app:social', 'act:claim-weekly'] },
+  story_weekly: { hint: '📱 📅 Oggi › Sfide: si completano da sole giocando', targets: ['app:oggi'] },
   story_tuning: { hint: `${GARAGE} › Tuning`, targets: ['act:buy-tuning'] },
   story_paint: { hint: `${GARAGE} › Vernici`, targets: ['act:premium-paint'] },
   story_wash: { hint: `${GARAGE} › Autolavaggio`, targets: ['act:wash-jeep'] },

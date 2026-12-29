@@ -246,6 +246,7 @@ export const dailyMethods = {
         c.done = true;
         const tk = CHALLENGE_TOKENS[c.difficulty] || 1;
         d.tokens += tk;
+        this.trackStory?.('weekly'); // v5.67.0: le sfide del giorno valgono per le missioni delle vecchie Sfide Settimanali
         this.notify(`🎯 Sfida del giorno completata: ${c.text}! +${tk} 🎟️`, 'win');
         this._emit('sound', 'missionPassed');
       }

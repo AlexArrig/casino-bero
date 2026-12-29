@@ -701,6 +701,15 @@ export class GameState {
     if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
     this.ascStats[key] = (Number(this.ascStats[key]) || 0) + amount;
     if (key === 'emote' || key === 'tv' || key === 'radio') this._dailyOnStory?.(key);
+    // v5.67.0: il Quest Log si aggiorna subito (prima le emote restavano indietro fino al prossimo evento).
+    if (!this._storyFlushQueued) {
+      this._storyFlushQueued = true;
+      queueMicrotask(() => {
+        this._storyFlushQueued = false;
+        this._saveLocal();
+        this._emit('stateChange');
+      });
+    }
   }
 
   getAscStat(key) {
@@ -710,7 +719,14 @@ export class GameState {
   /** Prove del Patron del grado in corso (solo da Ascensione I in su). */
   getPatronTrialStatuses() {
     return PATRON_TRIALS.map((t) => {
-      const reqs = t.reqs.map((r) => ({ key: r.key, label: r.label(this), progress: r.progress(this), done: Boolean(r.check(this)) }));
+      const reqs = t.reqs.map((r) => ({
+        key: r.key,
+        label: r.label(this),
+        progress: r.progress(this),
+        done: Boolean(r.check(this)),
+        hint: questHintFor(r.key)?.hint || '',
+        place: questPlaceFor(r.key),
+      }));
       const done = this.hasPatronPurchase(t.itemId);
       const allMet = reqs.every((r) => r.done);
       return { ...t, reqs, done, allMet, price: this.getScaledPrice(t.basePrice), item: getPatronMegaItemById(t.itemId) };

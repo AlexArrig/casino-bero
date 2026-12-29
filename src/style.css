@@ -7754,3 +7754,20 @@ button.excuse-card { cursor: pointer; }
 .pc-mail-meta { font-size: 11px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; }
 .pc-mail-text p { margin: 0 0 10px; line-height: 1.5; }
 .pc-mail-empty { color: rgba(255, 255, 255, 0.5); padding: 10px; }
+
+/* === v5.67.0: Quest Log (fatte sotto) e Prove del Patron === */
+.quest-hud-done-list { margin-top: 5px; padding-top: 4px; border-top: 1px dashed rgba(134, 239, 172, 0.25); display: flex; flex-direction: column; gap: 1px; }
+.quest-hud-req.done.mini { font-size: 9.5px; opacity: 0.6; }
+.quest-hud-req.done.mini .quest-hud-icon { font-size: 9px; }
+.quest-hud-trial { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(253, 224, 71, 0.3); }
+.quest-hud-trial-head { font-size: 10.5px; font-weight: 800; color: #fde047; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 3px; }
+.quest-hud-trial-head b { color: #86efac; }
+
+/* === v5.67.0: 📅 Oggi come icona tonda nel telefono === */
+.phone-head-btns { display: flex; align-items: center; gap: 8px; }
+.phone-oggi-round { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); font-size: 20px; display: grid; place-items: center; cursor: pointer; flex: none; }
+.phone-oggi-round.glow { border-color: #fde047; background: radial-gradient(circle, rgba(253, 224, 71, 0.35), rgba(253, 224, 71, 0.08)); animation: oggi-glow 1.6s ease-in-out infinite; }
+@keyframes oggi-glow { 0%, 100% { box-shadow: 0 0 6px rgba(253, 224, 71, 0.4); } 50% { box-shadow: 0 0 18px rgba(253, 224, 71, 0.9); } }
+.phone-oggi-dot { position: absolute; top: -6px; right: -6px; font-size: 13px; }
+.phone-oggi-count { position: absolute; bottom: -6px; right: -8px; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 8px; background: #1e1b2e; border: 1px solid rgba(255, 255, 255, 0.25); color: #e2e8f0; }
+.quest-hud-trial-more { margin-top: 4px; font-size: 9.5px; color: rgba(255, 255, 255, 0.5); }

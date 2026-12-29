@@ -634,6 +634,46 @@ export class HUD {
     pills.classList.remove('hidden');
   }
 
+  /** v5.67.0: requisiti da fare in cima, quelli fatti sotto in piccolo (solo per ricordarli). */
+  _questReqsHtml(reqs) {
+    const todo = reqs.filter((r) => !r.done);
+    const done = reqs.filter((r) => r.done);
+    const todoHtml = todo
+      .map(
+        (r) => `
+          <div class="quest-hud-req">
+            <span class="quest-hud-icon">⬜</span>
+            <span class="quest-hud-text">${r.label}${r.progress ? ` <strong>(${r.progress})</strong>` : ''}${r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}${r.place ? `<span class="quest-go" role="button" data-go="${r.place}">📍 Va' qui</span>` : ''}</span>
+          </div>`
+      )
+      .join('');
+    const doneHtml = done.length
+      ? `<div class="quest-hud-done-list">${done.map((r) => `<div class="quest-hud-req done mini"><span class="quest-hud-icon">✅</span><span class="quest-hud-text">${r.label}</span></div>`).join('')}</div>`
+      : '';
+    return todoHtml + doneHtml;
+  }
+
+  /** v5.67.0: le Prove del Patron ancora aperte (da Ascensione I), sotto il capitolo. */
+  _patronTrialsHtml(gameState) {
+    if ((gameState.ascensionLevel || 0) < 1 || !gameState.getPatronTrialStatuses) return '';
+    const open = gameState.getPatronTrialStatuses().filter((t) => !t.done);
+    if (!open.length) return '';
+    // Solo la Prova che stai affrontando: pronta, oppure quella con più requisiti fatti.
+    const score = (t) => (t.allMet ? 2 : 0) + t.reqs.filter((r) => r.done).length / Math.max(1, t.reqs.length);
+    const current = [...open].sort((a, b) => score(b) - score(a))[0];
+    const others = open.length - 1;
+    return [current]
+      .map(
+        (t) => `
+          <div class="quest-hud-trial">
+            <div class="quest-hud-trial-head">${t.icon} ${t.name}${t.allMet ? ' · <b>pronta!</b>' : ` · ${t.reqs.filter((r) => r.done).length}/${t.reqs.length}`}</div>
+            ${t.allMet ? `<div class="quest-hud-req"><span class="quest-hud-icon">🏆</span><span class="quest-hud-text">Compra il Mega-Acquisto in 📱 Capitoli › Ascensione</span></div>` : this._questReqsHtml(t.reqs)}
+            ${others > 0 ? `<div class="quest-hud-trial-more">🔱 Altre ${others} ${others === 1 ? 'Prova' : 'Prove'} in 📱 Capitoli › Ascensione</div>` : ''}
+          </div>`
+      )
+      .join('');
+  }
+
   _syncQuestPanel(gameState) {
     const panel = this._elements.questPanel;
     if (!panel || !gameState) return;
@@ -691,6 +731,7 @@ export class HUD {
           }
         </div>
         <div class="quest-hud-cta">Clicca per attivare Prestigio ⭐</div>
+        ${this._patronTrialsHtml(gameState)}
       `;
       panel.classList.toggle('hidden', hideByCompact);
       return;
@@ -704,16 +745,7 @@ export class HUD {
       ready: isReady,
     };
     panel.className = `quest-hud-panel${isReady ? ' quest-ready' : ''}`;
-    const reqsHtml = quest.reqs
-      .map(
-        (r) => `
-          <div class="quest-hud-req ${r.done ? 'done' : ''}">
-            <span class="quest-hud-icon">${r.done ? '✅' : '⬜'}</span>
-            <span class="quest-hud-text">${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}${!r.done && r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}${!r.done && r.place ? `<span class="quest-go" role="button" data-go="${r.place}">📍 Va' qui</span>` : ''}</span>
-          </div>
-        `
-      )
-      .join('');
+    const reqsHtml = this._questReqsHtml(quest.reqs);
 
     panel.innerHTML = `
       <div class="quest-hud-head">
@@ -726,6 +758,7 @@ export class HUD {
           ? `<div class="quest-hud-cta">🏆 Clicca per riscattare (+${formatNum(ch.rewardEuro)} €)!</div>`
           : ''
       }
+      ${this._patronTrialsHtml(gameState)}
     `;
     panel.classList.toggle('hidden', hideByCompact);
   }

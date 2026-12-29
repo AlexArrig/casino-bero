@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.66.0';
+export const APP_VERSION = '5.67.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.66.0',
+    version: '5.67.0',
     tag: 'ATTUALE',
+    title: '📜 Quest Log più chiaro e missioni sistemate',
+    changes: [
+      '🎯 Le missioni che chiedevano le vecchie Sfide Settimanali (Atto 4) ora contano le Sfide del giorno: ogni sfida completata vale una.',
+      '😄 Le Emote contano subito nella missione: il Quest Log si aggiorna e si salva appena la fai.',
+      '📜 Nel Quest Log le cose da fare stanno in cima, quelle fatte sotto e in piccolo, giusto per ricordarle.',
+      '🔱 Se stai affrontando le Prove del Patron, il Quest Log mostra anche la Prova più vicina con i suoi requisiti (le altre restano in Capitoli › Ascensione).',
+      '📅 Nel telefono "Oggi" diventa un’icona tonda in alto accanto alla ✕: si illumina quando c’è un premio del Calendario da ritirare, e lascia la griglia delle app pulita.',
+    ],
+  },
+  {
+    version: '5.66.0',
     title: '🖥️ La Postazione del Berò e l’Angolo Console',
     changes: [
       '🖥️ Il PC ora è lo schermo di un PC vero: desktop con le icone delle app, barra in basso con orologio e condizionatore.',
