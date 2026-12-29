@@ -162,6 +162,7 @@ export class World {
     this._buildKitchenPrestige();
 
     this._installLightProxies();
+    this._adoptHouseCarpets();
     this.syncUnlocks(gameState);
     this.scene.add(this.root);
   }
@@ -316,6 +317,7 @@ export class World {
     const runner = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, kitchenDepth), runnerMat);
     runner.position.set(0, 0.01, kitchenCZ);
     runner.receiveShadow = true;
+    runner.userData.houseCarpet = true;
     this.root.add(runner);
 
     // Passatoia verso l'arco della Sala Giochi (Ovest) + passatoia centrale longitudinale Sala Giochi
@@ -327,11 +329,14 @@ export class World {
     const westRunner = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.02, 2.6), arcadeRunnerMat);
     westRunner.position.set(-10.8, 0.012, -1.5);
     westRunner.receiveShadow = true;
+    westRunner.userData.houseCarpet = true;
     this.root.add(westRunner);
 
     const arcadeAisleRunner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.02, 16.5), arcadeRunnerMat);
-    arcadeAisleRunner.position.set(-17.5, 0.014, 2.4);
+    // v5.74.0: 1 cm sopra la passatoia Ovest che incrocia (a 2 mm le texture tremavano)
+    arcadeAisleRunner.position.set(-17.5, 0.022, 2.4);
     arcadeAisleRunner.receiveShadow = true;
+    arcadeAisleRunner.userData.houseCarpet = true;
     this.root.add(arcadeAisleRunner);
 
     // Soffitti Cucina e Sala Giochi espansa
@@ -1708,6 +1713,19 @@ export class World {
     this.syncCapo(gameState);
     this._bedroom?.syncConsoles(gameState);
     this._extras?.syncState(gameState);
+  }
+
+  /**
+   * v5.74.0: tutti i tappeti della casa (passatoie di Cucina e Sala Giochi, tappeto del tabellone,
+   * tappeti dell'Ala Reale, tappeto della Camera) usano lo stesso materiale, colorato dal tema
+   * della casa in applyHouseTheme. Si segnano con userData.houseCarpet.
+   */
+  _adoptHouseCarpets() {
+    const mat = this._themeMats?.kitchenRunner;
+    if (!mat) return;
+    this.root.traverse((obj) => {
+      if (obj.isMesh && obj.userData.houseCarpet && obj.material !== mat) obj.material = mat;
+    });
   }
 
   applyHouseTheme(themeId = 'classic') {

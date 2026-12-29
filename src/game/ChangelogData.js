@@ -1,10 +1,18 @@
-export const APP_VERSION = '5.73.1';
+export const APP_VERSION = '5.73.2';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.73.2',
+    tag: 'ATTUALE',
+    title: '🧶 Tappeti tutti dello stesso colore, senza sfarfallii',
+    changes: [
+      '🎨 Tutti i tappeti della casa hanno lo stesso colore: passatoie di Cucina e Sala Giochi, tappeto del Tabellone, tappeti dell’Ala Reale e tappeto della Camera. Il colore cambia col tema della casa dell’Ascensione, come prima.',
+      '🩹 Dove due tappeti si incrociano (Sala Giochi e Sala del Trono) non sfarfallano più: quello sopra ora sta un po’ più in alto.',
+    ],
+  },
+  {
     version: '5.73.1',
     title: '🎵 Nuove canzoni nella Radio del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Nuova canzone nella Radio del Berò: “Nagatè”.',
       '🎵 Nuova canzone nella Radio del Berò: “¡Vamos!”.',

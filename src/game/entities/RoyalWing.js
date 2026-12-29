@@ -193,8 +193,9 @@ export class RoyalWing {
     box(0.3, 0.35, BANQUET_DOOR.maxZ - BANQUET_DOOR.minZ + 0.5, maxX - 0.1, 3.3, (BANQUET_DOOR.minZ + BANQUET_DOOR.maxZ) / 2, archGold);
     // Tappeto rosso: dal portone verso Sud, poi verso il trono a Est
     const red = mat(0xb91c1c, { roughness: 0.9 });
-    box(1.4, 0.02, 4.0, 8, 0.012, 8.5, red);
-    box(5.4, 0.02, 1.4, 10.4, 0.013, 10.5, red);
+    // v5.74.0: colore del tema della casa; il secondo 1 cm più su (si incrociano: a 1 mm tremavano)
+    box(1.4, 0.02, 4.0, 8, 0.012, 8.5, red).userData.houseCarpet = true;
+    box(5.4, 0.02, 1.4, 10.4, 0.022, 10.5, red).userData.houseCarpet = true;
     // Colonne d'oro agli angoli
     for (const [x, z] of [
       [minX + 0.6, minZ + 0.6],
@@ -1033,6 +1034,7 @@ export class RoyalWing {
     const red = mat(0xb91c1c, { roughness: 0.9 });
     const carpet = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.02, 1.2), red);
     carpet.position.set(4.0, 0.022, 5.6);
+    carpet.userData.houseCarpet = true; // v5.74.0: colore del tema della casa
     this.decor.add(carpet);
     const trim = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
     for (const dz of [-0.62, 0.62]) {

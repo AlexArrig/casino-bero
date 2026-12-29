@@ -338,6 +338,7 @@ export class KitchenExtras {
     const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.025, 1.55), velvetMat);
     carpet.position.set(0, 0.015, 0.95);
     carpet.receiveShadow = true;
+    carpet.userData.houseCarpet = true; // v5.74.0: colore del tema della casa
     boardGroup.add(carpet);
 
     // Cornice dorata stile Casinò Las Vegas

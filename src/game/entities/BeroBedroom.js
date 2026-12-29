@@ -561,6 +561,7 @@ export class BeroBedroom {
     const rug = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.025, 3.4), rugMat);
     rug.position.set(0, 0.015, 10.6);
     rug.receiveShadow = true;
+    rug.userData.houseCarpet = true; // v5.74.0: colore del tema della casa
     this.group.add(rug);
 
     // Soffitto camera
