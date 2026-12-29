@@ -1345,6 +1345,17 @@ async function bootstrap() {
 
   progressionModal = new ProgressionModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
+    // v5.74.0: "📍 Va' qui" dalla scheda 🎯 Stato (la schermata si è appena chiusa).
+    onQuestGo: (placeId) => {
+      const place = QUEST_PLACES[placeId];
+      if (!place || !player || gameState.atMaffucci || world.isDriving?.()) return;
+      if (gameState.dadAlert?.active || gameState.inpsAlert?.active || gameState.capoInspectorAlert?.active) {
+        gameState.notify('🏃 Prima scappa a letto: niente scorciatoie adesso!', 'error');
+        return;
+      }
+      player.teleportTo(place.x, place.z, place.yaw);
+      gameState.emitSound?.('click');
+    },
     onPrestiged: () => {
       world.syncUnlocks(gameState);
       player.teleportToBedroom();
@@ -1461,6 +1472,8 @@ async function bootstrap() {
       else if (app === 'vip') openLifestyle('vip');
       else if (app === 'chapters') openProgression('chapters');
       else if (app === 'recipes') openProgression('recipes');
+      else if (app === 'npcs') openProgression('npcs');
+      else if (app === 'events') openProgression('calendar');
       else if (app === 'auth') openAuth();
       else if (app === 'sleep') handleBedInteraction();
       else if (app === 'dev' && gameState.devMode) openMaffucci({ type: 'dev' });

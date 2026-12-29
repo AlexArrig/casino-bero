@@ -67,7 +67,7 @@ const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '�
 const PHONE_ROOT_APPS = ['serra', 'juveClub', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
-  { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
+  { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, NPC, Eventi', apps: ['chapters', 'recipes', 'npcs', 'events', 'social', 'ledger'] },
   { id: 'fun', icon: '📺', label: 'Svago', hint: 'TV & Radio', apps: ['tv', 'radio'] },
   { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud, Nome & Opzioni', apps: ['auth', 'rename', 'settings', 'dev'] },
 ];
@@ -568,8 +568,10 @@ export class PhoneModal {
       ip: { id: 'ip', icon: '⛽', label: 'IP da Marika', sub: 'Benzina & Gratta d’Oro' },
       mechanic: { id: 'mechanic', icon: '🔧', label: 'Officina', sub: gs.isJeepAtMechanic() ? `Jeep: ${gs.jeep.mechanicDaysLeft}g` : 'Riparazioni Jeep' },
       vacations: { id: 'vacations', icon: '✈️', label: 'Vacanze', sub: gs.todayFlags.dayTripDone ? 'Gita fatta ✓' : 'Gite & Viaggi' },
-      chapters: { id: 'chapters', icon: '📜', label: 'Capitoli', sub: `Cap.${gs.getCurrentChapter().num} · NPC`, badge: gs.hasClaimableChapter() ? 'PREMIO!' : '' },
+      chapters: { id: 'chapters', icon: '📜', label: 'Capitoli', sub: `Cap.${(gs.getChapterStatuses().find((c) => !c.claimed) || { num: 5 }).num} · Prestigio`, badge: gs.hasClaimableChapter() ? 'PREMIO!' : '' },
       recipes: { id: 'recipes', icon: '📖', label: 'Ricettario', sub: '150 piatti', badge: gs.hasClaimableRecipeMilestone() ? 'PREMIO!' : '' },
+      npcs: { id: 'npcs', icon: '🤝', label: 'NPC', sub: 'Livelli & scambi', badge: gs.getFriendTrade?.() ? 'SCAMBIO' : '' },
+      events: { id: 'events', icon: '📅', label: 'Eventi', sub: `Giorno ${((Math.max(1, gs.dayNumber) - 1) % 28) + 1} di 28`, badge: gs.calendarEvent ? 'OGGI' : '', soft: true },
       social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },
       ledger: { id: 'ledger', icon: '📊', label: 'Estratto', sub: 'Grafico & P/L' },
       tv: { id: 'tv', icon: '📺', label: 'TV & TG', sub: 'PolpoCoin & Schedina' },

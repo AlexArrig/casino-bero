@@ -7933,3 +7933,30 @@ button.excuse-card { cursor: pointer; }
 .dungeon-door-icon { font-size: 2rem; }
 .dungeon-door em { position: absolute; top: 4px; right: 6px; font-style: normal; }
 .dungeon-hint { text-align: center; font-size: 0.8rem; color: rgba(235, 228, 248, 0.7); }
+
+/* v5.74.0: Carriera · Capitoli compatti (🎯 Stato / 📖 Atti / ⭐ Prestigio) */
+.career-subtabs { margin-bottom: 8px; }
+.career-now { border: 1px solid rgba(244, 196, 78, 0.35); background: rgba(244, 196, 78, 0.07); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.career-now.ready { border-color: #2ed573; background: rgba(46, 213, 115, 0.1); }
+.career-now-head { display: flex; align-items: center; gap: 10px; }
+.career-now-icon { font-size: 1.8em; line-height: 1; }
+.career-now-names { flex: 1; min-width: 0; }
+.career-now-kicker { font-size: 0.78em; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; }
+.career-now-title { font-weight: 800; font-size: 1.12em; }
+.career-now-story { font-size: 0.86em; opacity: 0.8; font-style: italic; }
+.career-now-unlock { font-size: 0.82em; opacity: 0.8; }
+.career-reqs { display: flex; flex-direction: column; gap: 5px; }
+.career-req { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 6px 8px; }
+.career-req-text { flex: 1; min-width: 0; }
+.career-req-text small { display: block; opacity: 0.7; font-size: 0.82em; margin-top: 2px; }
+.career-go { flex: none; border: 1px solid rgba(244, 196, 78, 0.6); background: rgba(244, 196, 78, 0.15); color: inherit; border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 0.82em; cursor: pointer; white-space: nowrap; }
+.career-go:hover { background: rgba(244, 196, 78, 0.3); }
+.career-reqs-done { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.8em; opacity: 0.6; }
+.career-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.career-chips span { font-size: 0.8em; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 3px 9px; }
+.career-ch-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.career-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); font-size: 0.92em; }
+.career-ch.done { opacity: 0.6; }
+.career-ch.now { background: rgba(244, 196, 78, 0.12); border: 1px solid rgba(244, 196, 78, 0.4); font-weight: 700; }
+.career-ch.locked { opacity: 0.75; }
+.career-ch small { opacity: 0.8; }

@@ -57,6 +57,8 @@ export class ProgressionModal {
   }
 
   open(defaultTab = 'chapters', npcDetail = null) {
+    this._chSub = 'now';
+    this._ascSub = 'talents';
     this.tab = defaultTab;
     this.npcDetail = npcDetail;
     this._confirmPrestige = false;
@@ -183,38 +185,6 @@ export class ProgressionModal {
 
     if (this.tab === 'chapters') {
       const chapters = gs.getChapterStatuses();
-      const chHtml = chapters
-        .map((ch) => {
-          const reqsHtml = ch.reqs
-            .map(
-              (r) =>
-                `<div class="ch-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}</div>`
-            )
-            .join('');
-          return `
-            <div class="shop-item ${ch.claimed ? 'unlocked' : ''}" style="flex-direction:column;align-items:stretch;gap:8px">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <div class="shop-item-left">
-                  <span class="shop-icon">${ch.icon}</span>
-                  <div>
-                    <div class="shop-item-title">Cap.${ch.num} — ${ch.name} ${ch.rewardEuro > 0 ? `<span class="shop-bonus">+${formatNum(ch.rewardEuro)} €</span>` : ''}</div>
-                    ${ch.story ? `<div class="shop-item-desc story-line">${ch.story}</div>` : ''}
-                    <div class="shop-item-desc">${ch.unlockText}</div>
-                  </div>
-                </div>
-                ${
-                  ch.claimed
-                    ? `<span class="shop-badge-owned">SBLOCCATO ✓</span>`
-                    : ch.claimable
-                      ? `<button type="button" class="shop-buy-btn trophy" data-action="claim-chapter" data-id="${ch.id}">Sblocca!</button>`
-                      : `<span class="ach-locked">${ch.locked ? '🔒' : 'In corso'}</span>`
-                }
-              </div>
-              ${reqsHtml ? `<div class="ch-req-list">${reqsHtml}</div>` : ''}
-            </div>
-          `;
-        })
-        .join('');
 
       const story = gs.getStoryInfo();
       const storyHeaderHtml = `
@@ -298,27 +268,85 @@ export class ProgressionModal {
         `
         : '';
 
-      bodyHtml = `
-        <div class="morning-subcard">
-          🔥 <strong>Combo Varietà "Flow del Berò":</strong> ${flowCount}/3 attività diverse oggi ${gs.isFlowActive() ? '— <strong style="color:#2ed573">ATTIVO (+15% su tutto!)</strong>' : '(varia tra Pasti, Casinò, PC, TV, Versilia o Lavoro per +15%!)'}
-          ${gs.ascensionLevel > 0 ? `<br/>🔱 <strong>Ascensione:</strong> ${gs.getAscensionLabel()} (${getAscensionRank(gs.ascensionLevel)?.title}) · 🪙 <strong>${gs.patronPoints}</strong> Punti Patron${gs.activePacts?.length ? ` · 🔥 ${gs.activePacts.length} Patti attivi` : ''}` : ''}
-          ${gs.prestigeStars > 0 ? `<br/>⭐ <strong>Prestigio:</strong> ${'⭐'.repeat(Math.min(5, gs.prestigeStars))}${gs.prestigeStars > 5 ? ` ×${gs.prestigeStars}` : ''} (+${gs.prestigeStars * 20}% permanente · Cap bonus: <strong>${gs.getMaxPassiveBonusPct()}%</strong> · Economia & Puntate piatti <strong>${econMultStr}</strong>: ${mealStakesStr})` : `<br/>📊 <strong>Cap bonus attuale:</strong> ${gs.getMaxPassiveBonusPct()}% · Puntate piatti: <strong>${mealStakesStr}</strong> (tutto moltiplicativo col Prestigio!)`}
-          ${
-            gs.hasMaffucciCard()
-              ? `<br/>💳 <strong>Carta del Maffucci:</strong> ${maffucciCd === 0 ? '<strong style="color:#fde047">PRONTA ✓</strong> (usabile in Garage, Concessionaria o IP · occhio al Babbo!)' : 'in attesa prima del prossimo utilizzo'}`
-              : ''
+      // v5.74.0: Capitoli in tre schede: 🎯 Stato (missione di adesso), 📖 Atti, ⭐ Prestigio.
+      const sub = this._chSub || 'now';
+      const curCh = chapters.find((ch) => !ch.claimed) || null;
+      const claimedCount = chapters.filter((ch) => ch.claimed).length;
+      const reqRow = (r) =>
+        `<div class="career-req"><span class="career-req-text">⬜ ${r.label}${r.progress ? ` <strong>(${r.progress})</strong>` : ''}${r.hint ? `<small>👉 ${r.hint}</small>` : ''}</span>${r.place ? `<button type="button" class="career-go" data-action="quest-go" data-go="${r.place}">📍 Va' qui</button>` : ''}</div>`;
+      const nowCard = curCh
+        ? (() => {
+            const todo = curCh.reqs.filter((r) => !r.done);
+            const done = curCh.reqs.filter((r) => r.done);
+            return `
+              <div class="career-now ${curCh.claimable ? 'ready' : ''}">
+                <div class="career-now-head">
+                  <span class="career-now-icon">${curCh.icon}</span>
+                  <div class="career-now-names">
+                    <div class="career-now-kicker">Atto ${toRomanAct(story.act.act)} · Capitolo ${curCh.num} di ${chapters.length}</div>
+                    <div class="career-now-title">${curCh.name}</div>
+                  </div>
+                  ${curCh.rewardEuro > 0 ? `<span class="shop-bonus">+${formatNum(curCh.rewardEuro)} €</span>` : ''}
+                </div>
+                ${curCh.story ? `<div class="career-now-story">${curCh.story}</div>` : ''}
+                ${curCh.claimable ? `<button type="button" class="btn-primary" data-action="claim-chapter" data-id="${curCh.id}">🏆 Sblocca il capitolo</button>` : ''}
+                ${todo.length ? `<div class="career-reqs">${todo.map(reqRow).join('')}</div>` : ''}
+                ${done.length ? `<div class="career-reqs-done">${done.map((r) => `<span>✅ ${r.label}</span>`).join('')}</div>` : ''}
+                ${curCh.unlockText ? `<div class="career-now-unlock">🎁 ${curCh.unlockText}</div>` : ''}
+              </div>`;
+          })()
+        : `<div class="career-now ready">
+            <div class="career-now-title">✅ Atto ${toRomanAct(story.act.act)} completato!</div>
+            <div class="career-now-story">${gs.canPrestige() ? 'Apri ⭐ Prestigio qui sopra per ricominciare più forte.' : gs.canAscend() ? 'Apri la scheda 🔱 Ascensione.' : 'Hai chiuso tutti i capitoli di questo Atto.'}</div>
+          </div>`;
+      const chips = [
+        `🔥 Flow ${flowCount}/3${gs.isFlowActive() ? ' · +15%' : ''}`,
+        gs.prestigeStars > 0 ? `⭐ Prestigio ${gs.prestigeStars} · economia ${econMultStr}` : null,
+        gs.ascensionLevel > 0 ? `${gs.getAscensionLabel()} · 🪙 ${gs.patronPoints}${gs.activePacts?.length ? ` · 🔥 ${gs.activePacts.length} Patti` : ''}` : null,
+        `📊 Tetto bonus ${gs.getMaxPassiveBonusPct()}%`,
+        `🍽️ Puntate ${mealStakesStr}`,
+        gs.hasMaffucciCard() ? `💳 Carta del Maffucci ${maffucciCd === 0 ? 'pronta ✓' : 'in ricarica'}` : null,
+      ].filter(Boolean);
+      const compactChHtml = chapters
+        .map((ch) => {
+          if (curCh && ch.id === curCh.id) {
+            return `<div class="career-ch now"><span>▶️ Cap.${ch.num} — ${ch.icon} ${ch.name}</span><button type="button" class="career-go" data-action="ch-sub" data-sub="now">🎯 Vedi</button></div>`;
           }
-        </div>
-        ${legendChoiceHtml(gs)}
-        ${ascReadyBanner}
-        ${prestigeBlock}
-        ${storyHeaderHtml}
-        <div class="shop-list">${chHtml}</div>
-        <div class="shop-section-title" style="margin-top:6px">📖 La Storia del Berò — ${STORY_ACTS.length} Atti</div>
-        <div class="story-acts-roadmap">${actsRoadmapHtml}</div>
-        <div class="shop-section-title" style="margin-top:6px">🌟 Percorso Prestigio — Le 5 Stelle del Berò</div>
-        <div class="prestige-roadmap">${roadmapHtml}</div>
-      `;
+          if (ch.claimed) return `<div class="career-ch done"><span>✅ Cap.${ch.num} — ${ch.icon} ${ch.name}</span></div>`;
+          return `<div class="career-ch locked"><span>🔒 Cap.${ch.num} — ${ch.icon} ${ch.name}</span>${ch.rewardEuro > 0 ? `<small>+${formatNum(ch.rewardEuro)} €</small>` : ''}</div>`;
+        })
+        .join('');
+      const subTabs = `
+        <div class="stake-row career-subtabs">
+          <button type="button" class="stake-btn ${sub === 'now' ? 'active' : ''}" data-action="ch-sub" data-sub="now">🎯 Stato${gs.hasClaimableChapter() ? ' !' : ''}</button>
+          <button type="button" class="stake-btn ${sub === 'acts' ? 'active' : ''}" data-action="ch-sub" data-sub="acts">📖 Atti · ${claimedCount}/${chapters.length}</button>
+          <button type="button" class="stake-btn ${sub === 'prestige' ? 'active' : ''}" data-action="ch-sub" data-sub="prestige">⭐ Prestigio${gs.canPrestige() ? ' !' : ''}</button>
+        </div>`;
+      if (sub === 'acts') {
+        bodyHtml = `
+          ${subTabs}
+          ${storyHeaderHtml}
+          <div class="career-ch-list">${compactChHtml}</div>
+          <div class="shop-section-title" style="margin-top:6px">📖 La Storia del Berò — ${STORY_ACTS.length} Atti</div>
+          <div class="story-acts-roadmap">${actsRoadmapHtml}</div>
+        `;
+      } else if (sub === 'prestige') {
+        bodyHtml = `
+          ${subTabs}
+          <div class="career-chips"><span>⭐ Prestigio ${gs.prestigeStars || 0} · economia ${econMultStr}</span><span>📊 Tetto bonus ${gs.getMaxPassiveBonusPct()}%</span><span>🍽️ Puntate ${mealStakesStr}</span></div>
+          ${prestigeBlock || `<div class="morning-subcard">⭐ Il <strong>Prestigio ${nextPrestigeNum}</strong> si apre finendo tutti i capitoli dell'Atto ${toRomanAct(story.act.act)} (${claimedCount}/${chapters.length}).</div>`}
+          <div class="prestige-roadmap">${roadmapHtml}</div>
+        `;
+      } else {
+        bodyHtml = `
+          ${subTabs}
+          ${legendChoiceHtml(gs)}
+          ${ascReadyBanner}
+          ${gs.canPrestige() ? `<button type="button" class="btn-primary" data-action="ch-sub" data-sub="prestige">⭐ Prestigio ${nextPrestigeNum} pronto → apri</button>` : ''}
+          ${nowCard}
+          <div class="career-chips">${chips.map((t) => `<span>${t}</span>`).join('')}</div>
+        `;
+      }
     } else if (this.tab === 'npcs') {
       const xpCard = (npc) => {
         const prog = gs.getNpcProgress(npc.id);
@@ -626,6 +654,23 @@ export class ProgressionModal {
         `;
       }).join('');
 
+      // v5.74.0: Ascensione in tre schede (🌳 Talenti, ⚔️ Prove, 🏛️ Temi) sotto lo stato del Grado.
+      const aSub = this._ascSub || 'talents';
+      const ascTabs = `
+        <div class="stake-row career-subtabs">
+          <button type="button" class="stake-btn ${aSub === 'talents' ? 'active' : ''} ${gs.canSpendPatronPoints() ? 'patron-ready' : ''}" data-action="asc-sub" data-sub="talents">🌳 Talenti${gs.canSpendPatronPoints() ? ` · ${gs.patronPoints} 🪙` : ''}</button>
+          <button type="button" class="stake-btn ${aSub === 'trials' ? 'active' : ''}" data-action="asc-sub" data-sub="trials">${curAsc >= 1 ? `⚔️ Prove · ${trialsDoneCount}/4` : '🛥️ Mega-Acquisti'}</button>
+          <button type="button" class="stake-btn ${aSub === 'themes' ? 'active' : ''}" data-action="asc-sub" data-sub="themes">🏛️ Temi</button>
+        </div>`;
+      const ascSubHtml =
+        aSub === 'trials'
+          ? curAsc >= 1
+            ? `<div class="morning-subcard"><small>Ogni Prova si completa comprando il suo Mega-Acquisto, che resta tuo per tutta l’Ascensione. Servono tutte e 4 per ascendere al grado successivo.</small></div>
+               <div class="shop-list">${trialsHtml}</div>`
+            : `<div class="shop-list">${megaHtml}</div>`
+          : aSub === 'themes'
+            ? `<div class="shop-list">${themesHtml}</div>`
+            : `${talentsByBranchHtml}${legendCollectionHtml(gs)}`;
       bodyHtml = `
         <div class="morning-subcard">
           🔱 <strong>Grado Ascensione:</strong> ${curAsc > 0 ? `<strong>🔱 ${toRoman(curAsc)} — ${curRank?.title}</strong> (Economia ×${getAscensionEconomyMultiplier(curAsc)} · +${legacyAscension(curAsc) * 50}% bonus permanente & cap!)` : 'Non ancora asceso'}
@@ -663,22 +708,8 @@ export class ProgressionModal {
             `
         }
 
-        <div class="shop-section-title" style="margin-top:10px">🌳 Il Codice del Berò — Albero Talenti Permanente</div>
-        ${talentsByBranchHtml}
-
-        ${legendCollectionHtml(gs)}
-
-        <div class="shop-section-title" style="margin-top:10px">🏛️ Temi Estetici 3D della Casa</div>
-        <div class="shop-list">${themesHtml}</div>
-
-        ${
-          curAsc >= 1
-            ? `<div class="shop-section-title" style="margin-top:10px">⚔️ Prove del Patron — Grado ${toRoman(curAsc)} (${trialsDoneCount}/4)</div>
-               <div class="morning-subcard"><small>Ogni Prova si completa comprando il suo Mega-Acquisto, che resta tuo per tutta l’Ascensione. Servono tutte e 4 per ascendere al grado successivo.</small></div>
-               <div class="shop-list">${trialsHtml}</div>`
-            : `<div class="shop-section-title" style="margin-top:10px">🛥️ Mega-Acquisti del Patron</div>
-               <div class="shop-list">${megaHtml}</div>`
-        }
+        ${ascTabs}
+        ${ascSubHtml}
       `;
     }
 
@@ -687,18 +718,15 @@ export class ProgressionModal {
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Giorno ${gs.dayNumber} · ${gs.getCurrentChapter().icon} ${gs.getCurrentChapter().name}${gs.ascensionLevel > 0 ? ` · ${gs.getAscensionLabel()}` : ''}</div>
-            <h2 class="modal-title">🌟 Sogno del Berò · Carriera</h2>
+            <h2 class="modal-title">${{ npcs: '🤝 NPC & Amici', recipes: '📖 Ricettario', calendar: '📅 Eventi della Versilia' }[this.tab] || '🌟 Sogno del Berò · Carriera'}</h2>
           </div>
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
 
-        <div class="meal-tabs">
+        ${this.tab === 'chapters' || this.tab === 'ascension' ? `<div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'chapters' ? 'active' : ''}" data-action="tab" data-tab="chapters"><span>🏆 Capitoli${gs.hasClaimableChapter() ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'ascension' ? 'active' : ''} ${gs.canSpendPatronPoints() ? 'patron-ready' : ''}" data-action="tab" data-tab="ascension"><span>🔱 Ascensione${gs.canSpendPatronPoints() ? ` · ${gs.patronPoints} 🪙` : gs.canAscend() ? '!' : ''}</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'npcs' ? 'active' : ''}" data-action="tab" data-tab="npcs"><span>🤝 NPC</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'recipes' ? 'active' : ''}" data-action="tab" data-tab="recipes"><span>📖 Ricette${gs.hasClaimableRecipeMilestone() ? '!' : ''}</span></button>
-          <button type="button" class="meal-tab ${this.tab === 'calendar' ? 'active' : ''}" data-action="tab" data-tab="calendar"><span>📅 Eventi</span></button>
-        </div>
+        </div>` : ''}
 
         <div class="modal-body">${bodyHtml}</div>
       </div>
@@ -721,6 +749,24 @@ export class ProgressionModal {
           const res = action === 'trade-accept' ? this.gameState.acceptFriendTrade() : this.gameState.declineFriendTrade();
           if (!res.ok && res.message) this.gameState.notify(res.message, 'info');
           this.render();
+          return;
+        }
+        if (action === 'asc-sub') {
+          this._ascSub = btn.dataset.sub || 'talents';
+          this.render();
+          this.root.querySelector('.modal-body')?.scrollTo({ top: 0 });
+          return;
+        }
+        if (action === 'ch-sub') {
+          this._chSub = btn.dataset.sub || 'now';
+          this.render();
+          this.root.querySelector('.modal-body')?.scrollTo({ top: 0 });
+          return;
+        }
+        if (action === 'quest-go') {
+          const go = btn.dataset.go;
+          this.close();
+          this.callbacks.onQuestGo?.(go);
           return;
         }
         if (action === 'npc-open') {

@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.73.3';
+export const APP_VERSION = '5.74.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.73.3',
+    version: '5.74.0',
     tag: 'ATTUALE',
+    title: '🌟 Carriera più semplice',
+    changes: [
+      '🌟 La Carriera ora ha solo due schede: 🏆 Capitoli e 🔱 Ascensione.',
+      '🎯 Capitoli si divide in 🎯 Stato (la missione di adesso, con gli indizi e "📍 Va\' qui"), 📖 Atti (tutti i capitoli dell\'Atto in una riga ciascuno) e ⭐ Prestigio (il prossimo Prestigio e le 5 Stelle).',
+      '🔱 Ascensione si divide in 🌳 Talenti (con le Reliquie), ⚔️ Prove (o Mega-Acquisti prima del grado I) e 🏛️ Temi; lo stato del Grado e il pulsante per ascendere restano sopra.',
+      '📱 NPC ed Eventi diventano app nella cartella 🌟 Carriera del telefono, accanto a Capitoli e Ricettario.',
+    ],
+  },
+  {
+    version: '5.73.3',
     title: '🎯 Missione delle Sfide del giorno sbloccata',
     changes: [
       '🩹 "Completa N Sfide del giorno" (Atto 3 e Atto 4) conta anche le sfide che hai già completato oggi: prima, salendo di Prestigio dopo averle fatte, il contatore ripartiva da 0 e le sfide nuove arrivavano solo il giorno dopo.',
