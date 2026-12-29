@@ -1,3 +1,4 @@
+import { CALENDAR_TITLES } from './CalendarCatalog.js';
 export const JEEP_PREMIUM_PAINTS = [
   { id: 'gold24k', name: 'Oro 24K', hex: '#f5b82e', price: 2500, metalness: 0.9, roughness: 0.16 },
   { id: 'chrome', name: 'Cromata Specchio', hex: '#d8e4f0', price: 3500, metalness: 0.96, roughness: 0.08 },
@@ -28,6 +29,16 @@ export const JEEP_PREMIUM_PAINTS = [
     requiresAscension: 2,
     metalness: 0.98,
     roughness: 0.06,
+  },
+  // Calendario (v5.64.0): 9° giorno.
+  {
+    id: 'cal_neon',
+    name: 'Neon Versilia 📅',
+    hex: '#a21caf',
+    price: 0,
+    requiresCalendar: 'paint_neon',
+    metalness: 0.7,
+    roughness: 0.18,
   },
   // Capo della Serra (v5.56.0): premio dell'Estate.
   {
@@ -317,7 +328,7 @@ export function getVacationById(id) {
 }
 
 export function getVipTitleById(id) {
-  return VIP_TITLES.find((t) => t.id === id) || null;
+  return VIP_TITLES.find((t) => t.id === id) || CALENDAR_TITLES.find((t) => t.id === id) || null;
 }
 
 export function getGourmetTierById(id) {

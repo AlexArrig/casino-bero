@@ -407,6 +407,7 @@ export class LobbyRoom extends DurableObject {
       avatar: att.avatar || sanitizeAvatar(null),
       isCapo: Boolean(att.isCapo),
       court: Boolean(att.isCapo && att.court),
+      hover: Boolean(att.hover),
     };
   }
 
@@ -712,6 +713,7 @@ export class LobbyRoom extends DurableObject {
         avatar: data.avatar ? sanitizeAvatar(data.avatar) : att.avatar || sanitizeAvatar(null),
         isCapo: Boolean(data.isCapo),
         court: Boolean(data.isCapo && data.court),
+        hover: Boolean(data.hover),
         lastSeen: Date.now(),
       };
       this._setAttachment(ws, next);

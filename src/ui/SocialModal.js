@@ -241,37 +241,25 @@ export class SocialModal {
         <div class="wall-list">${msgsHtml}</div>
       `;
     } else if (this.tab === 'challenges') {
-      const challenges = gs.getWeeklyChallenges();
-      const chHtml = challenges
-        .map((c) => {
-          const pct = Math.min(100, Math.round((c.progress / c.target) * 100));
-          const ready = !c.claimed && c.progress >= c.target;
-          return `
-            <div class="shop-item ${c.claimed ? 'unlocked' : ''}">
+      // v5.64.0: le sfide del giorno, uguali per tutti gli amici (si cambiano e si spendono in 📅 Oggi).
+      const dc = gs.getDailyChallenges();
+      const chHtml = dc.list
+        .map(
+          (c) => `
+            <div class="shop-item ${c.done ? 'unlocked' : ''}">
               <div class="shop-item-left">
-                <span class="shop-icon">${c.icon}</span>
-                <div style="flex:1">
-                  <div class="shop-item-title">${c.title} <span class="shop-bonus">+${formatNum(c.rewardEuro)} €${c.rewardPack ? ' + PU' : ''}</span></div>
-                  <div class="shop-item-desc">${c.desc} (${Math.min(c.progress, c.target)}/${c.target})</div>
-                  <div class="jeep-progress" style="margin-top:5px"><div class="jeep-progress-bar" style="width:${pct}%"></div></div>
+                <span class="shop-icon">${c.done ? '✅' : '🎯'}</span>
+                <div>
+                  <div class="shop-item-title">${c.text}</div>
+                  <div class="shop-item-desc">${Math.min(c.p, c.n)}/${c.n} · +${c.tokens} 🎟️</div>
+                  <div class="jeep-progress" style="margin-top:5px"><div class="jeep-progress-bar" style="width:${c.pct}%"></div></div>
                 </div>
               </div>
-              ${
-                c.claimed
-                  ? `<span class="shop-badge-owned">PRESO ✓</span>`
-                  : ready
-                    ? `<button type="button" class="shop-buy-btn trophy" data-action="claim-weekly" data-id="${c.id}">Riscatta!</button>`
-                    : `<span class="ach-locked">${Math.min(c.progress, c.target)}/${c.target}</span>`
-              }
-            </div>
-          `;
-        })
+            </div>`
+        )
         .join('');
-
       bodyHtml = `
-        <div class="morning-subcard">
-          🔥 <strong>Sfide della Settimana ${gs.getWeekNumber()}</strong> — Si resettano ogni Lunedì! Completa le 3 sfide per bonus cassa extra!
-        </div>
+        <div class="morning-subcard">🎯 <strong>Sfide di oggi</strong>: sono le stesse per tutti gli amici. Le cambi e spendi i 🎟️ Gettoni (ne hai ${dc.tokens}) nell'app 📅 Oggi del telefono.</div>
         <div class="shop-list">${chHtml}</div>
       `;
     } else if (this.tab === 'records') {

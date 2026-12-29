@@ -7620,3 +7620,37 @@ button.excuse-card { cursor: pointer; }
 .winfx-flame.out { animation: winfx-smoke 0.7s ease forwards; }
 @keyframes winfx-smoke { to { transform: translateY(-14px) scale(0.6); opacity: 0; filter: grayscale(1) blur(2px); } }
 .chips-card .winfx-flame { align-self: center; }
+
+/* 📅 Premi del Calendario (v5.64.0): fiammelle e cornici del Saldo */
+.winfx-flame.skin-emerald { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border-color: rgba(16, 185, 129, 0.8); box-shadow: 0 0 12px rgba(16, 185, 129, 0.55); }
+.winfx-flame.skin-rainbow { color: #fff; border-color: transparent; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444); background-size: 300% 100%; animation: winfx-rainbow 3s linear infinite; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.winfx-flame.skin-rainbow.bump { animation: winfx-bump 0.4s cubic-bezier(.2, 1.8, .4, 1), winfx-rainbow 3s linear infinite; }
+@keyframes winfx-rainbow { to { background-position: 300% 0; } }
+.game-balance-chip.gb-frame-gold { border: 2px solid #facc15 !important; box-shadow: 0 0 10px rgba(250, 204, 21, 0.55), inset 0 0 8px rgba(250, 204, 21, 0.25); }
+.game-balance-chip.gb-frame-neon { border: 2px solid #c084fc !important; animation: gb-neon 1.6s ease-in-out infinite alternate; }
+@keyframes gb-neon { from { box-shadow: 0 0 8px rgba(192, 132, 252, 0.7); border-color: #c084fc; } to { box-shadow: 0 0 14px rgba(34, 211, 238, 0.8); border-color: #22d3ee; } }
+
+/* 📅 Oggi: Calendario e sfide del giorno (v5.64.0) */
+.daily-sheet .daily-tabs { width: auto; margin: 0 16px 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.daily-sheet .daily-tabs .stake-btn { min-width: 0; padding: 8px 4px; font-size: 0.82rem; white-space: normal; line-height: 1.2; }
+.cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-top: 8px; }
+.cal-cell { position: relative; border-radius: 10px; padding: 6px 4px 7px; text-align: center; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); min-height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; }
+.cal-day { font-size: 0.66rem; opacity: 0.65; font-weight: 700; }
+.cal-icon { font-size: 1.6rem; line-height: 1.1; }
+.cal-name { font-size: 0.64rem; line-height: 1.15; opacity: 0.9; }
+.cal-cell.claimed { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.5); }
+.cal-cell.claimed::after { content: '✓'; position: absolute; top: 3px; right: 6px; color: #4ade80; font-weight: 900; font-size: 0.8rem; }
+.cal-cell.ready { border: 2px solid #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.5); animation: cal-pulse 1.4s ease-in-out infinite; }
+.cal-cell.next { border: 1px dashed rgba(250, 204, 21, 0.7); }
+.cal-cell.locked .cal-icon, .cal-cell.locked .cal-name { opacity: 0.55; }
+.cal-cell.soon { opacity: 0.35; }
+.cal-cell.epic { background: linear-gradient(160deg, rgba(168, 85, 247, 0.28), rgba(34, 211, 238, 0.2)); border-color: rgba(192, 132, 252, 0.8); }
+.cal-cell.epic.claimed { background: linear-gradient(160deg, rgba(168, 85, 247, 0.35), rgba(34, 197, 94, 0.25)); }
+@keyframes cal-pulse { 50% { transform: scale(1.05); } }
+.cal-claim-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.45); margin-bottom: 8px; }
+.cal-claimed-box { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.5); margin-bottom: 8px; animation: winfx-pop2 0.5s cubic-bezier(.2, 1.5, .4, 1); }
+.cal-claimed-box.epic { background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(34, 211, 238, 0.22)); border-color: #c084fc; }
+.cal-claimed-icon { font-size: 3rem; }
+.cal-claimed-title { font-weight: 900; font-size: 1.05rem; }
+.cal-rules { font-size: 0.8rem; opacity: 0.85; }
+.cal-tokens { margin: 6px 0 8px; font-size: 0.95rem; }

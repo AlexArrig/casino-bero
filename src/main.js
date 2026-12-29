@@ -16,7 +16,7 @@ import { QUEST_PLACES } from './game/QuestHints.js';
 import { CAPO_INSPECTOR, ALIBI_DESK } from './game/CapoCatalog.js';
 import { World } from './game/World.js';
 import { Player } from './game/entities/Player.js';
-import { RemotePlayersManager } from './game/entities/RemotePlayersManager.js';
+import { RemotePlayersManager, buildHoverboardMesh, HOVER_LIFT } from './game/entities/RemotePlayersManager.js';
 import { HUD } from './ui/HUD.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { BettingModal } from './ui/BettingModal.js';
@@ -30,6 +30,7 @@ import { CasinoGamesModal } from './ui/CasinoGamesModal.js';
 import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
 import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
+import { DailyModal } from './ui/DailyModal.js';
 import { CrazyWheelModal } from './ui/CrazyWheelModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
 import { PokerModal } from './ui/PokerModal.js';
@@ -137,6 +138,7 @@ async function bootstrap() {
   let workModal = null;
   let garageModal = null;
   let scratchModal = null;
+  let dailyModal = null;
   let crazyWheelModal = null;
   let phoneModal = null;
   let pokerModal = null;
@@ -203,6 +205,7 @@ async function bootstrap() {
       casinoGamesModal,
       garageModal,
       scratchModal,
+      dailyModal,
       crazyWheelModal,
       phoneModal,
       cardsModal,
@@ -372,6 +375,15 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     garageModal?.open();
+  };
+
+  const openDaily = (tab = null) => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    dailyModal?.open(tab);
   };
 
   const openScratch = () => {
@@ -839,6 +851,10 @@ async function bootstrap() {
   let chatPanel = null;
   const refreshChatAvailability = () =>
     chatPanel?.setEnabled(settingsManager.settings.multiplayerMode !== 'off' && Boolean(lobbyClient?.isConnected()));
+  const localHoverRgb = [];
+  const localHover = buildHoverboardMesh(localHoverRgb);
+  localHover.visible = false;
+  engine.scene.add(localHover);
   const remotePlayers = new RemotePlayersManager(engine.scene, world, {
     onInspectPlayer: (target) => openInspectPlayer(target),
     onWavePlayer: (target) => {
@@ -961,6 +977,13 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
   });
   scratchModal.init();
+
+  // 📅 Oggi (v5.64.0): Calendario, sfide del giorno, Banco dei Gettoni, Stile.
+  dailyModal = new DailyModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onOpenWardrobe: () => openWardrobe('shirt'),
+  });
+  dailyModal.init();
 
   crazyWheelModal = new CrazyWheelModal(modalContainer, gameState, { onClose: () => resumeExploration() });
   crazyWheelModal.init();
@@ -1138,6 +1161,11 @@ async function bootstrap() {
   setInterval(() => {
     storyEventModal.flush();
     gameState._maybeRl2Invite?.(); // Capo di prima della v5.59.0: l'invito arriva comunque
+    // 📅 Il Calendario si apre da solo la prima volta del giorno (solo mentre giochi, mai sopra un altro popup).
+    if (gameState.mode === GameMode.PLAYING && !world.isDriving() && gameState.shouldAutoShowCalendar?.()) {
+      gameState.markCalendarAutoShown();
+      openDaily('calendar');
+    }
   }, 1500);
   juveClubModal = new JuveClubModal(modalContainer, gameState, { onClose: () => resumeExploration() });
   juveClubModal.init();
@@ -1358,8 +1386,9 @@ async function bootstrap() {
       } else if (app === 'shop') openStation('shop');
       else if (app === 'wardrobe') openWardrobe('shirt');
       else if (app === 'scratch') openScratch();
+      else if (app === 'oggi') openDaily();
       else if (app === 'social')
-        openSocial(gameState.hasClaimableWeeklyChallenge() ? 'challenges' : 'leaderboard');
+        openSocial('leaderboard');
       else if (app === 'pc') openStation('pc');
       else if (app === 'poker') openPoker();
       else if (app === 'casino') openCasinoGame('roulette');
@@ -1490,6 +1519,7 @@ async function bootstrap() {
         else if (action === 'versilia-mech') openVersilia('mechanic');
         else if (action === 'scratch') openScratch();
         else if (action === 'crazy-wheel') openCrazyWheel();
+        else if (action === 'daily') openDaily('calendar');
         else if (action === 'challenges') openSocial('challenges');
         else if (action === 'bills') openLifestyle('bills');
         else if (action === 'meal') openStation(mealId || 'pranzo');
@@ -1600,6 +1630,10 @@ async function bootstrap() {
   const triggerLocalEmote = (emoteId) => {
     const em = getEmoteById(emoteId);
     if (!em) return;
+    if (!gameState.isEmoteUnlocked(em.id)) {
+      gameState.notify(`🔒 ${em.icon} ${em.name}: si sblocca col 📅 Calendario.`, 'info');
+      return;
+    }
     const online = settingsManager.settings.multiplayerMode !== 'off' && lobbyClient?.isConnected();
     if (online) lobbyClient.sendEmote(em.id);
     gameState.trackStory('emote');
@@ -1621,6 +1655,7 @@ async function bootstrap() {
           dayNumber: gameState.dayNumber || 1,
           activity: '',
           avatar: gameState.getPublicAvatarPayload?.(),
+          hover: gameState.isHoverboardOn(),
         },
         em.id
       );
@@ -2053,7 +2088,7 @@ async function bootstrap() {
         openStation(firstOpen);
       } else if (event.code === 'KeyB') openStation('shop');
       else if (event.code === 'KeyL')
-        openSocial(gameState.hasClaimableWeeklyChallenge() ? 'challenges' : 'leaderboard');
+        openSocial('leaderboard');
       else if (event.code === 'KeyG') openScratch();
       else if (event.code === 'KeyU') openLifestyle('bills');
       else if (event.code === 'KeyK') openStation('pc');
@@ -2065,6 +2100,13 @@ async function bootstrap() {
       else if (event.code === 'Digit3') triggerLocalEmote('monty');
       else if (event.code === 'Digit4') triggerLocalEmote('giaguaro');
       else if (event.code === 'Digit5') triggerLocalEmote('dance');
+      else if (event.code === 'Digit6') triggerLocalEmote('cheers');
+      else if (event.code === 'Digit7') triggerLocalEmote('polpo');
+      else if (event.code === 'Digit8') triggerLocalEmote('money');
+      else if (event.code === 'KeyH' && gameState.hasHoverboard?.()) {
+        const r = gameState.toggleHoverboard();
+        if (r.ok) gameState.notify(r.on ? '🛹 Hoverboard RGB: sali! (H per scendere)' : '🛹 Sei sceso dall’Hoverboard.', 'info');
+      }
       else if (event.code === 'Enter' || event.code === 'NumpadEnter') openChat();
     }
   };
@@ -2110,6 +2152,22 @@ async function bootstrap() {
       }
     }
     player.update(dt, isPlaying, gameState.getMoveSpeedMultiplier());
+    // 🛹 Hoverboard RGB: ti solleva e la tavola ti segue sotto i piedi.
+    {
+      const hoverOn = gameState.isHoverboardOn() && !world.isDriving();
+      player.hoverLift += ((hoverOn ? HOVER_LIFT : 0) - player.hoverLift) * Math.min(1, dt * 8);
+      if (player.hoverLift < 0.002) player.hoverLift = 0;
+      localHover.visible = player.hoverLift > 0.02 && !player.isThirdPerson();
+      if (localHover.visible) {
+        localHover.position.set(player.position.x, player.position.y + player.hoverLift - HOVER_LIFT, player.position.z);
+        localHover.rotation.y = player.yaw;
+        const hue = (performance.now() / 4000) % 1;
+        for (const m of localHoverRgb) {
+          m.color.setHSL(hue, 0.95, 0.58);
+          if (m.emissive) m.emissive.setHSL(hue, 0.95, 0.5);
+        }
+      }
+    }
     remotePlayers.update(dt);
 
     if (lobbyClient?.connected) {
@@ -2134,6 +2192,7 @@ async function bootstrap() {
         avatar: gameState.getPublicAvatarPayload?.(),
         isCapo: gameState.isCapoActive(),
         court: gameState.isCapoCourtOpen(),
+        hover: gameState.isHoverboardOn() && !world.isDriving(),
       });
     }
 

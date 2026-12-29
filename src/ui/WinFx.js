@@ -70,7 +70,12 @@ function vibrate(pattern) {
 }
 
 // --- 🪙 Pioggia di monete ------------------------------------------------------
+// Stili della pioggia (premi del 📅 Calendario, v5.64.0): emoji al posto delle monete.
+const RAIN_EMOJI = { potato: ['🍟', '🥔'], pizza: ['🍕'], flower: ['🌸', '🌼', '🌺', '🌷'] };
+let styleOf = () => ({ rain: 'coins', flame: 'classic', frame: 'none' });
+
 function coinRain(count, ms) {
+  const emojis = RAIN_EMOJI[styleOf().rain] || null;
   const cv = document.createElement('canvas');
   cv.className = 'winfx-coins';
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -89,6 +94,7 @@ function coinRain(count, ms) {
     r: 9 + Math.random() * 9,
     spin: Math.random() * Math.PI * 2,
     vs: 5 + Math.random() * 7,
+    e: emojis ? emojis[Math.floor(Math.random() * emojis.length)] : null,
   }));
   const start = performance.now();
   let last = start;
@@ -103,6 +109,17 @@ function coinRain(count, ms) {
       c.y += c.vy * dt;
       c.x += c.vx * dt;
       c.spin += c.vs * dt;
+      if (c.e) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.spin * 0.35);
+        ctx.font = `${Math.round(c.r * 2.4)}px system-ui, "Segoe UI Emoji", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.e, 0, 0);
+        ctx.restore();
+        continue;
+      }
       const sx = Math.abs(Math.cos(c.spin));
       ctx.save();
       ctx.translate(c.x, c.y);
@@ -226,6 +243,12 @@ function flameHosts() {
 
 function renderFlames({ bump = false, out = false } = {}) {
   const lvl = streakLevel(currentStreak);
+  const st = styleOf();
+  // Cornice del Saldo (premio del Calendario)
+  document.querySelectorAll('.game-balance-chip').forEach((chip) => {
+    chip.classList.toggle('gb-frame-gold', st.frame === 'gold');
+    chip.classList.toggle('gb-frame-neon', st.frame === 'neon');
+  });
   for (const host of flameHosts()) {
     let f = host.querySelector(':scope > .winfx-flame');
     if (out && f) {
@@ -244,7 +267,7 @@ function renderFlames({ bump = false, out = false } = {}) {
       f.title = 'Serie di vittorie di fila';
       host.appendChild(f);
     }
-    f.className = `winfx-flame lvl-${lvl}`;
+    f.className = `winfx-flame lvl-${lvl}${st.flame && st.flame !== 'classic' ? ` skin-${st.flame}` : ''}`;
     const text = `🔥${currentStreak}`;
     if (f.textContent !== text) f.textContent = text;
     if (bump) {
@@ -257,6 +280,8 @@ function renderFlames({ bump = false, out = false } = {}) {
 
 export function installWinFx(gameState, settingsManager, isAutoRunning = () => false) {
   currentStreak = gameState.getWinStreak?.() || 0;
+  styleOf = () => gameState.getDailyStyle?.() || { rain: 'coins', flame: 'classic', frame: 'none' };
+  gameState.on?.('stateChange', () => renderFlames());
   let pending = false;
   const mo = new MutationObserver(() => {
     if (pending) return;
@@ -264,7 +289,9 @@ export function installWinFx(gameState, settingsManager, isAutoRunning = () => f
     requestAnimationFrame(() => {
       pending = false;
       // Nuove schede con il Saldo: ci rimette la fiammella.
-      if (streakLevel(currentStreak) && flameHosts().some((h) => !h.querySelector(':scope > .winfx-flame'))) renderFlames();
+      const st = styleOf();
+      const needFrame = st.frame !== 'none' && [...document.querySelectorAll('.game-balance-chip')].some((c) => !c.classList.contains(`gb-frame-${st.frame}`));
+      if (needFrame || (streakLevel(currentStreak) && flameHosts().some((h) => !h.querySelector(':scope > .winfx-flame')))) renderFlames();
     });
   });
   mo.observe(document.body, { childList: true, subtree: true });

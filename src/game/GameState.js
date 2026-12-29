@@ -201,6 +201,7 @@ import {
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
+import { dailyMethods } from './DailyState.js';
 import { KING_BED } from './LifeCatalog.js';
 
 export const GameMode = Object.freeze({
@@ -696,6 +697,7 @@ export class GameState {
     // Prove del Patron: gli stessi contatori, ma su tutta l'Ascensione.
     if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
     this.ascStats[key] = (Number(this.ascStats[key]) || 0) + amount;
+    if (key === 'emote' || key === 'tv' || key === 'radio') this._dailyOnStory?.(key);
   }
 
   getAscStat(key) {
@@ -861,6 +863,7 @@ export class GameState {
     this.maffucci = this._sanitizeMaffucci(saved?.maffucci);
     this.capo = this._sanitizeCapo(saved?.capo);
     this.life = this._sanitizeLife(saved?.life);
+    this.daily = this._sanitizeDaily(saved?.daily); // 📅 Calendario e sfide del giorno (v5.64.0)
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -1152,6 +1155,7 @@ export class GameState {
       maffucci: this.maffucci,
       capo: this.capo,
       life: this.life,
+      daily: this.daily,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -1316,6 +1320,9 @@ export class GameState {
     }
     if (item.reqCapoSeason && !this.hasCapoSeasonDone(item.reqCapoSeason)) {
       return item.unlockLabel || 'Stagione del Capo non ancora chiusa';
+    }
+    if (item.reqCalendar && !this.hasDailyReward?.(item.reqCalendar)) {
+      return item.unlockLabel || 'Premio del Calendario';
     }
     if (item.minPrestige && (this.prestigeStars || 0) < item.minPrestige && (this.ascensionLevel || 0) < 1) {
       return item.unlockLabel || `Richiede Prestigio ⭐${item.minPrestige}`;
@@ -1962,42 +1969,8 @@ export class GameState {
   }
 
   getWeeklyChallenges() {
-    const w = this.weekly || createDefaultWeeklyState(this.getWeekNumber());
-    return [
-      {
-        id: 'weekly_meals',
-        icon: '🍝',
-        title: 'Buongustaio della Settimana',
-        desc: 'Indovina 3 piatti della cucina questa settimana.',
-        progress: w.mealsWon || 0,
-        target: 3,
-        rewardEuro: 250,
-        rewardPack: false,
-        claimed: w.claimedIds.includes('weekly_meals'),
-      },
-      {
-        id: 'weekly_games',
-        icon: '🎮',
-        title: 'Gamer Incallito',
-        desc: 'Gioca 4 partite tra Rocket League e Console questa settimana.',
-        progress: w.gamesPlayed || 0,
-        target: 4,
-        rewardEuro: 300,
-        rewardPack: false,
-        claimed: w.claimedIds.includes('weekly_games'),
-      },
-      {
-        id: 'weekly_special',
-        icon: '⚔️',
-        title: 'Vita da Sogno Settimanale',
-        desc: 'Completa 2 eventi speciali (Raid GLI SPETTRI, Partita Juve, Fuga Babbo/INPS, Mossa Giaguaro).',
-        progress: w.specialEvents || 0,
-        target: 2,
-        rewardEuro: 350,
-        rewardPack: true,
-        claimed: w.claimedIds.includes('weekly_special'),
-      },
-    ];
+    // v5.64.0: le Sfide della Settimana sono sostituite dalle sfide del giorno (📅 Oggi).
+    return [];
   }
 
   hasClaimableWeeklyChallenge() {
@@ -2614,6 +2587,7 @@ export class GameState {
       maffucci: this.maffucci,
       capo: this.capo,
       life: this.life,
+      daily: this.daily,
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -5033,6 +5007,7 @@ export class GameState {
       maffucci: this.maffucci,
       capo: this.capo,
       life: this.life,
+      daily: this.daily,
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
@@ -5348,6 +5323,7 @@ export class GameState {
       broken,
     });
     if (net > 0 && this.winStreak >= 10) this._checkAchievements?.();
+    this._dailyOnResult({ category: b.category, net, tier, mult: b.spent > 0 ? b.won / b.spent : 0, streak: this.winStreak || 0 });
   }
 
   /** Poker (v5.63.0): una mano finita. delta = fiches guadagnate o perse nella mano. */
@@ -6007,7 +5983,9 @@ export class GameState {
   }
 
   getMoveSpeedMultiplier() {
-    return this.hasSpeedShoes ? SPEED_SHOES_POWERUP.speedMult : 1;
+    const base = this.hasSpeedShoes ? SPEED_SHOES_POWERUP.speedMult : 1;
+    // 🛹 Hoverboard RGB (v5.64.0, 7° giorno del Calendario): più veloce in casa.
+    return this.isHoverboardOn?.() ? base * 1.4 : base;
   }
 
   buySpeedShoes() {
@@ -6551,6 +6529,11 @@ export class GameState {
     if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
     const paint = getJeepPremiumPaintById(paintId);
     if (!paint) return { ok: false, reason: 'Vernice non trovata' };
+    if (paint.requiresCalendar && !this.hasDailyReward?.(paint.requiresCalendar)) {
+      const msg = `"${paint.name}" è un premio del 📅 Calendario.`;
+      this.notify(msg, 'error');
+      return { ok: false, reason: msg };
+    }
     if (paint.requiresCapoSeason && !this.hasCapoSeasonDone(paint.requiresCapoSeason)) {
       const msg = `Chiudi la Stagione ${paint.requiresCapoSeason} da Capo della Serra per sbloccare "${paint.name}"!`;
       this.notify(msg, 'error');
@@ -9279,3 +9262,4 @@ export class GameState {
 
 // v5.59.0: eventi del Capo, amici, Letto King, Juventus, Simulatore e Commando Versilia.
 Object.assign(GameState.prototype, lifeMethods);
+Object.assign(GameState.prototype, dailyMethods);

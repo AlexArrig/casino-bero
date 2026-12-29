@@ -281,7 +281,7 @@ export class LobbyClient {
     const av = state.avatar || {};
     const avSig = `${av.s || 'auto'}.${av.h || 'none'}.${av.g || 'none'}.${av.a || 'none'}.${av.p || 'none'}.${av.hr || 'auto'}`;
     const moneyBucket = Math.round((state.money || 0) / 10) * 10;
-    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${moneyBucket}|${state.hasJeep ? 1 : 0}|${state.achievementsCount || 0}|${avSig}|${state.isCapo ? 1 : 0}${state.court ? 1 : 0}`;
+    const metaSig = `${state.activity || ''}|${state.prestige || 0}|${state.ascension || 0}|${state.vipTitle || ''}|${state.dayNumber || 1}|${moneyBucket}|${state.hasJeep ? 1 : 0}|${state.achievementsCount || 0}|${avSig}|${state.isCapo ? 1 : 0}${state.court ? 1 : 0}${state.hover ? 1 : 0}`;
     const posSig = `${rx},${ry},${rz},${ryaw},${state.moving ? 1 : 0},${state.sprinting ? 1 : 0},${state.grounded === false ? 0 : 1}`;
     const fullSig = `${posSig}|${metaSig}`;
 
@@ -315,6 +315,7 @@ export class LobbyClient {
           achievementsCount: Math.round(state.achievementsCount || 0),
           isCapo: Boolean(state.isCapo),
           court: Boolean(state.isCapo && state.court),
+          hover: Boolean(state.hover),
           avatar: {
             s: av.s || 'auto',
             h: av.h || 'none',

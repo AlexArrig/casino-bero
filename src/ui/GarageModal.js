@@ -149,9 +149,12 @@ export class GarageModal {
         const prestigeLocked = Boolean(p.requiresPrestige && !gs.hasPrestige(p.requiresPrestige));
         const ascLocked = Boolean(p.requiresAscension && !gs.hasAscension?.(p.requiresAscension));
         const capoLocked = Boolean(p.requiresCapoSeason && !gs.hasCapoSeasonDone?.(p.requiresCapoSeason));
+        const calLocked = Boolean(p.requiresCalendar && !gs.hasDailyReward?.(p.requiresCalendar));
         const price = gs.getScaledPrice(p.price);
-        const canBuy = !prestigeLocked && !ascLocked && !capoLocked && (owned || gs.money >= price);
-        const tag = capoLocked
+        const canBuy = !prestigeLocked && !ascLocked && !capoLocked && !calLocked && (owned || gs.money >= price);
+        const tag = calLocked
+          ? '🔒 📅 Calendario'
+          : capoLocked
           ? '🔒 👑 Capo'
           : ascLocked
           ? `🔒 🔱 ${toRoman(p.requiresAscension)}`

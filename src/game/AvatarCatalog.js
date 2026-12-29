@@ -241,6 +241,16 @@ const ALL_AVATAR_ITEMS = {
       desc: 'Esclusiva Ascensione 🔱 I+: aureola olografica rotante sopra la testa!',
     },
     {
+      id: 'cal_loyal_cap',
+      name: 'Berretto del Fedele',
+      icon: '🧢',
+      price: 0,
+      reqCalendar: 'hat_loyal',
+      unlockLabel: '📅 Calendario: 11° giorno',
+      color: '#facc15',
+      desc: 'Berretto oro e nero, per chi torna tutti i giorni.',
+    },
+    {
       id: 'serra_crown',
       name: 'Corona della Serra',
       icon: '👑',
@@ -324,6 +334,16 @@ const ALL_AVATAR_ITEMS = {
       unlockLabel: '🔱 Ascensione II (Imperatore della Versilia)',
       color: '#f472b6',
       desc: 'Doppia visiera olografica magenta & ciano per gli Ascesi di Grado II!',
+    },
+    {
+      id: 'cal_rgb_glasses',
+      name: 'Occhiali RGB',
+      icon: '🕶️',
+      price: 0,
+      reqCalendar: 'glasses_rgb',
+      unlockLabel: '📅 Calendario: 5° giorno',
+      color: '#22d3ee',
+      desc: 'Lenti che cambiano colore di continuo.',
     },
     {
       id: 'capo_shades',
@@ -424,6 +444,16 @@ const ALL_AVATAR_ITEMS = {
 
   pet: [
     {
+      id: 'cal_mini_friggitora',
+      name: 'Mini Friggitora',
+      icon: '👩‍🍳',
+      price: 0,
+      reqCalendar: 'pet_friggitora',
+      unlockLabel: '📅 Calendario: 14° giorno',
+      color: '#f97316',
+      desc: 'Una piccola Friggitora che ti vola accanto con la padella in mano.',
+    },
+    {
       id: 'none',
       name: 'Nessun Pet',
       icon: '🚫',
@@ -515,6 +545,10 @@ export const EMOTE_LIST = [
   { id: 'monty', key: '3', icon: '😤', name: 'Il Monty', bubble: '😤 Il Monty mi sta sulle palle!' },
   { id: 'giaguaro', key: '4', icon: '🐆', name: 'Giaguaro', bubble: '🐆 Mossa del Giaguaro!' },
   { id: 'dance', key: '5', icon: '🕺', name: 'Balletto', bubble: '🕺 Si balla in sala!' },
+  // Premi del 📅 Calendario (v5.64.0): si vedono nella barra solo quando sono sbloccati.
+  { id: 'cheers', key: '6', icon: '🍻', name: 'Brindisi', bubble: '🍻 Alla salute raga!', calendar: true },
+  { id: 'polpo', key: '7', icon: '🐙', name: 'Ballo del Polpo', bubble: '🐙 Ondeggia come il Polpo!', calendar: true },
+  { id: 'money', key: '8', icon: '💸', name: 'Pioggia di Soldi', bubble: '💸 Offro io, stasera!', calendar: true },
 ];
 
 export const AVATAR_ITEMS = LIFE_GAMES_OPEN

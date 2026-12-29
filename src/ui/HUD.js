@@ -89,7 +89,7 @@ export class HUD {
           <div class="emote-bar hidden" data-ref="emoteBar">
             ${EMOTE_LIST.map(
               (em) =>
-                `<button type="button" class="emote-btn" data-emote="${em.id}" title="${em.name} (Tasto ${em.key})"><span>${em.icon}</span><small>${em.name}</small></button>`
+                `<button type="button" class="emote-btn ${em.calendar ? 'hidden' : ''}" data-emote="${em.id}" ${em.calendar ? 'data-cal-emote="1"' : ''} title="${em.name} (Tasto ${em.key})"><span>${em.icon}</span><small>${em.name}</small></button>`
             ).join('')}
           </div>
           <div class="hud-pill desktop-hint" data-ref="controlsHint">WASD Muovi · Spazio Salta · E Interagisci · 1-5 Emote · Invio Chat · Tab/P Telefono · Esc Pausa</div>
@@ -496,6 +496,10 @@ export class HUD {
   }
 
   syncState(gameState) {
+    // Emote del 📅 Calendario: compaiono nella barra quando sono sbloccate (v5.64.0).
+    this._elements.emoteBar?.querySelectorAll('[data-cal-emote]').forEach((b) => {
+      b.classList.toggle('hidden', !gameState.isEmoteUnlocked?.(b.dataset.emote));
+    });
     if (!gameState) return;
     this._lastGameState = gameState;
 
@@ -761,12 +765,11 @@ export class HUD {
           tone: 'gold',
         });
       }
-      if (gameState.hasClaimableWeeklyChallenge?.()) {
+      if (gameState.canClaimCalendar?.()) {
         items.push({
-          action: 'challenges',
-          label: '🎯 Riscatta Sfida (+€!)',
-          tone: 'win',
-          key: 'L',
+          action: 'daily',
+          label: '📅 Ritira il premio del Calendario',
+          tone: 'gold',
         });
       }
       // v5.59.0: amico in visita, RLCS su RL2

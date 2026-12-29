@@ -63,7 +63,7 @@ const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '�
 
 // Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
 // 'serra' (v5.46.0) compare solo da Capo della Serra.
-const PHONE_ROOT_APPS = ['serra', 'juveClub', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
+const PHONE_ROOT_APPS = ['oggi', 'serra', 'juveClub', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
@@ -515,6 +515,12 @@ export class PhoneModal {
     const radioName = gs.hasRadio ? this.sound.getRadioInfo().station?.name?.slice(0, 14) || 'Sintonizza' : 'MP3 & Live';
     const vipOpen = gs.isVipLoungeUnlocked();
     return {
+      oggi: (() => {
+        const cal = gs.getCalendarStatus?.();
+        const dc = gs.getDailyChallenges?.();
+        const done = dc ? dc.list.filter((c) => c.done).length : 0;
+        return { id: 'oggi', icon: '📅', label: 'Oggi', sub: cal?.canClaim ? 'Premio pronto!' : `Sfide ${done}/3`, badge: cal?.canClaim ? '🎁' : '' };
+      })(),
       menu: { id: 'menu', icon: '🍝', label: 'Menù', sub: mealSummary },
       scratch: { id: 'scratch', icon: '🎟️', label: 'Gratta', sub: scratchFree ? '1 oggi!' : 'Usato ✓', badge: scratchFree ? 'GRATIS' : '' },
       sleep: { id: 'sleep', icon: '🌙', label: 'Dormi', sub: `Vai a G${gs.dayNumber + 1}` },

@@ -309,6 +309,70 @@ export class BeroBedroom {
     this._buildPrestigeTrophies();
     this._buildAviatorCabinet();
     this._buildDoorwaySigns();
+    this._buildCalendarDecor();
+  }
+
+  /** 📅 Arredo del Calendario (v5.64.0): insegna sul muro Sud e lucine LED al soffitto. Niente luci vere: solo emissivi. */
+  _buildCalendarDecor() {
+    // Insegna "Casinò Berò" alta sul muro Sud, sopra poster e specchio
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 256;
+    const g = cv.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 1024, 0);
+    grad.addColorStop(0, '#1e0b2e');
+    grad.addColorStop(0.5, '#3b0a3f');
+    grad.addColorStop(1, '#1e0b2e');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1024, 256);
+    g.strokeStyle = '#facc15';
+    g.lineWidth = 14;
+    g.strokeRect(14, 14, 996, 228);
+    g.font = 'bold 120px Georgia, serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.shadowColor = '#f472b6';
+    g.shadowBlur = 28;
+    g.fillStyle = '#fde68a';
+    g.fillText('CASINÒ BERÒ', 512, 120);
+    g.font = 'bold 40px system-ui, sans-serif';
+    g.shadowBlur = 10;
+    g.fillStyle = '#f9a8d4';
+    g.fillText('★ IL SOGNO DI VITA ★', 512, 205);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: tex }));
+    poster.position.set(0.1, 3.45, 14.44);
+    poster.rotation.y = Math.PI;
+    poster.visible = false;
+    this.group.add(poster);
+    this._calPoster = poster;
+
+    // Lucine LED lungo il soffitto
+    const leds = new THREE.Group();
+    this._calLedMats = [];
+    const strips = [
+      [11.0, 0, 6.56, 0],
+      [11.0, 0, 14.44, 0],
+      [7.9, -5.44, 10.5, Math.PI / 2],
+      [7.9, 5.44, 10.5, Math.PI / 2],
+    ];
+    strips.forEach(([len, x, z, rot], i) => {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+      this._calLedMats.push({ mat, off: i * 0.25 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), mat);
+      m.position.set(x, 4.13, z);
+      m.rotation.y = rot;
+      leds.add(m);
+    });
+    leds.visible = false;
+    this.group.add(leds);
+    this._calLeds = leds;
+  }
+
+  setCalendarDecor({ poster = false, leds = false } = {}) {
+    if (this._calPoster) this._calPoster.visible = poster;
+    if (this._calLeds) this._calLeds.visible = leds;
   }
 
   _buildRoomShell() {
@@ -2295,6 +2359,9 @@ export class BeroBedroom {
     const hue = (this._time * 0.08) % 1;
     for (const light of this._rgbLights) {
       light.color.setHSL(hue, 0.85, 0.55);
+    }
+    if (this._calLeds?.visible) {
+      for (const l of this._calLedMats) l.mat.color.setHSL((this._time * 0.12 + l.off) % 1, 0.95, 0.55);
     }
     if (this._ledRugMat) {
       this._ledRugMat.color.setHSL((hue + 0.35) % 1, 0.9, 0.6);

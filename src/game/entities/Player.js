@@ -16,6 +16,7 @@ export class Player {
     // Il giocatore si sveglia in Camera di Berò guardando verso il PC 3-schermi e la porta della Cucina-Casinò
     this.position = new THREE.Vector3(-0.3, 0, 12.2);
     this.eyeHeight = 1.68;
+    this.hoverLift = 0; // 🛹 Hoverboard RGB (v5.64.0): quanto sei sollevato da terra
     /** Quota del pavimento su cui stai (v5.59.0: piano di sopra degli uffici del Maffucci). */
     this.floorY = 0;
     this.radius = 0.45;
@@ -235,9 +236,11 @@ export class Player {
   }
 
   _syncCamera(bobOffset) {
+    // Sull'hoverboard niente passi: si ondeggia piano.
+    const bob = this.hoverLift > 0.05 ? Math.sin(performance.now() / 380) * 0.018 : bobOffset;
     this.camera.position.set(
       this.position.x,
-      this.eyeHeight + this.position.y + bobOffset,
+      this.eyeHeight + this.hoverLift + this.position.y + bob,
       this.position.z
     );
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

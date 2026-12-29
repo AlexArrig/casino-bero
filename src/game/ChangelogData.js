@@ -1,9 +1,23 @@
-export const APP_VERSION = '5.63.0';
+export const APP_VERSION = '5.64.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.63.0',
+    version: '5.64.0',
     tag: 'ATTUALE',
+    title: '📅 Oggi al Casinò Berò: Calendario e sfide del giorno',
+    changes: [
+      '📅 Nuova app "Oggi" nel telefono, prima di tutte: ogni giorno che entri ritiri un premio del Calendario. Si apre da sola la prima volta del giorno.',
+      '🎁 Ogni casella è unica e non si compra da nessun’altra parte: titoli, emote nuove (🍻 Brindisi, 🐙 Ballo del Polpo), poster e lucine LED in Camera, Occhiali RGB, Berretto del Fedele, vernice Jeep Neon Versilia, piogge di patate e pizze nelle vincite, fiammella smeraldo e cornice d’oro del Saldo.',
+      '🛹 Al 7° giorno l’Hoverboard RGB: giri la casa più veloce e gli amici ti vedono volare. Tasto H per salire e scendere.',
+      '👩‍🍳 Al 14° giorno la Mini Friggitora che ti vola accanto, e il titolo "Habitué del Casinò". I giorni dal 15 al 30 arrivano presto.',
+      '😌 Se salti un giorno non perdi niente: il Calendario va avanti di una casella ogni volta che torni.',
+      '🎯 Tre sfide del giorno (facile, media, difficile), uguali per tutti gli amici: si completano da sole mentre giochi, anche con l’autoplay. Una al giorno si può cambiare.',
+      '🎟️ Le sfide danno Gettoni Sfida (più un bonus se le fai tutte e 3) da spendere nel Banco: titolo "Cacciatore di Sfide", pioggia di fiori, fiammella arcobaleno, cornice neon ed emote 💸 Pioggia di Soldi.',
+      '🎨 Nella scheda Stile scegli titolo, pioggia delle vincite, fiammella e cornice. Le vecchie Sfide della Settimana sono sostituite dalle sfide del giorno.',
+    ],
+  },
+  {
+    version: '5.63.0',
     title: '🎉 Vincite a livelli e serie 🔥',
     changes: [
       '🎉 Ogni vincita ora si sente: 🙂 Bella (la cifra vola al Saldo, che la conta in su), 💰 Grande (bordo dorato e scritta), 🤑 Enorme (la scheda trema e piovono monete) e 👑 Leggendaria (schermata intera con la Friggitora che festeggia: tocca per continuare).',

@@ -181,6 +181,39 @@ function clearGroupChildren(grp) {
  * Gestisce gli avatar 3D low-poly degli altri giocatori online nella stanza condivisa,
  * completi di outfit, cappelli, occhiali, aure 3D e pet fluttuanti sulla spalla.
  */
+/**
+ * 🛹 Hoverboard RGB (v5.64.0): tavola volante con bordo luminoso. rgbMats riceve i materiali che cambiano
+ * colore (aggiornati da chi la usa). La tavola sta con la faccia superiore a y = HOVER_LIFT.
+ */
+export const HOVER_LIFT = 0.2;
+export function buildHoverboardMesh(rgbMats = []) {
+  const grp = new THREE.Group();
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.55 });
+  const rgbMat = new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x38e8ff, emissiveIntensity: 1.6 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.35, depthWrite: false });
+  rgbMats.push(rgbMat, glowMat);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.95), deckMat);
+  deck.position.y = HOVER_LIFT - 0.025;
+  const noseF = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.05, 14, 1, false, 0, Math.PI), deckMat);
+  noseF.rotation.y = -Math.PI / 2;
+  noseF.position.set(0, HOVER_LIFT - 0.025, 0.475);
+  const noseB = noseF.clone();
+  noseB.rotation.y = Math.PI / 2;
+  noseB.position.z = -0.475;
+  const stripL = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.03, 0.95), rgbMat);
+  stripL.position.set(-0.235, HOVER_LIFT - 0.03, 0);
+  const stripR = stripL.clone();
+  stripR.position.x = 0.235;
+  const under = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.7), rgbMat);
+  under.position.y = HOVER_LIFT - 0.06;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.scale.set(0.75, 1.2, 1);
+  glow.position.y = 0.012;
+  grp.add(deck, noseF, noseB, stripL, stripR, under, glow);
+  return grp;
+}
+
 export class RemotePlayersManager {
   /**
    * @param {THREE.Scene} scene
@@ -260,6 +293,7 @@ export class RemotePlayersManager {
     av.moving = Boolean(normalized.moving);
     av.sprinting = Boolean(normalized.sprinting);
     av.grounded = normalized.grounded !== false;
+    av.hover = Boolean(normalized.hover);
 
     const prev = av.data;
     const tagChanged =
@@ -679,6 +713,17 @@ export class RemotePlayersManager {
       const bill = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.045, 0.24), capMat);
       bill.position.set(0, 0.17, 0.24);
       av.hatSlot.add(dome, bill);
+    } else if (effectiveHat === 'cal_loyal_cap') {
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.55, flatShading: true });
+      const dome = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.14, 0.41), capMat);
+      dome.position.y = 0.22;
+      const bill = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.045, 0.24), goldMat);
+      bill.position.set(0, 0.17, 0.24);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.01), goldMat);
+      badge.position.set(0, 0.23, 0.208);
+      const button = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), goldMat);
+      button.position.y = 0.3;
+      av.hatSlot.add(dome, bill, badge, button);
     } else if (effectiveHat === 'helmet_serra') {
       const helmMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, flatShading: true });
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), helmMat);
@@ -814,6 +859,15 @@ export class RemotePlayersManager {
       const lensR = lensL.clone();
       lensR.position.x = 0.085;
       av.glassesSlot.add(bridge, lensL, lensR);
+    } else if (cfg.g === 'cal_rgb_glasses') {
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.5 });
+      const lensMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 1.3, transparent: true, opacity: 0.9 });
+      av.rgbMaterials.push(lensMat);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.04), frameMat);
+      bridge.position.set(0, 0.04, 0.195);
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.07, 0.025), lensMat);
+      lens.position.set(0, 0.012, 0.2);
+      av.glassesSlot.add(bridge, lens);
     } else if (cfg.g === 'jeep_aviator') {
       const frameMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.22 });
       const lensMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.12 });
@@ -1006,6 +1060,34 @@ export class RemotePlayersManager {
           eye.position.set(ex, 0.01, 0.095);
           petGrp.add(eye);
         }
+      } else if (cfg.p === 'cal_mini_friggitora') {
+        const skin = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7, flatShading: true });
+        const dress = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6, flatShading: true });
+        const apron = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8, flatShading: true });
+        const hair = new THREE.MeshStandardMaterial({ color: 0x3f2a1d, roughness: 0.8, flatShading: true });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.16, 8), dress);
+        body.position.y = -0.05;
+        const ap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.02), apron);
+        ap.position.set(0, -0.05, 0.075);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), skin);
+        head.position.y = 0.07;
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), hair);
+        bun.position.set(0, 0.125, -0.02);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), hair);
+        cap.position.y = 0.075;
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        for (const ex of [-0.022, 0.022]) {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 5), eyeMat);
+          eye.position.set(ex, 0.075, 0.056);
+          petGrp.add(eye);
+        }
+        const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.015, 10), new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.7, roughness: 0.3 }));
+        pan.position.set(0.1, -0.02, 0.04);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.07), new THREE.MeshStandardMaterial({ color: 0x27272a }));
+        handle.position.set(0.1, -0.02, -0.01);
+        const oil = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 10), new THREE.MeshStandardMaterial({ color: 0xff9f1c, emissive: 0xff6b1a, emissiveIntensity: 0.8 }));
+        oil.position.set(0.1, -0.01, 0.04);
+        petGrp.add(body, ap, head, bun, cap, pan, handle, oil);
       } else if (cfg.p === 'mini_pan') {
         const panBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.045, 10), goldMat);
         const handle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.025, 0.18), goldMat);
@@ -1172,6 +1254,11 @@ export class RemotePlayersManager {
     petSlot.position.set(0.64, 1.66, 0.12);
     group.add(petSlot);
 
+    const hoverRgb = [];
+    const hoverSlot = buildHoverboardMesh(hoverRgb);
+    hoverSlot.visible = false;
+    group.add(hoverSlot);
+
     const tagCanvas = document.createElement('canvas');
     tagCanvas.width = 512;
     tagCanvas.height = 148;
@@ -1216,6 +1303,10 @@ export class RemotePlayersManager {
       glassesSlot,
       auraSlot,
       petSlot,
+      hoverSlot,
+      hoverRgb,
+      hover: Boolean(data.hover),
+      _lift: 0,
       rgbMaterials: [],
       auraSpinGroup: null,
       petObj: null,
@@ -1289,6 +1380,8 @@ export class RemotePlayersManager {
       const prevZ = av.group.position.z;
 
       av.group.position.lerp(av.targetPos, posLerp);
+      av.bodyRoot.position.y -= av._lift || 0;
+      av._lift = 0;
       av.group.rotation.y += shortestAngleDelta(av.group.rotation.y, av.targetYaw) * yawLerp;
 
       this._syncAvatarVisibility(av);
@@ -1393,6 +1486,31 @@ export class RemotePlayersManager {
           av.leftLeg.rotation.x = Math.sin(beat) * 0.35;
           av.rightLeg.rotation.x = -Math.sin(beat) * 0.35;
         }
+      } else if (activeEmote === 'cheers') {
+        // 🍻 Brindisi: braccio destro alzato che oscilla, piccolo saltello.
+        av.rightArm.rotation.x = -2.2 + Math.sin(this._time * 5) * 0.18;
+        av.rightArm.rotation.z = 0.15;
+        av.leftArm.rotation.x = -0.4;
+        av.bodyRoot.position.y = Math.abs(Math.sin(this._time * 4)) * 0.06;
+        av.headGroup.rotation.x = -0.18;
+      } else if (activeEmote === 'polpo') {
+        // 🐙 Ballo del Polpo: tutto il corpo ondeggia, braccia a onda.
+        const w = this._time * 6;
+        av.bodyRoot.rotation.z = Math.sin(w) * 0.22;
+        av.bodyRoot.position.y = Math.abs(Math.sin(w)) * 0.08;
+        av.leftArm.rotation.x = -1.3;
+        av.rightArm.rotation.x = -1.3;
+        av.leftArm.rotation.z = -0.9 + Math.sin(w + 1) * 0.6;
+        av.rightArm.rotation.z = 0.9 + Math.sin(w + 2.4) * 0.6;
+        av.headGroup.rotation.y = Math.sin(w * 0.5) * 0.3;
+      } else if (activeEmote === 'money') {
+        // 💸 Pioggia di Soldi: lancia banconote in aria a braccia alterne.
+        const t = this._time * 9;
+        av.leftArm.rotation.x = -2.6 + Math.max(0, Math.sin(t)) * 1.2;
+        av.rightArm.rotation.x = -2.6 + Math.max(0, Math.sin(t + Math.PI)) * 1.2;
+        av.leftArm.rotation.z = -0.3;
+        av.rightArm.rotation.z = 0.3;
+        av.bodyRoot.position.y = Math.abs(Math.sin(t * 0.5)) * 0.05;
       } else {
         av.headGroup.rotation.y *= 0.8;
         av.bodyRoot.rotation.x *= 0.8;
@@ -1401,6 +1519,22 @@ export class RemotePlayersManager {
 
       if (av.auraSpinGroup) {
         av.auraSpinGroup.rotation.y += dt * 1.5;
+      }
+
+      // 🛹 Hoverboard: corpo sollevato, gambe ferme, tavola che ondeggia.
+      av.hoverSlot.visible = av.hover;
+      if (av.hover) {
+        const bob = Math.sin(this._time * 2.6 + av.animPhase) * 0.025;
+        av.hoverSlot.position.y = bob;
+        av.hoverSlot.rotation.z = Math.sin(this._time * 1.7 + av.animPhase) * 0.04;
+        av._lift = HOVER_LIFT + bob;
+        av.bodyRoot.position.y += av._lift;
+        av.leftLeg.rotation.x = 0.12;
+        av.rightLeg.rotation.x = -0.12;
+        for (const mat of av.hoverRgb) {
+          mat.color.setHSL(rgbHue, 0.95, 0.58);
+          if (mat.emissive) mat.emissive.setHSL(rgbHue, 0.95, 0.5);
+        }
       }
 
       if (av.petObj) {

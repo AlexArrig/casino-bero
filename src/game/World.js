@@ -1559,6 +1559,7 @@ export class World {
   /** Solo letto King e simulatore: leggero, chiamato a ogni stateChange. */
   syncLifeUnlocks(gameState) {
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
+    this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
     this._syncLife(gameState);
   }
 
@@ -1584,6 +1585,7 @@ export class World {
   syncUnlocks(gameState) {
     if (!gameState) return;
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
+    this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
     this._syncLife(gameState);
     const ownsJeep = Boolean(gameState.jeep?.owned);
     const atMechanic = gameState.isJeepAtMechanic();
