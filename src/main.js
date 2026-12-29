@@ -52,6 +52,9 @@ import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
 import { ChatPanel } from './ui/ChatPanel.js';
 import { installQuestHighlighter } from './ui/QuestHighlighter.js';
 import { installBalanceChips } from './ui/BalanceChip.js';
+import { AutoPlay } from './ui/AutoPlay.js';
+import { AUTO_BOT } from './game/AutoBots.js';
+import { AVIATOR_RULES } from './game/GameBalance.js';
 import { MaffucciModal } from './ui/MaffucciModal.js';
 import { CapoStakeModal } from './ui/CapoStakeModal.js';
 import { getRoyalPref, setRoyalPref } from './ui/GameSheetFit.js';
@@ -1035,6 +1038,85 @@ async function bootstrap() {
   });
   winterGamesModal.init();
   installNpcXpToast(gameState);
+  /** Il gioco aperto adesso, descritto per l'autoplay (AutoPlay.js), o null. */
+  function resolveAutoGame() {
+    const BAR = { darts: '🎯 Freccette', foosball: '⚽ Calcio Balilla', briscola: '🃏 Briscola', mines: '🍳 Padella Bomba', plinko: '🥔 Plinko', dice: '🎲 Dadi', race: '🏁 Corsa' };
+    const ROYAL = { slot: '👑 Slot del Re', roulette: '👑 Roulette Imperiale', bank: '♠️ Banco del Re' };
+    const CAPO = { dice: '🎲 Dice del Re', limbo: '📈 Limbo del Re', keno: '🌱 Keno della Serra' };
+    const open = (m) => m?.isOpen && m.root && typeof m.autoKind === 'function';
+    let m = null;
+    let id = null;
+    let label = '';
+    let stake = () => Number(m.stake) || 0;
+    let option = null;
+    if (open(barGamesModal) && BAR[barGamesModal.gameType]) {
+      m = barGamesModal;
+      id = m.gameType;
+      label = BAR[id];
+      stake = () => m._validStake();
+      if (id === 'mines') option = { label: 'Incassa dopo', values: [1, 2, 3, 5, 8], labels: ['1 padella', '2', '3', '5', '8'], def: AUTO_BOT.minesCashAt };
+    } else if (open(casinoGamesModal)) {
+      m = casinoGamesModal;
+      id = m.gameType === 'blackjack' ? 'blackjack' : 'roulette';
+      label = id === 'blackjack' ? '🂡 Blackjack' : '🎡 Roulette';
+      stake = () => m._validStake();
+    } else if (open(slotModal)) {
+      m = slotModal;
+      id = 'slot';
+      label = '🎰 Slot Friggitora';
+      stake = () => m._validStake();
+    } else if (open(pokerModal) && pokerModal.engine) {
+      m = pokerModal;
+      id = 'poker';
+      label = '♠️ BeròStars Poker';
+      stake = () => Math.max(m.engine.bigBlind, Math.round(m.engine.buyIn / 10));
+    } else if (open(consoleGameModal) && consoleGameModal.consoleId === 'aviator') {
+      m = consoleGameModal;
+      id = 'aviator';
+      label = '✈️ Aviator';
+      const t = AVIATOR_RULES.autoTargets.filter((v) => v >= 1.5);
+      option = { label: 'Ogni aereo incassa a', values: t, labels: t.map((v) => `${String(v).replace('.', ',')}x`), def: 2 };
+    } else if (open(royalGamesModal) && ROYAL[royalGamesModal.view]) {
+      m = royalGamesModal;
+      id = `royal-${m.view}`;
+      label = ROYAL[m.view];
+    } else if (open(capoStakeModal) && CAPO[capoStakeModal.view]) {
+      m = capoStakeModal;
+      id = `capo-${m.view}`;
+      label = CAPO[m.view];
+    } else if (open(winterGamesModal) && winterGamesModal.view === 'tower') {
+      m = winterGamesModal;
+      id = 'tower';
+      label = '🚜 Torre di Bancali';
+      option = { label: 'Incassa al piano', values: [3, 4, 6, 8, 10], labels: ['3°', '4°', '6°', '8°', '10°'], def: AUTO_BOT.towerStopAt };
+    }
+    if (!m || !id) return null;
+    return {
+      id,
+      label,
+      kind: m.autoKind(),
+      root: m.root,
+      stake,
+      option,
+      ready: () => m.autoReady(),
+      play: (opt) => m.autoPlay(opt),
+      busy: () => m.autoBusy(),
+      step: m.autoStep ? (opt) => m.autoStep(opt) : null,
+      wealth: m.autoWealth ? () => m.autoWealth() : null,
+      canStart: () => {
+        if (gameState.isJuventusMatchActive?.()) return 'C’è la partita della Juve.';
+        if (gameState.dayPhase === 'MORNING') return 'Prima finisci la mattina.';
+        if (id === 'poker' && !(m.engine?.getHuman().stack > 0)) return 'Fiches finite: torna alla cassa.';
+        return m.canAutoStart?.() || null;
+      },
+      onStart: () => m.autoStart?.(),
+      onStop: () => m.autoStop?.(),
+      stepMs: id === 'darts' ? 380 : id === 'poker' ? 650 : id === 'briscola' ? 900 : id === 'tower' ? 700 : id === 'mines' ? 450 : 300,
+    };
+  }
+
+  // 🤖 Gioco automatico e ⚡ Raffica su tutti i giochi (v5.62.0).
+  new AutoPlay(gameState, resolveAutoGame);
   // v5.59.0: eventi della nuova vita, Juventus del Berò, Simulatore di Guida, Commando Versilia
   storyEventModal = new StoryEventModal(modalContainer, gameState, {
     onOpen: () => {

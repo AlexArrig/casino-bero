@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.61.0';
+export const APP_VERSION = '5.62.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.61.0',
+    version: '5.62.0',
     tag: 'ATTUALE',
+    title: '🤖 Gioco automatico e ⚡ Raffica su tutti i giochi',
+    changes: [
+      '🤖 Briscola, Calcio Balilla, Freccette, Poker, Blackjack, Padella Bomba e Torre di Bancali hanno il pulsante "🤖 Auto" nell’intestazione: un bot gioca al posto tuo come un giocatore medio, un po’ meno bravo di chi gioca bene a mano.',
+      '⚡ Tutti gli altri giochi hanno la "⚡ Raffica": Slot, Roulette, Plinko, Dadi, Corsa, Aviator, Slot del Re, Roulette Imperiale, Banco del Re, Dice, Limbo e Keno ripartono da soli con la puntata scelta.',
+      '🎛️ Scegli quante partite (5, 10, 25 o 50) e quando fermarti se perdi (5, 10 o 25 puntate, o mai). Nella Padella scegli dopo quante padelle incassare, nella Torre a che piano, in Aviator a che moltiplicatore incassa ogni aereo.',
+      '🛑 Si ferma da solo con un colpaccio, all’ora di dormire, col saldo finito o chiudendo il gioco, e alla fine mostra il risultato. Ogni partita costa i suoi minuti e conta per rank, missioni e Record come sempre.',
+      '🃏 La Briscola automatica non prende il bonus di abilità della Briscola: resta un premio per chi la gioca a mano.',
+      '🎯 Freccette senza mal di polso: mira col mouse e tira con Spazio, oppure tieni premuto e lascia per tirare.',
+    ],
+  },
+  {
+    version: '5.61.0',
     title: '📞 Il Capo della Serra ti tiene d’occhio',
     changes: [
       '📞 Il Sospetto del Babbo non c’è più: al suo posto il Sospetto del Capo della Serra (0–100), che si vede nel mattino e nella Carriera. Tutti ripartono da 20.',

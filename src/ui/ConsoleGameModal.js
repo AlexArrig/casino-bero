@@ -167,7 +167,44 @@ export class ConsoleGameModal {
     registerGameSheet(this.root);
   }
 
+  // --- ⚡ Raffica (v5.62.0): solo Aviator, con l'incasso automatico scelto nel pannello -------
+  autoKind() {
+    return 'raffica';
+  }
+
+  _autoBtn() {
+    if (this.consoleId !== 'aviator') return null;
+    const btn = this.root?.querySelector('[data-action="fly"], [data-action="replay"]');
+    return btn && !btn.disabled ? btn : null;
+  }
+
+  autoReady() {
+    return !this._avBusy && Boolean(this._autoBtn());
+  }
+
+  autoPlay(target) {
+    this._avAutoOverride = target || 2;
+    const btn = this._autoBtn();
+    if (!btn) return false;
+    btn.click();
+    // "Rigioca subito" ridisegna il gioco: il volo parte al giro dopo con il pulsante Decolla.
+    if (btn.dataset.action === 'replay') {
+      const fly = this._autoBtn();
+      if (fly?.dataset.action === 'fly') fly.click();
+    }
+    return Boolean(this._avBusy);
+  }
+
+  autoBusy() {
+    return Boolean(this._avBusy);
+  }
+
+  autoStop() {
+    this._avAutoOverride = null;
+  }
+
   open(consoleId, { royal = false } = {}) {
+    this._avBusy = false;
     this._stopLoops();
     this.royal = Boolean(royal) && this.gameState.isCapoActive?.();
     // Aviator è un gioco fisso: lo Steam Deck lo apre ovunque, senza limite giornaliero.
@@ -724,6 +761,7 @@ export class ConsoleGameModal {
     let nPlanes = Math.max(1, Math.min(maxPlanes, Number(readAviatorPref(planesKey, maxPlanes)) || maxPlanes));
     const savedAuto = readAviatorPref(AVIATOR_AUTO_KEY, []);
     const autos = Array.from({ length: AVIATOR_COLORS.length }, (_, i) => {
+      if (this._avAutoOverride) return this._avAutoOverride; // v5.62.0: Raffica, incasso scelto nel pannello
       const v = Number(Array.isArray(savedAuto) ? savedAuto[i] : 0);
       return AVIATOR_RULES.autoTargets.includes(v) ? v : 0;
     });
@@ -848,6 +886,7 @@ export class ConsoleGameModal {
 
       const finish = () => {
         flying = false;
+        this._avBusy = false;
         this._stopLoops();
         for (const p of planes) pushAviatorHistory(Math.min(MAX_AVIATOR_MULT, p.crash));
         const cashed = planes.filter((p) => p.cashedAt);
@@ -903,6 +942,7 @@ export class ConsoleGameModal {
         const n = nPlanes;
         if (this.stake > 0 && !this.gameState.canAfford(this.stake * n)) return;
         const flight = aviatorFlight(Math.random, rank, n, { royal });
+        this._avBusy = true;
         gold = flight.gold;
         crown = Boolean(flight.crown);
         planes = flight.crashes.map((crash, i) => ({ crash, auto: autos[i] || 0, cashedAt: 0, crashed: false, crashTs: 0 }));

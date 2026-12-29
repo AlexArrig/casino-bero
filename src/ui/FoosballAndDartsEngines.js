@@ -2,6 +2,7 @@
 // 1) Calcio Balilla del Bar (Biliardino 1v1 al meglio dei 3 gol)
 // 2) Freccette da Bar (Bersaglio 20 spicchi + Tripli/Doppi/Bullseye, 3 frecce)
 
+import { foosPilotStep } from '../game/AutoBots.js';
 import { DARTS_AIM, foosballMode } from '../game/GameBalance.js';
 
 /** Ondeggiamento del mirino delle Freccette dopo `ms` millisecondi (in raggi del bersaglio). */
@@ -77,6 +78,7 @@ export class FoosballTableEngine {
   }
 
   _handlePointer(ev) {
+    if (this.autoPilot) return; // v5.62.0: col Gioco automatico le stecche le muove il bot
     const rect = this.canvas.getBoundingClientRect();
     const ny = (ev.clientY - rect.top) / Math.max(1, rect.height);
     this._playerY = Math.max(0.14, Math.min(0.86, ny));
@@ -140,6 +142,8 @@ export class FoosballTableEngine {
 
   _step(dt, now) {
     if (!this._running) return;
+    // v5.62.0: Gioco automatico, il giocatore medio muove le stecche rosse (AutoBots.foosPilotStep)
+    if (this.autoPilot && foosPilotStep(this.autoPilot, this, dt, now)) this.kick();
     if (this._keys.up) this._playerY = Math.max(0.14, this._playerY - dt * 0.92);
     if (this._keys.down) this._playerY = Math.min(0.86, this._playerY + dt * 0.92);
     if (this._playerKick > 0) this._playerKick = Math.max(0, this._playerKick - dt);
@@ -417,15 +421,21 @@ export class DartsBoardEngine {
     // Rank: il mirino oscilla meno a ogni rank (dartsSwayScale).
     this.swayScale = 1;
 
-    // Mouse: il mirino segue il puntatore e si tira col clic.
-    // Dito: si mira trascinando e si tira sollevando il dito.
+    // v5.62.0, tiro che non stanca il polso: si tiene premuto per mirare e si tira lasciando
+    // (mouse e dito), oppure si mira col mouse e si tira con Spazio.
     canvas.style.touchAction = 'none';
     this._onPointerMove = (e) => this._setPointer(e);
     this._onPointerDown = (e) => {
       this._setPointer(e);
-      if (e.pointerType === 'mouse') this.throwDart();
-      else this._touchAiming = true;
+      this._touchAiming = true;
     };
+    this._onKeyDown = (e) => {
+      if (e.code !== 'Space' || e.repeat || !this._active || !this.canvas.isConnected) return;
+      if (e.target?.closest?.('input, textarea, select')) return;
+      e.preventDefault();
+      this.throwDart();
+    };
+    window.addEventListener('keydown', this._onKeyDown);
     this._onPointerUp = (e) => {
       if (!this._touchAiming) return;
       this._touchAiming = false;
@@ -615,6 +625,7 @@ export class DartsBoardEngine {
       this.canvas.removeEventListener('pointerdown', this._onPointerDown);
       this.canvas.removeEventListener('pointermove', this._onPointerMove);
       this.canvas.removeEventListener('pointerup', this._onPointerUp);
+      window.removeEventListener('keydown', this._onKeyDown);
     }
   }
 }

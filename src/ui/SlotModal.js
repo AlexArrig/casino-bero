@@ -97,6 +97,32 @@ export class SlotModal {
     this.render();
   }
 
+  // --- ⚡ Raffica (v5.62.0) ---------------------------------------------------------------
+  autoKind() {
+    return 'raffica';
+  }
+
+  autoReady() {
+    if (this._spinning) return false;
+    const btn = this.root?.querySelector('[data-action="spin"]');
+    return Boolean(btn && !btn.disabled);
+  }
+
+  autoPlay() {
+    const btn = this.root?.querySelector('[data-action="spin"]');
+    if (!btn || btn.disabled) return false;
+    btn.click();
+    return true;
+  }
+
+  autoBusy() {
+    return Boolean(this._spinning);
+  }
+
+  autoStep() {
+    this.root?.querySelector('[data-action="skip"]')?.click();
+  }
+
   close() {
     if (this._spinning && (this._pendingRes || this._pendingBatch)) {
       this._finishSpinNow(false);

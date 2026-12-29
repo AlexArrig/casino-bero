@@ -102,6 +102,33 @@ export class CapoStakeModal {
     });
   }
 
+  // --- ⚡ Raffica (v5.62.0): una giocata alla volta con le scelte del tavolo ------------------
+  autoKind() {
+    return 'raffica';
+  }
+
+  autoReady() {
+    if (this._busy) return false;
+    const btn = this.root?.querySelector('[data-action="play"]');
+    return Boolean(btn && !btn.disabled);
+  }
+
+  autoPlay() {
+    if (this.view === 'keno' && !this.keno.picks.length) return false;
+    const btn = this.root?.querySelector('[data-action="play"]');
+    if (!btn || btn.disabled) return false;
+    btn.click();
+    return true;
+  }
+
+  autoBusy() {
+    return Boolean(this._busy);
+  }
+
+  canAutoStart() {
+    return this.view === 'keno' && !this.keno.picks.length ? 'Scegli prima i vasi del Keno.' : null;
+  }
+
   open(view = 'dice') {
     this.view = TITLES[view] ? view : 'dice';
     this.isOpen = true;

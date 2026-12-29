@@ -1,3 +1,4 @@
+import { AUTO_BOT, towerAutoAim } from '../game/AutoBots.js';
 import { fitGameSheet, registerGameSheet } from './GameSheetFit.js';
 import { KING_BANK, PALLET_TOWER, palletDrop, palletSpeed } from '../game/GameBalance.js';
 import { handTotal } from '../game/KingBankEngine.js';
@@ -112,6 +113,41 @@ export class WinterGamesModal {
     const win = res.delta > 0;
     const delta = res.delta >= 0 ? `+${formatNum(res.delta)} € netti` : `${formatNum(res.delta)} €`;
     return `<div class="result-banner ${win ? 'win' : res.delta === 0 ? '' : 'loss'}"><div class="result-title">${win ? '🎉' : res.delta === 0 ? '🤝' : '💥'} ${delta}</div><div class="result-quote">${text}</div>${extra}</div>`;
+  }
+
+  // --- 🤖 Gioco automatico (v5.62.0): appoggia con l'errore del giocatore medio -------------
+  autoKind() {
+    return 'auto';
+  }
+
+  autoReady() {
+    if (this.view !== 'tower' || this.autoBusy()) return false;
+    const btn = this.root?.querySelector('[data-action="tower-start"]');
+    return Boolean(btn && !btn.disabled);
+  }
+
+  autoPlay() {
+    const btn = this.root?.querySelector('[data-action="tower-start"]');
+    if (!btn || btn.disabled) return false;
+    btn.click();
+    return Boolean(this._tower);
+  }
+
+  autoBusy() {
+    return Boolean(this.view === 'tower' && this._tower && !this._tower.settled);
+  }
+
+  /** stopAt = piano a cui incassare. Il bancale si appoggia dove il bot sbaglia di poco il centro. */
+  autoStep(stopAt) {
+    const tw = this._tower;
+    if (!tw || tw.over || tw.falling) return;
+    if (tw.floor >= (stopAt || AUTO_BOT.towerStopAt)) {
+      this._cashTower();
+      return;
+    }
+    const top = tw.stack[tw.stack.length - 1];
+    tw.pos = Math.max(-PALLET_TOWER.sweep, Math.min(PALLET_TOWER.sweep, towerAutoAim(top, palletSpeed(tw.floor))));
+    this._dropPallet();
   }
 
   // --- 🚜 Torre di Bancali -----------------------------------------------------

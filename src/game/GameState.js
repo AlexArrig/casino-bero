@@ -2096,11 +2096,12 @@ export class GameState {
   }
 
   /** Vincite di un gioco col rank: Mercoldì × rank (il bonus di progressione vale sulla parte del rank). */
-  getGameWinMultiplier(key, mode, rank = this.getGameRank(key)) {
+  getGameWinMultiplier(key, mode, rank = this.getGameRank(key), { noSkillBonus = false } = {}) {
     return (
       this.getMercoldiMultiplier() *
       rankWinMultiplier(key, rank, {
         mode,
+        noSkillBonus,
         progression: minigameWinMultiplier(this.getEffortMultiplier()),
       })
     );

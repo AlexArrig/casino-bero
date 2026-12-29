@@ -86,6 +86,7 @@ import {
 import { playKingBankRound, kingBankPayout, dealGuestHand, finishGuestHand, guestBasicHits, drawBankCard, handTotal } from '../src/game/KingBankEngine.js';
 import { DartsBoardEngine, FoosballTableEngine, dartsScatter, dartsSway } from '../src/ui/FoosballAndDartsEngines.js';
 import { PokerEngine, evaluateBestHand, estimatePreflopStrength } from '../src/game/PokerEngine.js';
+import { AUTO_BOT, pokerAutoDecision } from '../src/game/AutoBots.js';
 
 // Quote e tempi vengono da src/game/GameBalance.js (la stessa fonte del gioco).
 const PLINKO_MODES = Object.fromEntries(Object.entries(PLINKO_CFG).map(([k, m]) => [k, m.slots]));
@@ -375,6 +376,7 @@ const DARTS_PROFILES = {
   novizio: { tx: 0, ty: 0, mouse: 0.12, waitSigma: null },
   medio: { tx: 0, ty: -0.575, mouse: 0.04, waitSigma: null },
   bravo: { tx: 0, ty: -0.575, mouse: 0.02, waitSigma: 40 },
+  auto: { ...AUTO_BOT.darts, waitSigma: null }, // 🤖 Gioco automatico (v5.62.0)
 };
 function dartsThrow(skillId) {
   const p = DARTS_PROFILES[skillId];
@@ -556,14 +558,8 @@ const pokerStrength = (e, p) => {
 };
 const POKER_STYLES = {
   novizio: () => (e, p, toCall) => (toCall === 0 ? ['check'] : ['call']), // vede sempre
-  medio: () => (e, p, toCall) => {
-    const st = pokerStrength(e, p);
-    const potOdds = toCall / Math.max(1, e.pot + toCall);
-    if (toCall === 0) return st > 0.7 ? ['raise', p.betThisStreet + Math.max(e.bigBlind * 2, Math.round(e.pot * 0.6))] : ['check'];
-    if (st > 0.82) return ['raise', e.currentBet + Math.max(e.minRaise, Math.round(e.pot * 0.6))];
-    if (st >= Math.max(0.45, potOdds + 0.1) || toCall <= e.bigBlind / 2) return ['call'];
-    return ['fold'];
-  },
+  // Il medio è lo stesso bot del Gioco automatico (AutoBots.pokerAutoDecision, v5.62.0).
+  medio: () => pokerAutoDecision,
   bravo: () => (e, p, toCall) => {
     const st = pokerStrength(e, p);
     const potOdds = toCall / Math.max(1, e.pot + toCall);
@@ -637,7 +633,7 @@ const RANK_OF = {
   briscolaFast: ['briscola', 'fast'],
   ipScratch: ['scratch'],
 };
-const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true, target: targetOverride } = {}) => {
+const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true, target: targetOverride, noSkillBonus = false } = {}) => {
   const { rtp, note = '' } = typeof res === 'number' ? { rtp: res } : res;
   const min = minutes ?? GAME_MINUTES[key];
   const sec = seconds ?? REAL_SECONDS[key];
@@ -647,7 +643,7 @@ const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true
   // rank fullModelRank restano su tableRtp (più larghi di così non rendono di più).
   const target = targetOverride ?? (inModel ? tableRtp(min) : null);
   const atRank = (rank, progression = 1) =>
-    bonus ? `${(rtp * rankWinMultiplier(rankKey, rank, { mode: rankMode, progression }) * 100).toFixed(0)}%` : '—';
+    bonus ? `${(rtp * rankWinMultiplier(rankKey, rank, { mode: rankMode, progression, noSkillBonus }) * 100).toFixed(0)}%` : '—';
   const off = target != null && Math.abs(rtp - target) > TOLERANCE;
   if (off) outOfRange += 1;
   rows.push({
@@ -660,7 +656,7 @@ const add = (key, variant, res, { minutes, seconds, inModel = true, bonus = true
     'rank 1': atRank(1),
     [`rank ${RANK_RULES.fullModelRank}`]: bonus ? atRank(RANK_RULES.fullModelRank) : `${(rtp * 100).toFixed(0)}%`,
     'netto/min rank 5': min
-      ? `${((((bonus ? rtp * rankWinMultiplier(rankKey, RANK_RULES.fullModelRank, { mode: rankMode }) : rtp) - 1) / min) * 100).toFixed(2)}%`
+      ? `${((((bonus ? rtp * rankWinMultiplier(rankKey, RANK_RULES.fullModelRank, { mode: rankMode, noSkillBonus }) : rtp) - 1) / min) * 100).toFixed(2)}%`
       : '—',
     'rank 10': atRank(10),
     'rank 10 TOP': atRank(10, PROFILES[2].mult),
@@ -688,6 +684,21 @@ for (const sk of Object.keys(SKILLS)) add('darts', sk, dartsRtp(sk), { seconds: 
 for (const st of Object.keys(POKER_STYLES)) add('poker', st, pokerRtp(st), { seconds: '—', inModel: st === 'medio', bonus: false, target: st === 'medio' ? POKER_RULES.targetRtpRank5 : undefined });
 add('poker', 'medio · rank 1', pokerRtp('medio', 1), { seconds: '—', bonus: false, target: POKER_RULES.targetRtpRank1 });
 add('poker', 'medio · rank 10', pokerRtp('medio', 10), { seconds: '—', inModel: false, bonus: false });
+// 🤖 Gioco automatico (v5.62.0): i bot di AutoBots.js, di riferimento (fuori modello).
+// Devono rendere un pelo meno del medio; la Briscola automatica non prende il bonus di abilità.
+{
+  const autoFoos = () => {
+    const games = Math.max(3000, Math.floor(N / 50));
+    let wins = 0;
+    for (let g = 0; g < games; g += 1) if (foosballMatch(AUTO_BOT.foos).won) wins += 1;
+    return { rtp: (wins / games) * foosballMode('medium').mult, note: `vittorie ${Math.round((wins / games) * 100)}%` };
+  };
+  add('foosball', '🤖 auto', autoFoos(), { seconds: '—', inModel: false });
+  add('darts', '🤖 auto', dartsRtp('auto'), { seconds: '—', inModel: false });
+  add('briscolaClassic', '🤖 auto (senza bonus abilità)', briscolaRtp(false), { inModel: false, noSkillBonus: true });
+  add('briscolaFast', '🤖 auto (senza bonus abilità)', briscolaRtp(true), { inModel: false, noSkillBonus: true });
+  add('mines', `🤖 auto, 3 bombe, incassa a ${AUTO_BOT.minesCashAt}`, minesRtp(3, AUTO_BOT.minesCashAt), { inModel: false });
+}
 // Volo d'Oro (v5.33.0, rifatto in v5.45.3): ogni aereo supera goldMin e poi vola come un volo
 // normale, quindi nei Voli d'Oro rende min(c, goldMin) qualunque sia il punto d'incasso c.
 // Obiettivo = tavolo nei voli normali + min(c, goldMin) nei Voli d'Oro.
@@ -720,7 +731,7 @@ const gaussFw = () => {
   add('kingBank', 'ospite della Corte (strategia semplice)', { rtp: won / N }, { seconds: '—', bonus: false });
 }
 // Torre di Bancali: errore di mira (secondi) del novizio / medio / bravo; incassa al piano k.
-const TOWER_SKILLS = { novizio: 0.08, medio: 0.055, bravo: 0.035 };
+const TOWER_SKILLS = { novizio: 0.08, medio: 0.055, bravo: 0.035, '🤖 auto': AUTO_BOT.towerAimSec };
 for (const [sk, sd] of Object.entries(TOWER_SKILLS)) {
   for (const stop of [1, 6, 9]) {
     let won = 0;
@@ -750,9 +761,11 @@ for (const [t, over] of [[50, true], [90, true], [10, false], [2, true]]) {
   add('capoDice', `soglia ${t} ${over ? 'sopra' : 'sotto'} (×${mult})`, { rtp: won / N }, { seconds: '—', bonus: false });
 }
 for (const x of [1.5, 2, 10, 100]) {
+  // Obiettivi alti escono di rado: più lanci, sennò lo scarto è solo campionamento.
+  const runs = N * Math.max(1, Math.round(x / 10));
   let won = 0;
-  for (let i = 0; i < N; i += 1) if (capoLimboResult(rand) >= x) won += x;
-  add('limbo', `obiettivo ×${x}`, { rtp: won / N }, { seconds: '—', bonus: false });
+  for (let i = 0; i < runs; i += 1) if (capoLimboResult(rand) >= x) won += x;
+  add('limbo', `obiettivo ×${x}`, { rtp: won / runs }, { seconds: '—', bonus: false });
 }
 for (const [picks, risk] of [[1, 'low'], [5, 'medium'], [8, 'low'], [10, 'high']]) {
   const pays = capoKenoPays(picks, risk);

@@ -26,6 +26,7 @@ import {
 } from '../game/GameBalance.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { refreshBalanceChips } from './BalanceChip.js';
+import { AUTO_BOT, briscolaAutoPick, createFoosPilot, dartsAutoTarget, minesAutoNext } from '../game/AutoBots.js';
 
 const BAR_STAKE_KEY = 'casino_bero_bar_stake_v2';
 
@@ -303,7 +304,9 @@ export class BarGamesModal {
   _payoutWin(rawAmount, isBig = false, mode) {
     const gs = this.gameState;
     // Vincite col rank del gioco aperto (Mercoldì e bonus di progressione inclusi).
-    const mult = gs.getGameWinMultiplier(this.gameType, mode);
+    // Gioco automatico: la Briscola senza il bonus di abilità (v5.62.0).
+    const noSkillBonus = Boolean(this._autoActive && this.gameType === 'briscola');
+    const mult = gs.getGameWinMultiplier(this.gameType, mode, undefined, { noSkillBonus });
     const boosted = gs.applyPatronWinBoost(Math.max(1, Math.round(rawAmount * mult)), {
       isCasinoGame: true,
     });
@@ -314,6 +317,90 @@ export class BarGamesModal {
     gs.emitSound(isBig || boosted.isCrit ? 'jackpot' : 'win');
     if (isBig || boosted.isCrit) gs.emitConfetti();
     return payout;
+  }
+
+  // --- 🤖 Autoplay (v5.62.0): comandi usati da AutoPlayGames.js ---------------------------
+  /** Pulsante che fa partire una partita del gioco aperto. */
+  _autoPlayAction() {
+    return {
+      darts: 'darts-start',
+      foosball: 'foos-start',
+      briscola: 'brisc-start',
+      mines: 'mines-start',
+      plinko: 'plinko-drop',
+      dice: 'dice-roll',
+      race: 'race-start',
+    }[this.gameType];
+  }
+
+  autoKind() {
+    return ['darts', 'foosball', 'briscola', 'mines'].includes(this.gameType) ? 'auto' : 'raffica';
+  }
+
+  autoReady() {
+    if (this._viewMode === 'records' || this._isBusy()) return false;
+    const btn = this.root?.querySelector(`[data-action="${this._autoPlayAction()}"]`);
+    return Boolean(btn && !btn.disabled);
+  }
+
+  autoPlay() {
+    const btn = this.root?.querySelector(`[data-action="${this._autoPlayAction()}"]`);
+    if (!btn || btn.disabled) return false;
+    btn.click();
+    return true;
+  }
+
+  autoBusy() {
+    return this._isBusy();
+  }
+
+  /** Una mossa del bot durante la partita. opt = casella a cui incassare (Padella). */
+  autoStep(opt) {
+    if (this.gameType === 'darts') {
+      const d = this._darts;
+      const eng = this._dartsEngine;
+      if (!d.active || !eng || d.darts.length >= 3) return;
+      // Prima punta il mirino, al passo dopo tira (il mirino oscilla davvero, come a mano).
+      if (!this._autoAimed) {
+        const t = dartsAutoTarget();
+        eng._pointer.nx = t.nx;
+        eng._pointer.ny = t.ny;
+        this._autoAimed = true;
+      } else {
+        this._autoAimed = false;
+        eng.throwDart();
+      }
+      return;
+    }
+    if (this.gameType === 'foosball') {
+      const eng = this._foosballEngine;
+      if (eng && !eng.autoPilot) eng.autoPilot = createFoosPilot(AUTO_BOT.foos);
+      return;
+    }
+    if (this.gameType === 'briscola') {
+      const b = this._briscola;
+      if (!b.active || b.turn !== 'player' || !b.playerHand.length) return;
+      const idx = briscolaAutoPick(b.playerHand, b.table?.aiCard || null, b.briscolaCard.suit, doesSecondBeatFirst);
+      this._playBriscolaCard(Math.max(0, idx));
+      return;
+    }
+    if (this.gameType === 'mines') {
+      const m = this._mines;
+      if (!m.active) return;
+      const next = minesAutoNext(m, opt || AUTO_BOT.minesCashAt);
+      if (next < 0) this._cashoutMines();
+      else this._pickMinesCell(next);
+    }
+  }
+
+  autoStart() {
+    this._autoActive = true;
+  }
+
+  autoStop() {
+    this._autoActive = false;
+    this._autoAimed = false;
+    if (this._foosballEngine) this._foosballEngine.autoPilot = null;
   }
 
   _isBusy() {
@@ -1941,7 +2028,7 @@ export class BarGamesModal {
       <button type="button" class="btn-primary" data-action="darts-throw" ${left > 0 ? '' : 'disabled'}>
         🎯 LANCIA FRECCIA (${3 - left + 1}/3)!
       </button>
-      <div class="morning-subcard briscola-log-bar" data-ref="dartsLog">${d.lastHit || 'Muovi il mouse sul bersaglio e clicca per tirare!'}</div>
+      <div class="morning-subcard briscola-log-bar" data-ref="dartsLog">${d.lastHit || 'Mira col mouse e tira con Spazio, oppure tieni premuto e lascia per tirare!'}</div>
       <div class="briscola-stage-wrap">
         <canvas class="darts-canvas" data-ref="dartsCanvas"></canvas>
       </div>

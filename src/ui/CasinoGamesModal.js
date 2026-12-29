@@ -104,6 +104,7 @@ function scoreHand(cards) {
 
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { blackjackAutoHit } from '../game/AutoBots.js';
 
 export class CasinoGamesModal {
   /**
@@ -186,6 +187,48 @@ export class CasinoGamesModal {
         // ignore
       }
     }
+  }
+
+  // --- 🤖 Autoplay (v5.62.0) ---------------------------------------------------------
+  autoKind() {
+    return this.gameType === 'blackjack' ? 'auto' : 'raffica';
+  }
+
+  _autoBtn() {
+    if (this._showRecords) return null;
+    const sel = this.gameType === 'blackjack' ? '[data-action="bj-again"], [data-action="bj-deal"]' : '[data-action="spin"]';
+    const btn = this.root?.querySelector(sel);
+    return btn && !btn.disabled ? btn : null;
+  }
+
+  autoReady() {
+    return !this.autoBusy() && Boolean(this._autoBtn());
+  }
+
+  autoPlay() {
+    const btn = this._autoBtn();
+    if (!btn) return false;
+    btn.click();
+    return true;
+  }
+
+  autoBusy() {
+    if (this.gameType === 'blackjack') return Boolean(this._bj && !this._bj.done);
+    return Boolean(this._spinState);
+  }
+
+  autoStep() {
+    if (this.gameType !== 'blackjack') {
+      this.root?.querySelector('[data-action="skip-spin"]')?.click();
+      return;
+    }
+    const bj = this._bj;
+    if (!bj || bj.done) return;
+    const h = bj.hands[bj.active];
+    if (!h) return;
+    const up = bj.dealer[0]?.val ?? 10;
+    const act = blackjackAutoHit(scoreHand(h.cards), up) ? 'bj-hit' : 'bj-stand';
+    this.root?.querySelector(`[data-action="${act}"]`)?.click();
   }
 
   close() {

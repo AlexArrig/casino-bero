@@ -7552,3 +7552,22 @@ button.excuse-card { cursor: pointer; }
 .npc-seg.full > div { background: linear-gradient(90deg, #f59e0b, #ffd54f); }
 .npc-seg > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
 .npc-next-perk { font-size: 0.78rem; color: #a3e635; }
+
+/* 🤖 Gioco automatico e ⚡ Raffica (v5.62.0) */
+.autoplay-btn { border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.14); color: #fde68a; border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 0.82em; cursor: pointer; white-space: nowrap; }
+.autoplay-btn:hover { background: rgba(250, 204, 21, 0.26); }
+.autoplay-btn.running { border-color: rgba(248, 113, 113, 0.7); background: rgba(248, 113, 113, 0.2); color: #fecaca; animation: ap-pulse 1.2s ease-in-out infinite; }
+@keyframes ap-pulse { 50% { box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.18); } }
+.autoplay-panel { position: fixed; right: 16px; top: 72px; z-index: 4000; width: min(340px, calc(100vw - 24px)); background: rgba(15, 23, 42, 0.97); border: 1px solid rgba(250, 204, 21, 0.45); border-radius: 14px; padding: 12px 14px; color: #f1f5f9; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.autoplay-panel.hidden { display: none; }
+.autoplay-panel.running { top: auto; bottom: 16px; border-color: rgba(74, 222, 128, 0.5); }
+.autoplay-panel .ap-label { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; font-weight: 700; }
+.autoplay-panel .ap-note { font-size: 0.82em; color: #cbd5e1; line-height: 1.35; }
+.autoplay-panel .stake-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.autoplay-panel .stake-row > .stake-btn { flex: 1 1 0; min-width: 0; padding: 6px 4px; }
+.autoplay-panel .ap-actions { display: flex; gap: 8px; }
+.autoplay-panel .ap-actions > button { flex: 1; }
+.autoplay-panel .ap-up { color: #4ade80; }
+.autoplay-panel .ap-down { color: #f87171; }
+.autoplay-panel .ap-why { color: #fde68a; font-size: 0.85em; }
+@media (pointer: coarse) { .autoplay-panel { top: auto; bottom: 12px; right: 12px; } }

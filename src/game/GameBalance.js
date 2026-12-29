@@ -757,13 +757,13 @@ export function rankFromXp(key, xp, maxRank) {
 }
 
 /** Ritorno obiettivo di un gioco al rank pieno: modello a tempo + bonus del gioco. */
-export function gameTargetRtp(key, mode) {
-  return targetRtp(rankGameMinutes(key, mode)) + (RTP_BONUS[key] || 0);
+export function gameTargetRtp(key, mode, { noSkillBonus = false } = {}) {
+  return targetRtp(rankGameMinutes(key, mode)) + (noSkillBonus ? 0 : RTP_BONUS[key] || 0);
 }
 
 /** Ritorno medio del gioco al rank dato, senza bonus di progressione. */
-export function rankRtp(key, rank, mode) {
-  const target = gameTargetRtp(key, mode);
+export function rankRtp(key, rank, mode, opts) {
+  const target = gameTargetRtp(key, mode, opts);
   const t = (Math.max(1, rank) - 1) / (RANK_RULES.fullModelRank - 1);
   const step = target - RANK_RULES.rank1Rtp;
   if (t <= 1) return RANK_RULES.rank1Rtp + step * t;
@@ -775,14 +775,15 @@ export function rankRtp(key, rank, mode) {
  * progression = minigameWinMultiplier(effort): sopra 1 moltiplica solo il guadagno
  * dato dai rank, sotto 1 (malus) riduce tutto.
  */
-export function rankWinMultiplier(key, rank, { mode, progression = 1 } = {}) {
+export function rankWinMultiplier(key, rank, { mode, progression = 1, noSkillBonus = false } = {}) {
   // Freccette: il rank rende il mirino più fermo (dartsSwayScale) invece di alzare le quote.
   if (key === 'darts') return 1;
   // Balilla Facile: quota fissa, il rank non la cambia.
   if (key === 'foosball' && mode === 'easy') return 1;
   const target = tableRtp(rankGameMinutes(key, mode));
   const base = RANK_RULES.rank1Rtp;
-  const edge = rankRtp(key, rank, mode) - base;
+  // noSkillBonus (v5.62.0): col Gioco automatico la Briscola non prende il bonus di abilità (RTP_BONUS).
+  const edge = rankRtp(key, rank, mode, { noSkillBonus }) - base;
   const bonus = Math.max(1, progression);
   const malus = Math.min(1, progression);
   return ((base + edge * bonus) / target) * malus;

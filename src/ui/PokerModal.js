@@ -1,3 +1,4 @@
+import { pokerAutoDecision } from '../game/AutoBots.js';
 import { evaluateBestHand, PokerEngine, ROYAL_POKER_BOTS } from '../game/PokerEngine.js';
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { GAME_MINUTES, POKER_RULES, POKER_ROYAL, pokerBotShift, pokerLuckyEvery, pokerTables } from '../game/GameBalance.js';
@@ -144,6 +145,44 @@ export class PokerModal {
     this.gameState.emitSound('click');
     this.render();
     this._scheduleBotsIfNeeded();
+  }
+
+  // --- 🤖 Gioco automatico (v5.62.0): il giocatore medio del simulatore ------------------
+  autoKind() {
+    return 'auto';
+  }
+
+  autoReady() {
+    if (!this.engine || !this.engine.handOver || !this._celebratedHand) return false;
+    const btn = this.root?.querySelector('[data-action="next-hand"]');
+    return Boolean(btn && !btn.disabled);
+  }
+
+  autoPlay() {
+    const btn = this.root?.querySelector('[data-action="next-hand"]');
+    if (!btn || btn.disabled) return false;
+    btn.click();
+    return true;
+  }
+
+  autoBusy() {
+    return Boolean(this.engine && (!this.engine.handOver || !this._celebratedHand));
+  }
+
+  autoStep() {
+    const e = this.engine;
+    if (!e || e.handOver || !e.isHumanTurn()) return;
+    const p = e.getHuman();
+    const [type, amount] = pokerAutoDecision(e, p, e.getCallAmount(p));
+    if (!e.applyAction(0, type, amount)) e.applyAction(0, e.getCallAmount(p) === 0 ? 'check' : 'fold');
+    this.gameState.emitSound('click');
+    this.render();
+    this._scheduleBotsIfNeeded();
+  }
+
+  /** Il Poker si gioca con le fiches sul tavolo: il risultato conta saldo + fiches. */
+  autoWealth() {
+    return (Number(this.gameState.money) || 0) + (this.engine ? this.engine.getHuman().stack : 0);
   }
 
   _scheduleBotsIfNeeded() {

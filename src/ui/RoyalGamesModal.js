@@ -70,6 +70,32 @@ export class RoyalGamesModal {
     });
   }
 
+  // --- ⚡ Raffica (v5.62.0) ---------------------------------------------------------------
+  autoKind() {
+    return 'raffica';
+  }
+
+  _autoBtn() {
+    const act = { slot: 'slot-spin', roulette: 'rou-spin', bank: 'bank-deal' }[this.view];
+    const btn = this.root?.querySelector(`[data-action="${act}"]`);
+    return btn && !btn.disabled ? btn : null;
+  }
+
+  autoReady() {
+    return !this._busy && Boolean(this._autoBtn());
+  }
+
+  autoPlay() {
+    const btn = this._autoBtn();
+    if (!btn) return false;
+    btn.click();
+    return true;
+  }
+
+  autoBusy() {
+    return Boolean(this._busy);
+  }
+
   open(view = 'slot') {
     this.view = ['slot', 'roulette', 'bank'].includes(view) ? view : 'slot';
     this.isOpen = true;
