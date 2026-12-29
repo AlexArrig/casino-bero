@@ -74,80 +74,136 @@ function vibrate(pattern) {
 const RAIN_EMOJI = { potato: ['🍟', '🥔'], pizza: ['🍕'], flower: ['🌸', '🌼', '🌺', '🌷'] };
 let styleOf = () => ({ rain: 'coins', flame: 'classic', frame: 'none' });
 
+// v5.77.1: sprite offscreen 64×64 in cache (niente fillText/createRadialGradient nel loop a 60 FPS).
+const SPRITE_SIZE = 64;
+const spriteCache = new Map();
+
+function getEmojiSprite(emoji) {
+  let cv = spriteCache.get(emoji);
+  if (cv) return cv;
+  cv = document.createElement('canvas');
+  cv.width = SPRITE_SIZE;
+  cv.height = SPRITE_SIZE;
+  const g = cv.getContext('2d');
+  g.font = '46px system-ui, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(emoji, SPRITE_SIZE / 2, SPRITE_SIZE / 2 + 2);
+  spriteCache.set(emoji, cv);
+  return cv;
+}
+
+function getCoinSprite(withEuro) {
+  const key = withEuro ? '__coin_euro__' : '__coin_blank__';
+  let cv = spriteCache.get(key);
+  if (cv) return cv;
+  cv = document.createElement('canvas');
+  cv.width = SPRITE_SIZE;
+  cv.height = SPRITE_SIZE;
+  const g = cv.getContext('2d');
+  const cx = SPRITE_SIZE / 2;
+  const r = 26;
+  const grad = g.createRadialGradient(cx - r * 0.3, cx - r * 0.3, 2, cx, cx, r);
+  grad.addColorStop(0, '#fff7c2');
+  grad.addColorStop(0.45, '#facc15');
+  grad.addColorStop(1, '#a16207');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(cx, cx, r, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(120, 70, 0, 0.6)';
+  g.lineWidth = 3;
+  g.stroke();
+  if (withEuro) {
+    g.fillStyle = 'rgba(120, 70, 0, 0.78)';
+    g.font = 'bold 30px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('€', cx, cx + 2);
+  }
+  spriteCache.set(key, cv);
+  return cv;
+}
+
+let activeRain = null;
+
 function coinRain(count, ms) {
+  if (activeRain) {
+    cancelAnimationFrame(activeRain.raf);
+    activeRain.cv.remove();
+    activeRain = null;
+  }
   const emojis = RAIN_EMOJI[styleOf().rain] || null;
+  const emojiSprites = emojis ? emojis.map(getEmojiSprite) : null;
+  const coinFront = emojiSprites ? null : getCoinSprite(true);
+  const coinBlank = emojiSprites ? null : getCoinSprite(false);
+
   const cv = document.createElement('canvas');
   cv.className = 'winfx-coins';
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = window.innerWidth;
   const H = window.innerHeight;
-  cv.width = W * dpr;
-  cv.height = H * dpr;
+  cv.width = W;
+  cv.height = H;
   document.body.appendChild(cv);
   const ctx = cv.getContext('2d');
-  ctx.scale(dpr, dpr);
-  const coins = Array.from({ length: count }, () => ({
-    x: Math.random() * W,
-    y: -40 - Math.random() * H * 0.6,
-    vy: 260 + Math.random() * 320,
-    vx: (Math.random() - 0.5) * 80,
-    r: 9 + Math.random() * 9,
-    spin: Math.random() * Math.PI * 2,
-    vs: 5 + Math.random() * 7,
-    e: emojis ? emojis[Math.floor(Math.random() * emojis.length)] : null,
-  }));
+  const coins = Array.from({ length: count }, () => {
+    const r = 9 + Math.random() * 9;
+    const size = Math.round(r * (emojiSprites ? 2.8 : 2.3));
+    return {
+      x: Math.random() * W,
+      y: -40 - Math.random() * H * 0.6,
+      vy: 260 + Math.random() * 320,
+      vx: (Math.random() - 0.5) * 80,
+      size,
+      half: size * 0.5,
+      spin: Math.random() * Math.PI * 2,
+      vs: 5 + Math.random() * 7,
+      sprite: emojiSprites ? emojiSprites[Math.floor(Math.random() * emojiSprites.length)] : null,
+    };
+  });
+
   const start = performance.now();
   let last = start;
+  const state = { cv, raf: 0 };
+  activeRain = state;
+
   const frame = (now) => {
+    if (activeRain !== state) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const fade = Math.max(0, Math.min(1, (start + ms - now) / 500));
     ctx.globalAlpha = fade;
-    for (const c of coins) {
+    let visibleOrAbove = false;
+    for (let i = 0; i < coins.length; i += 1) {
+      const c = coins[i];
       c.vy += 420 * dt;
       c.y += c.vy * dt;
       c.x += c.vx * dt;
       c.spin += c.vs * dt;
-      if (c.e) {
-        ctx.save();
-        ctx.translate(c.x, c.y);
-        ctx.rotate(c.spin * 0.35);
-        ctx.font = `${Math.round(c.r * 2.4)}px system-ui, "Segoe UI Emoji", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(c.e, 0, 0);
-        ctx.restore();
-        continue;
+      if (c.y <= H + c.size) visibleOrAbove = true;
+      if (c.y < -c.size || c.y > H + c.size || c.x < -c.size || c.x > W + c.size) continue;
+      if (c.sprite) {
+        const a = c.spin * 0.35;
+        const cs = Math.cos(a);
+        const sn = Math.sin(a);
+        ctx.setTransform(cs, sn, -sn, cs, c.x, c.y);
+        ctx.drawImage(c.sprite, -c.half, -c.half, c.size, c.size);
+      } else {
+        const sx = Math.max(0.15, Math.abs(Math.cos(c.spin)));
+        ctx.setTransform(sx, 0, 0, 1, c.x, c.y);
+        ctx.drawImage(sx > 0.45 ? coinFront : coinBlank, -c.half, -c.half, c.size, c.size);
       }
-      const sx = Math.abs(Math.cos(c.spin));
-      ctx.save();
-      ctx.translate(c.x, c.y);
-      ctx.scale(Math.max(0.15, sx), 1);
-      const g = ctx.createRadialGradient(-c.r * 0.3, -c.r * 0.3, 1, 0, 0, c.r);
-      g.addColorStop(0, '#fff7c2');
-      g.addColorStop(0.45, '#facc15');
-      g.addColorStop(1, '#a16207');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, c.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(120, 70, 0, 0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      if (sx > 0.45) {
-        ctx.fillStyle = 'rgba(120, 70, 0, 0.75)';
-        ctx.font = `bold ${Math.round(c.r * 1.1)}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('€', 0, 1);
-      }
-      ctx.restore();
     }
-    if (now - start < ms) requestAnimationFrame(frame);
-    else cv.remove();
+    if (now - start < ms && visibleOrAbove) {
+      state.raf = requestAnimationFrame(frame);
+    } else {
+      cv.remove();
+      if (activeRain === state) activeRain = null;
+    }
   };
-  requestAnimationFrame(frame);
+  state.raf = requestAnimationFrame(frame);
 }
 
 // --- Effetti -------------------------------------------------------------------

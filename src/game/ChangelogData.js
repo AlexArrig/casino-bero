@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.77.0';
+export const APP_VERSION = '5.77.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.77.0',
+    version: '5.77.1',
     tag: 'ATTUALE',
+    title: '⚡ Pioggia di patate e monete fluida a 60 FPS',
+    changes: [
+      '🍟 Eliminato il lag della Pioggia di Patate (e di pizze, fiori e monete) nelle vincite Enormi e Leggendarie: gli sprite vengono pre-renderizzati una sola volta in memoria e disegnati con drawImage + culling fuori schermo invece di ri-rasterizzare 140 emoji a frame.',
+      '🧹 Le piogge di vincite ravvicinate non si impilano più su più canvas sovrapposti.',
+    ],
+  },
+  {
+    version: '5.77.0',
     title: '🧢 Il Billy, Lelito, Valerio e arrivi a sorpresa',
     changes: [
       '🧢 Michele ora si chiama "Il Billy" e corre per casa col suo cappellino blu in testa.',
