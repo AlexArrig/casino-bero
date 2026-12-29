@@ -37,7 +37,7 @@ export const PRESTIGE_TIERS = [
     perks: [
       '+40% permanente totale sulle vincite (un quinto nei minigiochi)',
       'Debuff Monty su Discord disattivato e Ferie x2 in serra (+0.50g/turno), guasti Jeep dimezzati',
-      'Ogni nuova run parte già con 1.500 € e le 👟 Scarpe da Corsa Turbo!',
+      'Ogni nuova run parte già con un bel gruzzolo e le 👟 Scarpe da Corsa Turbo!',
       'Il Mercoldì sale a 1.40x, il Venerdì diventa Mercoldì Bis (1.25x) e 1 indizio gratis al giorno sui pasti',
       'Vernice esclusiva Jeep Avenger 3D: ✨ Sabbia Diamante (gratis in Garage!)',
     ],
@@ -229,7 +229,7 @@ export const NPC_PROFILES = [
     xpPerLevel: 85,
     perks: [
       { lv: 2, text: "Caffè & Brioche all'IP GRATIS ogni giorno!" },
-      { lv: 3, text: 'Sconto -20% sul Grattino d’Oro VIP (80 € invece di 100 €)!' },
+      { lv: 3, text: 'Sconto -20% sul Grattino d’Oro VIP!' },
       { lv: 4, text: '+1 Power-Up nel Gratta giornaliero, ogni giorno!' },
       { lv: 5, text: '+8% bonus fortuna permanente su Grattini e Merenda!' },
     ],
@@ -287,7 +287,7 @@ export function getMonthlyCalendarEvent(dayNumber) {
       id: 'polpo_invitational',
       title: '🐙 Torneo "Il Polpo Invitational"!',
       shortLabel: '🐙 Torneo Poker',
-      desc: 'Domenica speciale: sfida Il Polpo in Sala VIP o al Garage per vincere fino a +2.200 €!',
+      desc: 'Domenica speciale: sfida Il Polpo in Sala VIP o al Garage per vincere il premio più ricco della settimana!',
       dayInMonth,
     };
   }

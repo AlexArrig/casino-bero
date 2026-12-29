@@ -93,7 +93,7 @@ export class GarageModal {
             <div class="result-banner loss">
               <div class="result-title">⚠️ ${jeep.mechanicReason || 'Guasto improvviso alla Jeep Avenger!'}</div>
               <div class="result-quote">
-                La tua Jeep Avenger è sul ponte dal meccanico per ancora <strong>${jeep.mechanicDaysLeft} ${jeep.mechanicDaysLeft === 1 ? 'giorno' : 'giorni'}</strong>. Finché non rientra, i bonus Jeep (+15% e +30 € serra) e il tuning 3D sono sospesi!
+                La tua Jeep Avenger è sul ponte dal meccanico per ancora <strong>${jeep.mechanicDaysLeft} ${jeep.mechanicDaysLeft === 1 ? 'giorno' : 'giorni'}</strong>. Finché non rientra, i bonus Jeep (+15% e +${formatNum(gs.getScaledReward(30))} € serra) e il tuning 3D sono sospesi!
               </div>
             </div>
             ${
@@ -259,7 +259,7 @@ export class GarageModal {
                 gs.todayFlags.jeepWashedToday
                   ? `<span class="shop-badge-owned">LUCIDA ✓</span>`
                   : `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-                      <button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= JEEP_CARWASH_PRICE ? '' : 'disabled'}>${formatNum(JEEP_CARWASH_PRICE)} €</button>
+                      <button type="button" class="shop-buy-btn" data-action="wash-jeep" ${gs.money >= gs.getScaledPrice(JEEP_CARWASH_PRICE) ? '' : 'disabled'}>${formatNum(gs.getScaledPrice(JEEP_CARWASH_PRICE))} €</button>
                       ${
                         gs.hasMaffucciCard()
                           ? `<button type="button" class="shop-buy-btn maffucci" data-action="maffucci-fuel" ${gs.canUseMaffucciCard() ? '' : 'disabled'}>${gs.canUseMaffucciCard() ? '💳 0€' : '💳 Attendi'}</button>`

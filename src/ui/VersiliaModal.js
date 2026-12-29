@@ -83,13 +83,13 @@ export class VersiliaModal {
     let bodyHtml = '';
 
     if (this.tab === 'q8') {
-      const coffeeCost = marikaProg.level >= 2 ? 0 : 15;
+      const coffeeCost = marikaProg.level >= 2 ? 0 : gs.getScaledPrice(15);
       const goldCost = gs.getIpScratchCost();
       const goldTop = Math.round(gs.getScaledPrice(IP_SCRATCH.baseCost) * IP_SCRATCH.prizes[0].mult);
       bodyHtml = `
         <div class="morning-subcard">
           ⛽ <strong>Stazione IP da Marika</strong> · Affinità Marika: <strong>Lv.${marikaProg.level}</strong> (${marikaProg.pct}%)
-          <br/><small>${marikaProg.level >= 2 ? '☕ Caffè gratis sbloccato!' : 'Sali a Lv.2 per avere il caffè gratis ogni giorno!'}${marikaProg.level >= 3 ? ' · 🎟️ Grattino d’Oro scontato 80 €!' : ''}</small>
+          <br/><small>${marikaProg.level >= 2 ? '☕ Caffè gratis sbloccato!' : 'Sali a Lv.2 per avere il caffè gratis ogni giorno!'}${marikaProg.level >= 3 ? ` · 🎟️ Grattino d’Oro scontato a ${formatNum(gs.getScaledPrice(IP_SCRATCH.marikaLv3Cost))} €!` : ''}</small>
         </div>
 
         <div class="shop-list">

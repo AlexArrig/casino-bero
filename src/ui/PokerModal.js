@@ -345,8 +345,8 @@ export class PokerModal {
             ${lowStackBtn}
           </div>
           ${
-            money < 20
-              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+50 €)</button>`
+            money < Math.max(20, Math.round(this.gameState.getMealBetPresets()[0] * 0.4))
+              ? `<button type="button" class="btn-secondary" data-action="allowance">💸 Paghetta della Mamma (+${formatNum(this.gameState.getMealBetPresets()[0])} €)</button>`
               : ''
           }
           ${this.royal ? '<div class="game-note">Tavolo da 9: ai soliti 5 si siedono <strong>👴 Il Consigliere</strong>, <strong>🕵️ L’Ispettore</strong> e <strong>🧑‍🌾 Dudu Uno</strong>. Al Tavolo del Re la Mano fortunata arriva più spesso.</div>' : ''}

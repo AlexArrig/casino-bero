@@ -61,7 +61,7 @@ export class IpScratchCardCanvas {
     ctx.textBaseline = 'middle';
     ctx.fillText('🪙 GRATTA QUI CON MOUSE O DITO!', w / 2, h / 2 - 10);
     ctx.font = '700 12px system-ui, sans-serif';
-    ctx.fillText('Trova 3 simboli uguali per vincere fino a 2.500 €', w / 2, h / 2 + 12);
+    ctx.fillText('Trova 3 simboli uguali per vincere!', w / 2, h / 2 + 12);
   }
 
   /** Occhio di Marika (Perk Maestro): toglie la patina da una casella (griglia 3×2). */

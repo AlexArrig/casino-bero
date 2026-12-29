@@ -516,7 +516,7 @@ export class ProgressionModal {
             <div class="shop-item-left"><span class="shop-icon">⚡</span><div><div class="shop-item-title">Giorni 14 & 28 · Black Friday Tech</div><div class="shop-item-desc">-30% di sconto su Console, Upgrade Camera, PC NASA e Tuning Jeep!</div></div></div>
           </div>
           <div class="shop-item">
-            <div class="shop-item-left"><span class="shop-icon">🐙</span><div><div class="shop-item-title">Giorno 21 · Torneo Il Polpo Invitational</div><div class="shop-item-desc">Sit&Go speciale da 300 € con 1° premio da +2.200 € in Sala VIP / Versilia!</div></div></div>
+            <div class="shop-item-left"><span class="shop-icon">🐙</span><div><div class="shop-item-title">Giorno 21 · Torneo Il Polpo Invitational</div><div class="shop-item-desc">Sit&Go speciale da ${formatNum(this.gameState.getPolpoTourneyBuyIn())} € con 1° premio da +${formatNum(this.gameState.getPolpoTourneyTopPrize())} € in Sala VIP / Versilia!</div></div></div>
           </div>
           <div class="shop-item">
             <div class="shop-item-left"><span class="shop-icon">📈</span><div><div class="shop-item-title">Giorni 25–27 · Febbre PolpoCoin</div><div class="shop-item-desc">Volatilità crypto 2x: guarda il TG alla TV per anticipare i rialzi/crolli!</div></div></div>

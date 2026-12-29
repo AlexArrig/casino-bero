@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.75.0';
+export const APP_VERSION = '5.76.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.75.0',
+    version: '5.76.0',
     tag: 'ATTUALE',
+    title: '💶 Tutto scala con Prestigio e Ascensione',
+    changes: [
+      '👨 Il Babbo non dà più 65 € fissi: il premio per il finto sonno e la multa quando ti becca crescono con Prestigio e Ascensione.',
+      '🚜 Scalati anche paga in serra (base, bonus Jeep/Liberty, cassette, straordinario), ferie, indennità di malattia, infortunio e incidente, e le scuse col Capo.',
+      '🎲 Imprevisti (giubbotto, Nonna, buono di Marika), promo IP della Merenda, Rocket League, drop del PC e raid di WoW.',
+      '🐙 Polpo Invitational (buy-in e premi), caffè all\'IP, cena del compleanno, Autolavaggio, serate PEC, acquisti minimi di PolpoCoin e Mega-Acquisti senza Prova.',
+      '🏆 Premi degli obiettivi e dei traguardi del Ricettario scalati come i capitoli.',
+      '📝 Tolte le cifre fisse rimaste nei testi (Negozio, mattino, Poker, Garage, Gratta IP).',
+    ],
+  },
+  {
+    version: '5.75.0',
     title: '🤝 Amici in giro per casa',
     changes: [
       '🚶 Gli amici in visita non stanno più fermi in Cucina: girano tra Cucina e Sala Giochi, e quando ti avvicini si fermano, si girano e ti salutano.',

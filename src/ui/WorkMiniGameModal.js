@@ -189,7 +189,7 @@ export class WorkMiniGameModal {
       }
 
       timeEl.textContent = `${Math.ceil(timeLeft)}s`;
-      cratesEl.textContent = `+${formatNum(crates * 5)} €`;
+      cratesEl.textContent = `+${formatNum(this.gameState.getScaledReward(crates * 5))} €`;
       crashesEl.textContent = String(crashes);
       layerEl.innerHTML = entities
         .map(
@@ -213,6 +213,10 @@ export class WorkMiniGameModal {
     this.root.classList.remove('hidden');
     this.gameState.emitSound('alarm');
 
+    // v5.76.0: premi e trattenute scalati con Prestigio e Ascensione.
+    const gs = this.gameState;
+    const win = (v) => gs.getScaledReward(v);
+    const fine = (v) => gs.getScaledPrice(v);
     const excuses = [
       {
         id: 'alarm',
@@ -221,28 +225,28 @@ export class WorkMiniGameModal {
         winRate: 0.78,
         winDelta: 0,
         winMsg: 'Il Capo sospira ma ci crede: nessun richiamo!',
-        failDelta: -15,
-        failMsg: 'Il Capo non ci crede: piccola trattenuta (-15 €).',
+        failDelta: -fine(15),
+        failMsg: `Il Capo non ci crede: piccola trattenuta (-${formatNum(fine(15))} €).`,
       },
       {
         id: 'tire',
         label: '🛞 "Ho bucato una gomma andando in serra!"',
         desc: 'Un po’ più azzardata, ma chissà se si impietosisce...',
         winRate: 0.62,
-        winDelta: 20,
-        winMsg: 'Il Capo ci casca e ti manda +20 € per la gomma!',
-        failDelta: -20,
-        failMsg: 'Ti ha beccato su WhatsApp online dal letto (-20 €)!',
+        winDelta: win(20),
+        winMsg: `Il Capo ci casca e ti manda +${formatNum(win(20))} € per la gomma!`,
+        failDelta: -fine(20),
+        failMsg: `Ti ha beccato su WhatsApp online dal letto (-${formatNum(fine(20))} €)!`,
       },
       {
         id: 'signal',
         label: '📶 "In camera non prendeva il campo!"',
         desc: 'Faccia tosta pura: o la va o la spacca.',
         winRate: 0.5,
-        winDelta: 35,
-        winMsg: 'Geniale! Si scusa pure per averti disturbato (+35 €)!',
-        failDelta: -25,
-        failMsg: 'Urla furiose al telefono e multa disciplinare (-25 €)!',
+        winDelta: win(35),
+        winMsg: `Geniale! Si scusa pure per averti disturbato (+${formatNum(win(35))} €)!`,
+        failDelta: -fine(25),
+        failMsg: `Urla furiose al telefono e multa disciplinare (-${formatNum(fine(25))} €)!`,
       },
     ];
 

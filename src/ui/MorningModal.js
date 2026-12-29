@@ -93,14 +93,13 @@ export class MorningModal {
     if (isStillInBed) {
       const canPickJeep = gs.jeep.owned && !gs.isJeepAtMechanic();
       const canPickScooter = Boolean(gs.scooterOwned);
-      const effort = gs.getEffortMultiplier();
 
       const mainDecisionHtml = gs.leaveType
         ? `
           <button type="button" class="decision-card giaguaro" data-action="leave-home">
             <div class="decision-head">
               <span>${gs.leaveType === 'scooter_crash' ? '🚑' : gs.leaveType === 'injury' ? '🩹' : '🤒'} Resta a casa e ritira l’indennità</span>
-              <span class="decision-tag">+${formatNum(Math.round((gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35) * effort))} €</span>
+              <span class="decision-tag">+${formatNum(gs.getScaledReward(gs.leaveType === 'scooter_crash' ? 50 : gs.leaveType === 'injury' ? 45 : 35))} €</span>
             </div>
             <div class="decision-desc">Ti alzi alle 12:30 e hai tutta la giornata libera.</div>
           </button>
@@ -115,7 +114,7 @@ export class MorningModal {
             ${
               canPickScooter
                 ? `<button type="button" class="decision-card pec" data-action="work-vehicle" data-vehicle="liberty">
-                    <div class="decision-head"><span>🛵 Liberty 150S</span><span class="decision-tag">+15 €</span></div>
+                    <div class="decision-head"><span>🛵 Liberty 150S</span><span class="decision-tag">+${formatNum(gs.getScaledReward(15))} €</span></div>
                     <div class="decision-desc">Sfrecci nel traffico verso la serra.</div>
                   </button>`
                 : ''
@@ -123,7 +122,7 @@ export class MorningModal {
             ${
               canPickJeep
                 ? `<button type="button" class="decision-card giaguaro" data-action="work-vehicle" data-vehicle="jeep">
-                    <div class="decision-head"><span>🚙 Jeep Avenger</span><span class="decision-tag">+30 € · Sicura</span></div>
+                    <div class="decision-head"><span>🚙 Jeep Avenger</span><span class="decision-tag">+${formatNum(gs.getScaledReward(30))} € · Sicura</span></div>
                     <div class="decision-desc">Arrivi da re del parcheggio, zero rischi.</div>
                   </button>`
                 : ''
@@ -137,7 +136,7 @@ export class MorningModal {
           <button type="button" class="decision-card work" data-action="work">
             <div class="decision-head">
               <span>🚜 Vai a lavoro</span>
-              <span class="decision-tag">${canPickScooter || canPickJeep ? 'fino alle 16:30' : '+80 € · fino alle 16:30'}</span>
+              <span class="decision-tag">${canPickScooter || canPickJeep ? 'fino alle 16:30' : `+${formatNum(gs.getScaledReward(80))} € · fino alle 16:30`}</span>
             </div>
             <div class="decision-desc">Paga sicura e Sospetto del Capo giù, ma salti il pranzo.</div>
           </button>
@@ -153,7 +152,7 @@ export class MorningModal {
               ? `<button type="button" class="decision-card rl" data-action="ferie">
                   <div class="decision-head">
                     <span>🏖️ "Oh raga, c’ho le ferie da fare"</span>
-                    <span class="decision-tag">+${formatNum(Math.round(80 * effort))} € · ${gs.vacationDays.toFixed(2)}g</span>
+                    <span class="decision-tag">+${formatNum(gs.getScaledReward(80))} € · ${gs.vacationDays.toFixed(2)}g</span>
                   </div>
                   <div class="decision-desc">Usi 1 giorno di ferie: turno pagato e pranzo salvo.</div>
                 </button>`

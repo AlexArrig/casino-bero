@@ -333,7 +333,7 @@ export class SocialModal {
             <div class="shop-item-left">
               <span class="shop-icon">${a.icon}</span>
               <div>
-                <div class="shop-item-title">${a.name} <span class="shop-bonus">+${formatNum(a.reward)} €</span></div>
+                <div class="shop-item-title">${a.name} <span class="shop-bonus">+${formatNum(gs.getScaledPrice(a.reward || 0))} €</span></div>
                 <div class="shop-item-desc">${a.desc}</div>
               </div>
             </div>

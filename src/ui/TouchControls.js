@@ -47,7 +47,7 @@ export class TouchControls {
       </div>
       <div class="touch-actions">
         <button type="button" class="touch-btn touch-btn-refill hidden" data-ref="refillBtn">
-          +50 € Mamma
+          💸 Mamma
         </button>
         <button type="button" class="touch-btn touch-btn-jump" data-ref="jumpBtn">
           ⬆️ SALTA

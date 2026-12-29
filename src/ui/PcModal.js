@@ -291,7 +291,7 @@ export class PcModal {
                       <div class="shop-item-desc">${t.description}</div>
                     </div>
                   </div>
-                  <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${gs.money >= t.price && !gs.isSleepyTime() ? '' : 'disabled'}>${formatNum(t.price)} €</button>
+                  <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${gs.money >= gs.getScaledPrice(t.price) && !gs.isSleepyTime() ? '' : 'disabled'}>${formatNum(gs.getScaledPrice(t.price))} €</button>
                 </div>`
             ).join('')}
           </div>

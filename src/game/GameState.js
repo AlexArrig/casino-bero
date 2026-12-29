@@ -572,7 +572,7 @@ function computeDailyEvent(dayNumber, runSeed) {
     return {
       id: 'straordinario_serra',
       title: '🚜 Straordinario in Serra di Fiori!',
-      desc: 'Consegna urgente di gerani: +60 € extra garantiti se oggi completi il turno sul muletto!',
+      desc: 'Consegna urgente di gerani: paga extra garantita se oggi completi il turno sul muletto!',
       bonusPct: 0,
     };
   }
@@ -588,7 +588,7 @@ function computeDailyEvent(dayNumber, runSeed) {
     return {
       id: 'promo_q8_marika',
       title: '⛽ Promo IP da Marika!',
-      desc: "Se indovini la Merenda di oggi (specie all'IP da Marika!), buono extra +50 € subito!",
+      desc: "Se indovini la Merenda di oggi (specie all'IP da Marika!), buono extra in euro subito!",
       bonusPct: 0,
     };
   }
@@ -1585,7 +1585,7 @@ export class GameState {
     if (!b) return null;
     const hasJuveSameEvening = Boolean(this.juveMatch);
     const isSickOrInjured = Boolean(this.leaveType);
-    const dinnerCost = hasJuveSameEvening ? 110 : 65;
+    const dinnerCost = this.getScaledPrice(hasJuveSameEvening ? 110 : 65);
     const moraleDebuffPct = hasJuveSameEvening ? 30 : 15;
     let dodgeChancePct = 45;
     if (isSickOrInjured) dodgeChancePct += 30;
@@ -2165,6 +2165,28 @@ export class GameState {
     return lazyMult * flowMult * prestigeMult * ascensionMult * pactMult;
   }
 
+  /**
+   * v5.76.0: moltiplicatore dei premi in euro a cifra base (lavoro, indennità, Babbo, imprevisti, PC…):
+   * cresce come i prezzi con Prestigio e Ascensione, più Flow, Patti del Polpo e pigrizia.
+   */
+  getRewardMultiplier() {
+    const lazyMult = this.lazyPenaltyActive ? 0.75 : 1;
+    const flowMult = this.isFlowActive() ? 1.15 : 1;
+    let pactBonus = 0;
+    for (const pid of this.activePacts || []) {
+      const p = getPolpoPactById(pid);
+      if (p?.winBonusPct) pactBonus += p.winBonusPct;
+    }
+    return this.getPrestigeEconomyMultiplier() * lazyMult * flowMult * (1 + pactBonus / 100);
+  }
+
+  /** v5.76.0: premio in euro base scalato con Prestigio e Ascensione (vedi getRewardMultiplier). */
+  getScaledReward(base) {
+    const b = Number(base) || 0;
+    if (b <= 0) return 0;
+    return Math.round(b * this.getRewardMultiplier());
+  }
+
   getPrestigeEconomyMultiplier() {
     const p = Math.max(0, Math.floor(Number(this.prestigeStars) || 0));
     // 5 Prestigi (v5.38.0): ogni stella vale due delle vecchie → ×2, ×4, ×6, ×8, ×10.
@@ -2572,7 +2594,7 @@ export class GameState {
       this.notify(`${trial.icon} Completa prima ${trial.name}!`, 'error');
       return { ok: false, message: 'Prova del Patron non completata.' };
     }
-    const price = trialSt ? trialSt.price : item.price;
+    const price = trialSt ? trialSt.price : this.getScaledPrice(item.price);
     if (!this.canAfford(price)) {
       this.notify(`Servono ${formatNum(price)} € per ${item.name}!`, 'error');
       return { ok: false, message: 'Fondi insufficienti.' };
@@ -5145,6 +5167,7 @@ export class GameState {
       const claimed = this.claimedRecipeMilestones.includes(m.count);
       return {
         ...m,
+        rewardEuro: this.getScaledPrice(m.rewardEuro || 0),
         current: count,
         claimed,
         claimable: !claimed && count >= m.count,
@@ -5608,8 +5631,8 @@ export class GameState {
     if (!check.ok) return { ok: false, message: check.reason };
     if (this.todayFlags.q8CoffeeToday) return { ok: false, message: "Hai già fatto colazione/caffè all'IP oggi!" };
     const marikaLv = this.getNpcLevel('marika');
-    const cost = marikaLv >= 2 ? 0 : 15;
-    if (cost > 0 && !this.canAfford(cost)) return { ok: false, message: 'Ti servono 15 € per caffè e brioche!' };
+    const cost = marikaLv >= 2 ? 0 : this.getScaledPrice(15);
+    if (cost > 0 && !this.canAfford(cost)) return { ok: false, message: `Ti servono ${formatNum(cost)} € per caffè e brioche!` };
 
     this.money -= cost;
     this.todayFlags.q8CoffeeToday = true;
@@ -5625,7 +5648,7 @@ export class GameState {
     const msg =
       cost === 0
         ? `⛽ Caffè & brioche offerti da Marika (Lv.${marikaLv} GRATIS)! +${marikaLv >= 5 ? 12 : 8}% morale oggi!`
-        : "⛽ Caffè e brioche all'IP da Marika (-15 €)! +8% morale oggi!";
+        : `⛽ Caffè e brioche all'IP da Marika (-${formatNum(cost)} €)! +8% morale oggi!`;
     this.notify(msg, 'win');
     return { ok: true, message: msg };
   }
@@ -5911,12 +5934,21 @@ export class GameState {
     return (isTourneyDay || hasCap4) && this.lastPolpoTourneyWeek !== curWeek && !this.isSleepyTime();
   }
 
+  /** v5.76.0: buy-in e primo premio del Polpo Invitational scalati con Prestigio e Ascensione. */
+  getPolpoTourneyBuyIn() {
+    return this.getScaledPrice(300);
+  }
+
+  getPolpoTourneyTopPrize() {
+    return this.getScaledReward(2200);
+  }
+
   playPolpoInvitational() {
     if (!this.canPlayPolpoInvitational()) {
       return { ok: false, message: 'Torneo disponibile al Giorno 21 del mese oppure sbloccando il Capitolo 4 (1/sett.)!' };
     }
-    const buyIn = 300;
-    if (!this.canAfford(buyIn)) return { ok: false, message: 'Servono 300 € di buy-in per Il Polpo Invitational!' };
+    const buyIn = this.getPolpoTourneyBuyIn();
+    if (!this.canAfford(buyIn)) return { ok: false, message: `Servono ${formatNum(buyIn)} € di buy-in per Il Polpo Invitational!` };
 
     this.money -= buyIn;
     this.lastPolpoTourneyWeek = this.getWeekNumber();
@@ -5945,7 +5977,7 @@ export class GameState {
     }
 
     const lv5Mult = polpoLv >= 5 ? 1.15 : 1;
-    const payout = rawPrize > 0 ? Math.round(rawPrize * lv5Mult * this.getEffortMultiplier()) : 0;
+    const payout = rawPrize > 0 ? Math.round(this.getScaledReward(rawPrize) * lv5Mult) : 0;
     if (payout > 0) {
       this.money += payout;
       this.totalWon += payout;
@@ -6330,7 +6362,7 @@ export class GameState {
     const sslBonusMult = this.rocketLeague.reachedSsl ? 1.25 : 1;
     const cyclistMult = this.hasCyclistStance ? 1.15 : 1;
     const mercMult = this.getMercoldiMultiplier();
-    const effortMult = this.getEffortMultiplier();
+    const effortMult = this.getRewardMultiplier();
     const acMult = this.getBedroomAcMultiplier();
     const acNote = this._bedroomBonusNote();
 
@@ -6452,12 +6484,13 @@ export class GameState {
     }
     const tier = getPecNightTierById(tierId);
     if (!tier) return { ok: false, message: 'Pacchetto PEC non trovato.' };
-    if (!this.canAfford(tier.price)) {
-      this.notify(`Ti servono ${formatNum(tier.price)} € per ${tier.name}.`, 'error');
-      return { ok: false, message: `Servono ${formatNum(tier.price)} € per prenotare.` };
+    const tierPrice = this.getScaledPrice(tier.price);
+    if (!this.canAfford(tierPrice)) {
+      this.notify(`Ti servono ${formatNum(tierPrice)} € per ${tier.name}.`, 'error');
+      return { ok: false, message: `Servono ${formatNum(tierPrice)} € per prenotare.` };
     }
 
-    this.money -= tier.price;
+    this.money -= tierPrice;
     this.lastDonnineWeek = this.getWeekNumber();
     this.donnineCount += 1;
     this.todayFlags.dailyBonusPct += tier.bonusPct;
@@ -6741,15 +6774,16 @@ export class GameState {
     if (this.todayFlags.jeepWashedToday) {
       return { ok: false, reason: 'Jeep già lucidata e col pieno oggi!' };
     }
-    if (!this.canAfford(JEEP_CARWASH_PRICE)) {
-      this.notify(`Servono ${formatNum(JEEP_CARWASH_PRICE)} € per Autolavaggio & Pieno VIP.`, 'error');
+    const washPrice = this.getScaledPrice(JEEP_CARWASH_PRICE);
+    if (!this.canAfford(washPrice)) {
+      this.notify(`Servono ${formatNum(washPrice)} € per Autolavaggio & Pieno VIP.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
     }
-    this.money -= JEEP_CARWASH_PRICE;
+    this.money -= washPrice;
     this.todayFlags.jeepWashedToday = true;
     this.todayFlags.dailyBonusPct += 5;
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -JEEP_CARWASH_PRICE });
+    this._emit('chipsChange', { chips: this.money, delta: -washPrice });
     this._emit('sound', 'win');
     this._emit('stateChange');
     this.notify('🧼 Jeep Avenger tirata a lucido + pieno fatto! (+5% morale menù oggi)', 'win');
@@ -7358,7 +7392,8 @@ export class GameState {
 
   buyPolpoCoin(euroAmount) {
     const spend = Math.floor(Number(euroAmount) || 0);
-    if (spend < 50) return { ok: false, reason: 'Investimento minimo: 50 €.' };
+    const minSpend = this.getScaledPrice(50);
+    if (spend < minSpend) return { ok: false, reason: `Investimento minimo: ${formatNum(minSpend)} €.` };
     if (!this.canAfford(spend)) {
       this.notify(`Ti servono ${formatNum(spend)} € per comprare PolpoCoin.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
@@ -7597,9 +7632,10 @@ export class GameState {
         this.achievements.push(id);
         const meta = ACHIEVEMENTS.find((a) => a.id === id);
         if (meta) {
-          this.money += meta.reward;
-          this.totalWon += meta.reward;
-          this._emit('achievementUnlocked', meta);
+          const reward = this.getScaledPrice(meta.reward || 0);
+          this.money += reward;
+          this.totalWon += reward;
+          this._emit('achievementUnlocked', { ...meta, reward });
           this._emit('confetti');
           for (const { item } of getAvatarRewardsForAchievement(meta.id)) {
             this.notify(`👔 Nuovo stile sbloccato nell’Armadio: ${item.icon} ${item.name}!`, 'win');
@@ -7958,7 +7994,7 @@ export class GameState {
     this.leaveDaysLeft = 30;
     this.totalDaysOff += 1;
     this.trackStory('serraOff');
-    const inail = Math.round(50 * this.getEffortMultiplier());
+    const inail = this.getScaledReward(50);
     this.money += inail;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
@@ -7985,7 +8021,7 @@ export class GameState {
   applyWorkShiftOutcome(outcome, bonusFromDrive = 0, vehicle = 'bus') {
     this.markGameplayAction();
     this._bossWorkDay(outcome);
-    const effortMult = this.getEffortMultiplier();
+    const effortMult = this.getRewardMultiplier();
     if (outcome === 'injury') {
       this.leaveType = 'injury';
       this.leaveDaysLeft = 14;
@@ -8044,9 +8080,9 @@ export class GameState {
           : 0;
     const vehicleLabel =
       vehicle === 'jeep' && vehicleExtra > 0
-        ? ` (+${formatNum(vehicleExtra)} € con Jeep Avenger!)`
+        ? ` (+${formatNum(this.getScaledReward(vehicleExtra))} € con Jeep Avenger!)`
         : vehicle === 'liberty' && vehicleExtra > 0
-          ? ` (+${formatNum(vehicleExtra)} € col Liberty 150S!)`
+          ? ` (+${formatNum(this.getScaledReward(vehicleExtra))} € col Liberty 150S!)`
           : '';
     const overtimeExtra = this.dailyEvent?.id === 'straordinario_serra' ? 60 : 0;
     const basePay = outcome === 'fake_caught' ? 45 : 80 + bonusFromDrive;
@@ -8091,7 +8127,7 @@ export class GameState {
       return { ok: false, message: 'Non hai ancora 1 giorno intero di ferie maturate!' };
     }
     this.vacationDays = Math.max(0, Math.round((this.vacationDays - 1) * 100) / 100);
-    const pay = Math.round(80 * this.getEffortMultiplier());
+    const pay = this.getScaledReward(80);
     this.money += pay;
     this.totalWon += pay;
     this._recordIsoWeekProfit(pay);
@@ -8119,7 +8155,7 @@ export class GameState {
     const isCrash = this.leaveType === 'scooter_crash';
     const isInjury = this.leaveType === 'injury';
     const rawAllowance = isCrash ? 50 : isInjury ? 45 : 35;
-    const allowance = Math.round(rawAllowance * this.getEffortMultiplier());
+    const allowance = this.getScaledReward(rawAllowance);
     this.money += allowance;
     this.totalDaysOff += 1;
     this.trackStory('serraOff');
@@ -8219,7 +8255,7 @@ export class GameState {
     this.dadAlert = { active: false, timeLeft: 0 };
     this.dadSurvived += 1;
     if (this.weekly) this.weekly.specialEvents += 1;
-    const bonus = 65;
+    const bonus = this.getScaledReward(65);
     this.money += bonus;
     this.totalWon += bonus;
     this.todayFlags.dailyBonusPct += 8;
@@ -8239,7 +8275,7 @@ export class GameState {
   failDadVisit() {
     if (!this.dadAlert.active) return;
     this.dadAlert = { active: false, timeLeft: 0 };
-    const fine = Math.min(this.money, 50);
+    const fine = Math.min(this.money, this.getScaledPrice(50));
     this.money -= fine;
     this._emit('sound', 'loss');
     this._emit('dadChange', this.dadAlert);
@@ -8263,18 +8299,20 @@ export class GameState {
 
     const events = [
       () => {
-        this.money += 45;
-        this.totalWon += 45;
+        const gain = this.getScaledReward(45);
+        this.money += gain;
+        this.totalWon += gain;
         this._emit('sound', 'win');
-        this._emit('chipsChange', { chips: this.money, delta: 45 });
-        this.notify('🧥 Imprevisto! Hai trovato +45 € nella tasca di un giubbotto del 2019!', 'win');
+        this._emit('chipsChange', { chips: this.money, delta: gain });
+        this.notify(`🧥 Imprevisto! Hai trovato +${formatNum(gain)} € nella tasca di un giubbotto del 2019!`, 'win');
       },
       () => {
-        this.money += 35;
-        this.totalWon += 35;
+        const gain = this.getScaledReward(35);
+        this.money += gain;
+        this.totalWon += gain;
         this._emit('sound', 'whatsapp');
-        this._emit('chipsChange', { chips: this.money, delta: 35 });
-        this.notify('👵 La Nonna passa di sfuggita e ti allunga +35 €: "Piglia un gelato, Berò!"', 'win');
+        this._emit('chipsChange', { chips: this.money, delta: gain });
+        this.notify(`👵 La Nonna passa di sfuggita e ti allunga +${formatNum(gain)} €: "Piglia un gelato, Berò!"`, 'win');
       },
       () => {
         const keys = ['sniff', 'whatsapp', 'oil2x', 'sofaShield'];
@@ -8284,12 +8322,13 @@ export class GameState {
         this.notify('📦 Corriere Amazon alla porta! Pacco a sorpresa: +1 Power-Up gratis in tasca!', 'win');
       },
       () => {
-        this.money += 25;
-        this.totalWon += 25;
+        const gain = this.getScaledReward(25);
+        this.money += gain;
+        this.totalWon += gain;
         this.todayFlags.dailyBonusPct += 5;
         this._emit('sound', 'whatsapp');
-        this._emit('chipsChange', { chips: this.money, delta: 25 });
-        this.notify("⛽ Messaggio da Marika all'IP: buono caffè & brioche (+25 € e +5% oggi)!", 'win');
+        this._emit('chipsChange', { chips: this.money, delta: gain });
+        this.notify(`⛽ Messaggio da Marika all'IP: buono caffè & brioche (+${formatNum(gain)} € e +5% oggi)!`, 'win');
       },
       () => {
         this.advanceClock(15);
@@ -8375,7 +8414,7 @@ export class GameState {
     const pcExtra =
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
-    const dropMoney = Math.round((20 + pcExtra) * this.getEffortMultiplier() * this.getBedroomAcMultiplier());
+    const dropMoney = Math.round(this.getScaledReward(20 + pcExtra) * this.getBedroomAcMultiplier());
     const acNote = this._bedroomBonusNote();
     this.money += dropMoney;
     this.todayFlags.dailyBonusPct += 8;
@@ -8477,7 +8516,7 @@ export class GameState {
     const acNote = this._bedroomBonusNote();
 
     if (clearSuccess) {
-      rewardEuro = Math.round((130 + Math.floor(Math.random() * 70)) * acMult);
+      rewardEuro = Math.round(this.getScaledReward(130 + Math.floor(Math.random() * 70)) * acMult);
       this.money += rewardEuro;
       this.totalWon += rewardEuro;
 
@@ -8497,7 +8536,7 @@ export class GameState {
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
-      rewardEuro = Math.round(60 * acMult);
+      rewardEuro = Math.round(this.getScaledReward(60) * acMult);
       this.money += rewardEuro;
       this.totalWon += rewardEuro;
       message = `💀 WIPE ALL'1% CON GLI SPETTRI! Urla su Discord fino alle ${this.getBedtimeLabel()}, ma hai rivenduto le flask rimaste (+${formatNum(rewardEuro)} €${acNote}). La serata è volata: ora vai a letto!`;
@@ -8720,7 +8759,7 @@ export class GameState {
         const isCrash = this.leaveType === 'scooter_crash';
         const isInjury = this.leaveType === 'injury';
         const rawAllowance = isCrash ? 50 : isInjury ? 45 : 35;
-        const allowance = Math.round(rawAllowance * this.getEffortMultiplier());
+        const allowance = this.getScaledReward(rawAllowance);
         this.money += allowance;
         this.totalDaysOff += 1;
         this.trackStory('serraOff');
@@ -9162,7 +9201,7 @@ export class GameState {
           effortMult
       );
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
-        rawPayout += 50;
+        rawPayout += this.getScaledReward(50);
       }
       if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
       // Reliquie ed Editto della Leggenda del Patron.

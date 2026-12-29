@@ -98,7 +98,7 @@ export const ENDGAME_UPGRADES = [
     price: 4500,
     bonusPct: 5,
     room3d: true,
-    description: 'Dissipatore a liquido custom oro/viola sul PC da gaming 3D (+15 € extra quando nerdi!).',
+    description: 'Dissipatore a liquido custom oro/viola sul PC da gaming 3D (più soldi quando nerdi!).',
   },
   {
     id: 'pc_screen4',
@@ -116,7 +116,7 @@ export const ENDGAME_UPGRADES = [
     price: 12000,
     bonusPct: 8,
     room3d: true,
-    description: 'Trasforma la sedia ergonomica in pelle oro massaggiante (+20 € extra quando nerdi!).',
+    description: 'Trasforma la sedia ergonomica in pelle oro massaggiante (ancora più soldi quando nerdi!).',
   },
   {
     id: 'gold_statue',

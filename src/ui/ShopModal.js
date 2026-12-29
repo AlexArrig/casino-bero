@@ -122,7 +122,7 @@ export class ShopModal {
     // Veicoli
     items.push({
       key: 'scooter', tab: 'vehicles', icon: LIBERTY_150S.icon, name: LIBERTY_150S.name,
-      bonus: `+${LIBERTY_150S.bonusPct}% · +${formatNum(LIBERTY_150S.workBonusEuro)}€ serra`, desc: LIBERTY_150S.description,
+      bonus: `+${LIBERTY_150S.bonusPct}% · +${formatNum(gs.getScaledReward(LIBERTY_150S.workBonusEuro))}€ serra`, desc: LIBERTY_150S.description,
       price: scaled(LIBERTY_150S.price), owned: Boolean(gs.scooterOwned), action: 'buy-scooter',
       ratio: LIBERTY_150S.bonusPct / Math.max(1, scaled(LIBERTY_150S.price)),
     });
@@ -130,7 +130,7 @@ export class ShopModal {
     const jeepDebt = gs.jeep.owned && gs.jeep.financed ? gs.getJeepRemainingDebt() : 0;
     items.push({
       key: 'jeep', tab: 'vehicles', icon: '🚙', name: JEEP_AVENGER.name,
-      bonus: `+${JEEP_AVENGER.bonusPct}% · +${formatNum(JEEP_AVENGER.workBonusEuro)}€ serra`, desc: JEEP_AVENGER.description,
+      bonus: `+${JEEP_AVENGER.bonusPct}% · +${formatNum(gs.getScaledReward(JEEP_AVENGER.workBonusEuro))}€ serra`, desc: JEEP_AVENGER.description,
       price: jeepCash, owned: gs.jeep.owned && jeepDebt <= 0, action: 'jeep-cash',
       ratio: JEEP_AVENGER.bonusPct / Math.max(1, jeepCash),
       buttons: gs.jeep.owned

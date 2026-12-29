@@ -127,10 +127,10 @@ export class LifestyleModal {
 
         <div class="shop-section-title">💸 Compra PolpoCoin (${feeRate === 0 ? '0% commissioni — Socio del Polpo ⭐2!' : `${Math.round(feeRate * 100)}% commissione del Polpo`})</div>
         <div class="stake-row">
-          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="100" ${gs.money >= 100 ? '' : 'disabled'}>100 €</button>
-          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="500" ${gs.money >= 500 ? '' : 'disabled'}>500 €</button>
-          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="2000" ${gs.money >= 2000 ? '' : 'disabled'}>2.000 €</button>
-          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${quarterBal}" ${gs.money >= 50 ? '' : 'disabled'}>25% (${formatNum(quarterBal)}€)</button>
+          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${gs.getScaledPrice(100)}" ${gs.money >= gs.getScaledPrice(100) ? '' : 'disabled'}>${formatNum(gs.getScaledPrice(100))} €</button>
+          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${gs.getScaledPrice(500)}" ${gs.money >= gs.getScaledPrice(500) ? '' : 'disabled'}>${formatNum(gs.getScaledPrice(500))} €</button>
+          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${gs.getScaledPrice(2000)}" ${gs.money >= gs.getScaledPrice(2000) ? '' : 'disabled'}>${formatNum(gs.getScaledPrice(2000))} €</button>
+          <button type="button" class="stake-btn" data-action="polpo-buy" data-val="${quarterBal}" ${quarterBal >= gs.getScaledPrice(50) ? '' : 'disabled'}>25% (${formatNum(quarterBal)}€)</button>
         </div>
 
         <div class="shop-section-title">💰 Vendi PolpoCoin</div>
@@ -437,14 +437,14 @@ export class LifestyleModal {
           <div class="shop-item-left">
             <span class="shop-icon">🐙</span>
             <div>
-              <div class="shop-item-title">Torneo "Il Polpo Invitational" <span class="shop-bonus">1° posto +2.200 €</span></div>
-              <div class="shop-item-desc">Buy-in 300 € (⏱️ +45m · +45 XP Polpo). Attivo il Giorno 21 del mese o con Capitolo 4!</div>
+              <div class="shop-item-title">Torneo "Il Polpo Invitational" <span class="shop-bonus">1° posto +${formatNum(gs.getPolpoTourneyTopPrize())} €</span></div>
+              <div class="shop-item-desc">Buy-in ${formatNum(gs.getPolpoTourneyBuyIn())} € (⏱️ +45m · +45 XP Polpo). Attivo il Giorno 21 del mese o con Capitolo 4!</div>
             </div>
           </div>
           ${
             gs.lastPolpoTourneyWeek === curWeek
               ? `<span class="shop-badge-owned">GIOCATO ✓</span>`
-              : `<button type="button" class="shop-buy-btn trophy" data-action="polpo-tourney" ${tourneyReady && gs.money >= 300 ? '' : 'disabled'}>300 €</button>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="polpo-tourney" ${tourneyReady && gs.money >= gs.getPolpoTourneyBuyIn() ? '' : 'disabled'}>${formatNum(gs.getPolpoTourneyBuyIn())} €</button>`
           }
         </div>
       </div>

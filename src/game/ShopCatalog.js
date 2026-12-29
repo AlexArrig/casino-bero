@@ -74,7 +74,7 @@ export const LIBERTY_150S = {
   bonusPct: 6,
   workBonusEuro: 15,
   description:
-    'Piaggio Liberty 150S grigio sportivo parcheggiato in Garage 3D! +6% vincite menù e +15 € andando in serra (occhio al traffico!).',
+    'Piaggio Liberty 150S grigio sportivo parcheggiato in Garage 3D! +6% vincite menù e un extra in busta paga andando in serra (occhio al traffico!).',
 };
 
 export const GAMBLING_PITY_PERK = {
@@ -158,7 +158,7 @@ export const JEEP_AVENGER = {
   bonusPct: 15,
   workBonusEuro: 30,
   description:
-    'Il sogno assoluto del Berò! +15% sulle vincite del menù, +30 € extra quando vai in serra e Jeep Avenger 3D nel Garage!',
+    'Il sogno assoluto del Berò! +15% sulle vincite del menù, un bel extra in busta paga quando vai in serra e Jeep Avenger 3D nel Garage!',
 };
 
 export const ROOM_UPGRADES = [

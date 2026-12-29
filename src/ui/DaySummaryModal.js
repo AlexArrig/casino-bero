@@ -104,7 +104,7 @@ export class DaySummaryModal {
           }
           ${
             s.jeepDebt > 0
-              ? `<div class="morning-subcard">🚙 Residuo finanziamento Jeep Avenger: <strong>${formatNum(s.jeepDebt)} €</strong> (rata domani: 250 €).</div>`
+              ? `<div class="morning-subcard">🚙 Residuo finanziamento Jeep Avenger: <strong>${formatNum(s.jeepDebt)} €</strong> (rata domani: ${formatNum(Math.min(this.gameState.jeep?.dailyRate || 0, s.jeepDebt))} €).</div>`
               : ''
           }
 
