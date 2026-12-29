@@ -1081,6 +1081,7 @@ export class GameState {
     // la Bolletta ENEL della missione. Lo togliamo.
     if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
     this._ensureLegendWelcome();
+    this._syncFriendCards?.(); // v5.72.0: carte degli amici già al Lv.3/5
     this.dailyQuestSweep?.();
     // Controllo missione bolletta anche all'avvio e dopo un salvataggio dal cloud.
     if (emitEvents) {
@@ -7411,7 +7412,7 @@ export class GameState {
       { id: 'sofaShield', name: 'Polizza Divano', icon: '🛋️' },
     ];
     const got = {};
-    const cardExtra = this.getCardBonus('scratch'); // Espansione IP di Bicchio completa (v5.70.0)
+    const cardExtra = this.getCardBonus('scratch') + (this.getNpcLevel('marika') >= 4 ? 1 : 0); // Espansione IP di Bicchio (v5.70.0) + Marika Lv.4 (v5.72.0)
     const count = tier.n + cardExtra;
     for (let i = 0; i < count; i += 1) {
       const picked = puPool[Math.floor(Math.random() * puPool.length)];
@@ -7422,7 +7423,7 @@ export class GameState {
     const prize = {
       icon: tier.icon,
       title: count === 1 ? `${tier.title}!` : `${tier.title}: ${count} Power-Up!`,
-      desc: `${list.join(' · ')}.${cardExtra ? ` (+${cardExtra} dalle carte dell'IP di Bicchio)` : ''} Già nel tuo inventario per le scommesse sui piatti.`,
+      desc: `${list.join(' · ')}.${cardExtra ? ` (+${cardExtra} da Marika e dall’IP di Bicchio)` : ''} Già nel tuo inventario per le scommesse sui piatti.`,
       count,
     };
     this._emit('sound', tier.n >= 3 ? 'jackpot' : 'win');

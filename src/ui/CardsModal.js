@@ -47,16 +47,16 @@ export class CardsModal {
     this.callbacks.onClose?.();
   }
 
-  _cardHtml(card, copies, extra = '') {
+  _cardHtml(card, copies, extra = '', noStars = false) {
     const meta = CARD_RARITIES[card.rarity];
-    const stars = cardStars(copies);
+    const stars = noStars ? 0 : cardStars(copies);
     return `
       <div class="bero-card rarity-${card.rarity}${stars >= CARD_MAX_STARS ? ' maxed' : ''}">
         <span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span>
         <div class="card-big-icon">${card.icon}</div>
         <div class="card-title">${card.name}</div>
         <div class="card-quote">"${card.quote}"</div>
-        ${starsHtml(stars)}
+        ${noStars ? '' : starsHtml(stars)}
         ${extra}
       </div>
     `;
@@ -109,6 +109,23 @@ export class CardsModal {
       `;
     }
     const pct = Math.round((st.owned / st.total) * 100);
+    if (set.noPacks) {
+      return `
+        <div class="card-set${st.complete ? ' complete' : ''}" style="--set-color:${set.color}">
+          <div class="card-set-head">
+            <span class="card-set-icon">${set.icon}</span>
+            <div class="card-set-info">
+              <div class="card-set-name">${set.name}</div>
+              <div class="card-set-sub">${st.owned}/${st.total} carte · niente Bustine: te le danno gli amici</div>
+            </div>
+            <button type="button" class="card-set-album" data-action="album" data-set="${set.id}">📖</button>
+          </div>
+          <div class="card-set-bar"><div style="width:${pct}%"></div></div>
+          <div class="card-set-perk ${st.complete ? 'on' : ''}">${st.complete ? '✅' : '🎁'} Set completo: ${set.perk.text}</div>
+          <div class="card-set-perk">🤝 Ogni amico ti regala la sua Carta Rara al Lv.3 e la sua Carta Leggendaria al Lv.5 (Carriera › NPC).</div>
+        </div>
+      `;
+    }
     const buttons = CARD_PACKS.map((p) => {
       const price = gs.getCardPackPrice(set.id, p.id);
       return `
@@ -173,6 +190,7 @@ export class CardsModal {
               </div>
             `;
           }
+          if (st.set.noPacks) return this._cardHtml(card, copies, '', true);
           return this._cardHtml(card, copies, `<div class="card-copies">${this._nextStarText(copies)}</div>`);
         })
         .join('');
@@ -180,7 +198,7 @@ export class CardsModal {
         <div class="card-album-chips">${chips}</div>
         <div class="card-set-perk big ${st.complete ? 'on' : ''}" style="--set-color:${st.set.color}">
           <strong>${st.set.icon} ${st.set.name}</strong> · ${st.owned}/${st.total} carte · ${st.stars}/${st.maxStars} ★<br>
-          ${st.complete ? '✅ Premio attivo' : '🎁 Premio del set completo'}: ${st.set.perk.text}${st.gold ? ` · 🌟 Set d’Oro +${CARD_GOLD_SET_BONUS}%` : ''}
+          ${st.complete ? '✅ Premio attivo' : '🎁 Premio del set completo'}: ${st.set.perk.text}${st.gold ? ` · 🌟 Set d’Oro +${CARD_GOLD_SET_BONUS}%` : ''}${st.set.noPacks ? '<br>🤝 Rara al Lv.3 e Leggendaria al Lv.5 di ogni amico.' : ''}
         </div>
         <div class="cards-album-grid">${grid}</div>
       `;

@@ -96,10 +96,13 @@ export class StoryEventModal {
       const gs = this.gameState;
       body = `
         <div class="life-ev-icon">🚪</div>
-        <h2 class="life-ev-title">${esc(friend.name)} è passato a trovarti</h2>
+        <h2 class="life-ev-title">${friend.icon || ''} ${esc(friend.name)} è passato a trovarti</h2>
         ${(() => {
-          const fr = gs.getFriendship?.(friend.id);
-          return fr ? `<div class="life-ev-friend">🤝 ${esc(fr.title)} · ${fr.visits} ${fr.visits === 1 ? 'visita' : 'visite'}${fr.next ? ` · regalo alla ${fr.next}ª` : ''}</div>` : '';
+          const p = gs.getFriendProgress?.(friend.id);
+          if (!p) return '';
+          return p.level > 0
+            ? `<div class="life-ev-friend">🤝 Lv.${p.level} · ${esc(p.title)} · ${esc(friend.role || '')}</div>`
+            : `<div class="life-ev-friend">✨ Nuova conoscenza: ${esc(friend.role || '')}</div>`;
         })()}
         <p class="life-ev-text">${esc(scene.text)}</p>
         <div class="life-ev-choices">

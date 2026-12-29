@@ -1,13 +1,12 @@
 import { formatNum } from './utils/MoneyFormat.js';
+import { FRIENDS, FRIEND_VISIT, FRIEND_LEVELS, FRIEND_TITLES, FRIEND_TRADE, getFriendById, friendCardIds } from './FriendsCatalog.js';
+import { CARD_SETS, CARD_RARITIES } from './CardCatalog.js';
+import { AVATAR_ITEMS, avatarKey } from './AvatarCatalog.js';
+import { POWERUPS } from './ShopCatalog.js';
 import {
   CAPO_SLIP,
   ELEVATOR_PUNCH,
   RLCS_RL2,
-  FRIENDS,
-  FRIEND_VISIT,
-  FRIENDSHIP,
-  friendshipTitle,
-  getFriendById,
   KING_BED,
   JUVE_CLUB,
   JUVE_TACTICS,
@@ -35,7 +34,7 @@ export function createDefaultLife() {
   return {
     rl2: { invited: false, week: null, champion: 0, best: 0 },
     kingBed: false,
-    friends: { visit: null, met: {}, last: null },
+    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null },
     statue: 0,
     juve: {
       started: false,
@@ -78,6 +77,14 @@ export const lifeMethods = {
     if (!shooter.weapons.includes(shooter.equipped)) shooter.equipped = 'pistol';
     const friends = { ...def.friends, ...(raw.friends || {}) };
     friends.met = friends.met && typeof friends.met === 'object' ? { ...friends.met } : {};
+    // v5.72.0: livelli degli amici. Salvataggi vecchi: visite × 45 XP (10 visite = Lv.5), carte date al caricamento.
+    if (!friends.xp || typeof friends.xp !== 'object') {
+      friends.xp = {};
+      for (const [id, v] of Object.entries(friends.met)) friends.xp[id] = Math.round(num(v) * FRIEND_LEVELS.oldVisitXp);
+    } else friends.xp = { ...friends.xp };
+    friends.rewarded = friends.rewarded && typeof friends.rewarded === 'object' ? { ...friends.rewarded } : {};
+    friends.drinks = friends.drinks && typeof friends.drinks === 'object' ? { ...friends.drinks } : {};
+    friends.trade = friends.trade && typeof friends.trade === 'object' ? { ...friends.trade } : null;
     return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), juve, sim, shooter };
   },
 
@@ -85,6 +92,7 @@ export const lifeMethods = {
   _lifeNewDay() {
     if (!this.life) this.life = createDefaultLife();
     this._rollFriendVisit();
+    this._rollFriendTrade();
     this._juvePayDividends();
   },
 
@@ -234,13 +242,29 @@ export const lifeMethods = {
     return { ok: true, first };
   },
 
-  // ================= Amici =================
-  _rollFriendVisit() {
+  // ================= Amici (v5.72.0: livelli, carte, scambi) =================
+  _friendsState() {
+    if (!this.life) this.life = createDefaultLife();
     const f = this.life.friends;
+    for (const k of ['met', 'xp', 'rewarded', 'drinks']) if (!f[k] || typeof f[k] !== 'object') f[k] = {};
+    return f;
+  },
+
+  _rollFriendVisit() {
+    const f = this._friendsState();
     f.visit = null;
     if (Math.random() >= FRIEND_VISIT.chance) return;
     const pool = FRIENDS.filter((x) => x.id !== f.last);
-    const friend = pool[Math.floor(Math.random() * pool.length)];
+    const weights = pool.map((x) => (this.getFriendLevel(x.id) > 0 ? 1 : FRIEND_VISIT.unmetWeight));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let friend = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i += 1) {
+      r -= weights[i];
+      if (r <= 0) {
+        friend = pool[i];
+        break;
+      }
+    }
     const scene = friend.scenes[Math.floor(Math.random() * friend.scenes.length)];
     const span = (FRIEND_VISIT.toMin - FRIEND_VISIT.fromMin) / 10;
     const at = FRIEND_VISIT.fromMin + Math.floor(Math.random() * span) * 10;
@@ -266,7 +290,8 @@ export const lifeMethods = {
     const v = this.life?.friends?.visit;
     if (!visit || !v || v.told) return null;
     v.told = true;
-    this.notify(`📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · È in Cucina`, 'win');
+    const known = this.getFriendLevel(visit.friend.id) > 0;
+    this.notify(known ? `📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · È in Cucina` : '🚪 Suona il campanello: c’è qualcuno che non conosci in Cucina!', 'win');
     this._emit('sound', 'whatsapp');
     this._saveLocal();
     return visit;
@@ -302,40 +327,278 @@ export const lifeMethods = {
     if (delta > 0) this.totalWon += delta;
     this.recordLedger('friends', { spent: Math.max(0, -delta), won: Math.max(0, delta), play: false });
     this.todayFlags.dailyBonusPct += morale;
-    const f = this.life.friends;
+    const f = this._friendsState();
+    const id = visit.friend.id;
     f.visit.done = true;
-    f.met[visit.friend.id] = (f.met[visit.friend.id] || 0) + 1;
-    // Regali di amicizia alla 3ª, 6ª e 10ª visita
+    const levelBefore = this.getFriendLevel(id);
+    f.met[id] = (f.met[id] || 0) + 1;
+    // Lv.4: a ogni visita lascia anche un Power-Up
     let gift = null;
-    const step = FRIENDSHIP.find((s) => s.visits === f.met[visit.friend.id]);
-    if (step) {
-      const cash = step.cash ? this.getScaledPrice(step.cash) : 0;
-      this.money += cash;
-      this.totalWon += cash;
-      delta += cash;
-      this.todayFlags.dailyBonusPct += step.morale || 0;
-      gift = { title: step.title, text: `${visit.friend.name} ${step.text}`, cash, morale: step.morale || 0, passive: step.passive || 0 };
+    if (levelBefore >= 4) {
+      const pu = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+      this.inventory[pu.id] = (this.inventory[pu.id] || 0) + 1;
+      gift = { title: 'Regalo da amico stretto', text: `${visit.friend.name} ti lascia ${pu.icon} ${pu.name}.`, cash: 0, morale: 0 };
     }
     if (choice.minutes) this.advanceClock(choice.minutes);
     this._emit('sound', won === false || morale < 0 ? 'loss' : 'win');
     this._emit('chipsChange', { chips: this.money, delta });
+    this.addFriendXp(id, choice.id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp);
     this._saveLocal();
     this._emit('stateChange');
-    return { ok: true, friend: visit.friend, text, delta: delta - (gift?.cash || 0), morale, minutes: choice.minutes || 0, won, gift };
+    return { ok: true, friend: visit.friend, text, delta, morale, minutes: choice.minutes || 0, won, gift, met: levelBefore === 0 };
   },
 
-  /** Amicizia con un amico: visite fatte, titolo e prossimo regalo. */
+  /** Livello dell'amicizia: 0 = mai conosciuto, poi 1–5. */
+  getFriendLevel(id) {
+    const f = this.life?.friends;
+    const xp = f?.xp?.[id] || 0;
+    if (!xp && !(f?.met && id in f.met)) return 0;
+    return Math.min(FRIEND_LEVELS.max, 1 + Math.floor(xp / FRIEND_LEVELS.xpPerLevel));
+  },
+
+  getFriendProgress(id) {
+    const step = FRIEND_LEVELS.xpPerLevel;
+    const xp = this.life?.friends?.xp?.[id] || 0;
+    const level = this.getFriendLevel(id);
+    const intoLevel = level >= FRIEND_LEVELS.max ? step : xp % step;
+    return { level, xp, intoLevel, needed: step, pct: Math.round((intoLevel / step) * 100), title: FRIEND_TITLES[level] };
+  },
+
+  /** Compatibilità (StoryEventModal e vecchie chiamate). */
   getFriendship(id) {
-    const visits = this.life?.friends?.met?.[id] || 0;
-    const next = FRIENDSHIP.find((s) => s.visits > visits) || null;
-    return { visits, title: friendshipTitle(visits), next: next ? next.visits : null };
+    const p = this.getFriendProgress(id);
+    return { visits: this.life?.friends?.met?.[id] || 0, title: p.title, level: p.level, next: null };
   },
 
-  /** +1% fisso per ogni amico per la vita (fuori dal tetto, come il Letto King). */
+  addFriendXp(id, amount) {
+    const friend = getFriendById(id);
+    if (!friend || !(amount > 0)) return;
+    const f = this._friendsState();
+    const before = this.getFriendProgress(id);
+    if (!(id in f.met)) f.met[id] = 0;
+    f.xp[id] = Math.min(FRIEND_LEVELS.xpPerLevel * (FRIEND_LEVELS.max - 1), (f.xp[id] || 0) + amount);
+    const after = this.getFriendProgress(id);
+    if (before.level < FRIEND_LEVELS.max) {
+      const b = before.level > 0 ? before : { ...before, level: 1, pct: 0, intoLevel: 0 };
+      this._emit('npcXp', { npcId: `friend_${id}`, name: friend.name, icon: friend.icon, amount, before: b, after, levelUp: before.level > 0 && after.level > before.level });
+    }
+    this._grantFriendRewards(id);
+  },
+
+  _giveFriendCard(id, kind) {
+    const cardId = friendCardIds(id)[kind];
+    if (!this.cardCollection) this.cardCollection = {};
+    if (!(this.cardCollection[cardId] > 0)) this.cardCollection[cardId] = 1;
+  },
+
+  /** Premi dei livelli: Lv.2 e Lv.4 busta, Lv.3 Carta Rara, Lv.5 Carta Leggendaria (+1% fisso da getFriendsPassiveBonus). */
+  _grantFriendRewards(id, { quiet = false } = {}) {
+    const f = this._friendsState();
+    const friend = getFriendById(id);
+    const lv = this.getFriendLevel(id);
+    const done = f.rewarded[id] || 1;
+    if (!friend || lv <= done) return;
+    const out = [];
+    let cash = 0;
+    for (let l = done + 1; l <= lv; l += 1) {
+      if (l === 2 || l === 4) {
+        const c2 = this.getScaledPrice(l === 2 ? FRIEND_LEVELS.lv2Cash : FRIEND_LEVELS.lv4Cash);
+        cash += c2;
+        out.push(`una busta da ${formatNum(c2)} €`);
+      }
+      if (l === 3) {
+        this._giveFriendCard(id, 'rare');
+        out.push('la sua 🃏 Carta Rara');
+      }
+      if (l === 5) {
+        this._giveFriendCard(id, 'legend');
+        out.push(`la sua 🃏 Carta Leggendaria e +${FRIEND_LEVELS.lv5Passive}% fisso sulle vincite`);
+      }
+    }
+    f.rewarded[id] = lv;
+    if (cash > 0) {
+      this.money += cash;
+      this.totalWon += cash;
+      this._emit('chipsChange', { chips: this.money, delta: cash });
+    }
+    if (!quiet) {
+      this._emit('sound', 'rankUp');
+      this._lifeEvent({ kind: 'friendLevel', icon: friend.icon, title: `${friend.name} · Lv.${lv} ${FRIEND_TITLES[lv]}`, text: `L’amicizia con ${friend.name} è salita al Lv.${lv}! Ti regala ${out.join(', ')}.` });
+    }
+    this._emit('unlocksChanged');
+  },
+
+  /** Al caricamento: carte dei livelli già raggiunti (salvataggi vecchi), senza buste né avvisi. */
+  _syncFriendCards() {
+    if (!this.life) return;
+    const f = this._friendsState();
+    for (const fr of FRIENDS) {
+      const lv = this.getFriendLevel(fr.id);
+      if (lv <= 0 || f.rewarded[fr.id]) continue;
+      if (lv >= 3) this._giveFriendCard(fr.id, 'rare');
+      if (lv >= 5) this._giveFriendCard(fr.id, 'legend');
+      f.rewarded[fr.id] = lv;
+    }
+  },
+
+  /** +1% fisso per ogni amico al Lv.5 (fuori dal tetto, come il Letto King). */
   getFriendsPassiveBonus() {
-    const met = this.life?.friends?.met || {};
-    const top = FRIENDSHIP[FRIENDSHIP.length - 1];
-    return Object.values(met).filter((v) => v >= top.visits).length * (top.passive || 0);
+    return FRIENDS.filter((fr) => this.getFriendLevel(fr.id) >= FRIEND_LEVELS.max).length * FRIEND_LEVELS.lv5Passive;
+  },
+
+  // --- 🍻 Offri da bere: 1 al giorno per amico ---
+  getFriendDrink(id) {
+    const f = this.life?.friends;
+    const price = this.getScaledPrice(FRIEND_LEVELS.drinkPrice);
+    if (this.getFriendLevel(id) <= 0) return { ok: false, price, reason: 'Non lo conosci ancora.' };
+    if (this.getFriendLevel(id) >= FRIEND_LEVELS.max) return { ok: false, price, reason: 'Siete già amici per la vita.' };
+    if (f?.drinks?.[id] === this.dayNumber) return { ok: false, price, reason: 'Oggi avete già bevuto insieme.' };
+    if (this.dayPhase === 'MORNING') return { ok: false, price, reason: 'È ancora mattina.' };
+    if (this.atMaffucci) return { ok: false, price, reason: 'Sei al Maffucci.' };
+    if (this.isSleepyTime?.()) return { ok: false, price, reason: 'È tardi, si va a dormire.' };
+    return { ok: true, price };
+  },
+
+  drinkWithFriend(id) {
+    const st = this.getFriendDrink(id);
+    const friend = getFriendById(id);
+    if (!st.ok || !friend) return { ok: false, message: st.reason };
+    if (!this.canAfford(st.price)) return { ok: false, message: `Ti servono ${formatNum(st.price)} €.` };
+    this.money -= st.price;
+    this.recordLedger('friends', { spent: st.price, won: 0, play: false });
+    this._friendsState().drinks[id] = this.dayNumber;
+    this.advanceClock(FRIEND_LEVELS.drinkMinutes);
+    this.notify(`🍻 Al bar con ${friend.name}: due chiacchiere e un brindisi.`, 'win');
+    this._emit('chipsChange', { chips: this.money, delta: -st.price });
+    this.addFriendXp(id, FRIEND_LEVELS.drinkXp);
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  // --- 🔄 Scambi (dal Lv.2) ---
+  _tradeValueOf(give) {
+    if (give.kind === 'card') return { common: 250, rare: 500, epic: 1000, holo: 2000 }[give.rarity] || 300;
+    if (give.kind === 'cosmetic') return Math.max(300, Math.round((give.price || 0) * 0.5));
+    if (give.kind === 'powerup') return give.n * 150;
+    return give.pct * 100;
+  },
+
+  _pickTradeGive() {
+    const options = [];
+    const missing = [];
+    for (const set of CARD_SETS) {
+      if (set.noPacks || !this.isCardSetUnlocked?.(set)) continue;
+      for (const card of set.cards) if (!(this.cardCollection?.[card.id] > 0)) missing.push(card);
+    }
+    if (missing.length) {
+      const card = missing[Math.floor(Math.random() * missing.length)];
+      options.push([0.4, { kind: 'card', id: card.id, rarity: card.rarity, label: `${card.icon} Carta ${CARD_RARITIES[card.rarity].label} “${card.name}”` }]);
+    }
+    const looks = [];
+    for (const [slot, list] of Object.entries(AVATAR_ITEMS)) {
+      for (const item of list) {
+        if ((item.price || 0) <= 0 || this.getAvatarItemLockReason?.(item)) continue;
+        if (this.avatarOwned?.includes(avatarKey(slot, item.id))) continue;
+        looks.push({ slot, item });
+      }
+    }
+    if (looks.length) {
+      const { slot, item } = looks[Math.floor(Math.random() * looks.length)];
+      options.push([0.25, { kind: 'cosmetic', slot, id: item.id, price: item.price, label: `${item.icon || '👕'} ${item.name} per l’Armadio` }]);
+    }
+    const pu = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+    const n = 2 + Math.floor(Math.random() * 2);
+    options.push([0.2, { kind: 'powerup', id: pu.id, n, label: `${pu.icon} ${pu.name} ×${n}` }]);
+    const pct = 5 + Math.floor(Math.random() * 4);
+    options.push([0.15, { kind: 'bonus', pct, label: `+${pct}% sulle vincite di oggi` }]);
+    let r = Math.random() * options.reduce((a, o) => a + o[0], 0);
+    for (const [w, o] of options) {
+      r -= w;
+      if (r <= 0) return o;
+    }
+    return options[options.length - 1][1];
+  },
+
+  _pickTradeWant(give) {
+    const dups = [];
+    for (const set of CARD_SETS) {
+      if (set.noPacks) continue;
+      for (const card of set.cards) if ((this.cardCollection?.[card.id] || 0) >= 2 && card.id !== give.id) dups.push(card);
+    }
+    if (dups.length && (give.kind === 'card' || Math.random() < 0.6)) {
+      dups.sort((a, b) => (this.cardCollection[b.id] || 0) - (this.cardCollection[a.id] || 0));
+      const card = dups[Math.floor(Math.random() * Math.min(3, dups.length))];
+      return { kind: 'dup', id: card.id, label: `1 copia di ${card.icon} “${card.name}” (ne hai ${this.cardCollection[card.id]})` };
+    }
+    const spare = POWERUPS.filter((p) => (this.inventory?.[p.id] || 0) >= 2);
+    if (give.kind !== 'powerup' && spare.length && Math.random() < 0.3) {
+      const p = spare[Math.floor(Math.random() * spare.length)];
+      return { kind: 'powerup', id: p.id, n: 1, label: `${p.icon} ${p.name} ×1` };
+    }
+    return { kind: 'money', base: this._tradeValueOf(give) };
+  },
+
+  _rollFriendTrade() {
+    const f = this._friendsState();
+    f.trade = null;
+    const eligible = FRIENDS.filter((fr) => this.getFriendLevel(fr.id) >= FRIEND_TRADE.minLevel);
+    if (!eligible.length || Math.random() >= FRIEND_TRADE.chance) return;
+    const friend = eligible[Math.floor(Math.random() * eligible.length)];
+    const give = this._pickTradeGive();
+    if (!give) return;
+    f.trade = { day: this.dayNumber, id: friend.id, give, want: this._pickTradeWant(give), done: false };
+    this.notify(`📱 ${friend.name} su WhatsApp: «${friend.trade}» · 🔄 Scambio negli NPC`, 'info');
+  },
+
+  /** Scambio di oggi (se c'è e non è chiuso), con le etichette pronte. */
+  getFriendTrade() {
+    const t = this.life?.friends?.trade;
+    if (!t || t.done || t.day !== this.dayNumber) return null;
+    const friend = getFriendById(t.id);
+    if (!friend) return null;
+    const want = t.want.kind === 'money' ? { ...t.want, price: this.getScaledPrice(t.want.base), label: `${formatNum(this.getScaledPrice(t.want.base))} €` } : t.want;
+    let canPay = true;
+    if (want.kind === 'money') canPay = this.money >= want.price;
+    if (want.kind === 'dup') canPay = (this.cardCollection?.[want.id] || 0) >= 2;
+    if (want.kind === 'powerup') canPay = (this.inventory?.[want.id] || 0) >= want.n;
+    return { ...t, friend, want, canPay };
+  },
+
+  acceptFriendTrade() {
+    const t = this.getFriendTrade();
+    if (!t) return { ok: false, message: 'Lo scambio non c’è più.' };
+    if (!t.canPay) return { ok: false, message: 'Non hai quello che ti chiede.' };
+    const { give, want } = t;
+    if (want.kind === 'money') {
+      this.money -= want.price;
+      this._emit('chipsChange', { chips: this.money, delta: -want.price });
+    } else if (want.kind === 'dup') this.cardCollection[want.id] -= 1;
+    else if (want.kind === 'powerup') this.inventory[want.id] -= want.n;
+    if (give.kind === 'card') this.cardCollection[give.id] = (this.cardCollection[give.id] || 0) + 1;
+    else if (give.kind === 'cosmetic') {
+      const key = avatarKey(give.slot, give.id);
+      if (!this.avatarOwned.includes(key)) this.avatarOwned.push(key);
+    } else if (give.kind === 'powerup') this.inventory[give.id] = (this.inventory[give.id] || 0) + give.n;
+    else if (give.kind === 'bonus') this.todayFlags.dailyBonusPct += give.pct;
+    this.life.friends.trade.done = true;
+    this.notify(`🔄 Scambio fatto con ${t.friend.name}: hai ${give.label}!`, 'win');
+    this._emit('sound', 'win');
+    this.addFriendXp(t.id, FRIEND_LEVELS.tradeXp);
+    this._emit('unlocksChanged');
+    this._saveLocal();
+    this._emit('stateChange');
+    this._checkAchievements?.();
+    return { ok: true };
+  },
+
+  declineFriendTrade() {
+    const t = this.life?.friends?.trade;
+    if (!t || t.done) return { ok: false };
+    t.done = true;
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
   },
 
   // ================= Letto King =================

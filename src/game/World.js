@@ -1441,11 +1441,26 @@ export class World {
     this._friendNpcs = {};
     const spot = { x: -2.6, z: 3.6 };
     for (const f of FRIENDS) {
-      const npc = buildPerson({ ...f.look });
+      // v5.72.0: la coppia sono due persone vicine, Sonia è alta 1,20
+      let npc;
+      if (f.look2) {
+        npc = new THREE.Group();
+        const a = buildPerson({ ...f.look });
+        const b = buildPerson({ ...f.look2 });
+        a.position.x = -0.32;
+        b.position.x = 0.32;
+        b.scale.setScalar(0.94);
+        npc.add(a, b);
+      } else {
+        npc = buildPerson({ ...f.look });
+      }
+      const s = f.look?.scale || 1;
+      npc.scale.setScalar(s);
       npc.position.set(spot.x, 0, spot.z);
       npc.visible = false;
       const tag = this._friendTag(f.name);
-      tag.position.y = 2.25;
+      tag.position.y = (1.9 * s + 0.35) / s;
+      tag.scale.multiplyScalar(1 / s);
       npc.add(tag);
       const meshes = [];
       npc.traverse((o) => {

@@ -1,11 +1,13 @@
 // 🃏 Carte del Berò (v5.70.0): set base + Espansioni che si aprono ogni 2 Prestigi fatti.
 // Solo dati. Gli id delle carte sono salvati in gameState.cardCollection: mai riusarli né cambiarli.
+import { FRIENDS, friendCardIds } from './FriendsCatalog.js';
 
 export const CARD_RARITIES = {
   common: { label: 'Comune', color: '#94a3b8', duplicateRefund: 25, npcXp: 8 },
   rare: { label: 'Rara', color: '#38bdf8', duplicateRefund: 65, npcXp: 14 },
   epic: { label: 'Epica', color: '#c084fc', duplicateRefund: 160, npcXp: 24 },
   holo: { label: 'Olografica', color: '#f4c44e', duplicateRefund: 420, npcXp: 40 },
+  legend: { label: 'Leggendaria', color: '#ff7a1a', duplicateRefund: 0, npcXp: 0 }, // v5.72.0: solo dagli amici al Lv.5
 };
 
 /** Copie per le stelle di una carta: 1 = ★, 3 = ★★, 6 = ★★★ (oltre, i doppioni rendono soldi). */
@@ -200,6 +202,24 @@ export const CARD_SETS = [
       c('e7_ssl', '🏅', 'Rank SSL', 'epic', 'Supersonic Legend del Berò.'),
       c('h7_postazione', '🖥️', 'La Postazione Full-Art', 'holo', 'Quattro schermi, una leggenda.'),
     ],
+  },
+  {
+    // v5.72.0: carte degli amici, mai nelle Bustine. Rara al Lv.3, Leggendaria al Lv.5.
+    id: 'amici',
+    tier: 0,
+    noPacks: true,
+    icon: '🤝',
+    name: 'Gli Amici del Berò',
+    color: '#ff7a1a',
+    npc: null,
+    perk: { type: 'passive', value: 2, text: '+2% fisso sulle vincite, fuori dal tetto' },
+    cards: FRIENDS.flatMap((fr) => {
+      const ids = friendCardIds(fr.id);
+      return [
+        c(ids.rare, fr.cards.rare[0], fr.cards.rare[1], 'rare', fr.cards.rare[2]),
+        c(ids.legend, fr.cards.legend[0], fr.cards.legend[1], 'legend', fr.cards.legend[2]),
+      ];
+    }),
   },
 ];
 

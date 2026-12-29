@@ -217,6 +217,7 @@ export const NPC_PROFILES = [
     perks: [
       { lv: 2, text: 'Soffiate extra su PolpoCoin al TG!' },
       { lv: 3, text: 'TELL AL POKER: capisci quando Il Polpo sta bluffando (👁️)!' },
+      { lv: 4, text: 'Amico del mazziere: −10% su tutte le Bustine e i Box di carte!' },
       { lv: 5, text: '+15% premio extra al Torneo Il Polpo Invitational!' },
     ],
   },
@@ -229,6 +230,7 @@ export const NPC_PROFILES = [
     perks: [
       { lv: 2, text: "Caffè & Brioche all'IP GRATIS ogni giorno!" },
       { lv: 3, text: 'Sconto -20% sul Grattino d’Oro VIP (80 € invece di 100 €)!' },
+      { lv: 4, text: '+1 Power-Up nel Gratta giornaliero, ogni giorno!' },
       { lv: 5, text: '+8% bonus fortuna permanente su Grattini e Merenda!' },
     ],
   },

@@ -19,16 +19,8 @@ import {
   NPC_PROFILES,
   PRESTIGE_TIERS,
 } from '../game/ExpansionCatalog.js';
-import { FRIENDS, FRIENDSHIP } from '../game/LifeCatalog.js';
-
-// v5.71.0: icona e ruolo degli amici nella griglia NPC
-const NPC_FRIEND_META = {
-  alex: { icon: '🎮', role: 'Re di Rocket League' },
-  diego: { icon: '🏎️', role: 'Sempre in giro con la macchina' },
-  sandro: { icon: '🎣', role: 'Il pescatore del gruppo' },
-  mauro: { icon: '⚽', role: 'Tifoso da stadio' },
-  tommaso: { icon: '🃏', role: 'L’asso del poker' },
-};
+import { FRIENDS, FRIEND_PERKS, friendCardIds } from '../game/FriendsCatalog.js';
+import { BERO_CARDS, CARD_RARITIES } from '../game/CardCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const ROMAN_ACTS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -64,8 +56,9 @@ export class ProgressionModal {
     this.container.appendChild(this.root);
   }
 
-  open(defaultTab = 'chapters') {
+  open(defaultTab = 'chapters', npcDetail = null) {
     this.tab = defaultTab;
+    this.npcDetail = npcDetail;
     this._confirmPrestige = false;
     this._confirmAscension = false;
     this._selectedPacts = [...(this.gameState.activePacts || [])];
@@ -93,15 +86,16 @@ export class ProgressionModal {
         return { id: 'capo', icon: bs ? '📞' : '👑', name: 'Il Capo della Serra', sub: bs ? `Sospetto ${bs.value}/${bs.max}` : 'Sei tu!', unlocked: true, warn: bs?.warn || bs?.maxed, html: () => capoCard };
       })(),
       ...FRIENDS.map((fr) => {
-        const fs = gs.getFriendship?.(fr.id) || { visits: 0, title: 'Conoscente', next: null };
-        const meta = NPC_FRIEND_META[fr.id] || { icon: '🙂', role: 'Amico del Berò' };
+        const p = gs.getFriendProgress(fr.id);
+        const trade = gs.getFriendTrade?.();
         return {
           id: `friend_${fr.id}`,
-          icon: meta.icon,
+          icon: fr.icon,
           name: fr.name,
-          sub: fs.title,
-          unlocked: fs.visits > 0,
-          html: () => this._friendCardHtml(fr, meta, fs),
+          sub: p.level >= 5 ? 'Lv.5 · MAX' : `Lv.${p.level} · ${p.title}`,
+          unlocked: p.level > 0,
+          badge: trade?.id === fr.id ? '🔄' : '',
+          html: () => this._friendCardHtml(fr, p),
         };
       }),
     ];
@@ -115,7 +109,7 @@ export class ProgressionModal {
     const grid = tiles
       .map((t) =>
         t.unlocked
-          ? `<button type="button" class="npc-tile${t.warn ? ' warn' : ''}" data-action="npc-open" data-npc="${t.id}"><div class="npc-tile-icon">${t.icon}</div><div class="npc-tile-name">${t.name}</div><div class="npc-tile-sub">${t.sub}</div></button>`
+          ? `<button type="button" class="npc-tile${t.warn ? ' warn' : ''}${t.badge ? ' has-trade' : ''}" data-action="npc-open" data-npc="${t.id}">${t.badge ? `<span class="npc-tile-badge">${t.badge}</span>` : ''}<div class="npc-tile-icon">${t.icon}</div><div class="npc-tile-name">${t.name}</div><div class="npc-tile-sub">${t.sub}</div></button>`
           : `<button type="button" class="npc-tile locked" data-action="npc-open" data-npc="${t.id}"><div class="npc-tile-icon locked"><span>👤</span><b>?</b></div><div class="npc-tile-name">???</div><div class="npc-tile-sub">Da conoscere</div></button>`
       )
       .join('');
@@ -123,26 +117,59 @@ export class ProgressionModal {
     return `<div class="npc-grid-head">🤝 Conosciuti: <strong>${met}/${tiles.length}</strong> · tocca un personaggio per i dettagli</div><div class="npc-grid">${grid}</div>`;
   }
 
-  _friendCardHtml(fr, meta, fs) {
-    const steps = FRIENDSHIP.map(
-      (s) => `<div class="ch-req ${fs.visits >= s.visits ? 'done' : ''}">${fs.visits >= s.visits ? '🌟' : '🔒'} ${s.visits} visite · ${s.title}: ${s.passive ? `+${s.passive}% fisso sulle vincite` : 'un regalo con una busta'}</div>`
-    ).join('');
-    const pct = fs.next ? Math.round((fs.visits / fs.next) * 100) : 100;
+  _friendCardHtml(fr, p) {
+    const gs = this.gameState;
+    const segs = [1, 2, 3, 4]
+      .map((lv) => {
+        const w = p.level > lv ? 100 : p.level === lv ? p.pct : 0;
+        return `<div class="npc-seg ${p.level > lv ? 'full' : p.level === lv ? 'now' : ''}"><div style="width:${w}%"></div><span>${p.level > lv ? '🌟' : '🎁'}Lv.${lv + 1}</span></div>`;
+      })
+      .join('');
+    const perks = FRIEND_PERKS.map((pk) => `<div class="ch-req ${p.level >= pk.lv ? 'done' : ''}">${p.level >= pk.lv ? '🌟' : '🔒'} Lv.${pk.lv}: ${pk.text(fr)}</div>`).join('');
+    const ids = friendCardIds(fr.id);
+    const cardBox = (id, need) => {
+      const card = BERO_CARDS.find((x) => x.id === id);
+      if (!card) return '';
+      const owned = (gs.cardCollection?.[id] || 0) > 0;
+      const meta = CARD_RARITIES[card.rarity];
+      return owned
+        ? `<div class="bero-card rarity-${card.rarity}"><span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span><div class="card-big-icon">${card.icon}</div><div class="card-title">${card.name}</div><div class="card-quote">"${card.quote}"</div></div>`
+        : `<div class="bero-card locked"><span class="card-rarity-pill" style="color:${meta.color}">${meta.label}</span><div class="card-big-icon">🔒</div><div class="card-title">Al Lv.${need}</div></div>`;
+    };
+    const drink = gs.getFriendDrink(fr.id);
+    const trade = gs.getFriendTrade?.();
+    const tradeHtml =
+      trade && trade.id === fr.id
+        ? `<div class="friend-trade">
+            <div class="friend-trade-title">🔄 Scambio di oggi</div>
+            <div class="friend-trade-quote">«${fr.trade}»</div>
+            <div class="friend-trade-row"><span>Ti dà</span><strong>${trade.give.label}</strong></div>
+            <div class="friend-trade-row"><span>Ti chiede</span><strong>${trade.want.label}</strong></div>
+            <div class="friend-trade-actions">
+              <button type="button" class="btn-primary" data-action="trade-accept" ${trade.canPay ? '' : 'disabled'}>🤝 Accetta</button>
+              <button type="button" class="btn-secondary" data-action="trade-decline">No grazie</button>
+            </div>
+            ${trade.canPay ? '' : '<div class="friend-trade-note">Non hai quello che ti chiede.</div>'}
+          </div>`
+        : '';
     return `
-      <div class="shop-item" style="flex-direction:column;align-items:stretch;gap:6px">
+      <div class="shop-item" style="flex-direction:column;align-items:stretch;gap:8px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div class="shop-item-left">
-            <span class="shop-icon">${meta.icon}</span>
+            <span class="shop-icon">${fr.icon}</span>
             <div>
-              <div class="shop-item-title">${fr.name} <span class="shop-bonus">${fs.title}</span></div>
-              <div class="shop-item-desc">${meta.role}</div>
+              <div class="shop-item-title">${fr.name} <span class="shop-bonus">Lv.${p.level}/5</span></div>
+              <div class="shop-item-desc">${fr.role} · ${p.title}</div>
             </div>
           </div>
-          <span class="ach-locked">${fs.next ? `${fs.visits}/${fs.next} visite` : `${fs.visits} visite ✓`}</span>
+          <span class="ach-locked">${p.level >= 5 ? 'MAX ✓' : `${p.intoLevel}/${p.needed} XP`}</span>
         </div>
-        <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pct}%"></div></div>
-        <div class="npc-next-perk">Passa a trovarti a casa ogni tanto: ogni visita con la porta aperta fa crescere l’amicizia.</div>
-        <div class="ch-req-list">${steps}</div>
+        <div class="npc-xp-track">${segs}</div>
+        ${tradeHtml}
+        <button type="button" class="btn-secondary friend-drink" data-action="friend-drink" data-id="${fr.id}" ${drink.ok && gs.money >= drink.price ? '' : 'disabled'}>🍻 Offri da bere (${formatNum(drink.price)} €)${drink.ok ? '' : ` · ${drink.reason}`}</button>
+        <div class="npc-next-perk">L’amicizia cresce quando passa a trovarti (soprattutto se fate qualcosa insieme), quando bevete insieme e con gli scambi.</div>
+        <div class="ch-req-list">${perks}</div>
+        <div class="friend-cards">${cardBox(ids.rare, 3)}${cardBox(ids.legend, 5)}</div>
       </div>
     `;
   }
@@ -682,6 +709,18 @@ export class ProgressionModal {
         const action = btn.dataset.action;
         if (action === 'close') {
           this.close();
+          return;
+        }
+        if (action === 'friend-drink') {
+          const res = this.gameState.drinkWithFriend(btn.dataset.id);
+          if (!res.ok && res.message) this.gameState.notify(res.message, 'info');
+          this.render();
+          return;
+        }
+        if (action === 'trade-accept' || action === 'trade-decline') {
+          const res = action === 'trade-accept' ? this.gameState.acceptFriendTrade() : this.gameState.declineFriendTrade();
+          if (!res.ok && res.message) this.gameState.notify(res.message, 'info');
+          this.render();
           return;
         }
         if (action === 'npc-open') {

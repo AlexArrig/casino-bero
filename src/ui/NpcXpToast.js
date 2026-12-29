@@ -33,8 +33,9 @@ export function installNpcXpToast(gameState) {
     setTimeout(() => f.remove(), 1400);
   };
 
-  gameState.on('npcXp', ({ npcId, amount, before, after, levelUp }) => {
-    const npc = NPC_PROFILES.find((n) => n.id === npcId);
+  gameState.on('npcXp', ({ npcId, amount, before, after, levelUp, name, icon }) => {
+    // v5.72.0: anche gli amici (nome e icona arrivano con l'evento)
+    const npc = NPC_PROFILES.find((n) => n.id === npcId) || (name ? { id: npcId, name, icon: icon || '🤝' } : null);
     if (!npc) return;
     let card = cards.get(npcId);
     if (!card) {

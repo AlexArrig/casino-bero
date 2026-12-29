@@ -512,13 +512,13 @@ async function bootstrap() {
     playerInspectModal?.open(playerData);
   };
 
-  const openProgression = (tab = 'chapters') => {
+  const openProgression = (tab = 'chapters', npcDetail = null) => {
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    progressionModal?.open(tab);
+    progressionModal?.open(tab, npcDetail);
   };
 
   const openConsoleMiniGame = (consoleId, fromMorning = false, opts = {}) => {
@@ -1551,6 +1551,10 @@ async function bootstrap() {
             player.teleportTo(-2.6, 5.1, 0);
             gameState.notify('🍻 Eccolo! Premi [E] per parlarci.', 'info');
           }
+        }
+        else if (action === 'friendTrade') {
+          const t = gameState.getFriendTrade?.();
+          openProgression('npcs', t ? `friend_${t.id}` : null);
         }
         else if (action === 'rlcs') openStation('pc');
         else if (action === 'juveClub') openJuveClub();

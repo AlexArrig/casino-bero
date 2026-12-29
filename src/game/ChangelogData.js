@@ -1,9 +1,23 @@
-export const APP_VERSION = '5.71.0';
+export const APP_VERSION = '5.72.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.71.0',
+    version: '5.72.0',
     tag: 'ATTUALE',
+    title: '🤝 18 amici con livelli, carte Leggendarie e scambi',
+    changes: [
+      '👥 Gli amici del Berò sono 18, ognuno col suo carattere: Diego chitarrista rock, Alex sviluppatore Java, Maurizio festaiolo, Sandro idraulico capellone, Paolo esperto di IA, Tommaso senza meta, Adriano gigolò, Sonia vegana alta 1,20, Alessio pokerista amico del Polpo, Gabriele e Natalia sempre insieme, Marco nerd, Arianna estetista, Alberto fumatore, Matteo eremita, Guiscardo clown, Giordano pizzaiolo, Michele runner e Walter cassiere della LIDL.',
+      '🚪 Passano a trovarti più spesso, chi non conosci ancora arriva prima, e ognuno ha le sue scene. Gabriele e Natalia arrivano in coppia, Sonia è davvero piccola.',
+      '⭐ Ogni amico ha 5 livelli: l’amicizia cresce con le visite, con 🍻 Offri da bere (una volta al giorno, dalla sua scheda negli NPC) e con gli scambi.',
+      '🃏 Al Lv.3 ti regala la sua Carta Rara, al Lv.5 la sua Carta Leggendaria e +1% fisso sulle vincite. Al Lv.2 e al Lv.4 una busta, e dal Lv.4 a ogni visita ti lascia anche un Power-Up.',
+      '🤝 Nuovo set di carte "Gli Amici del Berò" (36 carte): non si trova nelle Bustine, solo dagli amici. Completo vale +2% fisso sulle vincite.',
+      '🔄 Scambi: dal Lv.2 un amico può proporti uno scambio al giorno. Ti offre una carta che ti manca, un vestito per l’Armadio, Power-Up o un bonus per oggi, e in cambio ti chiede un doppione, un Power-Up o dei soldi. Lo trovi nel Da Fare e nella sua scheda.',
+      '🐙 Polpo Lv.4: −10% su Bustine e Box di carte. ⛽ Marika Lv.4: +1 Power-Up nel Gratta giornaliero.',
+      '💾 Chi aveva già conosciuto degli amici riparte dal livello giusto e riceve subito le carte dei livelli già raggiunti.',
+    ],
+  },
+  {
+    version: '5.71.0',
     title: '🤝 NPC a caselle, Suggerimento della Friggitora e serie dei piatti',
     changes: [
       '🤝 La scheda NPC della Carriera è una griglia di caselle, 3 per riga: tocchi un personaggio e vedi il dettaglio (livello, vantaggi, amicizia o Sospetto del Capo).',

@@ -58,9 +58,9 @@ export const cardMethods = {
       owned,
       total,
       stars,
-      maxStars: total * CARD_MAX_STARS,
+      maxStars: total * (set.noPacks ? 1 : CARD_MAX_STARS),
       complete: owned >= total,
-      gold: maxed >= total,
+      gold: !set.noPacks && maxed >= total,
       isNew: this.isCardSetUnlocked(set) && !(this.cardSetsSeen || []).includes(set.id),
     };
   },
@@ -84,9 +84,10 @@ export const cardMethods = {
   getCardPackPrice(setId, packId) {
     const set = getCardSetById(setId);
     const pack = CARD_PACKS.find((p) => p.id === packId);
-    if (!set || !pack) return 0;
+    if (!set || !pack || set.noPacks) return 0;
     const base = CARD_PACK_RULES.basePrice * Math.pow(CARD_PACK_RULES.growth, set.tier) * pack.priceMult;
-    const discount = Math.min(50, this.getCardBonus('packDiscount')) / 100;
+    const polpoLv4 = this.getNpcLevel?.('polpo') >= 4 ? 10 : 0; // v5.72.0: Polpo Lv.4
+    const discount = Math.min(50, this.getCardBonus('packDiscount') + polpoLv4) / 100;
     return Math.max(1, Math.round(this.getScaledPrice(base) * (1 - discount)));
   },
 
@@ -124,7 +125,7 @@ export const cardMethods = {
   openCardPack(packId, setId = 'vita') {
     const pack = CARD_PACKS.find((p) => p.id === packId);
     const set = getCardSetById(setId);
-    if (!pack || !set) return { ok: false, reason: 'Bustina non trovata' };
+    if (!pack || !set || set.noPacks) return { ok: false, reason: 'Bustina non trovata' };
     if (!this.isCardSetUnlocked(set)) return { ok: false, reason: 'Espansione chiusa' };
     const price = this.getCardPackPrice(setId, packId);
     if (!this.canAfford(price)) {
