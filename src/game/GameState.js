@@ -1,3 +1,4 @@
+import { isCelebratedCategory, winTierFor } from './WinTiers.js';
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { formatMoney } from './utils/MoneyFormat.js';
 import { playKingBankRound as playKingBankRoundEngine, kingBankPayout, dealGuestHand, drawBankCard, finishGuestHand, handTotal } from './KingBankEngine.js';
@@ -880,6 +881,9 @@ export class GameState {
       ? Math.max(0, Math.min(BOSS_SUSPICION.max, Math.round(Number(saved.bossSuspicion))))
       : BOSS_SUSPICION.start;
     this.giaguaroStreak = Math.max(0, Math.round(Number(saved?.giaguaroStreak) || 0));
+    // Serie 🔥 di vincite di fila (v5.63.0), conservata tra Prestigio e Ascensione.
+    this.winStreak = Math.max(0, Math.round(Number(saved?.winStreak) || 0));
+    this.bestWinStreak = Math.max(this.winStreak, Math.round(Number(saved?.bestWinStreak) || 0));
     this.lastGiaguaroDay = Number.isFinite(Number(saved?.lastGiaguaroDay)) ? Number(saved.lastGiaguaroDay) : null;
     this.discoveredDishes = migrateDiscoveredDishes(saved?.discoveredDishes);
     this.claimedRecipeMilestones = Array.isArray(saved?.claimedRecipeMilestones)
@@ -1156,6 +1160,8 @@ export class GameState {
       bossSuspicion: this.bossSuspicion,
       giaguaroStreak: this.giaguaroStreak,
       lastGiaguaroDay: this.lastGiaguaroDay,
+      winStreak: this.winStreak || 0,
+      bestWinStreak: this.bestWinStreak || 0,
       discoveredDishes: this.discoveredDishes,
       claimedRecipeMilestones: this.claimedRecipeMilestones,
       lastVipWheelWeek: this.lastVipWheelWeek,
@@ -2630,6 +2636,8 @@ export class GameState {
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
+      winStreak: this.winStreak || 0,
+      bestWinStreak: this.bestWinStreak || 0,
       avatarOwned: [...(this.avatarOwned || [])],
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
@@ -5050,6 +5058,8 @@ export class GameState {
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
+      winStreak: this.winStreak || 0,
+      bestWinStreak: this.bestWinStreak || 0,
       avatarOwned: [...(this.avatarOwned || [])],
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
@@ -5294,6 +5304,81 @@ export class GameState {
     cur.won += crazyExtra;
     this.ledger[category] = cur;
     this._maybeAnnounceBigWin(category, Number(spent) || 0, (Number(won) || 0) + crazyExtra);
+    // Vincite a livelli e serie 🔥 (v5.63.0). Il Poker passa mano per mano da recordPokerHandResult.
+    if (category !== 'poker') this._queueWinResult(category, Number(spent) || 0, (Number(won) || 0) + crazyExtra);
+  }
+
+  /**
+   * Raccoglie i risultati dello stesso colpo (più palline, più slot, più aerei) e dopo 150 ms
+   * emette un solo evento `winTier` con livello, guadagno e serie. Solo grafica e suoni.
+   */
+  _queueWinResult(category, spent, won) {
+    if (!isCelebratedCategory(category)) return;
+    if (!(spent > 0) && !(won > 0)) return;
+    const b = this._winBatch || (this._winBatch = { category, spent: 0, won: 0 });
+    b.category = category;
+    b.spent += Math.max(0, spent);
+    b.won += Math.max(0, won);
+    clearTimeout(this._winBatchTimer);
+    this._winBatchTimer = setTimeout(() => this._flushWinBatch(), 150);
+  }
+
+  _flushWinBatch() {
+    const b = this._winBatch;
+    this._winBatch = null;
+    if (!b) return;
+    const net = Math.round(b.won - b.spent);
+    const before = this.winStreak || 0;
+    let broken = 0;
+    if (net > 0) this.winStreak = before + 1;
+    else if (net < 0) {
+      broken = before;
+      this.winStreak = 0;
+    }
+    if ((this.winStreak || 0) > (this.bestWinStreak || 0)) this.bestWinStreak = this.winStreak;
+    const tier = winTierFor(b.category, b.spent, b.won);
+    this._emit('winTier', {
+      tier,
+      category: b.category,
+      spent: b.spent,
+      won: b.won,
+      net,
+      mult: b.spent > 0 ? b.won / b.spent : 0,
+      streak: this.winStreak || 0,
+      broken,
+    });
+    if (net > 0 && this.winStreak >= 10) this._checkAchievements?.();
+  }
+
+  /** Poker (v5.63.0): una mano finita. delta = fiches guadagnate o perse nella mano. */
+  recordPokerHandResult(delta, bigBlind) {
+    const d = Math.round(Number(delta) || 0);
+    if (!d) return;
+    const ref = Math.max(1, (Number(bigBlind) || 1) * 10);
+    if (d > 0) this._queueWinResult('poker', ref, ref + d);
+    else this._queueWinResult('poker', -d, 0);
+  }
+
+  getWinStreak() {
+    return this.winStreak || 0;
+  }
+
+  /** 🧪 Dev: prova un livello di vincita senza giocare (non tocca saldo, serie salvata né obiettivi). */
+  devTestWinTier(tier, { streak = false } = {}) {
+    const mult = { nice: 1.6, big: 4, huge: 12, legend: 80 }[tier] || 1.6;
+    const spent = Math.max(1, this.getGameBetPresets?.()?.[2] || 300);
+    const won = Math.round(spent * mult);
+    if (streak) this._devStreak = (this._devStreak ?? this.winStreak ?? 0) + 1;
+    this._emit('winTier', {
+      tier: streak ? 'none' : winTierFor('slots', spent, won),
+      category: 'slots',
+      spent,
+      won,
+      net: streak ? 0 : won - spent,
+      mult,
+      streak: this._devStreak ?? this.winStreak ?? 0,
+      broken: 0,
+    });
   }
 
   /**
@@ -7419,6 +7504,8 @@ export class GameState {
       ['recipes_all', (this.discoveredDishes?.length || 0) >= TOTAL_CATALOG_DISHES],
       ['giaguaro_3', this.giaguaroCount >= 3],
       ['giaguaro_10', this.giaguaroCount >= 10],
+      ['streak_10', (this.bestWinStreak || 0) >= 10],
+      ['streak_25', (this.bestWinStreak || 0) >= 25],
       ['worker_5', (this.daysWorked || 0) >= 5],
       ['sick_week', this.totalDaysOff >= 7],
       ['inps_survivor', this.inpsSurvived >= 1],

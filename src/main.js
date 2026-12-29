@@ -53,6 +53,7 @@ import { ChatPanel } from './ui/ChatPanel.js';
 import { installQuestHighlighter } from './ui/QuestHighlighter.js';
 import { installBalanceChips } from './ui/BalanceChip.js';
 import { AutoPlay } from './ui/AutoPlay.js';
+import { installWinFx } from './ui/WinFx.js';
 import { AUTO_BOT } from './game/AutoBots.js';
 import { AVIATOR_RULES } from './game/GameBalance.js';
 import { MaffucciModal } from './ui/MaffucciModal.js';
@@ -1120,7 +1121,9 @@ async function bootstrap() {
   }
 
   // 🤖 Gioco automatico e ⚡ Raffica su tutti i giochi (v5.62.0).
-  new AutoPlay(gameState, resolveAutoGame);
+  const autoPlay = new AutoPlay(gameState, resolveAutoGame);
+  // 🎉 Vincite a livelli e serie 🔥 (v5.63.0).
+  installWinFx(gameState, settingsManager, () => autoPlay.isRunning());
   // v5.59.0: eventi della nuova vita, Juventus del Berò, Simulatore di Guida, Commando Versilia
   storyEventModal = new StoryEventModal(modalContainer, gameState, {
     onOpen: () => {
@@ -1782,7 +1785,15 @@ async function bootstrap() {
     else if (name === 'hurt') {
       sound.playHurt();
       gamepad?.rumble(120, 0.4, 0.4);
-    } else if (name === 'reload') sound.playReload();
+    } else if (name === 'tierBig' || name === 'tierHuge' || name === 'tierLegend') {
+      // Vincite a livelli (v5.63.0)
+      const tier = name === 'tierBig' ? 'big' : name === 'tierHuge' ? 'huge' : 'legend';
+      sound.playWinTier(tier);
+      if (tier === 'big') gamepad?.rumble(160, 0.4, 0.3);
+      else if (tier === 'huge') gamepad?.rumble(420, 0.8, 0.7);
+      else gamepad?.rumble(900, 1, 0.9);
+    } else if (name.startsWith?.('streak')) sound.playStreakUp(Number(name.slice(6)) || 1);
+    else if (name === 'reload') sound.playReload();
     else if (name === 'pickup') sound.playPickup();
     else sound.playClick();
   });

@@ -184,6 +184,15 @@ export class MaffucciModal {
         '🧪 Contenuti in sviluppo · solo dev',
         '🧪 Pannello Dev',
         `<div class="morning-subcard">Qui provi quello che non è ancora uscito. I tuoi progressi veri (Prestigio, Ascensione, soldi) non cambiano.</div>
+         <div class="morning-subcard"><strong>🎉 Prova le vincite a livelli</strong> (solo grafica, il saldo non cambia)
+           <div class="stake-row" style="margin-top:6px">
+             <button type="button" class="stake-btn" data-action="dev-wintier" data-tier="nice">🙂 Bella</button>
+             <button type="button" class="stake-btn" data-action="dev-wintier" data-tier="big">💰 Grande</button>
+             <button type="button" class="stake-btn" data-action="dev-wintier" data-tier="huge">🤑 Enorme</button>
+             <button type="button" class="stake-btn" data-action="dev-wintier" data-tier="legend">👑 Leggendaria</button>
+             <button type="button" class="stake-btn" data-action="dev-streak">🔥 Serie +1</button>
+           </div>
+         </div>
          ${this._chapterBox()}
          <button type="button" class="btn-primary big-tap-btn" data-action="dev-sim">📞 Simula l’Ascensione V (chiamata del Maffucci)</button>
          ${st ? '<button type="button" class="btn-primary" data-action="dev-travel">🌱 Vai al Maffucci adesso</button>' : ''}
@@ -617,6 +626,14 @@ export class MaffucciModal {
       const st = this.gameState.getCapoStatus();
       const d = st?.dudus.find((x) => x.n === r.dudu.n);
       this.open({ type: 'capoHire', back: 'serra', data: { dudu: r.dudu, name: d?.name, trait: d?.trait, retired: r.retired } });
+      return;
+    }
+    if (action === 'dev-wintier') {
+      this.gameState.devTestWinTier(data.tier);
+      return;
+    }
+    if (action === 'dev-streak') {
+      this.gameState.devTestWinTier('nice', { streak: true });
       return;
     }
     if (action === 'dev-reset') {

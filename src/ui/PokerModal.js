@@ -140,6 +140,7 @@ export class PokerModal {
     this._clearBotTimer();
     this._celebratedHand = false;
     this._raiseSliderVal = 0;
+    this._handStartStack = this.engine.getHuman().stack; // v5.63.0: per il livello della vincita
     this.engine.startNewHand();
     this.gameState.pokerLuckHands = this.engine.handsSinceLucky;
     this.gameState.emitSound('click');
@@ -217,6 +218,9 @@ export class PokerModal {
         this.gameState.addGameRankXp('poker', 1);
         this.gameState.recordActivityCategory('casino');
         this.gameState.addNpcXp('polpo', 14);
+        if (Number.isFinite(this._handStartStack)) {
+          this.gameState.recordPokerHandResult(this.engine.getHuman().stack - this._handStartStack, this.engine.bigBlind);
+        }
         if (this.engine.winners.includes(0)) {
           const potWon = Math.round(this.engine.pot / Math.max(1, this.engine.winners.length));
           if (potWon > 0) {

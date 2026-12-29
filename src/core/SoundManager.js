@@ -1208,6 +1208,70 @@ export class SoundManager {
     notes.forEach((n, idx) => this._tone(n, idx * 0.07, 0.3, 'sawtooth', 0.09));
   }
 
+  // === Vincite a livelli (v5.63.0): strati che si aggiungono al suono di vincita del gioco ===
+  /** Monete che tintinnano: note alte brevi a caso. */
+  _coinShimmer(start, count, gain = 0.05) {
+    for (let i = 0; i < count; i += 1) {
+      const f = 1800 + Math.random() * 1600;
+      this._tone(f, start + i * 0.045 + Math.random() * 0.02, 0.09, 'triangle', gain);
+    }
+  }
+
+  /** Colpo di basso che scende. */
+  _bassHit(start, gain = 0.22) {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime + start;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * this._toneScale), now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    osc.connect(g);
+    g.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  }
+
+  /** Accordo tenuto (più note insieme). */
+  _chord(freqs, start, duration, type = 'triangle', gain = 0.06) {
+    freqs.forEach((f) => this._tone(f, start, duration, type, gain));
+  }
+
+  playWinTier(tier) {
+    if (tier === 'big') {
+      this._chord([659.25, 830.61, 987.77], 0, 0.42, 'triangle', 0.07);
+      this._coinShimmer(0.08, 7, 0.045);
+    } else if (tier === 'huge') {
+      this._bassHit(0, 0.24);
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this._tone(n, 0.05 + i * 0.06, 0.32, 'square', 0.045));
+      this._chord([523.25, 659.25, 783.99, 1046.5], 0.38, 0.8, 'triangle', 0.06);
+      this._coinShimmer(0.2, 14, 0.045);
+    } else if (tier === 'legend') {
+      this._bassHit(0, 0.28);
+      this._bassHit(0.62, 0.22);
+      const fan = [
+        [[392.0, 493.88, 587.33], 0.0, 0.3],
+        [[392.0, 493.88, 587.33], 0.3, 0.16],
+        [[523.25, 659.25, 783.99], 0.48, 0.5],
+        [[587.33, 739.99, 880.0], 1.0, 0.3],
+        [[783.99, 987.77, 1174.66, 1567.98], 1.32, 1.1],
+      ];
+      fan.forEach(([fs, t, d]) => this._chord(fs, t, d, 'sawtooth', 0.035));
+      fan.forEach(([fs, t, d]) => this._chord(fs, t, d, 'triangle', 0.05));
+      this._coinShimmer(0.5, 26, 0.04);
+    }
+  }
+
+  /** Serie 🔥 che cresce di gradino. */
+  playStreakUp(level) {
+    const base = [0, 880, 988, 1175, 1397][Math.max(0, Math.min(4, level))] || 880;
+    this._tone(base, 0, 0.12, 'triangle', 0.06);
+    this._tone(base * 1.5, 0.07, 0.16, 'triangle', 0.05);
+  }
+
   playLoss() {
     this._tone(311, 0, 0.18, 'sawtooth', 0.08);
     this._tone(277, 0.18, 0.2, 'sawtooth', 0.08);

@@ -82,6 +82,22 @@ const ALL_ACHIEVEMENTS = [
     tier: 'rare',
   },
   {
+    id: 'streak_10',
+    icon: '🔥',
+    name: 'In Fiamme',
+    desc: 'Vinci 10 partite di fila, in qualsiasi gioco.',
+    reward: 400,
+    tier: 'rare',
+  },
+  {
+    id: 'streak_25',
+    icon: '☄️',
+    name: 'Inarrestabile',
+    desc: 'Vinci 25 partite di fila, in qualsiasi gioco.',
+    reward: 1500,
+    tier: 'epic',
+  },
+  {
     id: 'worker_5',
     icon: '🚜',
     name: 'Mulettista Esperto',

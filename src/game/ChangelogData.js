@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.62.1';
+export const APP_VERSION = '5.63.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.62.1',
+    version: '5.63.0',
     tag: 'ATTUALE',
+    title: '🎉 Vincite a livelli e serie 🔥',
+    changes: [
+      '🎉 Ogni vincita ora si sente: 🙂 Bella (la cifra vola al Saldo, che la conta in su), 💰 Grande (bordo dorato e scritta), 🤑 Enorme (la scheda trema e piovono monete) e 👑 Leggendaria (schermata intera con la Friggitora che festeggia: tocca per continuare).',
+      '⚖️ Le soglie cambiano da gioco a gioco: un ×2,5 nel Blackjack vale quanto un ×10 alla Slot. Quote e probabilità sono le stesse di prima.',
+      '🧩 Più vincite nello stesso colpo (più palline, più slot, più aerei) fanno una festa sola, con il guadagno sommato. Le prime tre non fermano il gioco: puoi rigiocare subito.',
+      '🔥 Serie di vittorie di fila: dalla 3ª vinta una fiammella accanto al Saldo, arancione dalla 5ª, blu dalla 10ª, viola dalla 20ª. Una persa la spegne, un pareggio non conta. La migliore serie è nell’Estratto Conto, e ci sono due obiettivi nuovi: In Fiamme (10) e Inarrestabile (25).',
+      '♠️ Nel Poker conta ogni mano vinta, non solo l’uscita dal tavolo.',
+      '🔊 Suoni nuovi a strati, vibrazione sul telefono e sul controller. Con l’autoplay acceso resta solo la cifra che vola.',
+      '⚙️ Nel telefono, Opzioni → Animazioni delle Vincite: Complete, Leggere o Spente.',
+    ],
+  },
+  {
+    version: '5.62.1',
     title: '🤖 Autoplay sistemato in ogni gioco',
     changes: [
       '🔧 Dadi, Plinko e Corsa dei Mezzi: la Raffica ora parte e riparte da sola. Una Briscola lasciata a metà bloccava gli altri giochi del bar.',

@@ -31,6 +31,7 @@ export class SettingsManager {
       mobileCompactHud: true,
       showRadar: true,
       multiplayerMode: 'all', // 'all' | 'common' | 'off'
+      winFx: 'full', // v5.63.0, animazioni delle vincite: 'full' | 'light' | 'off'
     };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -64,6 +65,7 @@ export class SettingsManager {
         multiplayerMode: ['all', 'common', 'off'].includes(parsed?.multiplayerMode)
           ? parsed.multiplayerMode
           : 'all',
+        winFx: ['full', 'light', 'off'].includes(parsed?.winFx) ? parsed.winFx : 'full',
       };
     } catch {
       return defaults;
@@ -128,6 +130,12 @@ export class SettingsManager {
 
   setShowRadar(enabled) {
     this.settings.showRadar = Boolean(enabled);
+    this._save();
+    this._emit();
+  }
+
+  setWinFx(mode) {
+    this.settings.winFx = ['full', 'light', 'off'].includes(mode) ? mode : 'full';
     this._save();
     this._emit();
   }

@@ -48,26 +48,58 @@ function scan(root) {
   root.querySelectorAll(SHEET_SELECTOR).forEach(attach);
 }
 
+// v5.63.0: quando il saldo sale, la cifra conta in su invece di saltare.
+let anim = null; // { from, to, start, shown }
+const COUNT_MS = 750;
+
+function setValues(text) {
+  document.querySelectorAll('.game-balance-chip .gb-value').forEach((el) => {
+    if (el.textContent !== text) el.textContent = text;
+  });
+}
+
+function flash(dir) {
+  document.querySelectorAll('.game-balance-chip').forEach((chip) => {
+    chip.classList.remove('gb-up', 'gb-down');
+    void chip.offsetWidth;
+    chip.classList.add(dir === 'up' ? 'gb-up' : 'gb-down');
+  });
+}
+
+function runCount() {
+  if (!anim) return;
+  const t = Math.min(1, (performance.now() - anim.start) / COUNT_MS);
+  anim.shown = anim.from + (anim.to - anim.from) * (1 - (1 - t) ** 3);
+  setValues(`${formatNum(Math.round(anim.shown))} €`);
+  if (t < 1) requestAnimationFrame(runCount);
+  else anim = null;
+}
+
 /** Riscrive tutti i riquadri del saldo aperti. */
 export function refreshBalanceChips() {
   const money = getMoney();
   const values = document.querySelectorAll('.game-balance-chip .gb-value');
   if (!values.length) {
     lastShown = money;
+    anim = null;
     return;
   }
-  const text = `${formatNum(money)} €`;
+  if (anim && anim.to === money) return; // sta già contando fin lì
   const dir = lastShown == null || money === lastShown ? '' : money > lastShown ? 'up' : 'down';
+  const from = anim ? anim.shown : lastShown;
   lastShown = money;
-  values.forEach((el) => {
-    if (el.textContent === text) return;
-    el.textContent = text;
-    if (!dir) return;
-    const chip = el.parentElement;
-    chip.classList.remove('gb-up', 'gb-down');
-    void chip.offsetWidth;
-    chip.classList.add(dir === 'up' ? 'gb-up' : 'gb-down');
-  });
+  if (dir === 'up' && Number.isFinite(from)) {
+    const first = !anim;
+    anim = { from, to: money, start: performance.now(), shown: from };
+    if (first) requestAnimationFrame(runCount);
+    flash('up');
+    return;
+  }
+  anim = null;
+  const text = `${formatNum(money)} €`;
+  const changed = [...values].some((el) => el.textContent !== text);
+  setValues(text);
+  if (dir && changed) flash(dir);
 }
 
 /**

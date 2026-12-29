@@ -248,6 +248,8 @@ export class PhoneModal {
           <div class="modal-body">
             ${buildNetWorthSvg(gs.netWorthHistory, gs.dayNumber, gs.money)}
 
+            <div class="morning-subcard">🔥 Serie di vittorie di fila: adesso <strong>${gs.getWinStreak?.() || 0}</strong> · la tua migliore <strong>${gs.bestWinStreak || 0}</strong></div>
+
             <div class="ledger-highlights">
               <div class="ledger-hl good">
                 <span>🟢 Miniera d’Oro</span>
@@ -441,6 +443,18 @@ export class PhoneModal {
                 <button type="button" class="stake-btn ${cfg.multiplayerMode === 'all' ? 'active' : ''}" data-action="mp-mode" data-val="all">👥 Ovunque</button>
                 <button type="button" class="stake-btn ${cfg.multiplayerMode === 'common' ? 'active' : ''}" data-action="mp-mode" data-val="common">🏠 Aree Comuni</button>
                 <button type="button" class="stake-btn ${cfg.multiplayerMode === 'off' ? 'active' : ''}" data-action="mp-mode" data-val="off">🔒 Solo</button>
+              </div>
+            </div>
+
+            <div class="settings-box">
+              <div class="shop-item-title">🎉 Animazioni delle Vincite</div>
+              <div class="shop-item-desc" style="margin-bottom:8px">
+                Feste a livelli (Grande, Enorme, Leggendaria). "Leggere" lascia solo la cifra che vola al Saldo e il suono.
+              </div>
+              <div class="stake-row">
+                <button type="button" class="stake-btn ${(cfg.winFx || 'full') === 'full' ? 'active' : ''}" data-action="winfx-mode" data-val="full">🎆 Complete</button>
+                <button type="button" class="stake-btn ${cfg.winFx === 'light' ? 'active' : ''}" data-action="winfx-mode" data-val="light">✨ Leggere</button>
+                <button type="button" class="stake-btn ${cfg.winFx === 'off' ? 'active' : ''}" data-action="winfx-mode" data-val="off">🚫 Spente</button>
               </div>
             </div>
 
@@ -661,6 +675,14 @@ export class PhoneModal {
       this.confirmReset = false;
       this.root.classList.add('hidden');
       this.callbacks.onResetProgress?.();
+    });
+
+    this.root.querySelectorAll('[data-action="winfx-mode"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.settingsManager.setWinFx(btn.dataset.val);
+        this.sound.playClick();
+        this.render();
+      });
     });
 
     this.root.querySelectorAll('[data-action="mp-mode"]').forEach((btn) => {
