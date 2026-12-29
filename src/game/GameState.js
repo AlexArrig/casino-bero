@@ -7407,11 +7407,24 @@ export class GameState {
     const prevValue = this.polpo.holdings * this.polpo.avgCost;
     const newHoldings = this.polpo.holdings + boughtUnits;
 
+    const moneyBefore = this.money;
     this.money -= spend;
     this.recordLedger('polpocoin', { spent: spend, won: 0, play: false });
     this.polpo.holdings = Number(newHoldings.toFixed(4));
     this.polpo.avgCost = Number(((prevValue + spend) / newHoldings).toFixed(2));
-    this.addNpcXp('polpo', 12);
+    // v5.78.0: XP Polpo dalle coin proporzionale a Prestigio e saldo, con cap giornaliero (30 XP/g) solo sulle coin.
+    const POLPO_COIN_XP_DAILY_CAP = 30;
+    const usedToday = Number(this.todayFlags.polpoCoinXpToday || 0);
+    const remaining = Math.max(0, POLPO_COIN_XP_DAILY_CAP - usedToday);
+    if (remaining > 0) {
+      const refSpend = Math.max(this.getScaledPrice(1500), Math.round(moneyBefore * 0.25));
+      const rawXp = Math.floor(POLPO_COIN_XP_DAILY_CAP * (spend / Math.max(1, refSpend)));
+      const xpGain = Math.min(remaining, rawXp);
+      if (xpGain > 0) {
+        this.todayFlags.polpoCoinXpToday = usedToday + xpGain;
+        this.addNpcXp('polpo', xpGain);
+      }
+    }
 
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -spend });
@@ -9210,7 +9223,8 @@ export class GameState {
       // Giro al gruppo della Sala VIP: piatti ×2 per il resto del giorno.
       rawPayout = Math.round(rawPayout * this.getGroupRoundDishMultiplier());
       const boosted = this.applyPatronWinBoost(rawPayout, { isCasinoGame: false });
-      const payout = boosted.amount;
+      // v5.78.0: con Doppio Palato e 2 piatti selezionati la vincita si dimezza.
+      const payout = uniquePickedIds.length >= 2 ? Math.round(boosted.amount / 2) : boosted.amount;
       if (this.isMercoldi()) {
         this.mercoldiWins += 1;
       }

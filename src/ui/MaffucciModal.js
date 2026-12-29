@@ -326,7 +326,7 @@ export class MaffucciModal {
       ? `<div class="maffucci-chapter">
           <div class="maffucci-ch-title">${st.season.icon} ${esc(st.season.name)} · Cap.${st.chapter.num}/${st.chapters.length} · ${st.chapter.icon} ${esc(st.chapter.name)}</div>
           <div class="capo-story">${esc(st.chapter.story)}</div>
-          ${st.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${r.progress})</span>${r.done ? '' : `<small class="capo-hint">👉 ${esc(r.hint)}${r.place && !gs.atMaffucci ? ` <span class="quest-go" role="button" data-action="capo-go" data-go="${esc(r.place)}">📍 Va' qui</span>` : ''}</small>`}</div>`).join('')}
+          ${st.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${r.progress})</span>${r.done ? '' : `<small class="capo-hint">👉 ${esc(r.hint)}</small>`}</div>`).join('')}
         </div>`
       : st.mandateDone
         ? `<div class="maffucci-chapter done">👑 Mandato ${toRoman(st.mandate)} chiuso: sei il Re della Serra!<br><small>${esc(CAPO_NEXT_SEASON_TEXT)} La serra intanto va avanti: quota, Consiglio e Dudu continuano.</small></div>`
@@ -601,13 +601,6 @@ export class MaffucciModal {
       const r = this.gameState.assignCapoBestTasks();
       if (r.changed) this.gameState.notify(`⭐ ${r.changed} Dudu spostati al loro lavoro preferito.`, 'win');
       this.render();
-      return;
-    }
-    if (action === 'capo-go') {
-      const place = data.go;
-      this.view = { type: 'serra' };
-      this.close();
-      setTimeout(() => this.callbacks.onQuestGo?.(place), 30);
       return;
     }
     if (action === 'capo-assign') {

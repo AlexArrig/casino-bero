@@ -82,7 +82,7 @@ export const PATRON_TALENTS = [
     icon: '🍽️',
     name: 'Doppio Palato',
     cost: 1,
-    description: 'Puoi selezionare fino a 2 piatti sullo stesso pasto (Pranzo, Merenda o Cena)!',
+    description: 'Puoi selezionare fino a 2 piatti sullo stesso pasto (Pranzo, Merenda o Cena): usando 2 scelte la vincita si dimezza!',
   },
   {
     id: 'starred_chef',

@@ -116,8 +116,9 @@ export class BettingModal {
     const bestOdds = selectedDishes.reduce((mx, d) => Math.max(mx, d.odds), 0);
     const passivePct = this.gameState.getPassiveBonusPct();
     const oilMult = progress.activeOil2x ? 1.5 : 1;
+    const doublePalateDiv = selectedDishes.length >= 2 ? 2 : 1;
     const potentialWin = selectedDish
-      ? Math.round(validStake * bestOdds * oilMult * this.gameState.getPassiveMultiplier())
+      ? Math.round((validStake * bestOdds * oilMult * this.gameState.getPassiveMultiplier()) / doublePalateDiv)
       : 0;
 
     const tabsHtml = MEAL_SLOTS.map((slot) => {
@@ -320,7 +321,7 @@ export class BettingModal {
             <div class="stake-header">
               <span>Puntata: <strong>${formatNum(validStake)} €</strong> (Max ${formatNum(maxMealBet)}€${prestigeTag})</span>
               <span class="potential-win">
-                ${selectedDish ? `Vincita: <strong>+${formatNum(potentialWin)} €</strong>${maxPicks > 1 ? ` (${selectedDishes.length}/2 piatti)` : ''}` : maxPicks > 1 ? 'Scegli fino a 2 piatti 🍽️' : 'Scegli un piatto'}
+                ${selectedDish ? `Vincita: <strong>+${formatNum(potentialWin)} €</strong>${selectedDishes.length >= 2 ? ' (2 scelte · ÷2)' : maxPicks > 1 ? ' (1/2 piatti)' : ''}` : maxPicks > 1 ? 'Scegli fino a 2 piatti 🍽️' : 'Scegli un piatto'}
               </span>
             </div>
             <div class="stake-row">

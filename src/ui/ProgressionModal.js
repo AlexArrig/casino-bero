@@ -273,7 +273,7 @@ export class ProgressionModal {
       const curCh = chapters.find((ch) => !ch.claimed) || null;
       const claimedCount = chapters.filter((ch) => ch.claimed).length;
       const reqRow = (r) =>
-        `<div class="career-req"><span class="career-req-text">⬜ ${r.label}${r.progress ? ` <strong>(${r.progress})</strong>` : ''}${r.hint ? `<small>👉 ${r.hint}</small>` : ''}</span>${r.place ? `<button type="button" class="career-go" data-action="quest-go" data-go="${r.place}">📍 Va' qui</button>` : ''}</div>`;
+        `<div class="career-req"><span class="career-req-text">⬜ ${r.label}${r.progress ? ` <strong>(${r.progress})</strong>` : ''}${r.hint ? `<small>👉 ${r.hint}</small>` : ''}</span></div>`;
       const nowCard = curCh
         ? (() => {
             const todo = curCh.reqs.filter((r) => !r.done);
@@ -761,12 +761,6 @@ export class ProgressionModal {
           this._chSub = btn.dataset.sub || 'now';
           this.render();
           this.root.querySelector('.modal-body')?.scrollTo({ top: 0 });
-          return;
-        }
-        if (action === 'quest-go') {
-          const go = btn.dataset.go;
-          this.close();
-          this.callbacks.onQuestGo?.(go);
           return;
         }
         if (action === 'npc-open') {

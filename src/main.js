@@ -1083,14 +1083,6 @@ async function bootstrap() {
     onKitchenPreview: () => world.syncUnlocks(gameState),
     onCapoChanged: () => world.syncUnlocks(gameState),
     onOpenScuse: (view) => openScuse(view),
-    // "📍 Va' qui" dai capitoli del Capo (v5.53.0): la schermata si è appena chiusa, quindi niente controllo sul modo di gioco.
-    onQuestGo: (placeId) => {
-      const place = QUEST_PLACES[placeId];
-      if (!place || !player || gameState.atMaffucci || world.isDriving?.()) return;
-      if (gameState.dadAlert?.active || gameState.inpsAlert?.active || gameState.capoInspectorAlert?.active) return;
-      player.teleportTo(place.x, place.z, place.yaw);
-      gameState.emitSound?.('click');
-    },
   });
   maffucciModal.init();
   // Capo della Serra · Fase 2 (v5.47.0): Consiglio con il Mazzo delle Scuse.
@@ -1367,17 +1359,6 @@ async function bootstrap() {
 
   progressionModal = new ProgressionModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
-    // v5.74.0: "📍 Va' qui" dalla scheda 🎯 Stato (la schermata si è appena chiusa).
-    onQuestGo: (placeId) => {
-      const place = QUEST_PLACES[placeId];
-      if (!place || !player || gameState.atMaffucci || world.isDriving?.()) return;
-      if (gameState.dadAlert?.active || gameState.inpsAlert?.active || gameState.capoInspectorAlert?.active) {
-        gameState.notify('🏃 Prima scappa a letto: niente scorciatoie adesso!', 'error');
-        return;
-      }
-      player.teleportTo(place.x, place.z, place.yaw);
-      gameState.emitSound?.('click');
-    },
     onPrestiged: () => {
       world.syncUnlocks(gameState);
       player.teleportToBedroom();
@@ -1564,17 +1545,6 @@ async function bootstrap() {
           input.requestPointerLock();
         }
       },
-      onQuestGo: (placeId) => {
-        const place = QUEST_PLACES[placeId];
-        if (!place || !player) return;
-        if (gameState.mode !== GameMode.PLAYING || gameState.atMaffucci || world.isDriving?.()) return;
-        if (gameState.dadAlert?.active || gameState.inpsAlert?.active) {
-          gameState.notify('🏃 Prima scappa a letto: niente scorciatoie adesso!', 'error');
-          return;
-        }
-        player.teleportTo(place.x, place.z, place.yaw);
-        gameState.emitSound?.('click');
-      },
       onGuideClick: () => {
         input.exitPointerLock();
         input.resetInputs();
@@ -1588,15 +1558,9 @@ async function bootstrap() {
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
         else if (action === 'friend') {
-          // 📍 Va' qui: davanti all'amico in Cucina (non durante Babbo/INPS, al Maffucci o in viaggio)
-          if (gameState.atMaffucci || world.isDriving() || gameState.dadAlert?.active || gameState.inpsAlert?.active) {
-            gameState.notify('🍻 Il tuo amico ti aspetta in Cucina: passa quando torni.', 'info');
-          } else {
-            const spot = world.getFriendMeetSpot?.();
-            if (spot) player.teleportTo(spot.x, spot.z, spot.yaw);
-            else player.teleportTo(-2.6, 5.1, 0);
-            gameState.notify('🍻 Eccolo! Premi [E] per parlarci.', 'info');
-          }
+          const visit = gameState.getFriendVisit?.();
+          const where = gameState._friendWhere || 'Cucina';
+          gameState.notify(visit ? `🍻 ${visit.friend.name} ti aspetta in ${where}: vai a parlarci!` : `🍻 Il tuo amico ti aspetta in ${where}.`, 'info');
         }
         else if (action === 'friendTrade') {
           const t = gameState.getFriendTrade?.();

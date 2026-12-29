@@ -241,11 +241,6 @@ export class HUD {
 
     this._onQuestClick = (event) => {
       event.stopPropagation();
-      const go = event.target.closest?.('[data-go]');
-      if (go) {
-        this.callbacks.onQuestGo?.(go.dataset.go);
-        return;
-      }
       if (this._guideShown) {
         this.callbacks.onGuideClick?.();
         return;
@@ -643,7 +638,7 @@ export class HUD {
         (r) => `
           <div class="quest-hud-req">
             <span class="quest-hud-icon">⬜</span>
-            <span class="quest-hud-text">${r.label}${r.progress ? ` <strong>(${r.progress})</strong>` : ''}${r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}${r.place ? `<span class="quest-go" role="button" data-go="${r.place}">📍 Va' qui</span>` : ''}</span>
+            <span class="quest-hud-text">${r.label}${r.progress ? ` <strong>(${r.progress})</strong>` : ''}${r.hint ? `<small class="quest-hud-hint">👉 ${r.hint}</small>` : ''}</span>
           </div>`
       )
       .join('');
@@ -836,7 +831,7 @@ export class HUD {
       const friendVisit = gameState.getFriendVisit?.();
       if (friendVisit) {
         const isNew = (gameState.getFriendLevel?.(friendVisit.friend.id) || 0) === 0;
-        items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'} · 📍 Va' qui`, tone: 'win' });
+        items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'}`, tone: 'win' });
       }
       const friendTrade = gameState.getFriendTrade?.();
       if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold' });

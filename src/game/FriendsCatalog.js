@@ -113,15 +113,15 @@ export const FRIENDS = [
   },
   {
     id: 'alessio',
-    name: 'Alessio',
+    name: 'Il Cocco',
     icon: '♠️',
     role: 'Giocatore di poker, amico del Polpo',
     look: { shirt: 0x1e1b4b, pants: 0x111827, hair: 0x2a1a0e },
     trade: 'Al tavolo ho vinto questo. Scambiamo da gentiluomini?',
-    cards: { rare: ['♠️', 'Alessio al River', 'Call. Sempre call.'], legend: ['🐙', 'Alessio, Allievo del Polpo', 'Otto tentacoli di esperienza in due mani.'] },
+    cards: { rare: ['♠️', 'Il Cocco al River', 'Call. Sempre call.'], legend: ['🐙', 'Il Cocco, Allievo del Polpo', 'Otto tentacoli di esperienza in due mani.'] },
     scenes: [
-      { id: 'headsup', text: 'Alessio mescola un mazzo: «Un heads-up veloce? Il Polpo mi ha insegnato un trucco nuovo.»', choices: [bet('🃏 Dai le carte', 30, 0.45, 45, 6, 'Lo leggi come un libro: il trucco del Polpo non funziona con te.', 40, -3, 'Full di donne contro la tua doppia coppia. Il Polpo applaude da lontano.'), no('🙅 Non gioco con te', -1, 'Alessio sorride: «Saggio.»')] },
-      { id: 'tell', text: 'Alessio abbassa la voce: «Ti spiego come capire quando il Polpo bluffa. Mi offri il caffè?»', choices: [act('☕ Offro io', { minutes: 20, cost: 5, morale: 4 }, 'Adesso sai che quando bluffa muove il terzo tentacolo.'), no('🤐 Non voglio saperlo', -1, 'Alessio si stringe nelle spalle e va al bar.')] },
+      { id: 'headsup', text: 'Il Cocco mescola un mazzo: «Un heads-up veloce? Il Polpo mi ha insegnato un trucco nuovo.»', choices: [bet('🃏 Dai le carte', 30, 0.45, 45, 6, 'Lo leggi come un libro: il trucco del Polpo non funziona con te.', 40, -3, 'Full di donne contro la tua doppia coppia. Il Polpo applaude da lontano.'), no('🙅 Non gioco con te', -1, 'Il Cocco sorride: «Saggio.»')] },
+      { id: 'tell', text: 'Il Cocco abbassa la voce: «Ti spiego come capire quando il Polpo bluffa. Mi offri il caffè?»', choices: [act('☕ Offro io', { minutes: 20, cost: 5, morale: 4 }, 'Adesso sai che quando bluffa muove il terzo tentacolo.'), no('🤐 Non voglio saperlo', -1, 'Il Cocco si stringe nelle spalle e va al bar.')] },
     ],
   },
   {

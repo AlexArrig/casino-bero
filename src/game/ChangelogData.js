@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.77.1';
+export const APP_VERSION = '5.78.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.77.1',
+    version: '5.78.0',
     tag: 'ATTUALE',
+    title: '🐙 XP Polpo bilanciati, Doppio Palato ÷2, via "Va’ qui" e Il Cocco',
+    changes: [
+      '🐙 Affinità del Polpo su PolpoCoin: gli XP dati dall’acquisto delle coin ora sono proporzionali al tuo Prestigio e al saldo attuale, con un tetto giornaliero solo sulle coin (gli altri giochi e il torneo del Polpo continuano a dare XP normalmente).',
+      '🍽️ Talento Doppio Palato: se indovini il piatto selezionando 2 scelte, la vincita viene divisa per 2 (con 1 sola scelta resta intera).',
+      '🧹 Rimossi tutti i pulsanti "📍 Va’ qui" dal Quest Log, dalla Carriera, dall’app Serra e dal Da Fare per un’interfaccia più pulita.',
+      '♠️ L’amico Alessio ora si chiama "Il Cocco" (amicizia e carte già sbloccate restano invariate).',
+    ],
+  },
+  {
+    version: '5.77.1',
     title: '⚡ Pioggia di patate e monete fluida a 60 FPS',
     changes: [
       '🍟 Eliminato il lag della Pioggia di Patate (e di pizze, fiori e monete) nelle vincite Enormi e Leggendarie: gli sprite vengono pre-renderizzati una sola volta in memoria e disegnati con drawImage + culling fuori schermo invece di ri-rasterizzare 140 emoji a frame.',
