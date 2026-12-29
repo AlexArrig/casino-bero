@@ -1037,7 +1037,8 @@ export class RoyalWing {
     carpet.userData.houseCarpet = true; // v5.74.0: colore del tema della casa
     this.decor.add(carpet);
     const trim = mat(0xd4a62a, { metalness: 0.8, roughness: 0.3 });
-    for (const dz of [-0.62, 0.62]) {
+    // v5.78.1: bordi d'oro affiancati fuori dal tappeto (±0.635) senza compenetrarlo
+    for (const dz of [-0.635, 0.635]) {
       const t = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.025, 0.06), trim);
       t.position.set(4.0, 0.024, 5.6 + dz);
       this.decor.add(t);

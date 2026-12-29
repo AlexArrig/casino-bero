@@ -343,8 +343,9 @@ export class World {
       roughness: 0.82,
       flatShading: true,
     });
-    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.02, 2.6), arcadeRunnerMat);
-    westRunner.position.set(-10.8, 0.012, -1.5);
+    // v5.78.1: stessa quota della passatoia della Cucina (zero scalino) e 2 mm di stacco a x = -1.30 (niente facce coplanari)
+    const westRunner = new THREE.Mesh(new THREE.BoxGeometry(18.998, 0.02, 2.6), arcadeRunnerMat);
+    westRunner.position.set(-10.801, 0.01, -1.5);
     westRunner.receiveShadow = true;
     westRunner.userData.houseCarpet = true;
     this.root.add(westRunner);

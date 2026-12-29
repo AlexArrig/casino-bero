@@ -664,7 +664,8 @@ export function buildMaffucciLife(zone, { buildPerson, friggitoraTemplate = null
   root.add(painting);
   const carpet = new THREE.Mesh(new THREE.PlaneGeometry(17, 6.2), mat(0x14532d, { roughness: 1 }));
   carpet.rotation.x = -Math.PI / 2;
-  carpet.position.set(49, 0.035, -9);
+  // v5.78.1: +12 mm sopra il pavimento del Consiglio (0.030) per evitare z-fighting da lontano
+  carpet.position.set(49, 0.042, -9);
   root.add(carpet);
   // Fogli, bicchieri e bottiglie sul tavolo
   const paperM = mat(0xf8fafc);

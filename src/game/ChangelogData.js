@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.78.0';
+export const APP_VERSION = '5.78.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.78.0',
+    version: '5.78.1',
     tag: 'ATTUALE',
+    title: '🧶 Rifiniture 3D sui tappeti',
+    changes: [
+      '🧶 Allineata la giunzione tra passatoia della Cucina e Sala Giochi (zero scalino e niente facce sovrapposte).',
+      '✨ Separati i bordi d’oro del tappeto del Capo in Cucina e gli angoli del Tappeto LED RGB in Camera per eliminare qualsiasi compenetrazione.',
+      '🌿 Alzato di 7 mm il tappeto della Sala del Consiglio al Maffucci per evitare sfarfallii da lontano.',
+    ],
+  },
+  {
+    version: '5.78.0',
     title: '🐙 XP Polpo bilanciati, Doppio Palato ÷2, via "Va’ qui" e Il Cocco',
     changes: [
       '🐙 Affinità del Polpo su PolpoCoin: gli XP dati dall’acquisto delle coin ora sono proporzionali al tuo Prestigio e al saldo attuale, con un tetto giornaliero solo sulle coin (gli altri giochi e il torneo del Polpo continuano a dare XP normalmente).',

@@ -1526,7 +1526,8 @@ export class BeroBedroom {
     northEdge.position.set(0, 0.025, 8.9);
     const southEdge = northEdge.clone();
     southEdge.position.z = 12.3;
-    const westEdge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 3.48), this._ledRugMat);
+    // v5.78.1: lati Est/Ovest incastrati tra Nord e Sud (z 8.941..12.259) così non si sovrappongono nei 4 angoli
+    const westEdge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 3.318), this._ledRugMat);
     westEdge.position.set(-2.12, 0.025, 10.6);
     const eastEdge = westEdge.clone();
     eastEdge.position.x = 2.12;
