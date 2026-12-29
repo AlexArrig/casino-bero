@@ -246,6 +246,10 @@ export class HUD {
         this.callbacks.onQuestGo?.(go.dataset.go);
         return;
       }
+      if (this._guideShown) {
+        this.callbacks.onGuideClick?.();
+        return;
+      }
       this.callbacks.onTodoAction?.('progression', null);
     };
     this._elements.questPanel?.addEventListener('click', this._onQuestClick);
@@ -292,7 +296,7 @@ export class HUD {
     }
   }
 
-  setGtaWaypoint(visible, angleDeg = 0, distanceMeters = 0, mode = 'bed') {
+  setGtaWaypoint(visible, angleDeg = 0, distanceMeters = 0, mode = 'bed', label = '') {
     if (!this._elements.gtaWaypoint) return;
     this._elements.gtaWaypoint.classList.toggle('hidden', !visible);
     this._elements.gtaWaypoint.classList.toggle('juve-waypoint', mode === 'tv');
@@ -303,7 +307,7 @@ export class HUD {
       if (this._elements.gtaDist) {
         const d = Math.max(1, Math.round(distanceMeters));
         this._elements.gtaDist.textContent =
-          mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : mode === 'desk' ? `📊 SCRIVANIA DELL’ALIBI · ${d}m` : `🔴 LETTO · ${d}m`;
+          mode === 'guide' ? `${label} · ${d}m` : mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : mode === 'desk' ? `📊 SCRIVANIA DELL’ALIBI · ${d}m` : `🔴 LETTO · ${d}m`;
       }
     }
   }
@@ -638,9 +642,32 @@ export class HUD {
       return;
     }
 
-    const quest = gameState.getNextChapterQuest();
     const showKey = !this.isTouchDevice;
     const hideByCompact = this._isMobileCompact() && this._mobileOpenDrawer !== 'quest';
+
+    // 🧭 Primo giorno guidato (v5.65.0): al posto della missione c'è il passo della guida.
+    const guideStep = gameState.getGuideStep?.();
+    this._guideShown = Boolean(guideStep);
+    if (guideStep) {
+      this._elements.phoneBtn?.classList.toggle('quest-hint', guideStep.id === 'phone' || guideStep.id === 'shop');
+      this._mobileQuestMeta = { label: `🧭 ${guideStep.index + 1}/${guideStep.total}`, ready: true };
+      panel.className = 'quest-hud-panel quest-guide';
+      const dots = Array.from({ length: guideStep.total }, (_, i) => `<span class="${i < guideStep.index ? 'done' : i === guideStep.index ? 'now' : ''}"></span>`).join('');
+      const extra = guideStep.id === 'slot' && guideStep.freeSpins > 0 ? ` · 🎁 ${guideStep.freeSpins} giri gratis` : '';
+      panel.innerHTML = `
+        <div class="quest-hud-head">
+          <span>🧭 PRIMO GIORNO · PASSO ${guideStep.index + 1} DI ${guideStep.total}</span>
+        </div>
+        <div class="guide-hud-dots">${dots}</div>
+        <div class="quest-hud-sub">${guideStep.icon} ${guideStep.title}${extra}</div>
+        <div class="quest-hud-hint">${guideStep.text}</div>
+        <div class="guide-hud-more">Tocca per i dettagli o per saltare la guida</div>
+      `;
+      panel.classList.toggle('hidden', hideByCompact);
+      return;
+    }
+
+    const quest = gameState.getNextChapterQuest();
 
     // ⭐ sul telefono se una missione si fa da un'app
     const phoneHint = [...(gameState.getQuestTargets?.() || [])].some((t) => t.startsWith('app:'));
@@ -758,14 +785,14 @@ export class HUD {
           key: 'G',
         });
       }
-      if (!sleepy && gameState.canSpinCrazyWheel?.().ok) {
+      if (!sleepy && gameState.isGameOpen?.('crazyWheel') !== false && gameState.canSpinCrazyWheel?.().ok) {
         items.push({
           action: 'crazy-wheel',
           label: '🎡 Gira la Ruota Pazza',
           tone: 'gold',
         });
       }
-      if (gameState.canClaimCalendar?.()) {
+      if (!gameState.isGuideActive?.() && gameState.canClaimCalendar?.()) {
         items.push({
           action: 'daily',
           label: '📅 Ritira il premio del Calendario',
@@ -904,7 +931,8 @@ export class HUD {
       }
     }
 
-    const visibleItems = items.slice(0, 5);
+    // v5.65.0: nel primo giorno guidato al massimo 3 voci.
+    const visibleItems = items.slice(0, gameState.isGuideActive?.() ? 3 : 5);
     this._mobileTodoMeta = {
       count: visibleItems.length,
       urgent: visibleItems.some((it) => it.tone === 'urgent'),

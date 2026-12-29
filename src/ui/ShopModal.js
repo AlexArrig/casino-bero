@@ -80,11 +80,14 @@ export class ShopModal {
     const discount = (base, price) => (price < scaled(base) ? ' · -30%!' : '');
     const items = [];
 
+    // 🧭 Primo giorno guidato (v5.65.0): il primo potenziamento è offerto dalla casa.
+    const guideFree = Boolean(gs.guide?.shopFree && gs.isGuideStep?.('shop'));
     for (const pu of POWERUPS) {
       items.push({
         key: `pu-${pu.id}`, tab: 'consumables', icon: pu.icon, name: pu.name,
         bonus: `In tasca: ${gs.inventory[pu.id] || 0}`, desc: pu.description,
-        price: scaled(pu.price), owned: false, action: 'buy-pu', id: pu.id, consumable: true,
+        price: guideFree ? 0 : scaled(pu.price), owned: false, action: 'buy-pu', id: pu.id, consumable: true,
+        freeLabel: guideFree ? '🎁 Gratis' : '',
       });
     }
 
@@ -231,7 +234,7 @@ export class ShopModal {
     } else if (it.buttons) {
       right = `<div class="shop-row-btns">${it.buttons.map((b) => this._buyButtonHtml(b, money)).join('')}</div>`;
     } else {
-      right = this._buyButtonHtml({ action: it.action, id: it.id, price: it.price, label: euro(it.price), locked: it.locked }, money);
+      right = this._buyButtonHtml({ action: it.action, id: it.id, price: it.price, label: it.freeLabel || euro(it.price), locked: it.locked }, money);
     }
     return `
       <div class="shop-item shop-row ${it.owned ? 'unlocked' : ''} ${tooExpensive ? 'too-expensive' : ''}" data-row="${it.key}">

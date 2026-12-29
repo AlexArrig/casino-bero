@@ -1,9 +1,23 @@
-export const APP_VERSION = '5.64.0';
+export const APP_VERSION = '5.65.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.64.0',
+    version: '5.65.0',
     tag: 'ATTUALE',
+    title: '🧭 Il primo giorno guidato',
+    changes: [
+      '🧭 Chi inizia una partita nuova ha una scena d’apertura in tre schermate: chi è il Berò, come si fanno i soldi e come funziona il mattino.',
+      '👣 Poi 7 passi guidati, con il riquadro "Passo N di 7" in alto e la freccia che indica dove andare: mattino, Cucina, primo piatto, Slot, telefono, primo acquisto e fine giornata.',
+      '☀️ Il primo mattino mostra solo le due scelte spiegate, e la prima Mossa del Giaguaro riesce sempre.',
+      '🍝 Al primo piatto la Friggitora si fa scappare un indizio: restano 2 piatti, e uno è quello giusto.',
+      '🎁 Tre giri della Slot offerti dalla casa e il primo potenziamento del Negozio in regalo.',
+      '🔓 Nei primi giorni la Sala Giochi si apre poco alla volta: Slot, Roulette e Plinko al giorno 1, poi tre giochi nuovi al giorno. Dal giorno 5 è tutto aperto. Sui cabinati chiusi c’è il cartello "Apre domani!".',
+      '🧹 Nel primo giorno niente Babbo, INPS né sorprese, Da Fare con al massimo 3 voci, e Calendario e Ruota Pazza arrivano dopo la guida. La bolletta della missione arriva solo quando hai i soldi per pagarla.',
+      '⏭️ Chi sa già tutto può premere "Salta la guida": si aprono subito tutti i giochi. Chi aveva già una partita non vede niente di nuovo.',
+    ],
+  },
+  {
+    version: '5.64.0',
     title: '📅 Oggi al Casinò Berò: Calendario e sfide del giorno',
     changes: [
       '📅 Nuova app "Oggi" nel telefono, prima di tutte: ogni giorno che entri ritiri un premio del Calendario. Si apre da sola la prima volta del giorno.',

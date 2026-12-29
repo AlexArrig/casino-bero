@@ -7654,3 +7654,34 @@ button.excuse-card { cursor: pointer; }
 .cal-claimed-title { font-weight: 900; font-size: 1.05rem; }
 .cal-rules { font-size: 0.8rem; opacity: 0.85; }
 .cal-tokens { margin: 6px 0 8px; font-size: 0.95rem; }
+
+/* === 🧭 Primo giorno guidato (v5.65.0) === */
+.guide-sheet { max-width: 520px; }
+.guide-slide { text-align: center; padding: 10px 6px 4px; }
+.guide-slide-icon { font-size: calc(64px * var(--ui-scale, 1)); line-height: 1.1; margin-bottom: 8px; animation: guide-pop 0.45s ease-out; }
+.guide-slide-title { margin: 0 0 8px; font-size: calc(22px * var(--ui-scale, 1)); color: #f5c542; }
+.guide-slide-text { margin: 0 0 12px; line-height: 1.5; color: rgba(255, 255, 255, 0.9); }
+.guide-dots { display: flex; justify-content: center; gap: 8px; margin: 6px 0 4px; }
+.guide-dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.guide-dots span.on { background: #f5c542; transform: scale(1.25); }
+.guide-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.guide-skip { background: none; border: none; color: rgba(255, 255, 255, 0.55); text-decoration: underline; cursor: pointer; font-size: calc(13px * var(--ui-scale, 1)); padding: 6px; }
+.guide-skip:hover { color: #fff; }
+.guide-steps { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; }
+.guide-step { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.55); }
+.guide-step.done { color: #7ee2a8; }
+.guide-step.now { background: rgba(245, 197, 66, 0.14); color: #fff; border: 1px solid rgba(245, 197, 66, 0.55); }
+.guide-step-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: rgba(255, 255, 255, 0.1); flex: none; }
+.guide-step.now .guide-step-n { background: #f5c542; color: #1b0f24; }
+.guide-next { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); line-height: 1.4; }
+.guide-morning { padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(245, 197, 66, 0.16), rgba(120, 60, 200, 0.14)); border: 1px solid rgba(245, 197, 66, 0.45); margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.guide-morning-kicker { font-size: calc(11px * var(--ui-scale, 1)); letter-spacing: 0.08em; text-transform: uppercase; color: #f5c542; font-weight: 800; }
+.guide-morning-title { font-size: calc(18px * var(--ui-scale, 1)); font-weight: 800; }
+.quest-hud-panel.quest-guide { border-color: rgba(245, 197, 66, 0.75); box-shadow: 0 0 18px rgba(245, 197, 66, 0.25); animation: guide-glow 2.4s ease-in-out infinite; }
+.guide-hud-dots { display: flex; gap: 4px; margin: 4px 0 6px; }
+.guide-hud-dots span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.guide-hud-dots span.done { background: #7ee2a8; }
+.guide-hud-dots span.now { background: #f5c542; }
+.guide-hud-more { margin-top: 6px; font-size: calc(10.5px * var(--ui-scale, 1)); color: rgba(255, 255, 255, 0.45); }
+@keyframes guide-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes guide-glow { 0%, 100% { box-shadow: 0 0 10px rgba(245, 197, 66, 0.18); } 50% { box-shadow: 0 0 22px rgba(245, 197, 66, 0.45); } }

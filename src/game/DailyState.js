@@ -318,6 +318,7 @@ export const dailyMethods = {
 
   /** Il riquadro del Calendario si apre da solo una volta al giorno. */
   shouldAutoShowCalendar() {
+    if (this.isGuideActive?.()) return false; // v5.65.0: prima finisce il primo giorno guidato
     const d = this._dailyState();
     const st = this.getCalendarStatus();
     return st.canClaim && d.autoShown !== st.today;

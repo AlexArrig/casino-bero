@@ -202,6 +202,7 @@ import {
 import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
 import { dailyMethods } from './DailyState.js';
+import { guideMethods, createNewGuide } from './GuideState.js';
 import { KING_BED } from './LifeCatalog.js';
 
 export const GameMode = Object.freeze({
@@ -638,6 +639,7 @@ export class GameState {
     const saved = this._loadLocalSave();
     this._applySaveObject(saved, false);
     this._installStoryHooks();
+    this._installGuideHooks();
     this._saveLocal();
   }
 
@@ -864,6 +866,8 @@ export class GameState {
     this.capo = this._sanitizeCapo(saved?.capo);
     this.life = this._sanitizeLife(saved?.life);
     this.daily = this._sanitizeDaily(saved?.daily); // 📅 Calendario e sfide del giorno (v5.64.0)
+    // 🧭 Primo giorno guidato (v5.65.0): solo per le partite nuove (nessun salvataggio).
+    this.guide = saved ? this._sanitizeGuide(saved.guide) : createNewGuide();
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -1156,6 +1160,7 @@ export class GameState {
       capo: this.capo,
       life: this.life,
       daily: this.daily,
+      guide: this.guide,
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -2588,6 +2593,7 @@ export class GameState {
       capo: this.capo,
       life: this.life,
       daily: this.daily,
+      guide: this.guide,
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -5008,6 +5014,7 @@ export class GameState {
       capo: this.capo,
       life: this.life,
       daily: this.daily,
+      guide: this.guide,
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
@@ -6493,6 +6500,8 @@ export class GameState {
     if (quest.type !== 'chapter' || !quest.reqs.some((r) => r.key === 'story_bill' && !r.done)) return false;
     const amount = this.getWeeklyGamingBill() * 2;
     if (amount <= 0) return false;
+    // v5.65.0: la bolletta della missione arriva solo quando si può pagare.
+    if (this.money < amount * 1.5) return false;
     this.bills.scamDue = amount;
     this._saveLocal();
     this._emit('stateChange');
@@ -9263,3 +9272,4 @@ export class GameState {
 // v5.59.0: eventi del Capo, amici, Letto King, Juventus, Simulatore e Commando Versilia.
 Object.assign(GameState.prototype, lifeMethods);
 Object.assign(GameState.prototype, dailyMethods);
+Object.assign(GameState.prototype, guideMethods);

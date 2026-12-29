@@ -31,6 +31,7 @@ import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
 import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
 import { DailyModal } from './ui/DailyModal.js';
+import { GuideModal } from './ui/GuideModal.js';
 import { CrazyWheelModal } from './ui/CrazyWheelModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
 import { PokerModal } from './ui/PokerModal.js';
@@ -139,6 +140,8 @@ async function bootstrap() {
   let garageModal = null;
   let scratchModal = null;
   let dailyModal = null;
+  let guideModal = null;
+  let guidePendingDone = false;
   let crazyWheelModal = null;
   let phoneModal = null;
   let pokerModal = null;
@@ -206,6 +209,7 @@ async function bootstrap() {
       garageModal,
       scratchModal,
       dailyModal,
+      guideModal,
       crazyWheelModal,
       phoneModal,
       cardsModal,
@@ -269,6 +273,13 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
+    // 🧭 Primo giorno guidato (v5.65.0): scena d'apertura prima del primo mattino, festa dopo l'ultimo passo.
+    if (guidePendingDone || gameState.needsGuideIntro?.()) {
+      const view = guidePendingDone ? 'done' : 'intro';
+      guidePendingDone = false;
+      guideModal?.open(view, () => openMorningRoutine());
+      return;
+    }
     if (gameState.dayPhase === DayPhase.MORNING) {
       sound.playAlarm();
     }
@@ -347,6 +358,7 @@ async function bootstrap() {
 
   const openCasinoGame = (gameType = 'roulette') => {
     if (blockIfJuveLive()) return;
+    if (gameState.blockLockedGame?.(gameType)) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -357,6 +369,7 @@ async function bootstrap() {
 
   const openSlotMachine = (machine = null) => {
     if (blockIfJuveLive()) return;
+    if (gameState.blockLockedGame?.('slots')) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -401,10 +414,12 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     phoneModal?.open(view);
+    gameState.guideAdvance?.('phone');
   };
 
   const openPoker = (opts = {}) => {
     if (blockIfJuveLive()) return;
+    if (gameState.blockLockedGame?.('poker')) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -424,6 +439,7 @@ async function bootstrap() {
 
   const openCrazyWheel = () => {
     if (blockIfJuveLive()) return;
+    if (gameState.blockLockedGame?.('crazyWheel')) return;
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -504,6 +520,7 @@ async function bootstrap() {
 
   const openConsoleMiniGame = (consoleId, fromMorning = false, opts = {}) => {
     if (blockIfJuveLive()) return;
+    if (consoleId === 'aviator' && gameState.blockLockedGame?.('aviator')) return;
     returnToMorningAfterMiniGame = fromMorning;
     input.exitPointerLock();
     input.resetInputs();
@@ -515,6 +532,8 @@ async function bootstrap() {
 
   const openStation = (stationType) => {
     if (blockIfJuveLive()) return;
+    if (typeof stationType === 'string' && stationType.startsWith('bar_') && gameState.blockLockedGame?.(stationType.slice(4))) return;
+    if (['pranzo', 'merenda', 'cena'].includes(stationType)) gameState.guideNarrowMeal?.(stationType);
     input.exitPointerLock();
     input.resetInputs();
     closeAllModals();
@@ -984,6 +1003,13 @@ async function bootstrap() {
     onOpenWardrobe: () => openWardrobe('shirt'),
   });
   dailyModal.init();
+
+  // 🧭 Primo giorno guidato (v5.65.0)
+  guideModal = new GuideModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+  guideModal.init();
+  gameState.on('guideDone', () => {
+    guidePendingDone = true;
+  });
 
   crazyWheelModal = new CrazyWheelModal(modalContainer, gameState, { onClose: () => resumeExploration() });
   crazyWheelModal.init();
@@ -1486,6 +1512,13 @@ async function bootstrap() {
         player.teleportTo(place.x, place.z, place.yaw);
         gameState.emitSound?.('click');
       },
+      onGuideClick: () => {
+        input.exitPointerLock();
+        input.resetInputs();
+        closeAllModals();
+        gameState.setMode(GameMode.MODAL);
+        guideModal?.open('step');
+      },
       onTodoAction: (action, mealId) => {
         if (action === 'juve') {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
@@ -1836,6 +1869,22 @@ async function bootstrap() {
   const confettiForward = new THREE.Vector3();
   const waypointForward = new THREE.Vector3();
   const bedWaypointTarget = new THREE.Vector3(-1.95, 0, 10.6);
+  const guideWaypoint = () => {
+    const step = gameState.getGuideStep?.();
+    if (!step?.target || gameState.mode !== GameMode.PLAYING || gameState.atMaffucci || world.isDriving?.()) return null;
+    if (step.target === 'kitchen') return { x: -5.0, z: -6.4, label: '👩‍🍳 FRIGGITORA' };
+    if (step.target === 'meal') {
+      const id = gameState.getGuideMealId?.();
+      const p = id ? world.getMealStationPosition?.(id) : null;
+      return p ? { x: p.x, z: p.z, label: `🍝 ${id.toUpperCase()}` } : null;
+    }
+    if (step.target === 'slot') return { x: -23.3, z: -4.0, label: '🎰 SLOT' };
+    if (step.target === 'bed') {
+      if ((gameState.currentMinutes || 0) < (step.targetFromMinutes || 0) && !gameState.isSleepyTime?.()) return null;
+      return { x: bedWaypointTarget.x, z: bedWaypointTarget.z, label: '🛏️ LETTO' };
+    }
+    return null;
+  };
   const tvWaypointTarget = new THREE.Vector3(-3.55, 0, 8.15);
   const deskWaypointTarget = new THREE.Vector3(ALIBI_DESK.x, 0, ALIBI_DESK.z);
   let lastCelebrateBroadcast = 0;
@@ -2209,6 +2258,7 @@ async function bootstrap() {
       const juveLive = gameState.isJuventusMatchActive();
       if (
         !juveLive &&
+        !gameState.isGuideActive?.() &&
         !gameState.atMaffucci &&
         gameState.leaveType === 'sick' &&
         !gameState.capoInspectorAlert?.active &&
@@ -2221,6 +2271,7 @@ async function bootstrap() {
         gameState.triggerInpsVisit();
       } else if (
         !juveLive &&
+        !gameState.isGuideActive?.() &&
         !gameState.atMaffucci &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
@@ -2234,6 +2285,7 @@ async function bootstrap() {
         gameState.triggerDadVisit();
       } else if (
         !juveLive &&
+        !gameState.isGuideActive?.() &&
         !gameState.atMaffucci &&
         !gameState.inpsAlert.active &&
         !gameState.dadAlert.active &&
@@ -2288,9 +2340,13 @@ async function bootstrap() {
 
       // Segnalino direzionale stile GTA San Andreas verso il letto (fuga Babbo/INPS) o verso la TV (partita Juventus)
       const escapeActive = gameState.dadAlert.active || gameState.inpsAlert.active;
-      const waypointMode = escapeActive ? 'bed' : gameState.capoInspectorAlert?.active ? 'desk' : juveLive ? 'tv' : null;
+      let waypointMode = escapeActive ? 'bed' : gameState.capoInspectorAlert?.active ? 'desk' : juveLive ? 'tv' : null;
+      // 🧭 Primo giorno guidato (v5.65.0): la freccia indica dove fare il passo.
+      gameState.guideTick?.(player.position);
+      const guideTarget = waypointMode ? null : guideWaypoint();
+      if (guideTarget) waypointMode = 'guide';
       if (waypointMode) {
-        const wpTarget = waypointMode === 'bed' ? bedWaypointTarget : waypointMode === 'desk' ? deskWaypointTarget : tvWaypointTarget;
+        const wpTarget = guideTarget || (waypointMode === 'bed' ? bedWaypointTarget : waypointMode === 'desk' ? deskWaypointTarget : tvWaypointTarget);
         const dx = wpTarget.x - player.position.x;
         const dz = wpTarget.z - player.position.z;
         const dist = Math.hypot(dx, dz);
@@ -2301,7 +2357,7 @@ async function bootstrap() {
         const forwardDot = dx * fx + dz * fz;
         const rightDot = dx * -fz + dz * fx;
         const relDeg = (Math.atan2(rightDot, forwardDot) * 180) / Math.PI;
-        hud.setGtaWaypoint(true, relDeg, dist, waypointMode);
+        hud.setGtaWaypoint(true, relDeg, dist, waypointMode, guideTarget?.label);
       } else {
         hud.setGtaWaypoint(false);
       }

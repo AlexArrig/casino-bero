@@ -41,6 +41,20 @@ export class MorningModal {
   }
 
   /** v5.61.0: barra del Sospetto del Capo della Serra (o la sua chiamata, se è al massimo). */
+  /** 🧭 Primo mattino guidato (v5.65.0): solo le due scelte, ognuna spiegata. */
+  _guideMorningHtml(gs, mainDecisionHtml) {
+    const decisions = mainDecisionHtml.replace(this._bossSuspicionHtml(gs), '');
+    return `
+      <div class="guide-morning">
+        <div class="guide-morning-kicker">🧭 Primo giorno · Passo 1 di 7</div>
+        <div class="guide-morning-title">Come inizi la giornata?</div>
+        <div class="guide-morning-row">🚜 <strong>Vai a lavoro</strong>: paga sicura, ma passi la giornata in serra fino alle 16:30 e salti il pranzo.</div>
+        <div class="guide-morning-row">🐆 <strong>Mossa del Giaguaro</strong>: resti a letto fino alle 12:30 e giochi tutto il giorno. Il Capo della Serra però si insospettisce, e un giorno in serra lo calma.</div>
+      </div>
+      <div class="decision-stack">${decisions}</div>
+    `;
+  }
+
   _bossSuspicionHtml(gs) {
     const s = gs.getBossSuspicionStatus?.();
     if (!s) return '';
@@ -256,7 +270,8 @@ export class MorningModal {
         `
         : '';
 
-      bodyHtml = `
+      if (gs.isGuideStep?.('morning')) bodyHtml = this._guideMorningHtml(gs, mainDecisionHtml);
+      else bodyHtml = `
         ${juveScheduleBanner}
         ${birthdayBanner}
         ${calEventBanner}
@@ -437,7 +452,9 @@ export class MorningModal {
             this.render();
             return;
           }
-          if (typeof this.callbacks.onStartBossCall === 'function' && Math.random() < 0.5) {
+          // v5.65.0: nel primo mattino guidato il Giaguaro riesce sempre.
+          const guided = this.gameState.isGuideStep?.('morning');
+          if (!guided && typeof this.callbacks.onStartBossCall === 'function' && Math.random() < 0.5) {
             this.close();
             this.callbacks.onStartBossCall();
           } else {

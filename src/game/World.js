@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { STATION_GAME } from './GuideCatalog.js';
 import { disposeObject3D } from '../core/Engine.js';
 import { SlotMachine } from './entities/SlotMachine.js';
 import { BettingStation } from './entities/BettingStation.js';
@@ -1556,11 +1557,76 @@ export class World {
     this.colliders.push({ minX: -13.75, maxX: -11.45, minZ: 7.9, maxZ: 8.9, isActive: () => rig.visible });
   }
 
+  /** Posizione del tavolo di un pasto (freccia del primo giorno guidato). */
+  getMealStationPosition(mealId) {
+    const st = this._mealStations?.[mealId];
+    if (!st) return null;
+    return st.group?.position || st.position || null;
+  }
+
+  /**
+   * 🔒 Cartelli "Apre domani" sopra i giochi ancora chiusi (v5.65.0, partite nuove).
+   * Un cartello per gioco, cercato tra gli interagibili; si ridisegna solo se cambiano i giorni.
+   */
+  _syncGameLocks(gameState) {
+    const map = gameState.getGameLockMap?.() || {};
+    const sig = JSON.stringify(map);
+    if (sig === this._gameLockSig) return;
+    this._gameLockSig = sig;
+    if (!this._gameLockSigns) {
+      this._gameLockSigns = new Map();
+      const seen = new Set();
+      const v = new THREE.Vector3();
+      for (const mesh of this.interactableMeshes) {
+        const it = mesh.userData?.interactable;
+        if (!it) continue;
+        const id = it.onOpenSlot ? 'slots' : STATION_GAME[it.stationType];
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        mesh.getWorldPosition(v);
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 160;
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        sprite.scale.set(2.3, 0.72, 1);
+        sprite.position.set(v.x, 2.75, v.z);
+        sprite.visible = false;
+        sprite.renderOrder = 5;
+        this.scene.add(sprite);
+        this._gameLockSigns.set(id, { sprite, canvas, tex, days: 0 });
+      }
+    }
+    for (const [id, sign] of this._gameLockSigns) {
+      const days = map[id] || 0;
+      sign.sprite.visible = days > 0;
+      if (days <= 0 || days === sign.days) continue;
+      sign.days = days;
+      const ctx = sign.canvas.getContext('2d');
+      ctx.clearRect(0, 0, 512, 160);
+      ctx.fillStyle = 'rgba(20, 10, 30, 0.88)';
+      ctx.strokeStyle = '#f5c542';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 496, 144, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f5c542';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 58px system-ui, sans-serif';
+      ctx.fillText(days === 1 ? '🔒 Apre domani!' : `🔒 Apre tra ${days} giorni`, 256, 82);
+      sign.tex.needsUpdate = true;
+    }
+  }
+
   /** Solo letto King e simulatore: leggero, chiamato a ogni stateChange. */
   syncLifeUnlocks(gameState) {
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
     this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
     this._syncLife(gameState);
+    this._syncGameLocks(gameState);
   }
 
   _syncLife(gameState) {
@@ -1587,6 +1653,7 @@ export class World {
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
     this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
     this._syncLife(gameState);
+    this._syncGameLocks(gameState);
     const ownsJeep = Boolean(gameState.jeep?.owned);
     const atMechanic = gameState.isJeepAtMechanic();
     if (this._jeepGroup) {
