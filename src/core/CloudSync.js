@@ -110,6 +110,25 @@ export class CloudSync {
     }
   }
 
+  /** v5.68.0: cambia il nome dell'account (vale anche per entrare). */
+  async renameAccount(username) {
+    if (!this.session?.token) return { ok: false, error: 'Accedi prima al tuo account.' };
+    try {
+      const res = await fetch('/api/auth/rename', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.session.token}` },
+        body: JSON.stringify({ username }),
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: 'Errore di rete' }));
+      if (!res.ok || !data.ok) return { ok: false, error: data.error || 'Cambio nome non riuscito' };
+      this._persistSession({ ...this.session, username: data.username });
+      this._setStatus(this.status);
+      return { ok: true, username: data.username };
+    } catch {
+      return { ok: false, error: 'Errore di rete' };
+    }
+  }
+
   async changePassword(currentPassword, newPassword) {
     if (!this.session?.token) return { ok: false, error: 'Accedi prima al tuo account.' };
     try {

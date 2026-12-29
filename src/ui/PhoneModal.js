@@ -68,7 +68,7 @@ const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, Amici', apps: ['chapters', 'recipes', 'social', 'ledger'] },
   { id: 'fun', icon: '📺', label: 'Svago', hint: 'TV & Radio', apps: ['tv', 'radio'] },
-  { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud & Opzioni', apps: ['auth', 'settings', 'dev'] },
+  { id: 'system', icon: '⚙️', label: 'Sistema', hint: 'Cloud, Nome & Opzioni', apps: ['auth', 'rename', 'settings', 'dev'] },
 ];
 
 export class PhoneModal {
@@ -271,6 +271,35 @@ export class PhoneModal {
           </div>
         </div>
       `;
+    } else if (this.view === 'rename') {
+      const current = this.cloudSync.getUsername();
+      const isAdmin = this.cloudSync.isAdmin?.();
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Sistema · Account</div>
+              <h2 class="modal-title">✏️ Cambia nome</h2>
+            </div>
+            <button type="button" class="modal-close" data-action="back">←</button>
+          </div>
+          <div class="modal-body">
+            ${
+              !current
+                ? `<div class="morning-subcard">Per avere un nome serve un account: entra o registrati da <strong>☁️ Cloud</strong>.</div>
+                   <button type="button" class="btn-primary" data-app="auth">☁️ Vai al Cloud</button>`
+                : isAdmin
+                  ? `<div class="morning-subcard">L’account admin non può cambiare nome.</div>`
+                  : `<div class="morning-subcard">
+                       Ora ti chiami <strong>${escapeHtml(current)}</strong>. Puoi cambiarlo quando vuoi: il nome nuovo appare subito in Classifica, Record, Bacheca e sopra il tuo avatar.
+                       <br><small>⚠️ Da adesso entri con il nome nuovo (la password resta la stessa).</small>
+                     </div>
+                     <input type="text" class="phone-rename-input" data-ref="renameInput" maxlength="20" value="${escapeHtml(current)}" autocomplete="off" spellcheck="false" />
+                     <small class="phone-rename-rule">3-20 caratteri: lettere, numeri, punto, trattino e trattino basso.</small>
+                     <button type="button" class="btn-primary" data-action="do-rename">✏️ Cambia nome</button>`
+            }
+          </div>
+        </div>`;
     } else if (this.view === 'settings') {
       const cfg = this.settingsManager.settings;
       const scaleBounds = this.isMobile ? UI_SCALE_BOUNDS.mobile : UI_SCALE_BOUNDS.desktop;
@@ -545,6 +574,7 @@ export class PhoneModal {
       tv: { id: 'tv', icon: '📺', label: 'TV & TG', sub: 'PolpoCoin & Schedina' },
       radio: { id: 'radio', icon: '📻', label: 'Radio', sub: escapeHtml(radioName), badge: gs.hasRadio ? '' : 'NEW', soft: true },
       auth: { id: 'auth', icon: '☁️', label: 'Cloud', sub: username ? escapeHtml(username) : 'Accedi' },
+      rename: { id: 'rename', icon: '✏️', label: 'Nome', sub: username ? 'Cambia nome' : 'Serve l’account' },
       settings: { id: 'settings', icon: '⚙️', label: 'Opzioni', sub: 'UI, Audio & Reset' },
       // Contenuti in sviluppo (v5.35.0): solo con il flag dev dal pannello admin.
       dev: gs.devMode ? { id: 'dev', icon: '🧪', label: 'Dev', sub: 'Contenuti in arrivo', soft: true } : null,
@@ -638,12 +668,37 @@ export class PhoneModal {
           this.render();
           return;
         }
+        if (app === 'rename') {
+          this.view = 'rename';
+          this.render();
+          return;
+        }
         this.isOpen = false;
         this.root.classList.add('hidden');
         this.callbacks.onOpenApp?.(app);
       });
     });
 
+    const renameBtn = this.root.querySelector('[data-action="do-rename"]');
+    const renameInput = this.root.querySelector('[data-ref="renameInput"]');
+    renameInput?.addEventListener('keydown', (e) => e.stopPropagation());
+    renameInput?.addEventListener('keyup', (e) => e.stopPropagation());
+    renameBtn?.addEventListener('click', async () => {
+      const name = (renameInput?.value || '').trim();
+      if (!/^[a-zA-Z0-9._-]{3,20}$/.test(name)) {
+        this.gameState.notify('✏️ Nome non valido: 3-20 caratteri, lettere, numeri, . _ -', 'error');
+        return;
+      }
+      renameBtn.disabled = true;
+      const res = await this.cloudSync.renameAccount(name);
+      renameBtn.disabled = false;
+      if (!res.ok) {
+        this.gameState.notify(`✏️ ${res.error}`, 'error');
+        return;
+      }
+      this.gameState.notify(`✏️ Da adesso ti chiami ${res.username}!`, 'win');
+      this.render();
+    });
     this.root.querySelector('[data-action="toggle-mute"]')?.addEventListener('click', () => {
       this.sound.toggleMute();
       this.render();

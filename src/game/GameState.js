@@ -1072,6 +1072,7 @@ export class GameState {
     // la Bolletta ENEL della missione. Lo togliamo.
     if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
     this._ensureLegendWelcome();
+    this.dailyQuestSweep?.();
     // Controllo missione bolletta anche all'avvio e dopo un salvataggio dal cloud.
     if (emitEvents) {
       this._ensureQuestBill();
@@ -8740,6 +8741,7 @@ export class GameState {
       this._emit('unlocksChanged');
     }
     this._emit('dayChanged', { dayNumber: this.dayNumber });
+    this.dailyQuestSweep?.(); // v5.68.0: sfide del giorno già fatte = missione aggiornata
     this._emit('stateChange');
     this._ensureQuestBill();
     this._ensureFamilyFuel();

@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.67.0';
+export const APP_VERSION = '5.68.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.67.0',
+    version: '5.68.0',
     tag: 'ATTUALE',
+    title: '✏️ Cambia nome, Armadio comodo e Angolo Console rifinito',
+    changes: [
+      '✏️ Nuova app Nome nel telefono (cartella Sistema): cambi il nome dell’account quando vuoi, e appare subito in Classifica, Record, Bacheca e sopra il tuo avatar. Da lì in poi entri con il nome nuovo.',
+      '👔 Nell’Armadio il tuo avatar resta fermo in alto e scorre solo la lista sotto: provi un vestito e vedi subito come ti sta.',
+      '🔱 La Stele Olografica del Patron galleggia in alto a destra dell’Angolo Console, senza più coprire le console.',
+      '🎮 Console un po’ più a destra sulla scrivania, e la TV ora è animata con l’avventura di Zelda in sottofondo.',
+      '🎯 A ogni dormita (e all’avvio) le Sfide del giorno già fatte contano per la missione: chi le aveva finite prima dell’aggiornamento può chiudere Atto 4 Capitolo 4.',
+    ],
+  },
+  {
+    version: '5.67.0',
     title: '📜 Quest Log più chiaro e missioni sistemate',
     changes: [
       '🎯 Le missioni che chiedevano le vecchie Sfide Settimanali (Atto 4) ora contano le Sfide del giorno: ogni sfida completata vale una.',

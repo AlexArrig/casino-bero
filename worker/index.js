@@ -1024,6 +1024,40 @@ export default {
         return jsonResponse({ ok: true });
       }
 
+      // POST /api/auth/rename (v5.68.0): cambia il nome dell'account, libero (serve anche per entrare)
+      if (pathname === '/api/auth/rename' && request.method === 'POST') {
+        const user = await getAuthenticatedUser(request, db);
+        if (!user) return jsonResponse({ ok: false, error: 'Sessione scaduta o non valida' }, 401);
+        if (isAdminUser(user)) {
+          return jsonResponse({ ok: false, error: 'L’account admin non può cambiare nome.' }, 403);
+        }
+        const parsed = await readBoundedJson(request);
+        if (parsed.error) return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+        const username = validateUsername(parsed.data.username);
+        if (!username) {
+          return jsonResponse({ ok: false, error: 'Nome non valido (3-20 caratteri: lettere, numeri, . _ -)' }, 400);
+        }
+        if (/^ospite/i.test(username)) {
+          return jsonResponse({ ok: false, error: 'Questo nome è riservato agli ospiti.' }, 400);
+        }
+        if (username === user.username) return jsonResponse({ ok: true, username });
+        const taken = await db
+          .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?1) AND id != ?2')
+          .bind(username, user.id)
+          .first();
+        if (taken) return jsonResponse({ ok: false, error: 'Questo nome è già preso!' }, 409);
+        await db.prepare('UPDATE users SET username = ?1 WHERE id = ?2').bind(username, user.id).run();
+        // Classifiche, Record e Bacheca: il nome nuovo anche sulle righe già scritte.
+        for (const table of ['leaderboard', 'weekly_seed_scores', 'game_records', 'wall_messages']) {
+          try {
+            await db.prepare(`UPDATE ${table} SET username = ?1 WHERE user_id = ?2`).bind(username, user.id).run();
+          } catch {
+            // tabella non ancora creata: niente da aggiornare
+          }
+        }
+        return jsonResponse({ ok: true, username });
+      }
+
       // POST /api/auth/recover-password (Reset password autonomo con Codice di Recupero personale!)
       if (pathname === '/api/auth/recover-password' && request.method === 'POST') {
         const parsed = await readBoundedJson(request);

@@ -232,6 +232,33 @@ export const dailyMethods = {
     return { ok: true };
   },
 
+  /**
+   * v5.68.0: controllo a ogni dormita (e all'avvio): chiude le sfide già arrivate in fondo
+   * e conta per la missione quelle fatte prima che contassero (c.q = già contata).
+   */
+  dailyQuestSweep() {
+    const d = this._dailyEnsure();
+    for (const c of d.ch) {
+      if (!c.done && c.p >= c.n) {
+        c.done = true;
+        d.tokens += CHALLENGE_TOKENS[c.difficulty] || 1;
+      }
+    }
+    if (!d.allDone && d.ch.length && d.ch.every((c) => c.done)) {
+      d.allDone = true;
+      d.tokens += CHALLENGE_ALL_BONUS;
+    }
+    let credited = 0;
+    for (const c of d.ch) {
+      if (c.done && !c.q) {
+        c.q = true;
+        credited += 1;
+      }
+    }
+    if (credited > 0) this.trackStory?.('weekly', credited);
+    return credited;
+  },
+
   /** Avanza le sfide: fn(c) restituisce il nuovo progresso o null se non riguarda quella sfida. */
   _dailyBump(fn) {
     const d = this._dailyEnsure();
@@ -246,6 +273,7 @@ export const dailyMethods = {
         c.done = true;
         const tk = CHALLENGE_TOKENS[c.difficulty] || 1;
         d.tokens += tk;
+        c.q = true; // contata per la missione
         this.trackStory?.('weekly'); // v5.67.0: le sfide del giorno valgono per le missioni delle vecchie Sfide Settimanali
         this.notify(`🎯 Sfida del giorno completata: ${c.text}! +${tk} 🎟️`, 'win');
         this._emit('sound', 'missionPassed');

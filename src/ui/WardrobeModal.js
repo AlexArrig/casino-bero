@@ -501,7 +501,7 @@ export class WardrobeModal {
   render(preserveScroll = false) {
     if (!this.isOpen || !this.root) return;
 
-    const prevBody = preserveScroll ? this.root.querySelector('.modal-body') : null;
+    const prevBody = preserveScroll ? this.root.querySelector('.wardrobe-list') : null;
     const savedScrollTop = prevBody ? prevBody.scrollTop : 0;
 
     const gs = this.gameState;
@@ -609,7 +609,7 @@ export class WardrobeModal {
       .join('');
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet wardrobe-sheet">
         <div class="modal-header">
           <div>
             <div class="modal-kicker">Stanza Condivisa · Personalizzazione 3D Live</div>
@@ -637,7 +637,7 @@ export class WardrobeModal {
 
           <div class="stake-row wardrobe-tabs">${tabsHtml}</div>
 
-          <div class="shop-list">${itemsHtml}</div>
+          <div class="shop-list wardrobe-list">${itemsHtml}</div>
 
           <div class="result-actions">
             <button type="button" class="btn-primary" data-action="close">Fatto</button>
@@ -648,7 +648,7 @@ export class WardrobeModal {
 
     this._drawPreview(performance.now() * 0.001);
 
-    const newBody = this.root.querySelector('.modal-body');
+    const newBody = this.root.querySelector('.wardrobe-list');
     if (preserveScroll && newBody) {
       newBody.scrollTop = savedScrollTop;
     }

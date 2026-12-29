@@ -957,25 +957,14 @@ export class BeroBedroom {
     // TV da gioco con schermata accesa
     add(new THREE.BoxGeometry(0.06, 0.32, 0.06), metal, 0, 0.93, -0.18);
     add(new THREE.BoxGeometry(0.98, 0.58, 0.05), new THREE.MeshStandardMaterial({ color: 0x0c0d12, roughness: 0.3 }), 0, 1.36, -0.2);
+    // v5.68.0: schermata animata, l'avventura di Zelda in sottofondo (ridisegnata in update)
     const cv = document.createElement('canvas');
     cv.width = 512;
     cv.height = 288;
-    const ctx = cv.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 512, 288);
-    g.addColorStop(0, '#3b0a6b');
-    g.addColorStop(0.55, '#0b3c8c');
-    g.addColorStop(1, '#ff2fd0');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 288);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 64px system-ui, sans-serif';
-    ctx.fillText('🎮 PLAYER 1', 256, 130);
-    ctx.font = 'bold 30px system-ui, sans-serif';
-    ctx.fillStyle = '#ffe066';
-    ctx.fillText('PREMI START', 256, 200);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
+    this._consoleTv = { cv, ctx: cv.getContext('2d'), tex, acc: 1 };
+    this._drawConsoleTv(0);
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.52), new THREE.MeshBasicMaterial({ map: tex }));
     screen.position.set(0, 1.36, -0.174);
     desk.add(screen);
@@ -994,9 +983,9 @@ export class BeroBedroom {
       grp.scale.setScalar(1.35);
       grp.traverse((ch) => ch.isMesh && parts.push(ch));
     };
-    place(switchGroup, -0.62, 0.86, 0.02);
-    place(ps5Group, -0.62, 0.36, -0.02); // sul ripiano basso
-    place(deckGroup, 0.58, 0.8, 0.12, 0.25);
+    place(switchGroup, -0.44, 0.86, 0.06);
+    place(ps5Group, -0.4, 0.36, -0.02); // sul ripiano basso
+    place(deckGroup, 0.68, 0.8, 0.14, 0.25);
     if (deckGroup) deckGroup.rotation.x = -0.5;
 
     // Insegna al neon sopra la TV
@@ -1032,6 +1021,28 @@ export class BeroBedroom {
     }
     this.group.add(desk);
     this.colliders.push({ minX: 4.6, maxX: 5.45, minZ: 12.3, maxZ: 14.22 });
+  }
+
+  /** v5.68.0: TV dell'Angolo Console = scena di Zelda che si muove + scritta che lampeggia. */
+  _drawConsoleTv(t) {
+    const tv = this._consoleTv;
+    if (!tv) return;
+    const { ctx } = tv;
+    const w = 512;
+    const h = 288;
+    this._screens._drawZeldaHyrule(ctx, w, h, t);
+    ctx.fillStyle = 'rgba(10, 6, 30, 0.55)';
+    ctx.fillRect(0, h - 46, w, 46);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('🎮 PLAYER 1', 150, h - 23);
+    if (Math.floor(t * 1.6) % 2 === 0) {
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText('PREMI START', 362, h - 23);
+    }
+    tv.tex.needsUpdate = true;
   }
 
   /** v5.59.0: mostra il Letto King al posto di quello normale. */
@@ -2325,13 +2336,18 @@ export class BeroBedroom {
 
     // === STELE OLOGRAFICA DEL PATRON (Ascensione 🔱 I+) nell'angolo Sud-Est libero (3.25, 0, 13.75) ===
     const stele = new THREE.Group();
-    stele.position.set(3.25, 0, 13.75);
+    // v5.68.0: volante in alto a destra dell'Angolo Console (prima a terra davanti alle console)
+    stele.position.set(4.98, 1.18, 14.0);
+    stele.scale.setScalar(0.72);
     const steleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.72, 8), marbleMat);
     steleBase.position.y = 0.36;
     steleBase.castShadow = true;
     const steleRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 16), goldMat);
     steleRim.rotation.x = Math.PI / 2;
     steleRim.position.y = 0.73;
+    // Senza piedistallo: la Stele galleggia.
+    steleBase.visible = false;
+    steleRim.visible = false;
     stele.add(steleBase, steleRim);
 
     const crystalMat = new THREE.MeshStandardMaterial({
@@ -2457,6 +2473,13 @@ export class BeroBedroom {
 
   update(dt, gameState) {
     this._time += dt;
+    if (this._consoleTv) {
+      this._consoleTv.acc += dt;
+      if (this._consoleTv.acc >= 0.1) {
+        this._consoleTv.acc = 0;
+        this._drawConsoleTv(this._time);
+      }
+    }
 
     // Ventole RGB del PC da gaming che girano
     for (const fan of this._pcFans) {

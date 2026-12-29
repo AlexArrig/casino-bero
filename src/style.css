@@ -7771,3 +7771,21 @@ button.excuse-card { cursor: pointer; }
 .phone-oggi-dot { position: absolute; top: -6px; right: -6px; font-size: 13px; }
 .phone-oggi-count { position: absolute; bottom: -6px; right: -8px; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 8px; background: #1e1b2e; border: 1px solid rgba(255, 255, 255, 0.25); color: #e2e8f0; }
 .quest-hud-trial-more { margin-top: 4px; font-size: 9.5px; color: rgba(255, 255, 255, 0.5); }
+
+/* === v5.68.0: Armadio con avatar fermo e lista che scorre === */
+.wardrobe-sheet { height: calc((100dvh - 24px - var(--safe-top) - var(--safe-bottom)) / var(--ui-scale)); }
+.wardrobe-sheet .modal-body { overflow: hidden; flex: 1; min-height: 0; }
+.wardrobe-sheet .wardrobe-preview-card, .wardrobe-sheet .wardrobe-tabs, .wardrobe-sheet .result-actions { flex: none; margin-bottom: 0; }
+.wardrobe-sheet .wardrobe-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 4px; }
+
+/* === v5.68.0: Cambia nome (telefono › Sistema) === */
+.phone-rename-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(244, 196, 78, 0.45); background: rgba(10, 6, 20, 0.7); color: #fff3c4; font-size: 1.05rem; font-weight: 700; }
+.phone-rename-input:focus { outline: none; border-color: #fde047; box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.25); }
+.phone-rename-rule { color: rgba(235, 228, 248, 0.6); font-size: 0.78rem; }
+.wardrobe-sheet .wardrobe-preview-card { padding: 8px 10px; gap: 12px; }
+.wardrobe-sheet .wardrobe-canvas { width: 118px; height: 105px; }
+.wardrobe-sheet .wardrobe-preview-note { display: none; }
+.wardrobe-sheet .wardrobe-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+.wardrobe-sheet .wardrobe-tabs::-webkit-scrollbar { display: none; }
+.wardrobe-sheet .wardrobe-tabs > .stake-btn { flex: 1 0 auto; min-width: 0; padding: 7px 10px; font-size: 0.82rem; white-space: nowrap; }
+.wardrobe-sheet .result-actions { display: none; }
