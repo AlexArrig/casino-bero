@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.73.0';
+export const APP_VERSION = '5.73.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.73.0',
+    version: '5.73.1',
+    title: '🎵 Nuove canzoni nella Radio del Berò',
     tag: 'ATTUALE',
+    changes: [
+      '🎵 Nuova canzone nella Radio del Berò: “Nagatè”.',
+      '🎵 Nuova canzone nella Radio del Berò: “¡Vamos!”.',
+    ],
+  },
+  {
+    version: '5.73.0',
     title: '🏆 Vetrina del Campione e Dungeon dello Steam Deck',
     changes: [
       '🗡️ Lo Steam Deck ha un gioco tutto suo: il Dungeon del Berò. 5 piani, 3 porte per piano, dietro una c’è il mostro. Incassi quando vuoi (fino a 7,9x), 3 partite al giorno come Switch e PS5.',

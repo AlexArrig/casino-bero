@@ -96,5 +96,19 @@
     "name": "Il Mistero di Piano di Mòmmio",
     "subtitle": "Chi è stato non si sa.. · Soundtrack Casinò Berò",
     "src": "./audio/il-mistero-di-piano-di-mommio.mp3"
+  },
+  {
+    "id": "nagate",
+    "icon": "🎹",
+    "name": "Nagatè",
+    "subtitle": "NA GA TE · Soundtrack Casinò Berò",
+    "src": "./audio/nagate.mp3"
+  },
+  {
+    "id": "vamos",
+    "icon": "🥁",
+    "name": "¡Vamos!",
+    "subtitle": "Forza Sinner! · Soundtrack Casinò Berò",
+    "src": "./audio/vamos.mp3"
   }
 ]
