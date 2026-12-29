@@ -1,4 +1,3 @@
-import { GAME_MINUTES } from '../game/GameBalance.js';
 import { CONSOLES } from '../game/ShopCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
@@ -58,8 +57,7 @@ export class ConsoleDeskModal {
     const sleepy = gs.isSleepyTime();
     const cards = CONSOLES.map((c) => {
       const owned = gs.hasConsole(c.id);
-      const isDeck = c.id === 'steamdeck';
-      const left = isDeck ? Infinity : gs.getConsolePlaysLeft(c.id);
+      const left = gs.getConsolePlaysLeft(c.id);
       let right;
       let sub;
       if (!owned) {
@@ -72,7 +70,7 @@ export class ConsoleDeskModal {
         sub = `${c.gameTitle} · partite di oggi finite (3/3). Torna domani!`;
         right = '<span class="shop-badge-owned">✓ Fatto</span>';
       } else {
-        sub = isDeck ? `Aviator del Berò · partite illimitate · ⏱️ +${GAME_MINUTES.aviator}m` : `${c.gameTitle} · Partite oggi: ${left}/3 · ⏱️ +15m`;
+        sub = `${c.gameTitle} · Partite oggi: ${left}/3 · ⏱️ +15m`;
         right = `<button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}">▶ Gioca</button>`;
       }
       return `

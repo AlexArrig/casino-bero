@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHOWCASE_ITEMS } from '../ShowcaseCatalog.js';
 import { disposeObject3D } from '../../core/Engine.js';
 import { BedroomScreensRenderer } from './BedroomScreensRenderer.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
@@ -408,6 +409,7 @@ export class BeroBedroom {
     this._upgradeMeshes = new Map();
     this._endgameMeshes = new Map();
     this._souvenirMeshes = new Map();
+    this._showcaseMeshes = new Map();
     this._cardStandMesh = null;
     this._sslCrestGroup = null;
     this._sslCrestMat = null;
@@ -1922,6 +1924,8 @@ export class BeroBedroom {
     this.group.add(cardStand);
     this._cardStandMesh = cardStand;
 
+    this._buildShowcase();
+
     // 6. Stemma 3D Supersonic Legend (SSL) sul muro Est direttamente sopra il PC (5.4, 2.84, 10.6)
     const sslGroup = new THREE.Group();
     sslGroup.position.set(5.4, 2.84, 10.6);
@@ -2548,8 +2552,231 @@ export class BeroBedroom {
     }
   }
 
+  /**
+   * 🏆 Vetrina del Campione (v5.73.0): due mensole sotto quella dei souvenir (muro Sud, x −2,55…−0,05),
+   * 7 pezzi a mensola, visibili solo se comprati. Solo emissivi, nessuna luce nuova.
+   */
+  _buildShowcase() {
+    const S = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.55, flatShading: true });
+    const goldEdge = new THREE.MeshStandardMaterial({ color: 0xf4c44e, metalness: 0.8, roughness: 0.25, emissive: 0x6b4a10, emissiveIntensity: 0.35 });
+    const led = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9b7bff, emissiveIntensity: 1.4 });
+    const parts = [];
+    const shelfYs = [0.95, 0.56];
+    for (const y of shelfYs) {
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.06, 0.32), wood);
+      board.position.set(-1.3, y, 14.3);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.025, 0.02), goldEdge);
+      edge.position.set(-1.3, y + 0.005, 14.135);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.012, 0.02), led);
+      strip.position.set(-1.3, y - 0.036, 14.2);
+      S.add(board, edge, strip);
+      parts.push(board, edge);
+    }
+    // Montanti laterali dorati che tengono le tre mensole (anche quella dei souvenir)
+    for (const x of [-2.57, -0.03]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.95, 0.3), goldEdge);
+      post.position.set(x, 0.88, 14.31);
+      S.add(post);
+      parts.push(post);
+    }
+
+    const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, flatShading: true, ...extra });
+    const glow = (color, k = 1) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.3 });
+    const box = (w, h, d, mat, x = 0, y = 0, z = 0) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      return m;
+    };
+    const cyl = (rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 8) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+      m.position.set(x, y, z);
+      return m;
+    };
+    const ball = (r, mat, x = 0, y = 0, z = 0) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat);
+      m.position.set(x, y, z);
+      return m;
+    };
+    const base = (g, color = 0x111111) => g.add(cyl(0.075, 0.08, 0.02, M(color, { metalness: 0.5 }), 0, 0.01, 0, 12));
+    // Statuetta: base, gambe, corpo, testa, capelli (spikes = punte)
+    const figure = ({ body, legs, skin = 0xf1c27d, hair, spikes = 0, cloak = null, hood = null, aura = null, extra = null }) => {
+      const g = new THREE.Group();
+      base(g);
+      g.add(box(0.03, 0.09, 0.03, M(legs), -0.022, 0.065, 0));
+      g.add(box(0.03, 0.09, 0.03, M(legs), 0.022, 0.065, 0));
+      g.add(box(0.08, 0.1, 0.05, M(body), 0, 0.16, 0));
+      g.add(box(0.022, 0.09, 0.022, M(body), -0.052, 0.16, 0));
+      g.add(box(0.022, 0.09, 0.022, M(body), 0.052, 0.16, 0));
+      if (cloak) g.add(box(0.1, 0.16, 0.015, M(cloak), 0, 0.13, 0.03));
+      g.add(ball(0.04, M(skin), 0, 0.245, 0));
+      if (hood) {
+        const h = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.09, 8), M(hood));
+        h.position.set(0, 0.27, 0.005);
+        g.add(h);
+      } else if (hair != null) {
+        g.add(ball(0.042, M(hair, spikes ? { emissive: hair, emissiveIntensity: aura ? 0.6 : 0.1 } : {}), 0, 0.258, 0.006));
+        for (let i = 0; i < spikes; i += 1) {
+          const a = (i / spikes) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.06, 5), M(hair, aura ? { emissive: hair, emissiveIntensity: 0.6 } : {}));
+          sp.position.set(Math.cos(a) * 0.03, 0.29, Math.sin(a) * 0.03 + 0.01);
+          sp.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+          g.add(sp);
+        }
+      }
+      if (aura) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.008, 6, 18), glow(aura, 1.3));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.03;
+        g.add(ring);
+      }
+      if (extra) extra(g);
+      return g;
+    };
+
+    const builders = {
+      thor_hammer: () => {
+        const g = new THREE.Group();
+        base(g, 0x1f2937);
+        g.add(box(0.15, 0.08, 0.09, M(0x9ca3af, { metalness: 0.85, roughness: 0.25 }), 0, 0.06, 0));
+        g.add(cyl(0.014, 0.014, 0.2, M(0x5b3a1e), 0, 0.2, 0));
+        g.add(box(0.04, 0.02, 0.02, M(0x5b3a1e), 0, 0.31, 0));
+        g.add(ball(0.012, glow(0x7dd3fc, 1.6), 0.08, 0.1, 0.05));
+        return g;
+      },
+      helmet_hamilton: () => {
+        const g = new THREE.Group();
+        base(g);
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), M(0xfacc15, { metalness: 0.4, roughness: 0.2 }));
+        shell.scale.set(1, 1.05, 1.15);
+        shell.position.y = 0.11;
+        g.add(shell);
+        g.add(box(0.15, 0.03, 0.02, M(0x7c3aed), 0, 0.15, 0.0));
+        g.add(box(0.13, 0.04, 0.02, M(0x0f172a, { metalness: 0.9, roughness: 0.1 }), 0, 0.11, -0.1));
+        return g;
+      },
+      helmet_leclerc: () => {
+        const g = new THREE.Group();
+        base(g);
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), M(0xdc2626, { metalness: 0.4, roughness: 0.2 }));
+        shell.scale.set(1, 1.05, 1.15);
+        shell.position.y = 0.11;
+        g.add(shell);
+        g.add(box(0.17, 0.025, 0.02, M(0x1d4ed8), 0, 0.165, 0));
+        g.add(box(0.17, 0.015, 0.02, M(0xffffff), 0, 0.145, 0));
+        g.add(box(0.13, 0.04, 0.02, M(0x0f172a, { metalness: 0.9, roughness: 0.1 }), 0, 0.11, -0.1));
+        return g;
+      },
+      tallneck: () => {
+        const g = new THREE.Group();
+        base(g, 0x374151);
+        for (const [x, z] of [[-0.035, -0.03], [0.035, -0.03], [-0.035, 0.03], [0.035, 0.03]]) g.add(cyl(0.008, 0.01, 0.1, M(0x6b7280), x, 0.07, z, 5));
+        g.add(box(0.1, 0.04, 0.08, M(0x4b5563), 0, 0.13, 0));
+        g.add(cyl(0.012, 0.016, 0.2, M(0x9ca3af), 0, 0.25, 0, 6));
+        g.add(cyl(0.06, 0.06, 0.018, M(0x374151, { metalness: 0.6 }), 0, 0.36, 0, 14));
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.006, 6, 16), glow(0x38bdf8, 1.5));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.37;
+        g.add(ring);
+        return g;
+      },
+      batmobile: () => {
+        const g = new THREE.Group();
+        const dark = M(0x111214, { metalness: 0.5, roughness: 0.5 });
+        g.add(box(0.11, 0.035, 0.26, dark, 0, 0.05, 0));
+        const nose = box(0.09, 0.03, 0.08, dark, 0, 0.075, -0.1);
+        nose.rotation.x = 0.35;
+        g.add(nose);
+        g.add(box(0.08, 0.04, 0.1, dark, 0, 0.085, 0.03));
+        g.add(box(0.012, 0.035, 0.06, dark, -0.045, 0.09, 0.11));
+        g.add(box(0.012, 0.035, 0.06, dark, 0.045, 0.09, 0.11));
+        const tire = M(0x050505);
+        for (const [x, z, r] of [[-0.07, -0.08, 0.03], [0.07, -0.08, 0.03], [-0.075, 0.08, 0.042], [0.075, 0.08, 0.042]]) {
+          const w = cyl(r, r, 0.035, tire, x, r, z, 10);
+          w.rotation.z = Math.PI / 2;
+          g.add(w);
+        }
+        g.add(box(0.03, 0.012, 0.01, glow(0xf97316, 1.2), 0, 0.06, 0.131));
+        return g;
+      },
+      fig_minato: () => figure({ body: 0x2f5d3a, legs: 0x1e3a8a, hair: 0xfde047, spikes: 6, cloak: 0xf8fafc }),
+      fig_naruto: () => figure({ body: 0xf97316, legs: 0xf97316, hair: 0xfacc15, spikes: 7, extra: (g) => g.add(box(0.085, 0.012, 0.01, M(0x94a3b8, { metalness: 0.8 }), 0, 0.262, -0.04)) }),
+      fig_sololeveling: () =>
+        figure({ body: 0x111111, legs: 0x111111, hair: 0x0b0b0b, cloak: 0x1f1f2e, aura: 0x8b5cf6, extra: (g) => { g.add(ball(0.007, glow(0xa855f7, 2), -0.014, 0.25, -0.036)); g.add(ball(0.007, glow(0xa855f7, 2), 0.014, 0.25, -0.036)); } }),
+      fig_kakashi: () =>
+        figure({ body: 0x3f6212, legs: 0x1e3a8a, hair: 0xd1d5db, spikes: 4, extra: (g) => { g.add(box(0.07, 0.03, 0.01, M(0x1e3a8a), 0, 0.23, -0.036)); g.add(box(0.035, 0.045, 0.012, M(0xf97316), 0.06, 0.18, -0.03)); } }),
+      fig_goku: () => figure({ body: 0xf97316, legs: 0xf97316, hair: 0xfacc15, spikes: 8, aura: 0xfde047, extra: (g) => g.add(box(0.082, 0.018, 0.052, M(0x1d4ed8), 0, 0.12, 0)) }),
+      funko_pop: () => {
+        const g = new THREE.Group();
+        g.add(box(0.13, 0.19, 0.11, M(0x1e3a8a, { emissive: 0x1e3a8a, emissiveIntensity: 0.2 }), 0.06, 0.095, 0.02));
+        g.add(box(0.11, 0.15, 0.005, M(0xbfdbfe, { transparent: true, opacity: 0.35 }), 0.06, 0.1, -0.035));
+        const pop = new THREE.Group();
+        pop.position.set(-0.06, 0, 0);
+        pop.add(box(0.05, 0.07, 0.04, M(0x16a34a), 0, 0.035, 0));
+        pop.add(box(0.1, 0.09, 0.085, M(0xf1c27d), 0, 0.115, 0));
+        pop.add(box(0.105, 0.03, 0.09, M(0x3f2a1d), 0, 0.16, 0.002));
+        pop.add(box(0.018, 0.022, 0.005, M(0x000000), -0.022, 0.115, -0.044));
+        pop.add(box(0.018, 0.022, 0.005, M(0x000000), 0.022, 0.115, -0.044));
+        g.add(pop);
+        return g;
+      },
+      fig_ezio: () => figure({ body: 0xf8fafc, legs: 0x334155, hood: 0xf1f5f9, cloak: 0xb91c1c, extra: (g) => g.add(box(0.085, 0.02, 0.055, M(0xb91c1c), 0, 0.14, 0)) }),
+      fig_altair: () => figure({ body: 0xe5e7eb, legs: 0xd1d5db, hood: 0xe5e7eb, extra: (g) => { g.add(box(0.085, 0.02, 0.055, M(0x7f1d1d), 0, 0.14, 0)); g.add(box(0.008, 0.05, 0.008, M(0xcbd5e1, { metalness: 0.9 }), -0.065, 0.11, -0.01)); } }),
+      sl_dagger: () => {
+        const g = new THREE.Group();
+        g.add(box(0.16, 0.02, 0.07, M(0x1f2937), 0, 0.01, 0));
+        g.add(box(0.012, 0.06, 0.012, M(0x1f2937), -0.05, 0.05, 0));
+        g.add(box(0.012, 0.06, 0.012, M(0x1f2937), 0.05, 0.05, 0));
+        const knife = new THREE.Group();
+        knife.position.y = 0.09;
+        knife.rotation.z = 0.08;
+        knife.add(box(0.16, 0.022, 0.006, glow(0x4c1d95, 0.9), 0.03, 0, 0));
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.04, 4), glow(0x6d28d9, 1));
+        tip.rotation.z = -Math.PI / 2;
+        tip.position.x = 0.13;
+        knife.add(tip);
+        knife.add(box(0.012, 0.045, 0.012, M(0x111111), -0.055, 0, 0));
+        knife.add(box(0.06, 0.016, 0.014, M(0x111111), -0.09, 0, 0));
+        g.add(knife);
+        return g;
+      },
+    };
+
+    SHOWCASE_ITEMS.forEach((it, i) => {
+      const build = builders[it.id];
+      if (!build) return;
+      const row = Math.floor(i / 7);
+      const col = i % 7;
+      const g = build();
+      g.position.set(-2.32 + col * 0.34, shelfYs[row] + 0.03, 14.28);
+      // i modelli hanno il davanti verso −Z: guardano già la stanza
+      g.visible = false;
+      S.add(g);
+      this._showcaseMeshes.set(it.id, g);
+    });
+
+    const interactable = {
+      stationType: 'showcase',
+      name: 'Vetrina del Campione',
+      getPrompt: (gameState, isTouch = false) => {
+        const n = gameState.showcaseOwned?.length || 0;
+        const tail = `${n}/${SHOWCASE_ITEMS.length}${n ? ` · +${gameState.getShowcaseBonusPct?.() || 0}% in Camera` : ''}`;
+        return isTouch ? `🏆 Vetrina del Campione · ${tail}` : `[E] o [Click] 🏆 Vetrina del Campione (${tail})`;
+      },
+      interact: () => this.callbacks.onOpenShowcase?.(),
+    };
+    for (const m of parts) {
+      m.userData.interactable = interactable;
+      this.interactableMeshes.push(m);
+    }
+    this.group.add(S);
+  }
+
   syncConsoles(gameState) {
     if (!gameState) return;
+    for (const [id, mesh] of this._showcaseMeshes.entries()) {
+      mesh.visible = Boolean(gameState.hasShowcaseItem?.(id));
+    }
     for (const [id, mesh] of this._consoleMeshes.entries()) {
       mesh.visible = gameState.hasConsole(id);
     }

@@ -60,9 +60,9 @@ export const CONSOLES = [
     icon: '📟',
     price: 850,
     bonusPct: 8,
-    gameId: 'friggitora',
-    gameTitle: 'Aviator ovunque (fino a 50x!)',
-    description: 'Porta Aviator sempre con te, anche lontano dal cabinato in Camera! +8% vincite sul menù!',
+    gameId: 'dungeon',
+    gameTitle: 'Dungeon del Berò',
+    description: 'Scendi nel Dungeon del Berò: 5 piani, 3 porte, dietro una c’è il mostro. Incassi quando vuoi (fino a 7.9x)! +8% vincite sul menù!',
   },
 ];
 

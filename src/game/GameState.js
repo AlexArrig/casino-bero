@@ -201,6 +201,7 @@ import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
 import { dailyMethods } from './DailyState.js';
 import { guideMethods, createNewGuide } from './GuideState.js';
+import { SHOWCASE_ITEMS, SHOWCASE_BONUS_PCT, getShowcaseItem } from './ShowcaseCatalog.js';
 import { cardMethods, sanitizeCardSetsSeen } from './CardState.js';
 import { LORE_MAILS } from './MailCatalog.js';
 import { KING_BED } from './LifeCatalog.js';
@@ -825,6 +826,8 @@ export class GameState {
     this.hasRadio = Boolean(saved?.hasRadio);
     this.hasWardrobe = Boolean(saved?.hasWardrobe);
     this.hasAcHeater = Boolean(saved?.hasAcHeater);
+    // v5.73.0: Vetrina del Campione (si azzera col Prestigio, come gli altri Perk)
+    this.showcaseOwned = Array.isArray(saved?.showcaseOwned) ? saved.showcaseOwned.filter((id) => getShowcaseItem(id)) : [];
     this.acHeaterOn = Boolean(saved?.hasAcHeater && saved?.acHeaterOn);
     this.vacationDays = Math.max(
       0,
@@ -1146,6 +1149,7 @@ export class GameState {
       hasRadio: this.hasRadio,
       hasWardrobe: this.hasWardrobe,
       hasAcHeater: this.hasAcHeater,
+      showcaseOwned: [...(this.showcaseOwned || [])],
       acHeaterOn: this.acHeaterOn,
       vacationDays: this.vacationDays,
       gamblingLossStreak: this.gamblingLossStreak,
@@ -2649,7 +2653,7 @@ export class GameState {
       storyVersion: STORY_VERSION,
       progressionVersion: PROGRESSION_VERSION,
       storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
-      npcXp: { friggitora: 0, polpo: 0, marika: 0 },
+      npcXp: { ...this.npcXp }, // v5.73.0: gli NPC non si azzerano con l'Ascensione
       isoWeekId: this.isoWeekId,
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
@@ -6117,7 +6121,57 @@ export class GameState {
   }
 
   getBedroomAcMultiplier() {
-    return this.isAcHeaterActive() ? 1 + AC_HEATER_POWERUP.bonusPct / 100 : 1;
+    // Condizionatore 32°C + Vetrina del Campione (v5.73.0): bonus addizionali su tutto in Camera
+    return 1 + (this.getBedroomAcBonusPct() + this.getShowcaseBonusPct()) / 100;
+  }
+
+  _bedroomBonusNote() {
+    const parts = [];
+    if (this.isAcHeaterActive()) parts.push(`🌡️ 32°C +${AC_HEATER_POWERUP.bonusPct}%`);
+    const sc = this.getShowcaseBonusPct();
+    if (sc > 0) parts.push(`🏆 Vetrina +${sc}%`);
+    return parts.length ? ` · ${parts.join(' · ')}` : '';
+  }
+
+  // ===== 🏆 Vetrina del Campione (v5.73.0) =====
+  hasShowcaseItem(id) {
+    return (this.showcaseOwned || []).includes(id);
+  }
+
+  getShowcaseBonusPct() {
+    return (this.showcaseOwned || []).length * SHOWCASE_BONUS_PCT;
+  }
+
+  getShowcasePrice(id) {
+    const it = getShowcaseItem(id);
+    return it ? this.getTechPrice(it.price) : 0;
+  }
+
+  buyShowcaseItem(id) {
+    const it = getShowcaseItem(id);
+    if (!it) return { ok: false, reason: 'Pezzo non trovato' };
+    if (this.hasShowcaseItem(id)) return { ok: false, reason: 'Ce l’hai già in vetrina!' };
+    const price = this.getShowcasePrice(id);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${formatNum(price)} € per ${it.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.showcaseOwned = [...(this.showcaseOwned || []), id];
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('sound', 'jackpot');
+    this._emit('unlocksChanged');
+    this._emit('stateChange');
+    const n = this.showcaseOwned.length;
+    this.notify(
+      n >= SHOWCASE_ITEMS.length
+        ? `🏆 ${it.icon} ${it.name} in vetrina: COLLEZIONE COMPLETA! +${this.getShowcaseBonusPct()}% su tutto in Camera!`
+        : `🏆 ${it.icon} ${it.name} è sulla mensola sotto l’insegna! Vetrina ${n}/${SHOWCASE_ITEMS.length} · +${this.getShowcaseBonusPct()}% su tutto in Camera.`,
+      'win'
+    );
+    return { ok: true };
   }
 
   buyAcHeater() {
@@ -6278,7 +6332,7 @@ export class GameState {
     const mercMult = this.getMercoldiMultiplier();
     const effortMult = this.getEffortMultiplier();
     const acMult = this.getBedroomAcMultiplier();
-    const acNote = this.isAcHeaterActive() ? ' · 🌡️ 32°C +10%' : '';
+    const acNote = this._bedroomBonusNote();
 
     if (roll < winChance) {
       outcome = 'win';
@@ -8322,7 +8376,7 @@ export class GameState {
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
     const dropMoney = Math.round((20 + pcExtra) * this.getEffortMultiplier() * this.getBedroomAcMultiplier());
-    const acNote = this.isAcHeaterActive() ? ' · 🌡️ 32°C +10%' : '';
+    const acNote = this._bedroomBonusNote();
     this.money += dropMoney;
     this.todayFlags.dailyBonusPct += 8;
     this.advanceClock(60);
@@ -8420,7 +8474,7 @@ export class GameState {
     let message = '';
 
     const acMult = this.getBedroomAcMultiplier();
-    const acNote = this.isAcHeaterActive() ? ' · 🌡️ 32°C +10%' : '';
+    const acNote = this._bedroomBonusNote();
 
     if (clearSuccess) {
       rewardEuro = Math.round((130 + Math.floor(Math.random() * 70)) * acMult);

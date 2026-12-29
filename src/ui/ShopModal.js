@@ -18,6 +18,8 @@ import { formatNum } from '../game/utils/MoneyFormat.js';
 
 // Negozio del Berò a schede (v5.20.0): ogni oggetto è una riga compatta, i comprati stanno
 // chiusi in fondo e in cima ci sono al massimo 3 consigli.
+import { SHOWCASE_ITEMS, SHOWCASE_BONUS_PCT } from '../game/ShowcaseCatalog.js';
+
 const SHOP_TABS = [
   { id: 'consumables', icon: '🧪', label: 'Consumabili' },
   { id: 'perks', icon: '⭐', label: 'Perk' },
@@ -104,6 +106,16 @@ export class ShopModal {
         key: action, tab: 'perks', icon: it.icon, name: it.name, bonus, desc: it.description, price, owned: Boolean(owned), action,
         ratio: pct / Math.max(1, price),
         ownedAction: action === 'buy-wardrobe' ? { action: 'open-wardrobe', label: 'Apri 👔' } : null,
+      });
+    }
+
+    // 🏆 Vetrina del Campione (v5.73.0): pezzi da collezione, +1% ciascuno su tutto in Camera
+    for (const it of SHOWCASE_ITEMS) {
+      const price = gs.getShowcasePrice(it.id);
+      items.push({
+        key: `showcase-${it.id}`, tab: 'perks', icon: it.icon, name: it.name, bonus: `+${SHOWCASE_BONUS_PCT}% Camera (No Cap!)`,
+        desc: `🏆 Vetrina del Campione · ${it.desc} +${SHOWCASE_BONUS_PCT}% addizionale su tutto in Camera, come il Condizionatore.`,
+        price, owned: gs.hasShowcaseItem(it.id), action: 'buy-showcase', id: it.id, ratio: SHOWCASE_BONUS_PCT / Math.max(1, price),
       });
     }
 
@@ -422,6 +434,7 @@ export class ShopModal {
               if (gs.buyRadio().ok) this.callbacks.onRadioBought?.();
             });
           case 'buy-ac-heater': return buy(() => gs.buyAcHeater());
+          case 'buy-showcase': return buy(() => gs.buyShowcaseItem(btn.dataset.id));
           case 'buy-console': return buy(() => gs.buyConsole(btn.dataset.id));
           case 'buy-upgrade': return buy(() => gs.buyRoomUpgrade(btn.dataset.id));
           case 'buy-pu': return buy(() => gs.buyPowerUp(btn.dataset.id));

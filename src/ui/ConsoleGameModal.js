@@ -12,6 +12,7 @@ import {
   aviatorPlanesForRank,
   aviatorRocket,
   AVIATOR_ROYAL,
+  DECK_DUNGEON,
 } from '../game/GameBalance.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 // Aviator: colori degli aerei, incasso automatico e numero di aerei salvati (v5.33.0).
@@ -207,8 +208,8 @@ export class ConsoleGameModal {
     this._avBusy = false;
     this._stopLoops();
     this.royal = Boolean(royal) && this.gameState.isCapoActive?.();
-    // Aviator è un gioco fisso: lo Steam Deck lo apre ovunque, senza limite giornaliero.
-    this.consoleId = consoleId === 'steamdeck' ? 'aviator' : consoleId;
+    // v5.73.0: Aviator ha il suo cabinato, lo Steam Deck ha il Dungeon del Berò (3 partite al giorno).
+    this.consoleId = consoleId;
     consoleId = this.consoleId;
     this.isOpen = true;
     this.root.classList.remove('hidden');
@@ -223,6 +224,7 @@ export class ConsoleGameModal {
 
     if (consoleId === 'switch') this._renderSwitchGame();
     else if (consoleId === 'ps5') this._renderPs5Game();
+    else if (consoleId === 'steamdeck') this._renderDeckDungeon();
     else if (consoleId === 'aviator') this._renderSteamDeckGame();
     else this.close();
   }
@@ -592,7 +594,103 @@ export class ConsoleGameModal {
   }
 
   // =========================================================================
-  // 3) STEAM DECK: Aviator del Berò (Aereoplanino animato fino a 50.00x!)
+  // 3) STEAM DECK: Dungeon del Berò (v5.73.0) — 5 piani, 3 porte, un mostro per piano
+  // =========================================================================
+  _renderDeckDungeon() {
+    this._stopLoops();
+    const R = DECK_DUNGEON;
+    let floor = 0; // piani superati
+    let running = false;
+    let last = null; // { door, monster } dell'ultimo piano superato
+    const payFor = (k) => (k <= 0 ? 0 : this.stake > 0 ? Math.round(this.stake * R.pays[k - 1]) : R.freePays[k - 1]);
+
+    const draw = () => {
+      const ladder = R.pays
+        .map((m, i) => `<div class="dungeon-step ${i < floor ? 'done' : i === floor && running ? 'now' : ''}"><span>Piano ${i + 1}</span><strong>${String(m).replace('.', ',')}x</strong></div>`)
+        .reverse()
+        .join('');
+      const doors = Array.from({ length: R.doors }, (_, i) => {
+        const was = last && floor > 0 ? (i === last.door ? '✅' : i === last.monster ? '👹' : '') : '';
+        return `<button type="button" class="dungeon-door" data-door="${i}" ${running ? '' : 'disabled'}><span class="dungeon-door-icon">🚪</span><small>${['Sinistra', 'Centro', 'Destra'][i] || i + 1}</small>${was ? `<em>${was}</em>` : ''}</button>`;
+      }).join('');
+      this.root.innerHTML = `
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">📟 Steam Deck · ⏱️ +15m</div>
+              <h2 class="modal-title">🗡️ Dungeon del Berò</h2>
+              <div class="modal-sub">Scegli una porta per piano: dietro una c’è il mostro. Incassa quando vuoi!</div>
+            </div>
+            <button type="button" class="modal-close" data-action="close">✕</button>
+          </div>
+          <div class="modal-body">
+            ${this._stakeSelectorHtml(running)}
+            ${
+              running
+                ? `<button type="button" class="btn-primary big-tap-btn" data-action="cashout" ${floor > 0 ? '' : 'disabled'}>💰 ${floor > 0 ? `Esci col bottino: ${formatNum(payFor(floor))} €` : 'Scegli la prima porta'}</button>`
+                : `<button type="button" class="btn-primary big-tap-btn" data-action="go">🗡️ ENTRA NEL DUNGEON (${this.stake > 0 ? `Punta ${formatNum(this.stake)} €` : 'Gratis'})</button>`
+            }
+            <div class="dungeon-stage">
+              <div class="dungeon-ladder">${ladder}</div>
+              <div class="dungeon-room">
+                <div class="dungeon-floor-label">${running ? `Piano ${floor + 1} di ${R.floors}` : 'Ingresso del Dungeon'}</div>
+                <div class="dungeon-doors">${doors}</div>
+                <div class="dungeon-hint">${running ? (floor > 0 ? `Prossimo piano: ${String(R.pays[floor]).replace('.', ',')}x` : 'Due porte sono libere, una no.') : 'Il Berò accende lo Steam Deck sotto le coperte…'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      fitGameSheet(this.root);
+      this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+      this.root.querySelectorAll('[data-stake]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (running) return;
+          this._setStake(b.dataset.stake);
+          draw();
+        })
+      );
+      this.root.querySelector('[data-action="go"]')?.addEventListener('click', () => {
+        if (this.stake > 0 && !this.gameState.canAfford(this.stake)) return;
+        if (this.gameState.getConsolePlaysLeft('steamdeck') <= 0) return;
+        running = true;
+        floor = 0;
+        last = null;
+        draw();
+      });
+      this.root.querySelector('[data-action="cashout"]')?.addEventListener('click', () => {
+        if (!running || floor <= 0) return;
+        running = false;
+        const m = String(R.pays[floor - 1]).replace('.', ',');
+        this._finishGame(this.stake, payFor(floor), `💰 BOTTINO DEL PIANO ${floor} (${m}x)!`, `Il Berò esce dal Dungeon con le tasche piene dopo ${floor} ${floor === 1 ? 'piano' : 'piani'}.`);
+      });
+      this.root.querySelectorAll('[data-door]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          if (!running) return;
+          const door = Number(btn.dataset.door);
+          const monster = Math.floor(Math.random() * R.doors);
+          if (door === monster) {
+            running = false;
+            this._finishGame(this.stake, 0, '👹 IL MOSTRO DEL DUNGEON!', `Dietro la porta c’era il mostro, al piano ${floor + 1}. Game over: il bottino resta nel Dungeon.`);
+            return;
+          }
+          floor += 1;
+          last = { door, monster };
+          if (floor >= R.floors) {
+            running = false;
+            this._finishGame(this.stake, payFor(floor), `🏆 DUNGEON COMPLETATO (${String(R.pays[floor - 1]).replace('.', ',')}x)!`, 'Cinque piani, cinque porte giuste: il Berò è il re del Dungeon!');
+            return;
+          }
+          this.gameState._emit?.('sound', 'win');
+          draw();
+        })
+      );
+    };
+    draw();
+  }
+
+  // =========================================================================
+  // 4) Aviator del Berò (Aereoplanino animato fino a 50.00x!)
   // =========================================================================
   _renderSteamDeckGame() {
     this._stopLoops();

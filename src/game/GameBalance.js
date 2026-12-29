@@ -200,6 +200,17 @@ export const DARTS_TIERS = [
 // (sopra la soglia minima k) il ritorno atteso è lo stesso, targetRtp(minuti).
 // Col rank cala (senza scriverlo in gioco) la probabilità del crash immediato: il resto
 // della curva si ritara da solo con k, quindi il ritorno atteso non cambia.
+/**
+ * 🗡️ Dungeon del Berò (Steam Deck, v5.73.0): 5 piani, 3 porte, dietro una c'è il mostro.
+ * Superare k piani ha probabilità (2/3)^k: le quote danno ~103% su ogni incasso, come le altre console.
+ */
+export const DECK_DUNGEON = {
+  floors: 5,
+  doors: 3,
+  pays: [1.55, 2.3, 3.5, 5.2, 7.9],
+  freePays: [8, 12, 18, 26, 40], // partita gratis (saldo sotto la puntata minima)
+};
+
 export const AVIATOR_RULES = {
   instantCrashChance: 0.06,
   instantCrashPerRank: 0.005,

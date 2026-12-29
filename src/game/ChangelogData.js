@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.72.0';
+export const APP_VERSION = '5.73.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.72.0',
+    version: '5.73.0',
     tag: 'ATTUALE',
+    title: '🏆 Vetrina del Campione e Dungeon dello Steam Deck',
+    changes: [
+      '🗡️ Lo Steam Deck ha un gioco tutto suo: il Dungeon del Berò. 5 piani, 3 porte per piano, dietro una c’è il mostro. Incassi quando vuoi (fino a 7,9x), 3 partite al giorno come Switch e PS5.',
+      '✈️ Aviator resta al suo cabinato in Camera, sempre senza limite di partite.',
+      '🏆 Sotto l’insegna "Camera del Campione" ci sono due mensole nuove con la Vetrina del Campione: 14 pezzi da collezione da comprare tra i Perk del Negozio.',
+      '🔨 In vetrina: Martello di Thor, Caschi di Hamilton e Leclerc, Collolungo di Horizon Zero Dawn, Batmobile della trilogia di Nolan, Minato, Naruto, Solo Leveling, Kakashi, Goku Super Saiyan, un Funko POP, Ezio Auditore, Altaïr e il Pugnale di Solo Leveling.',
+      '📈 Ogni pezzo dà +1% addizionale su tutto quello che fai in Camera, come il Condizionatore (fino a +14% con la collezione completa). Come gli altri Perk, si ricompra a ogni Prestigio.',
+      '🤝 Friggitora, Polpo e Marika non perdono più i loro livelli con l’Ascensione. Carte e amici restavano già.',
+    ],
+  },
+  {
+    version: '5.72.0',
     title: '🤝 18 amici con livelli, carte Leggendarie e scambi',
     changes: [
       '👥 Gli amici del Berò sono 18, ognuno col suo carattere: Diego chitarrista rock, Alex sviluppatore Java, Maurizio festaiolo, Sandro idraulico capellone, Paolo esperto di IA, Tommaso senza meta, Adriano gigolò, Sonia vegana alta 1,20, Alessio pokerista amico del Polpo, Gabriele e Natalia sempre insieme, Marco nerd, Arianna estetista, Alberto fumatore, Matteo eremita, Guiscardo clown, Giordano pizzaiolo, Michele runner e Walter cassiere della LIDL.',

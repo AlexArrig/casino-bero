@@ -19,7 +19,7 @@ const PLAYS = {
   roulette: { hint: `${ARCADE} · Roulette (parete Nord)` },
   blackjack: { hint: `${ARCADE} · Blackjack (parete Nord)` },
   poker: { hint: `${ARCADE} · BeròStars Poker (parete Nord)` },
-  aviator: { hint: '🛏️ Camera del Berò · Cabinato Aviator (o Steam Deck)' },
+  aviator: { hint: '🛏️ Camera del Berò · Cabinato Aviator' },
   scratch: { hint: '📱 Luoghi › IP da Marika › Gratta e Vinci d’Oro', targets: ['app:ip', 'act:q8-scratch'] },
   vipWheel: { hint: '📱 Sala VIP › Ruota della Fortuna', targets: ['app:vip', 'act:vip-wheel'] },
   vipHighRoller: { hint: '📱 Sala VIP › Tavolo High-Roller', targets: ['app:vip', 'act:vip-hr-color', 'act:vip-hr-num'] },

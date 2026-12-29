@@ -765,6 +765,15 @@ async function bootstrap() {
       gameState.setMode(GameMode.MODAL);
       consoleDeskModal?.open();
     },
+    onOpenShowcase: () => {
+      // v5.73.0: Vetrina del Campione → Negozio, scheda Perk (dove si comprano i pezzi)
+      if (blockIfJuveLive()) return;
+      input.exitPointerLock();
+      input.resetInputs();
+      closeAllModals();
+      gameState.setMode(GameMode.MODAL);
+      shopModal?.open('perks');
+    },
     onSleep: handleBedInteraction,
     onOpenCasinoGame: openCasinoGame,
     onOpenSlot: openSlotMachine,
