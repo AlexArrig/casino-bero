@@ -203,6 +203,7 @@ import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
 import { dailyMethods } from './DailyState.js';
 import { guideMethods, createNewGuide } from './GuideState.js';
+import { LORE_MAILS } from './MailCatalog.js';
 import { KING_BED } from './LifeCatalog.js';
 
 export const GameMode = Object.freeze({
@@ -868,6 +869,8 @@ export class GameState {
     this.daily = this._sanitizeDaily(saved?.daily); // 📅 Calendario e sfide del giorno (v5.64.0)
     // 🧭 Primo giorno guidato (v5.65.0): solo per le partite nuove (nessun salvataggio).
     this.guide = saved ? this._sanitizeGuide(saved.guide) : createNewGuide();
+    // ✉️ Posta del PC (v5.66.0): id delle mail già lette (conservati tra Prestigio e Ascensione).
+    this.mailRead = Array.isArray(saved?.mailRead) ? saved.mailRead.filter((x) => typeof x === 'string').slice(-300) : [];
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -1161,6 +1164,7 @@ export class GameState {
       life: this.life,
       daily: this.daily,
       guide: this.guide,
+      mailRead: [...(this.mailRead || [])],
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -2594,6 +2598,7 @@ export class GameState {
       life: this.life,
       daily: this.daily,
       guide: this.guide,
+      mailRead: [...(this.mailRead || [])],
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -5015,6 +5020,7 @@ export class GameState {
       life: this.life,
       daily: this.daily,
       guide: this.guide,
+      mailRead: [...(this.mailRead || [])],
       patronTalents: [...(this.patronTalents || [])],
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
@@ -9273,3 +9279,34 @@ export class GameState {
 Object.assign(GameState.prototype, lifeMethods);
 Object.assign(GameState.prototype, dailyMethods);
 Object.assign(GameState.prototype, guideMethods);
+
+// ✉️ Posta del PC (v5.66.0)
+Object.assign(GameState.prototype, {
+  /** Mail arrivate: la PEC della settimana (se disponibile) e le mail di lore. Le più nuove in cima. */
+  getMails() {
+    const out = [];
+    const week = this.getWeekNumber();
+    if (!this.isHouseboundByCrash() && !this.hasDoneDonnineThisWeek()) {
+      out.push({ id: `pec_${week}`, pec: true, from: '📨 agenzia.notte.versilia@pec.it', subject: `Listino Serata a Donnine · Settimana ${week}` });
+    }
+    const lore = LORE_MAILS.filter((m) => {
+      try {
+        return m.when(this);
+      } catch {
+        return false;
+      }
+    }).reverse();
+    out.push(...lore.map((m) => ({ id: m.id, from: m.from, subject: m.subject, body: m.body })));
+    return out.map((m) => ({ ...m, read: this.mailRead.includes(m.id) }));
+  },
+  getUnreadMailCount() {
+    return this.getMails().filter((m) => !m.read).length;
+  },
+  markMailRead(id) {
+    if (!id || this.mailRead.includes(id)) return;
+    this.mailRead.push(id);
+    if (this.mailRead.length > 300) this.mailRead = this.mailRead.slice(-300);
+    this._saveLocal();
+    this._emit('stateChange');
+  },
+});

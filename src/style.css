@@ -7685,3 +7685,72 @@ button.excuse-card { cursor: pointer; }
 .guide-hud-more { margin-top: 6px; font-size: calc(10.5px * var(--ui-scale, 1)); color: rgba(255, 255, 255, 0.45); }
 @keyframes guide-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes guide-glow { 0%, 100% { box-shadow: 0 0 10px rgba(245, 197, 66, 0.18); } 50% { box-shadow: 0 0 22px rgba(245, 197, 66, 0.45); } }
+
+/* === 🖥️ Postazione del Berò: desktop del PC (v5.66.0) === */
+.pc-sheet { max-width: 760px; }
+.pc-monitor { border-radius: 16px; padding: 8px 8px 0; background: linear-gradient(135deg, #ff2fd0, #7c3aed 35%, #22d3ee 70%, #ff2fd0); background-size: 300% 300%; animation: pc-rgb 8s linear infinite; box-shadow: 0 0 26px rgba(124, 58, 237, 0.45); }
+@keyframes pc-rgb { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+.pc-screen { position: relative; min-height: calc(330px * var(--ui-scale, 1)); border-radius: 10px 10px 0 0; overflow: hidden; padding: 14px; background: radial-gradient(circle at 20% 15%, rgba(255, 47, 208, 0.35), transparent 45%), radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.3), transparent 50%), linear-gradient(160deg, #120a24, #1b1040 55%, #0b1630); }
+.pc-wallpaper-logo { position: absolute; right: 14px; bottom: 10px; font-weight: 900; font-size: calc(26px * var(--ui-scale, 1)); letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.07); pointer-events: none; }
+.pc-desktop { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(86px * var(--ui-scale, 1)), 1fr)); gap: 12px 8px; position: relative; z-index: 1; }
+.pc-app { background: none; border: 1px solid transparent; border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: #fff; transition: background 0.15s, transform 0.1s; }
+.pc-app:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); }
+.pc-app:active { transform: scale(0.95); }
+.pc-app-tile { position: relative; width: calc(58px * var(--ui-scale, 1)); height: calc(58px * var(--ui-scale, 1)); border-radius: 16px; display: grid; place-items: center; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.pc-app-glyph { font-size: calc(30px * var(--ui-scale, 1)); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
+.pc-app-name { font-size: calc(11.5px * var(--ui-scale, 1)); font-weight: 700; text-align: center; line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.pc-app.done .pc-app-tile, .pc-app.wait .pc-app-tile, .pc-app.sleep .pc-app-tile { filter: saturate(0.35) brightness(0.75); }
+.pc-app.done .pc-app-name, .pc-app.wait .pc-app-name, .pc-app.sleep .pc-app-name { color: rgba(255, 255, 255, 0.6); }
+.pc-app-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #120a24; }
+.pc-app-mark { position: absolute; bottom: -5px; right: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; box-shadow: 0 0 0 2px #120a24; }
+.pc-app-mark.done { background: #22c55e; color: #fff; }
+.pc-app-mark.wait { background: #334155; }
+.app-rl { background: linear-gradient(135deg, #1d4ed8, #f97316); }
+.app-nerd { background: linear-gradient(135deg, #10b981, #0f766e); }
+.app-wow { background: linear-gradient(135deg, #5b21b6, #ca8a04); }
+.app-mail { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+.app-discord { background: linear-gradient(135deg, #6366f1, #4338ca); }
+.app-rlcs { background: linear-gradient(135deg, #f59e0b, #b45309); }
+.app-shooter { background: linear-gradient(135deg, #65a30d, #3f6212); }
+.pc-toasts { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.pc-toast { padding: 8px 10px; border-radius: 10px; background: rgba(15, 12, 30, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); font-size: calc(12.5px * var(--ui-scale, 1)); line-height: 1.35; backdrop-filter: blur(4px); }
+.pc-toast.loss { border-color: rgba(239, 68, 68, 0.6); }
+.pc-window { position: absolute; inset: 12px; z-index: 3; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #0e0b1c; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6); animation: pc-win-in 0.18s ease-out; }
+@keyframes pc-win-in { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pc-window-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 8px 14px; font-weight: 800; }
+.pc-window-x { background: rgba(0, 0, 0, 0.25); border: none; color: #fff; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.pc-window-x:hover { background: #ef4444; }
+.pc-window-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.pc-app-info { font-size: calc(13px * var(--ui-scale, 1)); color: rgba(255, 255, 255, 0.75); line-height: 1.4; }
+.pc-run { padding: 12px; border-radius: 12px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.55); line-height: 1.45; animation: pc-win-in 0.25s ease-out; }
+.pc-run.loss { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.55); }
+.pc-run.info { background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.4); }
+.pc-run-stamp { font-weight: 900; font-size: calc(12px * var(--ui-scale, 1)); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+.pc-run.win .pc-run-stamp { color: #4ade80; }
+.pc-run.loss .pc-run-stamp { color: #f87171; }
+.pc-taskbar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(8, 6, 18, 0.92); border-radius: 0 0 10px 10px; margin: 0 -8px; }
+.pc-start { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 900; background: linear-gradient(135deg, #ff2fd0, #7c3aed); }
+.pc-taskbar-apps { flex: 1; display: flex; gap: 6px; }
+.pc-task-active { padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); border-bottom: 2px solid #22d3ee; }
+.pc-tray { display: flex; align-items: center; gap: 10px; }
+.pc-tray-btn { border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: #fff; border-radius: 8px; padding: 4px 8px; cursor: pointer; font-weight: 700; font-size: 12px; }
+.pc-tray-btn.on { border-color: #f97316; background: rgba(249, 115, 22, 0.2); }
+.pc-clock { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; font-size: 12px; }
+.pc-clock small { color: rgba(255, 255, 255, 0.55); font-size: 10px; }
+.pc-mail-list { display: flex; flex-direction: column; gap: 4px; }
+.pc-mail-row { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; color: rgba(255, 255, 255, 0.7); cursor: pointer; }
+.pc-mail-row:hover { border-color: rgba(255, 255, 255, 0.18); }
+.pc-mail-row.unread { color: #fff; background: rgba(14, 165, 233, 0.12); }
+.pc-mail-row.unread .pc-mail-row-subj { font-weight: 800; }
+.pc-mail-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.pc-mail-row.unread .pc-mail-dot { background: #38bdf8; }
+.pc-mail-row-main { display: flex; flex-direction: column; min-width: 0; }
+.pc-mail-row-from { font-size: 11.5px; opacity: 0.8; }
+.pc-mail-row-from b { background: #f59e0b; color: #1b0f24; border-radius: 4px; padding: 0 4px; font-size: 10px; margin-left: 4px; }
+.pc-mail-row-subj { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-mail-back { align-self: flex-start; background: none; border: none; color: #38bdf8; cursor: pointer; font-weight: 700; padding: 2px 0; }
+.pc-mail-subject { font-size: calc(17px * var(--ui-scale, 1)); font-weight: 800; }
+.pc-mail-from { font-size: 12px; color: rgba(255, 255, 255, 0.6); margin: 2px 0 10px; }
+.pc-mail-meta { font-size: 11px; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; }
+.pc-mail-text p { margin: 0 0 10px; line-height: 1.5; }
+.pc-mail-empty { color: rgba(255, 255, 255, 0.5); padding: 10px; }

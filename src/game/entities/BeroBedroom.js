@@ -886,11 +886,13 @@ export class BeroBedroom {
     this._consoleMeshes.set('steamdeck', deckGroup);
 
     this.group.add(station);
+    // v5.66.0: le console vanno sulla loro scrivania, separata dal PC.
+    this._buildConsoleDesk([switchGroup, ps5Group, deckGroup]);
 
     // Contratto interattivo della postazione PC
     const pcInteractable = {
       stationType: 'pc',
-      name: 'PC da Gaming (3 Schermi)',
+      name: 'Postazione del Berò',
       getPrompt: (gameState, isTouch = false) => {
         if (gameState.isJuventusMatchActive?.()) {
           return '⚫⚪ Gioca la Juventus, corri alla TV in Camera!';
@@ -898,12 +900,12 @@ export class BeroBedroom {
         const done = gameState.todayFlags?.nerdedPc && gameState.todayFlags?.checkedDiscord;
         if (done) {
           return isTouch
-            ? 'PC da Gaming · Vedi attività'
-            : '[E] o [Click] PC da Gaming (sessione di oggi completata)';
+            ? 'Postazione del Berò · Posta e app'
+            : '[E] o [Click] Postazione del Berò (Posta e app)';
         }
         return isTouch
-          ? 'PC da Gaming · Nerda / Discord'
-          : '[E] o [Click] Usa il PC da Gaming (Nerda / Discord)';
+          ? 'Postazione del Berò · Accendi il PC'
+          : '[E] o [Click] Accendi la Postazione del Berò';
       },
       interact: () => this.callbacks.onOpenPc?.(),
     };
@@ -924,6 +926,112 @@ export class BeroBedroom {
       minZ: 9.15,
       maxZ: 12.05,
     });
+  }
+
+  /**
+   * 🎮 Angolo Console (v5.66.0): scrivania sul muro Est, tra il PC e l'angolo Sud-Est (x 4,65–5,25, z 12,3–14,2).
+   * Le console comprate (Switch, PS5, Steam Deck) si spostano qui dal PC; TV piccola, joypad e insegna.
+   */
+  _buildConsoleDesk([switchGroup, ps5Group, deckGroup]) {
+    const desk = new THREE.Group();
+    desk.position.set(4.95, 0, 13.25);
+    desk.rotation.y = -Math.PI / 2; // +Z locale verso il centro della stanza (-X mondo)
+    const wood = new THREE.MeshStandardMaterial({ color: 0x1d1a24, roughness: 0.55, metalness: 0.2 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.4, metalness: 0.7 });
+    const neon = new THREE.MeshStandardMaterial({ color: 0xff2fd0, emissive: 0xff2fd0, emissiveIntensity: 1.4 });
+    const parts = [];
+    const add = (geo, mat, x, y, z) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      desk.add(m);
+      parts.push(m);
+      return m;
+    };
+    add(new THREE.BoxGeometry(1.8, 0.06, 0.58), wood, 0, 0.74, 0);
+    for (const x of [-0.84, 0.84]) add(new THREE.BoxGeometry(0.06, 0.72, 0.52), metal, x, 0.36, 0);
+    add(new THREE.BoxGeometry(1.62, 0.04, 0.46), metal, 0, 0.22, -0.02); // ripiano basso
+    add(new THREE.BoxGeometry(1.82, 0.025, 0.025), neon, 0, 0.72, 0.29);
+
+    // TV da gioco con schermata accesa
+    add(new THREE.BoxGeometry(0.06, 0.32, 0.06), metal, 0, 0.93, -0.18);
+    add(new THREE.BoxGeometry(0.98, 0.58, 0.05), new THREE.MeshStandardMaterial({ color: 0x0c0d12, roughness: 0.3 }), 0, 1.36, -0.2);
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 288;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 512, 288);
+    g.addColorStop(0, '#3b0a6b');
+    g.addColorStop(0.55, '#0b3c8c');
+    g.addColorStop(1, '#ff2fd0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 288);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 64px system-ui, sans-serif';
+    ctx.fillText('🎮 PLAYER 1', 256, 130);
+    ctx.font = 'bold 30px system-ui, sans-serif';
+    ctx.fillStyle = '#ffe066';
+    ctx.fillText('PREMI START', 256, 200);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.52), new THREE.MeshBasicMaterial({ map: tex }));
+    screen.position.set(0, 1.36, -0.174);
+    desk.add(screen);
+    parts.push(screen);
+
+    // Joypad sul ripiano
+    const pad = add(new THREE.BoxGeometry(0.16, 0.035, 0.09), new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.5 }), 0.18, 0.79, 0.16);
+    pad.rotation.y = 0.3;
+
+    // Console (stessi modelli di prima, un po' più grandi)
+    const place = (grp, x, y, z, ry = 0) => {
+      if (!grp) return;
+      desk.add(grp);
+      grp.position.set(x, y, z);
+      grp.rotation.set(0, ry, 0);
+      grp.scale.setScalar(1.35);
+      grp.traverse((ch) => ch.isMesh && parts.push(ch));
+    };
+    place(switchGroup, -0.62, 0.86, 0.02);
+    place(ps5Group, -0.62, 0.36, -0.02); // sul ripiano basso
+    place(deckGroup, 0.58, 0.8, 0.12, 0.25);
+    if (deckGroup) deckGroup.rotation.x = -0.5;
+
+    // Insegna al neon sopra la TV
+    const scv = document.createElement('canvas');
+    scv.width = 512;
+    scv.height = 96;
+    const sctx = scv.getContext('2d');
+    sctx.font = 'bold 46px system-ui, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.shadowColor = '#ff2fd0';
+    sctx.shadowBlur = 18;
+    sctx.fillStyle = '#ffd6f6';
+    sctx.fillText('ANGOLO CONSOLE', 256, 50);
+    const stex = new THREE.CanvasTexture(scv);
+    stex.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.2), new THREE.MeshBasicMaterial({ map: stex, transparent: true }));
+    sign.position.set(0, 1.86, -0.27);
+    desk.add(sign);
+
+    const interactable = {
+      stationType: 'consoles',
+      name: 'Angolo Console',
+      getPrompt: (gameState, isTouch = false) => {
+        if (gameState.isJuventusMatchActive?.()) return '⚫⚪ Gioca la Juventus, corri alla TV in Camera!';
+        return isTouch ? 'Angolo Console · Switch, PS5, Steam Deck' : '[E] o [Click] Angolo Console (Switch, PS5, Steam Deck)';
+      },
+      interact: () => this.callbacks.onOpenConsoles?.(),
+    };
+    for (const m of parts) {
+      m.userData.interactable = interactable;
+      this.interactableMeshes.push(m);
+    }
+    this.group.add(desk);
+    this.colliders.push({ minX: 4.6, maxX: 5.45, minZ: 12.3, maxZ: 14.22 });
   }
 
   /** v5.59.0: mostra il Letto King al posto di quello normale. */

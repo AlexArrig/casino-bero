@@ -32,6 +32,7 @@ import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
 import { DailyModal } from './ui/DailyModal.js';
 import { GuideModal } from './ui/GuideModal.js';
+import { ConsoleDeskModal } from './ui/ConsoleDeskModal.js';
 import { CrazyWheelModal } from './ui/CrazyWheelModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
 import { PokerModal } from './ui/PokerModal.js';
@@ -141,6 +142,7 @@ async function bootstrap() {
   let scratchModal = null;
   let dailyModal = null;
   let guideModal = null;
+  let consoleDeskModal = null;
   let guidePendingDone = false;
   let crazyWheelModal = null;
   let phoneModal = null;
@@ -210,6 +212,7 @@ async function bootstrap() {
       scratchModal,
       dailyModal,
       guideModal,
+      consoleDeskModal,
       crazyWheelModal,
       phoneModal,
       cardsModal,
@@ -754,6 +757,14 @@ async function bootstrap() {
   const world = new World(engine.scene, {
     onOpenStation: openStation,
     onOpenPc: () => openStation('pc'),
+    onOpenConsoles: () => {
+      if (blockIfJuveLive()) return;
+      input.exitPointerLock();
+      input.resetInputs();
+      closeAllModals();
+      gameState.setMode(GameMode.MODAL);
+      consoleDeskModal?.open();
+    },
     onSleep: handleBedInteraction,
     onOpenCasinoGame: openCasinoGame,
     onOpenSlot: openSlotMachine,
@@ -951,6 +962,14 @@ async function bootstrap() {
     onOpenShooter: () => openShooter(),
   });
   pcModal.init();
+
+  // 🎮 Angolo Console (v5.66.0): le console hanno la loro scrivania in Camera.
+  consoleDeskModal = new ConsoleDeskModal(modalContainer, gameState, {
+    onClose: () => resumeExploration(),
+    onOpenShop: () => openStation('shop'),
+    onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+  });
+  consoleDeskModal.init();
 
   bettingModal = new BettingModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),

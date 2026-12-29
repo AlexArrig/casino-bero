@@ -1,14 +1,17 @@
-import { GAME_MINUTES } from '../game/GameBalance.js';
-import { CONSOLES } from '../game/ShopCatalog.js';
 import { PEC_NIGHT_TIERS } from '../game/MoneySinkCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { LIFE_GAMES_OPEN } from '../game/LifeCatalog.js';
 
+/**
+ * 🖥️ Postazione del Berò (v5.66.0): lo schermo di un PC vero.
+ * Desktop con le app (Rocket League, Ranked, WoW, Posta, Discord, RLCS…): un clic esegue l'azione
+ * e apre la sua finestra con l'esito; l'icona mostra ✓ quando è fatta. Le console stanno nell'Angolo Console.
+ */
 export class PcModal {
   /**
    * @param {HTMLElement} container
    * @param {import('../game/GameState.js').GameState} gameState
-   * @param {{ onClose: () => void, onGoToKitchen: () => void, onOpenShop: () => void, onPlayConsole: (id: string) => void }} callbacks
+   * @param {{ onClose: () => void, onSleep?: () => void, onOpenShooter?: () => void }} callbacks
    */
   constructor(container, gameState, callbacks) {
     this.container = container;
@@ -17,24 +20,29 @@ export class PcModal {
 
     this.root = null;
     this.isOpen = false;
-    this._log = '';
-    this._logTone = 'win';
-    this._showPec = false;
+    this._app = null; // finestra aperta (id dell'app)
+    this._result = null; // { text, tone } dell'ultima azione nella finestra
+    this._mailId = null; // mail aperta nella Posta
   }
 
   init() {
     this.root = document.createElement('div');
     this.root.className = 'modal-backdrop hidden';
     this.root.addEventListener('click', (e) => {
-      if (e.target === this.root) this.close();
+      if (e.target === this.root) {
+        this.close();
+        return;
+      }
+      const btn = e.target.closest('[data-action]');
+      if (btn && !btn.disabled) this._onAction(btn);
     });
     this.container.appendChild(this.root);
   }
 
   open() {
-    this._log = '';
-    this._logTone = 'win';
-    this._showPec = false;
+    this._app = null;
+    this._result = null;
+    this._mailId = null;
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -47,405 +55,362 @@ export class PcModal {
     this.callbacks.onClose?.();
   }
 
-  render() {
-    if (!this.isOpen || !this.root) return;
-
+  /** Le app del desktop con il loro stato: ready (si può fare), done (fatta), wait (non ora), sleep (troppo tardi). */
+  _apps() {
     const gs = this.gameState;
     const sleepy = gs.isSleepyTime();
-    const nerdAvailable = !sleepy && !gs.todayFlags.nerdedPc;
-    const discordAvailable = !gs.todayFlags.checkedDiscord && !gs.areAllMealsResolved();
-    const rumor = gs.getActiveDiscordRumor?.()?.text || '';
-    const raidDoneWeek = gs.hasDoneWowRaidThisWeek();
-    const raidReady = gs.canStartWowRaid();
-    const raidWaitingEvening = !raidDoneWeek && !sleepy && !gs.isPostDinnerEvening();
+    const apps = [];
 
-    const housebound = gs.isHouseboundByCrash();
-    const pecDoneWeek = gs.hasDoneDonnineThisWeek();
-    const pecAvailable = !housebound && !pecDoneWeek && !sleepy;
-    if (!pecAvailable) this._showPec = false;
-
-    const rlRank = gs.getRocketLeagueRank();
     const rlLeft = gs.getRocketLeaguePlaysLeft();
-    const rlReady = !sleepy && rlLeft > 0;
-    const rlSsl = Boolean(gs.rocketLeague?.reachedSsl);
+    const rlRank = gs.getRocketLeagueRank();
+    apps.push({
+      id: 'rl',
+      action: 'rocket-league',
+      name: 'Rocket League',
+      glyph: '🚗',
+      cls: 'app-rl',
+      badge: !sleepy && rlLeft > 0 ? String(rlLeft) : '',
+      state: sleepy ? 'sleep' : rlLeft > 0 ? 'ready' : 'done',
+      info: `${rlRank.icon} ${rlRank.name} · Ranked 2v2 · ⏱️ +25m · Record ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 Posizione da Ciclista +15%' : ''}${gs.rocketLeague?.reachedSsl ? ' · 🌟 SSL +25%' : ''}`,
+      doneText: 'Partite di oggi finite (4 su 4). Torna domani per salire di rank!',
+    });
 
-    const pecListHtml =
-      pecAvailable && this._showPec
-        ? `
-          <div class="pec-box">
-            <div class="pec-header">
-              <strong>📨 POSTA ELETTRONICA CERTIFICATA (PEC)</strong>
-              <span>Da: agenzia.notte.versilia@pec.it · Prot. #${gs.dayNumber * 17 + 402}</span>
-              <span>Oggetto: Listino Ufficiale Serata a Donnine (Settimana ${gs.getWeekNumber()})</span>
-            </div>
-            <div class="shop-list">
-              ${PEC_NIGHT_TIERS.map((t) => {
-                const canBook = gs.money >= t.price;
-                return `
-                  <div class="shop-item">
-                    <div class="shop-item-left">
-                      <span class="shop-icon">${t.icon}</span>
-                      <div>
-                        <div class="shop-item-title">${t.name} <span class="shop-bonus">+${t.bonusPct}%</span></div>
-                        <div class="shop-item-desc">${t.description}</div>
-                      </div>
-                    </div>
-                    <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${canBook ? '' : 'disabled'}>
-                      ${formatNum(t.price)} €
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `
-        : '';
+    apps.push({
+      id: 'nerd',
+      action: 'nerd',
+      name: 'Ranked',
+      glyph: '🎮',
+      cls: 'app-nerd',
+      state: sleepy ? 'sleep' : gs.todayFlags.nerdedPc ? 'done' : 'ready',
+      info: 'Sessione ranked: sedia reclinata, RGB al massimo, Discord acceso. ⏱️ +1h',
+      doneText: 'Sessione di oggi già fatta. Domani si torna in ranked.',
+    });
 
-    const activityCards = [];
+    const raidDone = gs.hasDoneWowRaidThisWeek();
+    apps.push({
+      id: 'wow',
+      action: 'wow-raid',
+      name: 'World of Warcraft',
+      glyph: '⚔️',
+      cls: 'app-wow',
+      state: raidDone ? 'done' : gs.canStartWowRaid() ? 'ready' : sleepy ? 'sleep' : 'wait',
+      info: `Raid con la gilda GLI SPETTRI, una volta a settimana. Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()}.`,
+      doneText: 'Raid della settimana fatto. Gli Spettri ti aspettano la settimana prossima.',
+      waitText: 'Il raid si apre dopo cena, dalle 20:00.',
+    });
 
-    if (rlReady) {
-      activityCards.push(`
-        <button type="button" class="decision-card rl" data-action="rocket-league">
-          <div class="decision-head">
-            <span>🚗 Rocket League · ⏱️ +25m${gs.hasCyclistStance ? ' · 🚴 +15%' : ''}</span>
-            <span class="decision-tag" style="color:${rlRank.color}">${rlRank.icon} ${rlRank.name} · ${rlLeft}/4</span>
-          </div>
-          <div class="decision-desc">
-            Ranked 2v2 da Gold I fino a <strong>Supersonic Legend (SSL)</strong>! Record: ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 <strong>Posizione da Ciclista (+15%!)</strong>' : ''}${rlSsl ? ' · 🌟 <strong>Supersonic Legend (+25%!)</strong>' : ''}
-          </div>
-        </button>
-      `);
-    }
+    const unread = gs.getUnreadMailCount();
+    apps.push({
+      id: 'mail',
+      action: 'toggle-pec',
+      name: 'Posta',
+      glyph: '✉️',
+      cls: 'app-mail',
+      badge: unread > 0 ? String(unread) : '',
+      state: 'ready',
+    });
 
-    if (nerdAvailable) {
-      activityCards.push(`
-        <button type="button" class="decision-card work" data-action="nerd">
-          <div class="decision-head">
-            <span>🎮 Nerda al PC (Sessione Ranked)</span>
-            <span class="decision-tag">⏱️ +1h</span>
-          </div>
-          <div class="decision-desc">
-            Sedia ergonomica reclinata, RGB al massimo e Discord acceso: buttati in partita!
-          </div>
-        </button>
-      `);
-    }
+    const discordAvailable = !gs.todayFlags.checkedDiscord && !gs.areAllMealsResolved();
+    apps.push({
+      id: 'discord',
+      action: 'discord',
+      name: 'Discord',
+      glyph: '💬',
+      cls: 'app-discord',
+      badge: discordAvailable ? '1' : '',
+      state: discordAvailable ? 'ready' : gs.todayFlags.checkedDiscord ? 'done' : 'wait',
+      info: 'Il gruppo commenta il menù di oggi della Friggitora: un indizio gratis su un pasto.',
+      doneText: 'Hai già letto i pronostici del gruppo oggi.',
+      waitText: 'I pasti di oggi sono finiti: niente pronostici fino a domani.',
+    });
 
-    if (raidReady) {
-      activityCards.push(`
-        <button type="button" class="decision-card raid" data-action="wow-raid">
-          <div class="decision-head">
-            <span>⚔️ Raid WoW — Gilda GLI SPETTRI (1/sett.)</span>
-            <span class="decision-tag">⏱️ TUTTA LA SERA</span>
-          </div>
-          <div class="decision-desc">
-            Entra in vocale con GLI SPETTRI su World of Warcraft! Ti porta via tutta la sera fino alle ${gs.getBedtimeLabel()}.
-          </div>
-        </button>
-      `);
-    }
-
-    if (pecAvailable) {
-      activityCards.push(`
-        <button type="button" class="decision-card pec" data-action="toggle-pec">
-          <div class="decision-head">
-            <span>📨 PEC Certificata — Serata a Donnine (1/sett.)</span>
-            <span class="decision-tag">1 NUOVA PEC</span>
-          </div>
-          <div class="decision-desc">
-            Ti è arrivata la PEC settimanale col listino prezzi ufficiale! Clicca per aprire la busta certificata.
-          </div>
-        </button>
-        ${pecListHtml}
-      `);
-    }
-
-    if (discordAvailable) {
-      activityCards.push(`
-        <button type="button" class="decision-card giaguaro" data-action="discord">
-          <div class="decision-head">
-            <span>💬 Apri Discord</span>
-            <span class="decision-tag">INDIZIO GRATIS</span>
-          </div>
-          <div class="decision-desc">
-            Leggi i pronostici del gruppo sul menù di oggi della Friggitora: ottieni 1 indizio gratis su un pasto!
-          </div>
-        </button>
-      `);
-    }
-
-    // v5.59.0: RLCS su Rocket League 2 (invito da Capo della Serra) e Commando Versilia
     const rlcs = gs.getRlcsStatus?.();
     if (rlcs) {
-      activityCards.push(`
-        <button type="button" class="decision-card rl" data-action="rlcs" ${rlcs.ready ? '' : 'disabled'}>
-          <div class="decision-head">
-            <span>🏆 RLCS · Rocket League 2 · ⏱️ +60m</span>
-            <span class="decision-tag">${rlcs.doneThisWeek ? 'GIOCATI' : 'BETA ' + rlcs.code}</span>
-          </div>
-          <div class="decision-desc">
-            I primi RLCS della storia su RL2, in beta. Quarti, semifinale e finale: premi ${rlcs.prizes.map((p) => `${p.name} ${formatNum(p.prize)} €`).join(' · ')}. Più alto il tuo rank su RL, meglio giochi.${rlcs.champion ? ` · 🏆 Campione ${rlcs.champion} ${rlcs.champion === 1 ? 'volta' : 'volte'}` : ''}${rlcs.doneThisWeek ? ' · Torna la settimana prossima.' : ''}
-          </div>
-        </button>
-      `);
-    }
-    if (!sleepy && LIFE_GAMES_OPEN) {
-      const sh = gs.getShooterStatus();
-      activityCards.push(`
-        <button type="button" class="decision-card raid" data-action="shooter">
-          <div class="decision-head">
-            <span>🎯 Commando Versilia · ⏱️ +20m</span>
-            <span class="decision-tag">SPARATUTTO</span>
-          </div>
-          <div class="decision-desc">
-            Sparatutto in prima persona: ondate di soldati nel deposito delle serre, armi da comprare nell'Armeria. Record: <strong>${sh.bestWave}</strong> ondate.
-          </div>
-        </button>
-      `);
+      apps.push({
+        id: 'rlcs',
+        action: 'rlcs',
+        name: 'RLCS · RL2',
+        glyph: '🏆',
+        cls: 'app-rlcs',
+        badge: rlcs.ready ? '!' : '',
+        state: rlcs.ready ? 'ready' : rlcs.doneThisWeek ? 'done' : sleepy ? 'sleep' : 'wait',
+        info: `I primi RLCS su Rocket League 2, in beta (${rlcs.code}). Premi: ${rlcs.prizes.map((p) => `${p.name} ${formatNum(p.prize)} €`).join(' · ')}. ⏱️ +60m${rlcs.champion ? ` · 🏆 Campione ${rlcs.champion} ${rlcs.champion === 1 ? 'volta' : 'volte'}` : ''}`,
+        doneText: 'RLCS di questa settimana già giocati. Torna la prossima!',
+        waitText: 'Non è il momento dei RLCS.',
+      });
     }
 
-    const playableConsoles = CONSOLES.filter(
-      // Lo Steam Deck apre Aviator, che non ha limite giornaliero.
-      (c) => gs.hasConsole(c.id) && !sleepy && (c.id === 'steamdeck' || gs.getConsolePlaysLeft(c.id) > 0)
-    );
-    const unownedConsoles = CONSOLES.filter((c) => !gs.hasConsole(c.id));
+    if (LIFE_GAMES_OPEN) {
+      apps.push({ id: 'shooter', action: 'shooter', name: 'Commando Versilia', glyph: '🎯', cls: 'app-shooter', state: sleepy ? 'sleep' : 'ready' });
+    }
+    return apps;
+  }
 
-    const playableConsolesHtml = playableConsoles
-      .map((c) => {
-        const playsLeft = gs.getConsolePlaysLeft(c.id);
-        return `
-          <div class="shop-item unlocked">
-            <div class="shop-item-left">
-              <span class="shop-icon">${c.icon}</span>
-              <div>
-                <div class="shop-item-title">${c.name}</div>
-                <div class="shop-item-desc">${c.id === 'steamdeck' ? `Aviator del Berò · partite illimitate · ⏱️ +${GAME_MINUTES.aviator}m` : `${c.gameTitle} · Partite oggi: ${playsLeft}/3 · ⏱️ +15m`}</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn play" data-action="play-console" data-id="${c.id}">
-              ▶ Gioca
-            </button>
+  _openApp(id) {
+    const app = this._apps().find((a) => a.id === id);
+    if (!app) return;
+    const gs = this.gameState;
+    this._app = id;
+    this._result = null;
+    this._mailId = null;
+    if (id === 'mail') {
+      gs.emitSound?.('whatsapp');
+      this.render();
+      return;
+    }
+    if (id === 'shooter') {
+      if (app.state === 'ready') this.callbacks.onOpenShooter?.();
+      return;
+    }
+    if (app.state === 'ready') this._run(app);
+    this.render();
+  }
+
+  /** Esegue l'azione dell'app e tiene l'esito per la finestra. */
+  _run(app) {
+    const gs = this.gameState;
+    let res;
+    if (app.id === 'rl') {
+      res = gs.playRocketLeague();
+      this._result = { text: res.message, tone: res.montyTriggered || res.outcome === 'derank' ? 'loss' : 'win' };
+    } else if (app.id === 'nerd') {
+      res = gs.doNerdAtPc();
+      this._result = { text: res.message, tone: res.ok && !res.montyTriggered ? 'win' : 'loss' };
+    } else if (app.id === 'wow') {
+      res = gs.doWowRaid();
+      this._result = { text: res.message, tone: res.ok && !res.montyTriggered ? 'win' : 'loss' };
+    } else if (app.id === 'discord') {
+      res = gs.doCheckDiscord();
+      this._result = { text: res.message, tone: res.ok ? 'win' : 'info' };
+    } else if (app.id === 'rlcs') {
+      res = gs.playRlcs();
+      if (!res.ok) this._result = { text: res.message, tone: 'loss' };
+      else {
+        const path = res.rounds.map((r) => `${r.won ? '✅' : '❌'} ${r.name} ${r.score}`).join(' · ');
+        this._result = {
+          tone: res.prize > 0 ? 'win' : 'loss',
+          text: res.champion
+            ? `🏆 CAMPIONE RLCS SU RL2! ${path} · +${formatNum(res.prize)} €`
+            : res.prize > 0
+              ? `🚗 RLCS: ${path} · +${formatNum(res.prize)} €`
+              : `🚗 RLCS: ${path}. Fuori subito, la beta ha ancora qualche bug.`,
+        };
+      }
+    }
+  }
+
+  _onAction(btn) {
+    const gs = this.gameState;
+    const action = btn.dataset.action;
+    if (btn.dataset.app) {
+      this._openApp(btn.dataset.app);
+      return;
+    }
+    switch (action) {
+      case 'close':
+        this.close();
+        return;
+      case 'win-close':
+        this._app = null;
+        this._result = null;
+        this._mailId = null;
+        this.render();
+        return;
+      case 'app-again': {
+        const app = this._apps().find((a) => a.id === this._app);
+        if (app?.state === 'ready') this._run(app);
+        this.render();
+        return;
+      }
+      case 'mail-open':
+        this._mailId = btn.dataset.id;
+        gs.markMailRead(this._mailId);
+        this.render();
+        return;
+      case 'mail-back':
+        this._mailId = null;
+        this.render();
+        return;
+      case 'book-donnine': {
+        const res = gs.goOutDonnine(btn.dataset.id);
+        this._result = { text: res.message, tone: res.ok ? 'win' : 'loss' };
+        if (res.ok) this._mailId = null;
+        this.render();
+        return;
+      }
+      case 'toggle-ac':
+        gs.toggleAcHeater();
+        this.render();
+        return;
+      case 'allnighter':
+        if (gs.startAllNighter().ok) this.render();
+        return;
+      case 'sleep':
+        this.isOpen = false;
+        this.root.classList.add('hidden');
+        this.callbacks.onSleep?.();
+        return;
+      default:
+    }
+  }
+
+  _iconHtml(a) {
+    const mark =
+      a.state === 'done' ? '<span class="pc-app-mark done">✓</span>' : a.state === 'wait' ? '<span class="pc-app-mark wait">🕗</span>' : a.state === 'sleep' ? '<span class="pc-app-mark wait">😴</span>' : '';
+    return `
+      <button type="button" class="pc-app ${a.state}" data-app="${a.id}" data-action="${a.action}" title="${a.name}">
+        <span class="pc-app-tile ${a.cls}">
+          <span class="pc-app-glyph">${a.glyph}</span>
+          ${a.badge && a.state === 'ready' ? `<span class="pc-app-badge">${a.badge}</span>` : ''}
+          ${mark}
+        </span>
+        <span class="pc-app-name">${a.name}</span>
+      </button>
+    `;
+  }
+
+  _mailWindowBody() {
+    const gs = this.gameState;
+    const mails = gs.getMails();
+    const resultHtml = this._result ? `<div class="pc-run ${this._result.tone}"><div class="pc-run-stamp">${this._result.tone === 'loss' ? '⚠️' : '✅'} Fatto</div><div>${this._result.text}</div></div>` : '';
+    const mail = this._mailId ? mails.find((m) => m.id === this._mailId) : null;
+    if (mail) {
+      let body;
+      if (mail.pec) {
+        body = `
+          <div class="pc-mail-meta">Prot. #${gs.dayNumber * 17 + 402} · Posta Elettronica Certificata</div>
+          <p>Gentile cliente, ecco il listino ufficiale della settimana. Si prenota una volta a settimana.</p>
+          <div class="shop-list">
+            ${PEC_NIGHT_TIERS.map(
+              (t) => `
+                <div class="shop-item">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">${t.icon}</span>
+                    <div>
+                      <div class="shop-item-title">${t.name} <span class="shop-bonus">+${t.bonusPct}%</span></div>
+                      <div class="shop-item-desc">${t.description}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="shop-buy-btn trophy" data-action="book-donnine" data-id="${t.id}" ${gs.money >= t.price && !gs.isSleepyTime() ? '' : 'disabled'}>${formatNum(t.price)} €</button>
+                </div>`
+            ).join('')}
           </div>
         `;
-      })
-      .join('');
+      } else {
+        body = mail.body.map((p) => `<p>${p}</p>`).join('');
+      }
+      return `
+        <button type="button" class="pc-mail-back" data-action="mail-back">← Posta in arrivo</button>
+        <div class="pc-mail-read">
+          <div class="pc-mail-subject">${mail.subject}</div>
+          <div class="pc-mail-from">Da: ${mail.from}</div>
+          <div class="pc-mail-text">${body}</div>
+        </div>
+      `;
+    }
+    return `
+      ${resultHtml}
+      <div class="pc-mail-list">
+        ${mails.length
+          ? mails
+              .map(
+                (m) => `
+                <button type="button" class="pc-mail-row ${m.read ? '' : 'unread'} ${m.pec ? 'pec' : ''}" data-action="mail-open" data-id="${m.id}">
+                  <span class="pc-mail-dot"></span>
+                  <span class="pc-mail-row-main">
+                    <span class="pc-mail-row-from">${m.from}${m.pec ? ' <b>PEC</b>' : ''}</span>
+                    <span class="pc-mail-row-subj">${m.subject}</span>
+                  </span>
+                </button>`
+              )
+              .join('')
+          : '<div class="pc-mail-empty">Nessuna mail. Strano, di solito qualcuno scrive sempre.</div>'}
+      </div>
+    `;
+  }
 
-    const unownedConsolesHtml = unownedConsoles
-      .map(
-        (c) => `
-          <div class="shop-item">
-            <div class="shop-item-left">
-              <span class="shop-icon">${c.icon}</span>
-              <div>
-                <div class="shop-item-title">${c.name} <span class="shop-owned">${formatNum(c.price)} €</span></div>
-                <div class="shop-item-desc">Comprala al Negozio per giocare a "${c.gameTitle}"</div>
-              </div>
-            </div>
-            <button type="button" class="shop-buy-btn" data-action="shop">Shop</button>
-          </div>
-        `
-      )
-      .join('');
+  _windowHtml() {
+    if (!this._app) return '';
+    const app = this._apps().find((a) => a.id === this._app);
+    if (!app) return '';
+    let body;
+    if (app.id === 'mail') {
+      body = this._mailWindowBody();
+    } else {
+      const r = this._result;
+      const again = r && app.state === 'ready' && app.id === 'rl'
+        ? `<button type="button" class="btn-primary" data-action="app-again">▶ Gioca un'altra partita (${app.badge} rimaste)</button>`
+        : '';
+      let main;
+      if (r) main = `<div class="pc-run ${r.tone}"><div class="pc-run-stamp">${r.tone === 'loss' ? '⚠️ Eseguito' : '✅ Eseguito'}</div><div>${r.text}</div></div>`;
+      else if (app.state === 'done') main = `<div class="pc-run info"><div class="pc-run-stamp">✓ Già fatto</div><div>${app.doneText}</div></div>`;
+      else if (app.state === 'wait') main = `<div class="pc-run info"><div class="pc-run-stamp">🕗 Non ora</div><div>${app.waitText || ''}</div></div>`;
+      else if (app.state === 'sleep') main = '<div class="pc-run info"><div class="pc-run-stamp">😴 Troppo tardi</div><div>È ora di dormire: il PC si riaccende domani.</div></div>';
+      else main = '';
+      body = `${app.info ? `<div class="pc-app-info">${app.info}</div>` : ''}${main}${again}`;
+    }
+    return `
+      <div class="pc-window">
+        <div class="pc-window-bar ${app.cls}">
+          <span>${app.glyph} ${app.name}</span>
+          <button type="button" class="pc-window-x" data-action="win-close" aria-label="Chiudi finestra">✕</button>
+        </div>
+        <div class="pc-window-body">${body}</div>
+      </div>
+    `;
+  }
+
+  render() {
+    if (!this.isOpen || !this.root) return;
+    const gs = this.gameState;
+    const sleepy = gs.isSleepyTime();
+    const apps = this._apps();
+
+    const notes = [];
+    if (gs.todayFlags?.montyTriggeredToday) {
+      notes.push(`<div class="pc-toast loss">🎙️ <strong>Debuff Monty</strong> attivo oggi (-20% morale${gs.todayFlags.montyLoss ? `, -${formatNum(gs.todayFlags.montyLoss)} €` : ''})</div>`);
+    }
+    const rumor = gs.getActiveDiscordRumor?.()?.text || '';
+    if (rumor) notes.push(`<div class="pc-toast">💬 <strong>Discord</strong> · ${rumor}</div>`);
+
+    const ac = gs.hasAcHeater
+      ? `<button type="button" class="pc-tray-btn ${gs.isAcHeaterActive() ? 'on' : ''}" data-action="toggle-ac" title="${gs.isAcHeaterActive() ? 'Condizionatore 32°C acceso: +10% su PC, RL, Raid, Console, Juve e Schedina' : 'Accendi il condizionatore a 32°C (+10%)'}">${gs.isAcHeaterActive() ? '🌡️ 32°C' : '❄️ Spento'}</button>`
+      : '';
 
     this.root.innerHTML = `
-      <div class="modal-sheet">
+      <div class="modal-sheet pc-sheet" data-balance>
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">PC High-End del Berò</div>
-            <h2 class="modal-title">🖥️ Postazione & Console</h2>
-            <div class="modal-sub">
-              Giorno ${gs.dayNumber} (${gs.clockText}) · Saldo: <strong>${formatNum(gs.money)} €</strong>
-            </div>
+            <div class="modal-kicker">HIGH-END GAMING RGB RIG</div>
+            <h2 class="modal-title">🖥️ Postazione del Berò</h2>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
         </div>
-
         <div class="modal-body">
-          ${
-            gs.hasAcHeater
-              ? `<div class="ac-banner ${gs.isAcHeaterActive() ? 'on' : 'off'}">
-                  <div>
-                    <strong>${gs.isAcHeaterActive() ? '🌡️ Condizionatore 24/7: 32°C FISSI' : '❄️ Condizionatore: SPENTO'}</strong>
-                    <small>${
-                      gs.isAcHeaterActive()
-                        ? '+10% addizionale (oltre il cap 75%!) attivo su PC, Rocket League, Raid, Console, Juve & Schedina'
-                        : 'Accendilo 24/7 per avere 32°C fissi e +10% addizionale su tutto in Camera!'
-                    }</small>
-                  </div>
-                  <button type="button" class="shop-buy-btn ${gs.isAcHeaterActive() ? '' : 'trophy'}" data-action="toggle-ac">
-                    ${gs.isAcHeaterActive() ? 'Spegni' : '🔥 32°C'}
-                  </button>
-                </div>`
-              : ''
-          }
-          ${this._log ? `<div class="result-banner ${this._logTone}"><div class="result-quote">${this._log}</div></div>` : ''}
-          ${
-            gs.todayFlags?.montyTriggeredToday && !this._log?.includes('DEBUFF MONTY')
-              ? `<div class="result-banner loss"><div class="result-quote">🎙️ <strong>Debuff Monty attivo oggi</strong> (-20% morale${gs.todayFlags.montyLoss ? `, -${formatNum(gs.todayFlags.montyLoss)} €` : ''}) — "Il Monty mi sta proprio sulle palle"</div></div>`
-              : ''
-          }
-          ${
-            rumor
-              ? `<div class="whatsapp-hint"><div class="whatsapp-title">💬 Gossip Discord di Oggi:</div><div class="whatsapp-text">${rumor}</div></div>`
-              : ''
-          }
-
-          ${
-            activityCards.length > 0
-              ? `<div class="decision-stack">${activityCards.join('')}</div>`
-              : `<div class="morning-subcard">✅ ${sleepy ? 'Troppo tardi per giocare al PC: ora di dormire!' : 'Hai già completato tutte le attività PC disponibili per ora!'}</div>`
-          }
-
-          ${
-            raidWaitingEvening
-              ? `<div class="morning-subcard">⏳ <strong>Dopo cena (dalle 20:00)</strong> si sblocca il Raid WoW con GLI SPETTRI!</div>`
-              : ''
-          }
-
-          ${
-            playableConsolesHtml
-              ? `
-                <div class="shop-section-title">🕹️ Console pronte da giocare</div>
-                <div class="shop-list">${playableConsolesHtml}</div>
-              `
-              : ''
-          }
-
-          ${
-            unownedConsolesHtml
-              ? `
-                <div class="shop-section-title">🛒 Console acquistabili al Negozio</div>
-                <div class="shop-list">${unownedConsolesHtml}</div>
-              `
-              : ''
-          }
-
+          <div class="pc-monitor">
+            <div class="pc-screen">
+              <div class="pc-wallpaper-logo">CASINÒ BERÒ</div>
+              ${notes.length ? `<div class="pc-toasts">${notes.join('')}</div>` : ''}
+              <div class="pc-desktop">${apps.map((a) => this._iconHtml(a)).join('')}</div>
+              ${this._windowHtml()}
+            </div>
+            <div class="pc-taskbar">
+              <span class="pc-start">B</span>
+              <span class="pc-taskbar-apps">${apps
+                .filter((a) => a.id === this._app)
+                .map((a) => `<span class="pc-task-active">${a.glyph}</span>`)
+                .join('')}</span>
+              <span class="pc-tray">${ac}<span class="pc-clock"><b>${gs.clockText}</b><small>G${gs.dayNumber} · ${gs.weekdayName}</small></span></span>
+            </div>
+          </div>
           <div class="result-actions">
-            ${
-              sleepy && gs.canPullAllNighter()
-                ? `<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>`
-                : ''
-            }
-            ${
-              sleepy
-                ? `<button type="button" class="${gs.canPullAllNighter() ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire (Giorno ${gs.dayNumber + 1})</button>`
-                : `<button type="button" class="btn-primary" data-action="kitchen">🍳 Vai in Cucina per Scommettere</button>`
-            }
-            <button type="button" class="btn-secondary" data-action="close">
-              Torna in Camera del Berò
-            </button>
+            ${sleepy && gs.canPullAllNighter() ? '<button type="button" class="btn-primary" data-action="allnighter">🦉 Fai Nottata (⏱️ +3h → fino alle 05:00!)</button>' : ''}
+            ${sleepy ? `<button type="button" class="${gs.canPullAllNighter() ? 'btn-secondary' : 'btn-primary'}" data-action="sleep">🌙 Vai a Dormire (Giorno ${gs.dayNumber + 1})</button>` : ''}
+            <button type="button" class="btn-secondary" data-action="close">💤 Vai AFK</button>
           </div>
         </div>
       </div>
     `;
-
-    this.root.querySelectorAll('[data-action]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const action = btn.dataset.action;
-        if (action === 'close') {
-          this.close();
-          return;
-        }
-        if (action === 'toggle-ac') {
-          this.gameState.toggleAcHeater();
-          this.render();
-          return;
-        }
-        if (action === 'rlcs') {
-          const res = this.gameState.playRlcs();
-          if (!res.ok) {
-            this._log = res.message;
-            this._logTone = 'loss';
-          } else {
-            const path = res.rounds.map((r) => `${r.won ? '✅' : '❌'} ${r.name} ${r.score}`).join(' · ');
-            this._log = res.champion
-              ? `🏆 CAMPIONE RLCS SU RL2! ${path} · +${formatNum(res.prize)} €`
-              : res.prize > 0
-                ? `🚗 RLCS: ${path} · +${formatNum(res.prize)} €`
-                : `🚗 RLCS: ${path}. Fuori subito, la beta ha ancora qualche bug.`;
-            this._logTone = res.prize > 0 ? 'win' : 'loss';
-          }
-          this.render();
-          return;
-        }
-        if (action === 'shooter') {
-          this.callbacks.onOpenShooter?.();
-          return;
-        }
-        if (action === 'rocket-league') {
-          const res = this.gameState.playRocketLeague();
-          this._log = res.message;
-          this._logTone = res.montyTriggered || res.outcome === 'derank' ? 'loss' : 'win';
-          this.render();
-          return;
-        }
-        if (action === 'nerd') {
-          const res = this.gameState.doNerdAtPc();
-          this._log = res.message;
-          this._logTone = res.ok && !res.montyTriggered ? 'win' : 'loss';
-          this.render();
-          return;
-        }
-        if (action === 'wow-raid') {
-          const res = this.gameState.doWowRaid();
-          this._log = res.message;
-          this._logTone = res.ok && !res.montyTriggered ? 'win' : 'loss';
-          this.render();
-          return;
-        }
-        if (action === 'toggle-pec') {
-          this._showPec = !this._showPec;
-          this.gameState.emitSound('whatsapp');
-          this.render();
-          return;
-        }
-        if (action === 'book-donnine') {
-          const res = this.gameState.goOutDonnine(btn.dataset.id);
-          this._log = res.message;
-          this._logTone = res.ok ? 'win' : 'loss';
-          if (res.ok) this._showPec = false;
-          this.render();
-          return;
-        }
-        if (action === 'allnighter') {
-          if (this.gameState.startAllNighter().ok) {
-            this.render();
-          }
-          return;
-        }
-        if (action === 'sleep') {
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onSleep?.();
-          return;
-        }
-        if (action === 'discord') {
-          const res = this.gameState.doCheckDiscord();
-          this._log = res.message;
-          this._logTone = res.ok ? 'win' : 'info';
-          this.render();
-          return;
-        }
-        if (action === 'play-console') {
-          const consoleId = btn.dataset.id;
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onPlayConsole?.(consoleId);
-          return;
-        }
-        if (action === 'shop') {
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onOpenShop?.();
-          return;
-        }
-        if (action === 'kitchen') {
-          this.isOpen = false;
-          this.root.classList.add('hidden');
-          this.callbacks.onGoToKitchen?.();
-        }
-      });
-    });
   }
 
   dispose() {

@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.65.0';
+export const APP_VERSION = '5.66.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.65.0',
+    version: '5.66.0',
     tag: 'ATTUALE',
+    title: '🖥️ La Postazione del Berò e l’Angolo Console',
+    changes: [
+      '🖥️ Il PC ora è lo schermo di un PC vero: desktop con le icone delle app, barra in basso con orologio e condizionatore.',
+      '🖱️ Un clic su un’app fa l’azione e apre la sua finestra con l’esito. Quando è fatta l’icona si spegne e prende la spunta ✓; il numero rosso dice quante ne restano (es. le partite di Rocket League).',
+      '✉️ Nuova app Posta con il numero di mail da leggere: la PEC della settimana con il listino delle Donnine, e le mail di Gilda, Friggitora, Capo della Serra, Marika, Polpo, Monty, INPS, Babbo e altri, che arrivano andando avanti con i giorni.',
+      '🎮 Le console hanno la loro scrivania in Camera, sul muro Est accanto al PC: l’Angolo Console, con TV e insegna al neon.',
+      '💤 Via i pulsanti "Vai in Cucina" e "Torna in Camera": c’è un solo "Vai AFK" che chiude lo schermo.',
+    ],
+  },
+  {
+    version: '5.65.0',
     title: '🧭 Il primo giorno guidato',
     changes: [
       '🧭 Chi inizia una partita nuova ha una scena d’apertura in tre schermate: chi è il Berò, come si fanno i soldi e come funziona il mattino.',
