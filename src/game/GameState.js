@@ -474,8 +474,14 @@ function createDefaultPolpoState() {
   };
 }
 
+/** v5.71.0: quanto vale per le missioni un piatto indovinato con questa serie (1 → 5). */
+export function mealQuestCredit(streak) {
+  return Math.max(1, Math.min(5, 1 + Math.floor((Math.max(1, streak) - 1) / 3)));
+}
+
 function createDefaultTodayFlags(startMoney = INITIAL_MONEY) {
   return {
+    friggiTipUsed: '', // v5.71.0: Suggerimento della Friggitora (Lv.5), una volta al giorno
     scrolledInsta: false,
     watchedDonnine: false,
     morningDone: [],
@@ -796,6 +802,8 @@ export class GameState {
     this.giaguaroCount = saved?.giaguaroCount ?? 0;
     this.totalDaysOff = saved?.totalDaysOff ?? 0;
     this.totalMealWins = saved?.totalMealWins ?? 0;
+    this.mealStreak = Math.max(0, Math.floor(Number(saved?.mealStreak) || 0)); // v5.71.0: piatti indovinati di fila
+    this.bestMealStreak = Math.max(0, Math.floor(Number(saved?.bestMealStreak) || 0));
     this.finocchiniWins = saved?.finocchiniWins ?? 0;
     this.inpsSurvived = saved?.inpsSurvived ?? 0;
     this.dadSurvived = saved?.dadSurvived ?? 0;
@@ -1116,6 +1124,8 @@ export class GameState {
       giaguaroCount: this.giaguaroCount,
       totalDaysOff: this.totalDaysOff,
       totalMealWins: this.totalMealWins,
+      mealStreak: this.mealStreak,
+      bestMealStreak: this.bestMealStreak,
       finocchiniWins: this.finocchiniWins,
       inpsSurvived: this.inpsSurvived,
       dadSurvived: this.dadSurvived,
@@ -9077,7 +9087,7 @@ export class GameState {
         (picked.tag === 'Fritto' || picked.tag === 'Tradizione' || picked.tag === 'Primo')
           ? 1.45
           : 1;
-      const friggitoraLvMult = this.getNpcLevel('friggitora') >= 5 ? 1.1 : 1;
+      const friggitoraLvMult = this.getNpcLevel('friggitora') >= 4 ? 1.1 : 1; // v5.71.0: +10% passato al Lv.4
       const marikaLvMult =
         mealId === 'merenda' && this.getNpcLevel('marika') >= 5 ? 1.08 : 1;
       const surprisePizzaMult = isSurprisePizza ? 1.1 : 1;
@@ -9121,7 +9131,11 @@ export class GameState {
       );
       this._recordIsoWeekProfit(payout);
       this.totalMealWins += 1;
-      this.trackStory('mealWin');
+      // v5.71.0: la serie moltiplica quanto vale il piatto per le missioni (Prova della Cucina, capitoli)
+      this.mealStreak = (this.mealStreak || 0) + 1;
+      this.bestMealStreak = Math.max(this.bestMealStreak || 0, this.mealStreak);
+      progress.questCredit = mealQuestCredit(this.mealStreak);
+      this.trackStory('mealWin', progress.questCredit);
       this.addNpcXp('friggitora', 18);
       if (picked.id === 'merenda-q8-marika') this.addNpcXp('marika', 28);
       if (this.weekly) this.weekly.mealsWon += 1;
@@ -9191,6 +9205,13 @@ export class GameState {
       );
     }
 
+    if (won && this.mealStreak >= 2) {
+      const cr = progress.questCredit || 1;
+      quote += ` 🔥 Serie di ${this.mealStreak} piatti indovinati${cr > 1 ? `: per le missioni questo vale ×${cr}!` : '!'}`;
+    } else if (!won) {
+      if ((this.mealStreak || 0) >= 3) quote += ` 💔 Serie di ${this.mealStreak} piatti interrotta.`;
+      this.mealStreak = 0;
+    }
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: won ? progress.payout - cappedBet : -cappedBet });
     this._emit('stateChange');
@@ -9210,6 +9231,31 @@ export class GameState {
       winner: meal.winner,
       quote,
     };
+  }
+
+  /** v5.71.0: Suggerimento della Friggitora (Lv.5): una volta al giorno, 2 piatti evidenziati su un pasto, uno è quello giusto. */
+  canUseFriggitoraTip(mealId) {
+    if (this.getNpcLevel('friggitora') < 5 || this.todayFlags.friggiTipUsed) return false;
+    if (this.momAwayDaysLeft > 0) return false;
+    const progress = this.mealProgress?.[mealId];
+    return Boolean(this.dayMenu?.meals?.[mealId] && progress && !progress.resolved && !progress.skippedByWork);
+  }
+
+  useFriggitoraTip(mealId) {
+    if (!this.canUseFriggitoraTip(mealId)) return { ok: false, message: 'Il suggerimento della Friggitora l’hai già usato oggi.' };
+    const meal = this.dayMenu.meals[mealId];
+    const progress = this.mealProgress[mealId];
+    const eaten = this.getAlreadyEatenDishNamesToday?.(mealId) || new Set();
+    const others = meal.candidates.filter(
+      (c) => c.id !== meal.winnerId && !progress.eliminatedIds.includes(c.id) && !eaten.has(String(c.canonicalName || c.name).trim().toLowerCase())
+    );
+    const decoy = others[Math.floor(Math.random() * others.length)];
+    progress.friggiTip = (decoy ? [meal.winnerId, decoy.id] : [meal.winnerId]).sort(() => Math.random() - 0.5);
+    this.todayFlags.friggiTipUsed = mealId;
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify('👩‍🍳 La Friggitora ti strizza l’occhio: «Oggi uno di questi due.»', 'win');
+    return { ok: true, ids: progress.friggiTip };
   }
 
   areAllMealsResolved() {

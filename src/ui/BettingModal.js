@@ -201,8 +201,12 @@ export class BettingModal {
         `
         : '';
 
+      // v5.71.0: Suggerimento della Friggitora (Lv.5)
+      const friggiTipHtml = this.gameState.canUseFriggitoraTip?.(this.activeMealId)
+        ? `<button type="button" class="friggi-tip-btn" data-action="friggi-tip">👩‍🍳 Suggerimento della Friggitora <span>1 al giorno: 2 piatti, uno è giusto</span></button>`
+        : '';
       const powerupsHtml = !progress.resolved
-        ? `
+        ? friggiTipHtml + `
           <div class="powerup-strip">
             ${POWERUPS.map((pu) => {
               const count = this.gameState.inventory[pu.id] || 0;
@@ -249,6 +253,8 @@ export class BettingModal {
           if (isSelected) cls += ' selected';
           if (isWinner) cls += ' winner';
           if (isPicked && !isWinner) cls += ' wrong-pick';
+          const isTipped = !progress.resolved && Array.isArray(progress.friggiTip) && progress.friggiTip.includes(dish.id);
+          if (isTipped) cls += ' friggi-tip';
 
           const sigBadge = dish.isSignature ? `<span class="signature-pill">★ Classico</span>` : '';
 
@@ -265,7 +271,7 @@ export class BettingModal {
                 <div class="dish-info">
                   <div class="dish-name">${dish.name} ${sigBadge}</div>
                   <div class="dish-meta">
-                    ${dish.tag}${alreadyEaten ? ' · 🍽️ Già mangiato oggi' : isEliminated ? ' · Scartato' : ''}${isWinner ? ' · PIATTO DEL GIORNO!' : ''}${isPicked && !isWinner ? ' · Tua scelta' : ''}
+                    ${isTipped ? '👩‍🍳 Suggerito · ' : ''}${dish.tag}${alreadyEaten ? ' · 🍽️ Già mangiato oggi' : isEliminated ? ' · Scartato' : ''}${isWinner ? ' · PIATTO DEL GIORNO!' : ''}${isPicked && !isWinner ? ' · Tua scelta' : ''}
                   </div>
                 </div>
               </div>
@@ -613,6 +619,13 @@ export class BettingModal {
               this.gameState.setLastMealStake(nextStake);
             }
           }
+          this.render();
+          return;
+        }
+
+        if (action === 'friggi-tip') {
+          const res = this.gameState.useFriggitoraTip(this.activeMealId);
+          if (!res.ok && res.message) this.gameState.notify(res.message, 'info');
           this.render();
           return;
         }

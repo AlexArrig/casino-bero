@@ -204,7 +204,8 @@ export const NPC_PROFILES = [
     perks: [
       { lv: 2, text: 'Quando si assenta, torna 1 giorno prima!' },
       { lv: 3, text: 'Indizio WhatsApp gratis sul Pranzo ogni 2 giorni!' },
-      { lv: 5, text: '+10% permanente sulle vincite dei suoi piatti!' },
+      { lv: 4, text: '+10% permanente sulle vincite dei suoi piatti!' },
+      { lv: 5, text: 'Suggerimento della Friggitora: una volta al giorno ti evidenzia 2 piatti di un pasto, e uno è quello giusto!' },
     ],
   },
   {

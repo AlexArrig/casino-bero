@@ -19,6 +19,16 @@ import {
   NPC_PROFILES,
   PRESTIGE_TIERS,
 } from '../game/ExpansionCatalog.js';
+import { FRIENDS, FRIENDSHIP } from '../game/LifeCatalog.js';
+
+// v5.71.0: icona e ruolo degli amici nella griglia NPC
+const NPC_FRIEND_META = {
+  alex: { icon: '🎮', role: 'Re di Rocket League' },
+  diego: { icon: '🏎️', role: 'Sempre in giro con la macchina' },
+  sandro: { icon: '🎣', role: 'Il pescatore del gruppo' },
+  mauro: { icon: '⚽', role: 'Tifoso da stadio' },
+  tommaso: { icon: '🃏', role: 'L’asso del poker' },
+};
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const ROMAN_ACTS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -69,6 +79,72 @@ export class ProgressionModal {
     this.isOpen = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
+  }
+
+  /** v5.71.0: NPC a caselle (3 per riga), dettaglio al tocco, sagoma nera per chi non hai ancora conosciuto. */
+  _npcGridHtml(gs, xpCard, capoCard) {
+    const tiles = [
+      ...NPC_PROFILES.map((npc) => {
+        const lv = gs.getNpcLevel(npc.id);
+        return { id: npc.id, icon: npc.icon, name: npc.name, sub: lv >= 5 ? 'Lv.5 · MAX' : `Lv.${lv}/5`, unlocked: true, html: () => xpCard(npc) };
+      }),
+      (() => {
+        const bs = gs.getBossSuspicionStatus?.();
+        return { id: 'capo', icon: bs ? '📞' : '👑', name: 'Il Capo della Serra', sub: bs ? `Sospetto ${bs.value}/${bs.max}` : 'Sei tu!', unlocked: true, warn: bs?.warn || bs?.maxed, html: () => capoCard };
+      })(),
+      ...FRIENDS.map((fr) => {
+        const fs = gs.getFriendship?.(fr.id) || { visits: 0, title: 'Conoscente', next: null };
+        const meta = NPC_FRIEND_META[fr.id] || { icon: '🙂', role: 'Amico del Berò' };
+        return {
+          id: `friend_${fr.id}`,
+          icon: meta.icon,
+          name: fr.name,
+          sub: fs.title,
+          unlocked: fs.visits > 0,
+          html: () => this._friendCardHtml(fr, meta, fs),
+        };
+      }),
+    ];
+    const open = tiles.find((t) => t.id === this.npcDetail);
+    if (open) {
+      const inner = open.unlocked
+        ? open.html()
+        : `<div class="npc-detail-locked"><div class="npc-tile-icon locked"><span>👤</span><b>?</b></div><div class="npc-locked-text">Non l’hai ancora conosciuto. Prima o poi passa a trovarti a casa: quando suona il campanello, aprigli!</div></div>`;
+      return `<button type="button" class="npc-back" data-action="npc-open" data-npc="">← Tutti gli NPC</button>${inner}`;
+    }
+    const grid = tiles
+      .map((t) =>
+        t.unlocked
+          ? `<button type="button" class="npc-tile${t.warn ? ' warn' : ''}" data-action="npc-open" data-npc="${t.id}"><div class="npc-tile-icon">${t.icon}</div><div class="npc-tile-name">${t.name}</div><div class="npc-tile-sub">${t.sub}</div></button>`
+          : `<button type="button" class="npc-tile locked" data-action="npc-open" data-npc="${t.id}"><div class="npc-tile-icon locked"><span>👤</span><b>?</b></div><div class="npc-tile-name">???</div><div class="npc-tile-sub">Da conoscere</div></button>`
+      )
+      .join('');
+    const met = tiles.filter((t) => t.unlocked).length;
+    return `<div class="npc-grid-head">🤝 Conosciuti: <strong>${met}/${tiles.length}</strong> · tocca un personaggio per i dettagli</div><div class="npc-grid">${grid}</div>`;
+  }
+
+  _friendCardHtml(fr, meta, fs) {
+    const steps = FRIENDSHIP.map(
+      (s) => `<div class="ch-req ${fs.visits >= s.visits ? 'done' : ''}">${fs.visits >= s.visits ? '🌟' : '🔒'} ${s.visits} visite · ${s.title}: ${s.passive ? `+${s.passive}% fisso sulle vincite` : 'un regalo con una busta'}</div>`
+    ).join('');
+    const pct = fs.next ? Math.round((fs.visits / fs.next) * 100) : 100;
+    return `
+      <div class="shop-item" style="flex-direction:column;align-items:stretch;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="shop-item-left">
+            <span class="shop-icon">${meta.icon}</span>
+            <div>
+              <div class="shop-item-title">${fr.name} <span class="shop-bonus">${fs.title}</span></div>
+              <div class="shop-item-desc">${meta.role}</div>
+            </div>
+          </div>
+          <span class="ach-locked">${fs.next ? `${fs.visits}/${fs.next} visite` : `${fs.visits} visite ✓`}</span>
+        </div>
+        <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${pct}%"></div></div>
+        <div class="npc-next-perk">Passa a trovarti a casa ogni tanto: ogni visita con la porta aperta fa crescere l’amicizia.</div>
+        <div class="ch-req-list">${steps}</div>
+      </div>
+    `;
   }
 
   render() {
@@ -217,7 +293,7 @@ export class ProgressionModal {
         <div class="prestige-roadmap">${roadmapHtml}</div>
       `;
     } else if (this.tab === 'npcs') {
-      const npcsHtml = NPC_PROFILES.map((npc) => {
+      const xpCard = (npc) => {
         const prog = gs.getNpcProgress(npc.id);
         const perksHtml = npc.perks
           .map(
@@ -254,12 +330,12 @@ export class ProgressionModal {
             <div class="ch-req-list">${perksHtml}</div>
           </div>
         `;
-      }).join('');
+      };
 
       // v5.61.0: Sospetto del Capo della Serra (sparisce quando il Capo sei tu)
       const bs = gs.getBossSuspicionStatus?.();
       const suspColor = !bs ? '' : bs.maxed ? '#ef4444' : bs.warn ? '#f97316' : bs.value <= 30 ? '#2ed573' : '#f4c44e';
-      bodyHtml = `
+      const capoCard = `
         ${bs ? `<div class="shop-item" style="flex-direction:column;align-items:stretch;gap:6px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div class="shop-item-left">
@@ -272,9 +348,8 @@ export class ProgressionModal {
             <strong style="color:${suspColor}">${bs.value}/${bs.max}</strong>
           </div>
           <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${bs.pct}%;background:${suspColor}"></div></div>
-        </div>` : ''}
-        <div class="shop-list">${npcsHtml}</div>
-      `;
+        </div>` : '<div class="morning-subcard">👑 Il Capo della Serra adesso sei tu: il Sospetto del Capo non c’è più, conta quello del Consiglio (app 🌿 Serra).</div>'}`;
+      bodyHtml = this._npcGridHtml(gs, xpCard, capoCard);
     } else if (this.tab === 'recipes') {
       const allDishes = [
         ...DISH_CATALOG.pranzo.map((d) => ({ ...d, slot: 'Pranzo' })),
@@ -609,7 +684,14 @@ export class ProgressionModal {
           this.close();
           return;
         }
+        if (action === 'npc-open') {
+          this.npcDetail = btn.dataset.npc || null;
+          this.render();
+          this.root.querySelector('.modal-body')?.scrollTo({ top: 0 });
+          return;
+        }
         if (action === 'tab') {
+          this.npcDetail = null;
           this.tab = btn.dataset.tab;
           this.render();
           return;

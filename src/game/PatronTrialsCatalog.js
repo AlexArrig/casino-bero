@@ -77,7 +77,7 @@ export const PATRON_TRIALS = [
     perk: 'Le vincite sui piatti della Friggitora pagano ×1,25.',
     reqs: [
       prestigeAt(2),
-      asc('mealWin', 'Indovina {n} piatti in questa Ascensione', 40),
+      asc('mealWin', 'Indovina {n} piatti in questa Ascensione (di fila valgono di più)', 30),
       asc('triplete', 'Fai il Triplete {n} volte in questa Ascensione', 2, { weekly: true }),
     ],
   },

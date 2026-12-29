@@ -7876,3 +7876,26 @@ button.excuse-card { cursor: pointer; }
   .wardrobe-sheet .wardrobe-preview-card.loadout .wardrobe-canvas { width: auto; height: 100%; margin: 0 auto; }
 }
 .cards-sheet .cards-album-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* === v5.71.0: Suggerimento della Friggitora === */
+.friggi-tip-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 9px 12px; margin-bottom: 8px; border-radius: 12px; border: 1px solid #f97316; background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(244, 196, 78, 0.14)); color: #ffe7c2; font-weight: 900; cursor: pointer; }
+.friggi-tip-btn span { font-size: 0.74rem; font-weight: 700; color: rgba(255, 231, 194, 0.75); }
+.dish-card.friggi-tip { border-color: #f97316 !important; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.55), 0 0 18px rgba(249, 115, 22, 0.35); }
+
+/* === v5.71.0: NPC a caselle === */
+.npc-grid-head { font-size: 0.82rem; color: rgba(235, 228, 248, 0.75); }
+.npc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.npc-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 6px 10px; border-radius: 14px; border: 1px solid rgba(244, 196, 78, 0.35); background: linear-gradient(160deg, rgba(60, 34, 92, 0.85), rgba(20, 12, 34, 0.95)); color: #f1eaff; cursor: pointer; min-width: 0; }
+.npc-tile:hover { border-color: #f4c44e; }
+.npc-tile.warn { border-color: #f97316; }
+.npc-tile.locked { border-style: dashed; border-color: rgba(255, 255, 255, 0.18); background: rgba(10, 6, 20, 0.7); }
+.npc-tile-icon { position: relative; width: 54px; height: 54px; display: grid; place-items: center; font-size: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.07); }
+.npc-tile-icon.locked span { filter: brightness(0); opacity: 0.95; }
+.npc-tile-icon.locked b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 900; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9); }
+.npc-tile-name { font-weight: 900; font-size: 0.8rem; text-align: center; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.npc-tile-sub { font-size: 0.7rem; color: #f4c44e; font-weight: 700; text-align: center; }
+.npc-back { align-self: flex-start; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: #f1eaff; border-radius: 10px; padding: 6px 12px; font-weight: 800; cursor: pointer; }
+.npc-detail-locked { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px; text-align: center; }
+.npc-detail-locked .npc-tile-icon { width: 84px; height: 84px; font-size: 54px; }
+.npc-locked-text { font-size: 0.86rem; color: rgba(235, 228, 248, 0.8); }
+.npc-tile-icon.locked { background: radial-gradient(circle at 50% 40%, #8b84a8, #3a3450); }

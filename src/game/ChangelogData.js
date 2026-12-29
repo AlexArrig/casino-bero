@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.70.0';
+export const APP_VERSION = '5.71.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.70.0',
+    version: '5.71.0',
     tag: 'ATTUALE',
+    title: '🤝 NPC a caselle, Suggerimento della Friggitora e serie dei piatti',
+    changes: [
+      '🤝 La scheda NPC della Carriera è una griglia di caselle, 3 per riga: tocchi un personaggio e vedi il dettaglio (livello, vantaggi, amicizia o Sospetto del Capo).',
+      '👥 Ci sono anche il Capo della Serra e gli amici Alex, Diego, Sandro, Mauro e Tommaso. Chi non hai ancora conosciuto è una sagoma nera con il punto interrogativo, finché non passa a trovarti.',
+      '👩‍🍳 Friggitora: il +10% fisso sulle vincite dei suoi piatti ora arriva al Lv.4.',
+      '💡 Nuovo Lv.5 della Friggitora, il Suggerimento: una volta al giorno, su un pasto a scelta, ti evidenzia 2 piatti, e uno è quello giusto.',
+      '🔥 Piatti di fila: più ne indovini in serie, più contano per le missioni (fino a ×5 per piatto). La serie si interrompe al primo piatto sbagliato.',
+      '🍳 Prova della Cucina più corta: i piatti da indovinare scendono di un quarto (da 100 a 75 al grado più alto), e con le serie si chiude molto prima.',
+    ],
+  },
+  {
+    version: '5.70.0',
     title: '🃏 Espansioni delle Carte, Armadio loadout e Camera del Campione',
     changes: [
       '🃏 Le Carte del Berò passano da 16 a 88, divise in 7 set: La Vita del Berò più 6 Nuove Espansioni (Cucina della Friggitora, IP di Bicchio, Il Polpo e la Coin, Serra del Maffucci, Juventus del Berò, Notti di Gaming).',
