@@ -7577,16 +7577,16 @@ button.excuse-card { cursor: pointer; }
 
 /* 🎉 Vincite a livelli e serie 🔥 (v5.63.0) */
 .winfx-fly { position: fixed; z-index: 4600; pointer-events: none; font-weight: 900; font-size: 1.5rem; color: #fde047; text-shadow: 0 2px 0 #713f12, 0 0 14px rgba(250, 204, 21, 0.7); white-space: nowrap; }
-.winfx-banner { position: fixed; z-index: 4500; pointer-events: none; transform: translate(-50%, -50%); text-align: center; padding: 14px 26px; border-radius: 18px; background: radial-gradient(circle at 50% 30%, rgba(113, 63, 18, 0.95), rgba(30, 20, 5, 0.94)); border: 2px solid #facc15; box-shadow: 0 0 40px rgba(250, 204, 21, 0.55); animation: winfx-pop 0.45s cubic-bezier(.2, 1.6, .4, 1); }
+.winfx-banner { position: fixed; z-index: 4500; pointer-events: none; transform: translate(-50%, 0); text-align: center; padding: 8px 22px; border-radius: 18px; background: radial-gradient(circle at 50% 30%, rgba(113, 63, 18, 0.95), rgba(30, 20, 5, 0.94)); border: 2px solid #facc15; box-shadow: 0 0 40px rgba(250, 204, 21, 0.55); animation: winfx-pop 0.45s cubic-bezier(.2, 1.6, .4, 1); }
 .winfx-banner.out { animation: winfx-fade 0.35s ease forwards; }
-.winfx-b-title { font-weight: 900; font-size: 1.35rem; letter-spacing: 0.04em; color: #fde68a; }
-.winfx-b-amount { font-weight: 900; font-size: 2.1rem; color: #fff; text-shadow: 0 0 18px rgba(250, 204, 21, 0.9); margin: 4px 0; }
+.winfx-b-title { font-weight: 900; font-size: 1.05rem; letter-spacing: 0.04em; color: #fde68a; }
+.winfx-b-amount { font-weight: 900; font-size: 1.6rem; color: #fff; text-shadow: 0 0 18px rgba(250, 204, 21, 0.9); margin: 2px 0; }
 .winfx-b-sub { font-size: 0.9rem; color: #fcd34d; opacity: 0.9; }
-.winfx-banner.winfx-huge { padding: 20px 34px; border-width: 3px; border-color: #fb923c; box-shadow: 0 0 70px rgba(251, 146, 60, 0.7); }
-.winfx-banner.winfx-huge .winfx-b-title { font-size: 1.7rem; color: #fed7aa; }
-.winfx-banner.winfx-huge .winfx-b-amount { font-size: 2.8rem; }
-@keyframes winfx-pop { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-@keyframes winfx-fade { to { transform: translate(-50%, -60%) scale(0.92); opacity: 0; } }
+.winfx-banner.winfx-huge { padding: 10px 28px; border-width: 3px; border-color: #fb923c; box-shadow: 0 0 70px rgba(251, 146, 60, 0.7); }
+.winfx-banner.winfx-huge .winfx-b-title { font-size: 1.25rem; color: #fed7aa; }
+.winfx-banner.winfx-huge .winfx-b-amount { font-size: 2rem; }
+@keyframes winfx-pop { 0% { transform: translate(-50%, -40%) scale(0.4); opacity: 0; } 100% { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+@keyframes winfx-fade { to { transform: translate(-50%, -40%) scale(0.92); opacity: 0; } }
 .modal-sheet.winfx-glow { animation: winfx-glow 1.4s ease-out; }
 @keyframes winfx-glow { 0%, 100% { box-shadow: none; } 15%, 60% { box-shadow: 0 0 0 3px #facc15, 0 0 46px rgba(250, 204, 21, 0.6); } }
 .modal-sheet.winfx-shake { animation: winfx-shake 0.55s linear; }

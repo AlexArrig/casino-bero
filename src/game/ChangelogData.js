@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.74.0';
+export const APP_VERSION = '5.74.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.74.0',
+    version: '5.74.1',
     tag: 'ATTUALE',
+    title: '👑 Leggendaria più rara, feste fuori dai pulsanti',
+    changes: [
+      '👑 La Vincita Leggendaria esce solo con colpi davvero incredibili: ×100 di base (Slot, Aviator, Keno, Limbo…), ×40 al Plinko e ai piatti, ×50 alle Freccette, mano da 240 big blind al Poker. Dura anche meno (3,5 secondi, sempre chiudibile con un tocco).',
+      '💰 Grande ed Enorme Vincita: il riquadro è più piccolo e compare in alto, sull\'intestazione del gioco, così non copre più puntate e pulsante per giocare.',
+    ],
+  },
+  {
+    version: '5.74.0',
     title: '🌟 Carriera più semplice',
     changes: [
       '🌟 La Carriera ora ha solo due schede: 🏆 Capitoli e 🔱 Ascensione.',

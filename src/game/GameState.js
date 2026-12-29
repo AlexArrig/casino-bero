@@ -5421,7 +5421,7 @@ export class GameState {
 
   /** 🧪 Dev: prova un livello di vincita senza giocare (non tocca saldo, serie salvata né obiettivi). */
   devTestWinTier(tier, { streak = false } = {}) {
-    const mult = { nice: 1.6, big: 4, huge: 12, legend: 80 }[tier] || 1.6;
+    const mult = { nice: 1.6, big: 4, huge: 12, legend: 120 }[tier] || 1.6;
     const spent = Math.max(1, this.getGameBetPresets?.()?.[2] || 300);
     const won = Math.round(spent * mult);
     if (streak) this._devStreak = (this._devStreak ?? this.winStreak ?? 0) + 1;

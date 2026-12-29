@@ -182,8 +182,10 @@ function banner(sheet, tier, ev) {
   const rect = sheet ? sheet.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
   const el = document.createElement('div');
   el.className = `winfx-banner winfx-${tier}`;
+  // v5.74.1: in alto, sopra l'intestazione del gioco, lontano da puntate e pulsanti
+  // (e comunque pointer-events: none, i clic passano sotto).
   el.style.left = `${rect.left + rect.width / 2}px`;
-  el.style.top = `${rect.top + Math.min(rect.height * 0.38, 260)}px`;
+  el.style.top = `${Math.max(8, rect.top + 6)}px`;
   el.innerHTML = `<div class="winfx-b-title">${info.icon} ${info.label}</div>
     <div class="winfx-b-amount">+0 €</div>
     <div class="winfx-b-sub">${g.icon} ${g.name} · ${multText(ev.mult)}</div>`;
@@ -232,7 +234,7 @@ function legendScreen(ev, short) {
     e.stopPropagation();
     close();
   });
-  setTimeout(close, short ? 2000 : 5000);
+  setTimeout(close, short ? 1800 : 3500);
 }
 
 // --- 🔥 Fiammella della serie ----------------------------------------------------

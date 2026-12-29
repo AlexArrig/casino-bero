@@ -12,7 +12,8 @@ export const WIN_TIER_INFO = {
 };
 
 // Soglie (moltiplicatore minimo) di Grande, Enorme e Leggendaria.
-const DEFAULT_THRESHOLDS = { big: 3, huge: 8, legend: 50 };
+// v5.74.1: la Leggendaria solo per colpi davvero rari ma possibili (×100 di base).
+const DEFAULT_THRESHOLDS = { big: 3, huge: 8, legend: 100 };
 // Giochi a quote basse: per loro anche un ×2–4 è tanto.
 const LOW_ODDS = { big: 2, huge: 4, legend: 15 };
 export const WIN_TIER_THRESHOLDS = {
@@ -21,9 +22,11 @@ export const WIN_TIER_THRESHOLDS = {
   foosball: { big: 2.5, huge: 5, legend: 15 },
   kingBank: { big: 1.5, huge: 2.5, legend: 10 },
   palletTower: LOW_ODDS,
-  poker: { big: 2, huge: 4, legend: 10 }, // per mano: 1 + guadagno / (10 big blind)
-  meals: { big: 3, huge: 6, legend: 25 },
-  darts: { big: 3, huge: 8, legend: 30 },
+  poker: { big: 2, huge: 5, legend: 25 }, // per mano: 1 + guadagno / (10 big blind)
+  meals: { big: 3, huge: 6, legend: 40 },
+  darts: { big: 3, huge: 8, legend: 50 },
+  plinko: { big: 3, huge: 8, legend: 40 }, // bordo della Follia
+  slots: { big: 3, huge: 10, legend: 100 }, // tris di Padelle d'Oro
 };
 
 // Categorie del registro che non sono giocate d'azzardo: niente feste né serie.
