@@ -7890,7 +7890,6 @@ export class GameState {
     this.todayFlags.morningDone.push(id);
     this.setClockMinutes(this.currentMinutes + MORNING_MINUTES);
     this.todayFlags.dailyBonusPct += act.bonus;
-    if (act.song) this._emit('morningSong', act.song);
     this._emit('sound', id === 'whatsapp' || id === 'giada_raid' ? 'whatsapp' : 'click');
     this._saveLocal();
     this._emit('stateChange');

@@ -1834,7 +1834,6 @@ async function bootstrap() {
   });
 
   // v5.69.0: "Ascolta Amore e Ottani" dal letto fa partire la canzone.
-  gameState.on('morningSong', (id) => sound.selectRadioStation(id, { force: true }));
   gameState.on('sound', (name) => {
     if (name === 'win') {
       sound.playWin();

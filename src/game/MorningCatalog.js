@@ -66,7 +66,6 @@ export const MORNING_ACTIVITIES = [
     icon: '🎧',
     name: 'Ascolta "Amore e Ottani"',
     desc: 'La canzone giusta per svegliarsi',
-    song: 'amore_ottani',
     lines: ['“Amore e Ottani” a palla sotto le coperte: si parte carichi.'],
   },
   {
