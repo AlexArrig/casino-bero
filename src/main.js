@@ -66,6 +66,7 @@ import { MAFFUCCI_ORIGIN } from './game/entities/MaffucciZone.js';
 import { formatNum } from './game/utils/MoneyFormat.js';
 import { ScuseModal } from './ui/ScuseModal.js';
 import { LIFE_GAMES_OPEN } from './game/LifeCatalog.js';
+import { installNpcXpToast } from './ui/NpcXpToast.js';
 
 const MOM_QUOTES = [
   'La Friggitora: "Berò, lavati le mani che tra poco scolo!"',
@@ -1033,6 +1034,7 @@ async function bootstrap() {
     onGuestHand: (text) => lobbyClient?.sendBankHand(gameState.getCourtHost()?.id, text),
   });
   winterGamesModal.init();
+  installNpcXpToast(gameState);
   // v5.59.0: eventi della nuova vita, Juventus del Berò, Simulatore di Guida, Commando Versilia
   storyEventModal = new StoryEventModal(modalContainer, gameState, {
     onOpen: () => {
@@ -2071,7 +2073,7 @@ async function bootstrap() {
         !gameState.isSleepyTime() &&
         player.position.z < 4.5 &&
         // Missione "Sfuggi al Babbo o all'INPS": il Babbo arriva in pochi secondi (sempre 1 volta al giorno).
-        Math.random() < dt * (gameState.questNeeds('dad') ? 0.2 : 0.012 + ((gameState.dadSuspicion || 20) / 100) * 0.045)
+        Math.random() < dt * (gameState.questNeeds('dad') ? 0.2 : 0.021)
       ) {
         gameState.triggerDadVisit();
       } else if (

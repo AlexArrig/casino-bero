@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.60.3';
+export const APP_VERSION = '5.61.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.60.3',
+    version: '5.61.0',
     tag: 'ATTUALE',
+    title: '📞 Il Capo della Serra ti tiene d’occhio',
+    changes: [
+      '📞 Il Sospetto del Babbo non c’è più: al suo posto il Sospetto del Capo della Serra (0–100), che si vede nel mattino e nella Carriera. Tutti ripartono da 20.',
+      '🐆 Sale con la Mossa del Giaguaro: +15, e 10 in più per ogni Giaguaro di fila (il secondo +25, il terzo +35…). Sale anche con la Carta del Maffucci e saltando la sveglia dopo la Nottata.',
+      '✈️ In vacanza ogni giorno da lunedì a venerdì passato via usa un giorno di ferie; senza ferie il Sospetto sale di 12.',
+      '🚜 Un giorno di lavoro lo abbassa di 50, un giorno di ferie preso al mattino di 10.',
+      '⛔ Al massimo il Capo ti chiama: la Mossa del Giaguaro fallisce, niente ferie né vacanze finché non lavori almeno un giorno.',
+      '👨 Tolta la paghetta della domenica del Babbo.',
+      '🟢 Esperienza di Friggitora, Polpo e Marika: quando la guadagni compare una barra in basso a sinistra che si riempie, con "+XP" e un lampo d’oro al passaggio di livello. Nella Carriera le barre sono a tacche, una per livello, col prossimo vantaggio scritto sotto.',
+    ],
+  },
+  {
+    version: '5.60.3',
     title: '🔱 Punti Patron in vista',
     changes: [
       '🟢 Nella Carriera la scheda Ascensione si illumina di verde e mostra i tuoi 🪙 quando hai abbastanza Punti Patron per un Talento o per potenziare una Reliquia.',

@@ -40,6 +40,31 @@ export class MorningModal {
     this.root.classList.add('hidden');
   }
 
+  /** v5.61.0: barra del Sospetto del Capo della Serra (o la sua chiamata, se è al massimo). */
+  _bossSuspicionHtml(gs) {
+    const s = gs.getBossSuspicionStatus?.();
+    if (!s) return '';
+    if (gs.todayFlags.bossForcedWork) {
+      return `
+        <div class="result-banner loss boss-call">
+          <div class="result-title">📞 Il Capo della Serra: "Ti voglio qui fra mezz'ora!"</div>
+          <div class="result-quote">La Mossa del Giaguaro stavolta non attacca: con il Sospetto al massimo ti ha chiamato prima che chiudessi gli occhi. Oggi si va in serra.</div>
+        </div>`;
+    }
+    const tone = s.maxed ? 'max' : s.warn ? 'warn' : s.value <= 30 ? 'calm' : 'mid';
+    const note = s.maxed
+      ? 'Al massimo: niente Mossa del Giaguaro, ferie né vacanze finché non lavori un giorno.'
+      : s.warn
+        ? `Attento: la prossima Mossa del Giaguaro vale +${s.nextGiaguaro}. Al massimo devi andare a lavorare.`
+        : `Prossima Mossa del Giaguaro: +${s.nextGiaguaro}${s.streak ? ` (${s.streak} di fila)` : ''} · un giorno di lavoro lo abbassa di 50.`;
+    return `
+      <div class="boss-susp ${tone}">
+        <div class="boss-susp-head"><span>📞 Sospetto del Capo della Serra</span><strong>${s.value}/${s.max}</strong></div>
+        <div class="boss-susp-bar"><div style="width:${s.pct}%"></div></div>
+        <div class="boss-susp-note">${note}</div>
+      </div>`;
+  }
+
   render() {
     if (!this.isOpen || !this.root) return;
 
@@ -129,6 +154,7 @@ export class MorningModal {
           : gs.isCapoActive?.()
             ? this._capoMorningHtml(gs)
             : `
+          ${this._bossSuspicionHtml(gs)}
           <button type="button" class="decision-card work" data-action="work">
             <div class="decision-head">
               <span>🚜 Vai a Lavoro (Muletto in Serra)</span>
@@ -139,18 +165,20 @@ export class MorningModal {
             </div>
           </button>
 
-          <button type="button" class="decision-card giaguaro" data-action="giaguaro">
+          ${gs.todayFlags.bossForcedWork ? '' : `<button type="button" class="decision-card giaguaro ${gs.isBossSuspicionMax() ? 'boss-maxed' : ''}" data-action="giaguaro">
             <div class="decision-head">
               <span>🐆 Mossa del Giaguaro (Continua a dormire)</span>
               <span class="decision-tag">12:30 · 0 €</span>
             </div>
             <div class="decision-desc">
-              Fai finta di non sentire le sveglie e salti il lavoro! Ti svegli alle 12:30 e NON perdi il Pranzo della Friggitora.
+              ${gs.isBossSuspicionMax()
+                ? 'Il Capo ti tiene d’occhio: col Sospetto al massimo ti chiamerà di sicuro e dovrai andare in serra.'
+                : 'Fai finta di non sentire le sveglie e salti il lavoro! Ti svegli alle 12:30 e NON perdi il Pranzo della Friggitora.'}
             </div>
-          </button>
+          </button>`}
 
           ${
-            (gs.vacationDays || 0) >= 1
+            (gs.vacationDays || 0) >= 1 && !gs.isBossSuspicionMax()
               ? `<button type="button" class="decision-card rl" data-action="ferie">
                   <div class="decision-head">
                     <span>🏖️ "Oh raga, ma io c'ho le ferie da fare"</span>
@@ -403,6 +431,12 @@ export class MorningModal {
         }
 
         if (action === 'giaguaro') {
+          // v5.61.0: Sospetto del Capo al massimo → il Capo chiama e oggi si lavora
+          if (this.gameState.isBossSuspicionMax()) {
+            this.gameState.failGiaguaroForBoss();
+            this.render();
+            return;
+          }
           if (typeof this.callbacks.onStartBossCall === 'function' && Math.random() < 0.5) {
             this.close();
             this.callbacks.onStartBossCall();

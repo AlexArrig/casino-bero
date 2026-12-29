@@ -242,6 +242,23 @@ export const MAFFUCCI_FAMILY = [
   { id: 'prozio', icon: '🧓', label: 'al prozio' },
 ];
 export const MAFFUCCI_FAMILY_SUSPICION = 5;
+/**
+ * v5.61.0: Sospetto del Capo della Serra (al posto di quello del Babbo), solo finché non sei tu il Capo.
+ * Al massimo la Mossa del Giaguaro fallisce (si va a lavorare) e le vacanze restano chiuse
+ * finché non lavori almeno un giorno.
+ */
+export const BOSS_SUSPICION = {
+  start: 20,
+  max: 100,
+  giaguaro: 15, // + streakStep per ogni Giaguaro di fila prima di questo
+  streakStep: 10,
+  vacationDay: 12, // giorno di vacanza lun–ven senza ferie da usare
+  work: -50,
+  fakeCaught: -25,
+  ferie: -10,
+  allNighter: 12, // sveglia saltata dopo la Nottata
+  warnAt: 80,
+};
 export const MAFFUCCI_DAD_SUSPICION_DELTA = 22;
 export const MONTY_COOLDOWN_DAYS = 5;
 
@@ -858,7 +875,12 @@ export class GameState {
       polpo: Math.max(0, Math.round(Number(saved?.npcXp?.polpo) || 0)),
       marika: Math.max(0, Math.round(Number(saved?.npcXp?.marika) || 0)),
     };
-    this.dadSuspicion = Math.max(0, Math.min(100, Math.round(Number(saved?.dadSuspicion) || 20)));
+    // v5.61.0: il Sospetto del Babbo non c'è più; tutti ripartono da BOSS_SUSPICION.start.
+    this.bossSuspicion = Number.isFinite(Number(saved?.bossSuspicion))
+      ? Math.max(0, Math.min(BOSS_SUSPICION.max, Math.round(Number(saved.bossSuspicion))))
+      : BOSS_SUSPICION.start;
+    this.giaguaroStreak = Math.max(0, Math.round(Number(saved?.giaguaroStreak) || 0));
+    this.lastGiaguaroDay = Number.isFinite(Number(saved?.lastGiaguaroDay)) ? Number(saved.lastGiaguaroDay) : null;
     this.discoveredDishes = migrateDiscoveredDishes(saved?.discoveredDishes);
     this.claimedRecipeMilestones = Array.isArray(saved?.claimedRecipeMilestones)
       ? [...saved.claimedRecipeMilestones]
@@ -1131,7 +1153,9 @@ export class GameState {
       familyFuelLastDay: this.familyFuelLastDay || 0,
       lastMontyDay: this.lastMontyDay,
       npcXp: this.npcXp,
-      dadSuspicion: this.dadSuspicion,
+      bossSuspicion: this.bossSuspicion,
+      giaguaroStreak: this.giaguaroStreak,
+      lastGiaguaroDay: this.lastGiaguaroDay,
       discoveredDishes: this.discoveredDishes,
       claimedRecipeMilestones: this.claimedRecipeMilestones,
       lastVipWheelWeek: this.lastVipWheelWeek,
@@ -2711,8 +2735,11 @@ export class GameState {
   addNpcXp(npcId, amount) {
     if (!this.npcXp || !(npcId in this.npcXp) || amount <= 0) return;
     const prevLv = this.getNpcLevel(npcId);
+    const before = this.getNpcProgress(npcId);
     this.npcXp[npcId] = Math.min(5000, (this.npcXp[npcId] || 0) + amount);
     const nextLv = this.getNpcLevel(npcId);
+    // v5.61.0: barra dell'esperienza animata (NpcXpToast), solo finché c'è un livello da prendere
+    if (prevLv < 5) this._emit('npcXp', { npcId, amount, before, after: this.getNpcProgress(npcId), levelUp: nextLv > prevLv });
     if (nextLv > prevLv) {
       const p = NPC_PROFILES.find((n) => n.id === npcId);
       const unlockedPerk = p?.perks?.find((pk) => pk.lv === nextLv);
@@ -2724,8 +2751,82 @@ export class GameState {
     }
   }
 
-  adjustDadSuspicion(delta) {
-    this.dadSuspicion = Math.max(0, Math.min(100, (this.dadSuspicion || 0) + delta));
+  // === SOSPETTO DEL CAPO DELLA SERRA (v5.61.0) ===
+
+  /** Il Sospetto conta solo finché lavori per il Capo (da Capo c'è quello del Consiglio). */
+  hasBossSuspicion() {
+    return !this.isCapoActive?.();
+  }
+
+  adjustBossSuspicion(delta) {
+    if (!this.hasBossSuspicion() || !delta) return 0;
+    const before = this.bossSuspicion ?? BOSS_SUSPICION.start;
+    this.bossSuspicion = Math.max(0, Math.min(BOSS_SUSPICION.max, before + delta));
+    return this.bossSuspicion - before;
+  }
+
+  /** Al massimo: niente Giaguaro né ferie al mattino, niente vacanze, finché non lavori un giorno. */
+  isBossSuspicionMax() {
+    return this.hasBossSuspicion() && (this.bossSuspicion ?? 0) >= BOSS_SUSPICION.max;
+  }
+
+  /** Giaguari di fila fino a ieri (si azzera con qualunque giorno senza Giaguaro). */
+  getGiaguaroStreak() {
+    return this.lastGiaguaroDay === this.dayNumber - 1 || this.lastGiaguaroDay === this.dayNumber ? this.giaguaroStreak || 0 : 0;
+  }
+
+  /** Quanto salirebbe il Sospetto con la prossima Mossa del Giaguaro. */
+  getNextGiaguaroSuspicion() {
+    const streak = this.lastGiaguaroDay === this.dayNumber ? Math.max(0, (this.giaguaroStreak || 1) - 1) : this.getGiaguaroStreak();
+    return BOSS_SUSPICION.giaguaro + BOSS_SUSPICION.streakStep * streak;
+  }
+
+  getBossSuspicionStatus() {
+    if (!this.hasBossSuspicion()) return null;
+    const value = this.bossSuspicion ?? BOSS_SUSPICION.start;
+    return {
+      value,
+      max: BOSS_SUSPICION.max,
+      pct: Math.round((value / BOSS_SUSPICION.max) * 100),
+      maxed: value >= BOSS_SUSPICION.max,
+      warn: value >= BOSS_SUSPICION.warnAt,
+      streak: this.getGiaguaroStreak(),
+      nextGiaguaro: this.getNextGiaguaroSuspicion(),
+    };
+  }
+
+  /** Testo da aggiungere ai messaggi della Carta del Maffucci. */
+  _bossSuspicionNote(added) {
+    if (!added) return '';
+    return ` Il Capo della Serra ha visto l'estratto conto (+${added} Sospetto → ${this.bossSuspicion}/${BOSS_SUSPICION.max}).`;
+  }
+
+  /** Mossa del Giaguaro con il Sospetto al massimo: il Capo chiama e si va in serra. */
+  failGiaguaroForBoss() {
+    if (!this.isBossSuspicionMax()) return { ok: false };
+    this.todayFlags.bossForcedWork = true;
+    this._emit('sound', 'alarm');
+    this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  /** Un giorno di lavoro (turno in serra, anche se finisce in infortunio o malattia). */
+  _bossWorkDay(outcome) {
+    this.adjustBossSuspicion(outcome === 'fake_caught' ? BOSS_SUSPICION.fakeCaught : BOSS_SUSPICION.work);
+    this.giaguaroStreak = 0;
+    if (this.todayFlags) this.todayFlags.bossForcedWork = false;
+  }
+
+  /** Un giorno di vacanza mancato al lavoro: usa un giorno di ferie se c'è, sennò sale il Sospetto. */
+  _bossVacationDay() {
+    if (!this.hasBossSuspicion() || this.isOnMedicalLeave?.()) return { ferie: 0, added: 0 };
+    if (getWeekdayIndex(this.dayNumber) > 4) return { ferie: 0, added: 0 };
+    if ((this.vacationDays || 0) >= 1) {
+      this.vacationDays = Math.max(0, Math.round((this.vacationDays - 1) * 100) / 100);
+      return { ferie: 1, added: 0 };
+    }
+    return { ferie: 0, added: this.adjustBossSuspicion(BOSS_SUSPICION.vacationDay) };
   }
 
   // === CAPITOLI DI VITA & PRESTIGIO ===
@@ -2909,7 +3010,7 @@ export class GameState {
     this.maffucciCardLastUsedDay = this.dayNumber;
     this.todayFlags.jeepWashedToday = true;
     this.todayFlags.dailyBonusPct += 8;
-    this.adjustDadSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
+    const bossAdded = this.adjustBossSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
     this.markGameplayAction();
     if (source === 'q8') {
       this.addNpcXp('marika', 18);
@@ -2919,9 +3020,9 @@ export class GameState {
     this._saveLocal();
     this._emit('sound', 'win');
     this._emit('stateChange');
-    const msg = `💳 Pieno di benzina pagato con la Carta del Maffucci (0 €)! +8% morale oggi, ma il Babbo ha visto l'estratto conto (+${MAFFUCCI_DAD_SUSPICION_DELTA} Sospetto → ${this.dadSuspicion}/100)!`;
+    const msg = `💳 Pieno di benzina pagato con la Carta del Maffucci (0 €)! +8% morale oggi.${this._bossSuspicionNote(bossAdded)}`;
     this.notify(msg, 'win');
-    return { ok: true, message: msg, dadSuspicion: this.dadSuspicion };
+    return { ok: true, message: msg, bossSuspicion: this.bossSuspicion };
   }
 
   /** Oggi la Carta del Maffucci si può usare in qualche modo (pieno all'IP o in garage, rate Jeep)? Il raffreddamento non conta. */
@@ -4764,12 +4865,12 @@ export class GameState {
     ff.paid.push(relId);
     this.maffucciCardLastUsedDay = this.dayNumber;
     this.todayFlags.dailyBonusPct += 2;
-    this.adjustDadSuspicion(MAFFUCCI_FAMILY_SUSPICION);
+    const bossAdded = this.adjustBossSuspicion(MAFFUCCI_FAMILY_SUSPICION);
     this.markGameplayAction();
     this._saveLocal();
     this._emit('sound', 'win');
     this._emit('stateChange');
-    const msg = `💳 Benzina pagata ${rel.label} con la Carta del Maffucci! +2% morale, il Babbo storce il naso (+${MAFFUCCI_FAMILY_SUSPICION} Sospetto → ${this.dadSuspicion}/100).`;
+    const msg = `💳 Benzina pagata ${rel.label} con la Carta del Maffucci! +2% morale.${this._bossSuspicionNote(bossAdded)}`;
     this.notify(msg, 'win');
     return { ok: true, message: msg };
   }
@@ -4796,7 +4897,7 @@ export class GameState {
     if (this.jeep.missedPayments > 0) {
       this.jeep.missedPayments = Math.max(0, this.jeep.missedPayments - 1);
     }
-    this.adjustDadSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
+    const bossAdded = this.adjustBossSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
     this.markGameplayAction();
 
     const left = this.getJeepRemainingDebt();
@@ -4804,11 +4905,11 @@ export class GameState {
     if (left <= 0) {
       this.jeep.financed = false;
       this.jeep.missedPayments = 0;
-      msg = `💳 Carta del Maffucci: ultime rate saldate (${formatNum(amount)} € a 0 €)! Jeep 100% TUA, ma il Babbo fiuta qualcosa (+${MAFFUCCI_DAD_SUSPICION_DELTA} Sospetto → ${this.dadSuspicion}/100)!`;
+      msg = `💳 Carta del Maffucci: ultime rate saldate (${formatNum(amount)} € a 0 €)! Jeep 100% TUA!${this._bossSuspicionNote(bossAdded)}`;
       this._emit('sound', 'jackpot');
       this._emit('confetti');
     } else {
-      msg = `💳 Strisciata la Carta del Maffucci: pagati ${formatNum(amount)} € di rate Jeep a 0 € (residuo: ${formatNum(left)} €)! Sospetto del Babbo +${MAFFUCCI_DAD_SUSPICION_DELTA} (${this.dadSuspicion}/100)!`;
+      msg = `💳 Strisciata la Carta del Maffucci: pagati ${formatNum(amount)} € di rate Jeep a 0 € (residuo: ${formatNum(left)} €)!${this._bossSuspicionNote(bossAdded)}`;
       this._emit('sound', 'win');
     }
 
@@ -4816,7 +4917,7 @@ export class GameState {
     this._emit('stateChange');
     this._checkAchievements();
     this.notify(msg, 'win');
-    return { ok: true, amount, remaining: left, message: msg, dadSuspicion: this.dadSuspicion };
+    return { ok: true, amount, remaining: left, message: msg, bossSuspicion: this.bossSuspicion };
   }
 
   getCurrentChapter() {
@@ -6507,6 +6608,10 @@ export class GameState {
   }
 
   bookVacation(vacationId) {
+    if (this.isBossSuspicionMax()) {
+      this.notify('📞 Il Capo della Serra non firma le ferie: lavora almeno un giorno, poi parti!', 'error');
+      return { ok: false, reason: 'Sospetto del Capo al massimo' };
+    }
     if (this.isHouseboundByCrash()) {
       this.notify(
         `🚑 Sei bloccato a casa per l'incidente col Liberty 150S (${this.leaveDaysLeft}g rimasti): niente vacanze!`,
@@ -6532,6 +6637,8 @@ export class GameState {
       this.vacations.push(vacationId);
     }
 
+    let vacFerieUsed = 0;
+    let vacBossAdded = 0;
     // Salta i giorni di vacanza (aggiornando eventuali ferie/meccanico/assenza Friggitora/mercato PolpoCoin)
     for (let i = 0; i < vac.daysSkipped; i += 1) {
       // Registra saldo di fine giornata nell'Estratto Conto del Berò
@@ -6543,6 +6650,12 @@ export class GameState {
 
     this._capoCloseDay('vacation');
     this.dayNumber += 1;
+      // v5.61.0: ogni giorno lun–ven passato in vacanza (non quello del rientro) usa le ferie o alza il Sospetto
+      if (i < vac.daysSkipped - 1) {
+        const missed = this._bossVacationDay();
+        vacFerieUsed += missed.ferie;
+        vacBossAdded += missed.added;
+      }
       if (this.jeep.owned && this.jeep.mechanicDaysLeft > 0) {
         this.jeep.mechanicDaysLeft = Math.max(0, this.jeep.mechanicDaysLeft - 1);
         if (this.jeep.mechanicDaysLeft === 0) {
@@ -6581,7 +6694,9 @@ export class GameState {
     this._emit('dayChanged', { dayNumber: this.dayNumber });
     this._emit('stateChange');
     this.notify(
-      `${vac.icon} Che spettacolo ${vac.name}! Rientri al Giorno ${this.dayNumber}${isNew ? ` · ${vac.souvenir} sbloccata!` : '!'}`,
+      `${vac.icon} Che spettacolo ${vac.name}! Rientri al Giorno ${this.dayNumber}${isNew ? ` · ${vac.souvenir} sbloccata!` : '!'}${
+        vacFerieUsed ? ` 🏖️ Usati ${vacFerieUsed} ${vacFerieUsed === 1 ? 'giorno' : 'giorni'} di ferie.` : ''
+      }${vacBossAdded ? ` 📞 Sospetto del Capo +${vacBossAdded} (${this.bossSuspicion}/${BOSS_SUSPICION.max}).` : ''}`,
       'win'
     );
     this._ensureQuestBill();
@@ -7685,7 +7800,10 @@ export class GameState {
 
   chooseGiaguaro(excuseResult = null) {
     this.giaguaroCount += 1;
-    this.adjustDadSuspicion(18);
+    const streak = this.getGiaguaroStreak();
+    const bossAdded = this.adjustBossSuspicion(BOSS_SUSPICION.giaguaro + BOSS_SUSPICION.streakStep * streak);
+    this.giaguaroStreak = streak + 1;
+    this.lastGiaguaroDay = this.dayNumber;
     if (this.weekly) this.weekly.specialEvents += 1;
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
@@ -7710,7 +7828,9 @@ export class GameState {
     this.todayFlags.morningOutcome = {
       type: 'giaguaro',
       title: '🐆 MOSSA DEL GIAGUARO RIUSCITA!',
-      description: `Hai ignorato 7 sveglie di fila saltando il lavoro! Ti svegli alle 12:30 pronto per il Pranzo della Friggitora.${extraText}`,
+      description: `Hai ignorato 7 sveglie di fila saltando il lavoro! Ti svegli alle 12:30 pronto per il Pranzo della Friggitora.${extraText}${
+        bossAdded ? ` 📞 Sospetto del Capo +${bossAdded} (${this.bossSuspicion}/${BOSS_SUSPICION.max})${this.giaguaroStreak > 1 ? ` · ${this.giaguaroStreak}° di fila` : ''}.` : ''
+      }`,
     };
     this._emit('sound', 'win');
     this._saveLocal();
@@ -7756,6 +7876,7 @@ export class GameState {
    */
   applyWorkShiftOutcome(outcome, bonusFromDrive = 0, vehicle = 'bus') {
     this.markGameplayAction();
+    this._bossWorkDay(outcome);
     const effortMult = this.getEffortMultiplier();
     if (outcome === 'injury') {
       this.leaveType = 'injury';
@@ -7826,7 +7947,6 @@ export class GameState {
     const vacGain = this.questNeeds('daysOff') ? 1 : this.hasPrestige(2) ? 0.5 : 0.25;
     this.daysWorked += 1;
     this.vacationDays = Math.round(((this.vacationDays || 0) + vacGain) * 100) / 100;
-    this.adjustDadSuspicion(-22);
     this.recordActivityCategory('work');
     this.money += pay;
     this.recordLedger('work', { spent: 0, won: pay, play: true });
@@ -7856,6 +7976,9 @@ export class GameState {
   }
 
   chooseFerie() {
+    if (this.isBossSuspicionMax()) {
+      return { ok: false, message: 'Il Capo della Serra non firma le ferie: oggi si lavora.' };
+    }
     if ((this.vacationDays || 0) < 1) {
       return { ok: false, message: 'Non hai ancora 1 giorno intero di ferie maturate!' };
     }
@@ -7865,7 +7988,8 @@ export class GameState {
     this.totalWon += pay;
     this._recordIsoWeekProfit(pay);
     this.totalDaysOff += 1;
-    this.adjustDadSuspicion(-10);
+    this.adjustBossSuspicion(BOSS_SUSPICION.ferie);
+    this.giaguaroStreak = 0;
     this.markGameplayAction();
     this.dayPhase = DayPhase.HOME_LUNCH;
     this.setClockMinutes(12 * 60 + 30);
@@ -8424,13 +8548,6 @@ export class GameState {
       }
     }
 
-    // Paghetta del Babbo ogni Domenica se il sospetto è basso (<= 25)!
-    let dadGiftMsg = null;
-    if (getWeekdayIndex(this.dayNumber + 1) === 6 && (this.dadSuspicion || 0) <= 25) {
-      this.money += 35;
-      this.totalWon += 35;
-      dadGiftMsg = '👨 Il Babbo è fiero del tuo impegno: +35 € di paghetta domenicale!';
-    }
 
     // Aggiorna la quotazione giornaliera di PolpoCoin
     this._tickPolpoPriceInternal();
@@ -8501,7 +8618,7 @@ export class GameState {
         this.trackStory('serraOff');
         leaveAllowanceTxt = ` (Indennità +${formatNum(allowance)} € comunque accreditata!)`;
       } else if (!noMoraleMalus) {
-        this.adjustDadSuspicion(12);
+        this.adjustBossSuspicion(BOSS_SUSPICION.allNighter);
       }
       this.todayFlags.morningOutcome = {
         type: 'allnighter_wake',
@@ -8542,8 +8659,6 @@ export class GameState {
       this.notify(jeepRateMsg, jeepRateMsg.startsWith('⚠️') ? 'error' : 'info');
     } else if (billsMsg) {
       this.notify(billsMsg, 'error');
-    } else if (dadGiftMsg) {
-      this.notify(dadGiftMsg, 'win');
     }
     return true;
   }

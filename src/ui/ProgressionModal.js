@@ -237,28 +237,42 @@ export class ProgressionModal {
               </div>
               <span class="ach-locked">${prog.level >= 5 ? 'MAX ✓' : `${prog.intoLevel}/${prog.needed} XP`}</span>
             </div>
-            <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${prog.pct}%"></div></div>
+            ${(() => {
+              // v5.61.0: barra a 4 tacche (Lv.1→5), la tacca in corso si riempie con l'esperienza
+              const segs = [1, 2, 3, 4]
+                .map((lv) => {
+                  const w = prog.level > lv ? 100 : prog.level === lv ? prog.pct : 0;
+                  const perk = npc.perks.find((pk) => pk.lv === lv + 1);
+                  return `<div class="npc-seg ${prog.level > lv ? 'full' : prog.level === lv ? 'now' : ''}"><div style="width:${w}%"></div><span>${perk ? (prog.level > lv ? '🌟' : '🎁') : ''}Lv.${lv + 1}</span></div>`;
+                })
+                .join('');
+              const next = npc.perks.find((pk) => pk.lv > prog.level);
+              return `<div class="npc-xp-track">${segs}</div>${
+                next ? `<div class="npc-next-perk">Prossimo vantaggio a Lv.${next.lv}: ${next.text}</div>` : ''
+              }`;
+            })()}
             <div class="ch-req-list">${perksHtml}</div>
           </div>
         `;
       }).join('');
 
-      const susp = gs.dadSuspicion || 0;
-      const suspColor = susp >= 70 ? '#ef4444' : susp <= 25 ? '#2ed573' : '#f4c44e';
+      // v5.61.0: Sospetto del Capo della Serra (sparisce quando il Capo sei tu)
+      const bs = gs.getBossSuspicionStatus?.();
+      const suspColor = !bs ? '' : bs.maxed ? '#ef4444' : bs.warn ? '#f97316' : bs.value <= 30 ? '#2ed573' : '#f4c44e';
       bodyHtml = `
-        <div class="shop-item" style="flex-direction:column;align-items:stretch;gap:6px">
+        ${bs ? `<div class="shop-item" style="flex-direction:column;align-items:stretch;gap:6px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div class="shop-item-left">
-              <span class="shop-icon">👨</span>
+              <span class="shop-icon">📞</span>
               <div>
-                <div class="shop-item-title">Sospetto del Babbo</div>
-                <div class="shop-item-desc">Sale quando fai il furbo o strisci la 💳 Carta del Maffucci, scende quando vai in Serra. Tienilo basso se vuoi fare bella figura col Babbo...</div>
+                <div class="shop-item-title">Sospetto del Capo della Serra</div>
+                <div class="shop-item-desc">Sale con la Mossa del Giaguaro (di più se le fai di fila), con le vacanze nei giorni di lavoro senza ferie e con la 💳 Carta del Maffucci. Un giorno in serra lo abbassa di 50, uno di ferie di 10. Al massimo il Capo ti chiama: niente Giaguaro né vacanze finché non lavori un giorno.</div>
               </div>
             </div>
-            <strong style="color:${suspColor}">${susp}/100</strong>
+            <strong style="color:${suspColor}">${bs.value}/${bs.max}</strong>
           </div>
-          <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${susp}%;background:${suspColor}"></div></div>
-        </div>
+          <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${bs.pct}%;background:${suspColor}"></div></div>
+        </div>` : ''}
         <div class="shop-list">${npcsHtml}</div>
       `;
     } else if (this.tab === 'recipes') {

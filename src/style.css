@@ -7513,3 +7513,42 @@ button.excuse-card { cursor: pointer; }
 .meal-tab.patron-ready { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e, 0 0 12px rgba(34,197,94,0.55); color: #bbf7d0; animation: patron-ready-glow 1.6s ease-in-out infinite alternate; }
 .meal-tab.patron-ready.active { background: linear-gradient(180deg, rgba(34,197,94,0.35), rgba(21,128,61,0.35)); }
 @keyframes patron-ready-glow { from { box-shadow: 0 0 0 1px #22c55e, 0 0 6px rgba(34,197,94,0.35); } to { box-shadow: 0 0 0 1px #22c55e, 0 0 16px rgba(34,197,94,0.75); } }
+
+/* v5.61.0: Sospetto del Capo della Serra nel mattino */
+.boss-susp { border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; background: rgba(0,0,0,0.25); }
+.boss-susp-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.92rem; }
+.boss-susp-bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 7px 0 6px; }
+.boss-susp-bar > div { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+.boss-susp-note { font-size: 0.8rem; opacity: 0.85; }
+.boss-susp.calm .boss-susp-bar > div { background: #2ed573; }
+.boss-susp.mid .boss-susp-bar > div { background: #f4c44e; }
+.boss-susp.warn { border-color: rgba(249,115,22,0.6); }
+.boss-susp.warn .boss-susp-bar > div { background: #f97316; }
+.boss-susp.max { border-color: #ef4444; box-shadow: 0 0 12px rgba(239,68,68,0.35); }
+.boss-susp.max .boss-susp-bar > div { background: #ef4444; }
+.boss-susp.max strong, .boss-susp.warn strong { color: #fca5a5; }
+.decision-card.boss-maxed { opacity: 0.75; border-color: #ef4444; }
+
+/* v5.61.0: barra dell'esperienza degli NPC */
+.npc-xp-host { position: fixed; left: 14px; bottom: 150px; display: flex; flex-direction: column; gap: 8px; z-index: 9000; pointer-events: none; }
+.npc-xp-card { position: relative; display: flex; gap: 10px; align-items: center; width: 250px; padding: 9px 12px; border-radius: 14px; background: rgba(20,16,34,0.92); border: 1px solid rgba(255,213,79,0.45); box-shadow: 0 6px 20px rgba(0,0,0,0.45); color: #fff; transform: translateX(-120%); opacity: 0; transition: transform 0.35s ease, opacity 0.35s ease; }
+.npc-xp-card.show { transform: translateX(0); opacity: 1; }
+.npc-xp-icon { font-size: 1.7rem; }
+.npc-xp-main { flex: 1; min-width: 0; }
+.npc-xp-top { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; }
+.npc-xp-lv { color: #ffd54f; }
+.npc-xp-bar { height: 10px; margin: 5px 0 3px; border-radius: 6px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.npc-xp-fill { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #22c55e, #a3e635); box-shadow: 0 0 8px rgba(163,230,53,0.6); }
+.npc-xp-num { font-size: 0.72rem; opacity: 0.8; }
+.npc-xp-gain { position: absolute; right: 12px; top: -4px; font-weight: 800; color: #a3e635; text-shadow: 0 1px 3px #000; animation: npc-xp-rise 1.4s ease-out forwards; }
+@keyframes npc-xp-rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-26px); opacity: 0; } }
+.npc-xp-card.level-up { border-color: #ffd54f; animation: npc-xp-flash 0.45s ease-in-out 3; }
+.npc-xp-card.level-up .npc-xp-fill { background: linear-gradient(90deg, #f59e0b, #ffe066); }
+@keyframes npc-xp-flash { 50% { box-shadow: 0 0 22px rgba(255,213,79,0.9); background: rgba(80,60,10,0.95); } }
+@media (pointer: coarse) { .npc-xp-host { bottom: auto; top: 90px; } .npc-xp-card { width: 220px; } }
+.npc-xp-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 2px; }
+.npc-seg { position: relative; height: 18px; border-radius: 6px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.npc-seg > div { height: 100%; background: linear-gradient(90deg, #22c55e, #a3e635); }
+.npc-seg.full > div { background: linear-gradient(90deg, #f59e0b, #ffd54f); }
+.npc-seg > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
+.npc-next-perk { font-size: 0.78rem; color: #a3e635; }

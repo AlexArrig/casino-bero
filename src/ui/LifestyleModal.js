@@ -259,10 +259,18 @@ export class LifestyleModal {
         : this._tripResult
           ? `<div class="result-banner win"><div class="result-quote">${this._tripResult.trip.icon} Rientrato da ${this._tripResult.trip.place}: morale +${this._tripResult.trip.bonusPct}% per il resto della giornata!</div></div>`
           : '';
+      // v5.61.0: Sospetto del Capo della Serra
+      const bossMax = gs.isBossSuspicionMax?.();
+      const boss = gs.getBossSuspicionStatus?.();
+      const bossNote = !boss
+        ? ''
+        : bossMax
+          ? '<div class="result-banner loss"><div class="result-quote">📞 Il Capo della Serra non firma le ferie: con il Sospetto al massimo devi lavorare almeno un giorno prima di partire.</div></div>'
+          : `<div class="morning-subcard">📞 Sospetto del Capo: <strong>${boss.value}/${boss.max}</strong>. Ogni giorno da lunedì a venerdì passato via usa un giorno di ferie (ne hai ${Math.floor(gs.vacationDays || 0)}); senza ferie il Sospetto sale di 12.</div>`;
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);
         const price = gs.getScaledPrice(v.price);
-        const canBuy = gs.money >= price && !onLeave;
+        const canBuy = gs.money >= price && !onLeave && !bossMax;
         return `
           <div class="shop-item ${visited ? 'unlocked' : ''}">
             <div class="shop-item-left">
@@ -284,6 +292,7 @@ export class LifestyleModal {
         ${!tripCan.ok ? `<div class="game-note">${tripCan.reason}</div>` : onLeave ? '<div class="game-note">🤒 Sei in malattia o infortunio: la gita si può fare lo stesso… speriamo che l’INPS non passi proprio oggi!</div>' : ''}
         <div class="shop-list">${tripsHtml}</div>
         <div class="shop-section-title">✈️ Viaggi possibili (sbloccano Souvenir 3D in Camera!)</div>
+        ${bossNote}
         ${onLeave ? `<div class="morning-subcard">🤒 Sei in ${gs.leaveType === 'sick' ? 'malattia' : 'infortunio'}: le Vacanze da Sogno restano chiuse finché non torni in serra. Le gite in giornata si possono fare (a tuo rischio).</div>` : ''}
         <div class="shop-list">${vacHtml}</div>
       `;
