@@ -152,14 +152,35 @@ export class PokerModal {
     return 'auto';
   }
 
-  autoReady() {
-    if (!this.engine || !this.engine.handOver || !this._celebratedHand) return false;
+  /** Tavoli della lobby (v5.62.1: l'autoplay si accende già nella lobby e ti siede al tavolo scelto). */
+  autoTables() {
+    const money = this.gameState.money;
+    return this.royal ? [this._royalTable(money)] : pokerTables(this.gameState.getGameBetPresets(), money);
+  }
+
+  autoStake(tableIdx = 0) {
+    if (this.engine) return Math.max(this.engine.bigBlind, Math.round(this.engine.buyIn / 10));
+    const tables = this.autoTables();
+    const t = tables[Math.max(0, Math.min(tables.length - 1, tableIdx || 0))];
+    return t ? Math.max(t.bb, Math.round(t.buyIn / 10)) : 0;
+  }
+
+  _autoJoinBtn(tableIdx = 0) {
+    const tables = this.autoTables();
+    const t = tables[Math.max(0, Math.min(tables.length - 1, tableIdx || 0))];
+    const btn = t && this.root?.querySelector(`[data-join="${t.id}"]`);
+    return btn && !btn.disabled ? btn : null;
+  }
+
+  autoReady(tableIdx) {
+    if (!this.engine) return Boolean(this._autoJoinBtn(tableIdx));
+    if (!this.engine.handOver || !this._celebratedHand) return false;
     const btn = this.root?.querySelector('[data-action="next-hand"]');
     return Boolean(btn && !btn.disabled);
   }
 
-  autoPlay() {
-    const btn = this.root?.querySelector('[data-action="next-hand"]');
+  autoPlay(tableIdx) {
+    const btn = this.engine ? this.root?.querySelector('[data-action="next-hand"]') : this._autoJoinBtn(tableIdx);
     if (!btn || btn.disabled) return false;
     btn.click();
     return true;

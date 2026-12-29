@@ -1065,11 +1065,15 @@ async function bootstrap() {
       id = 'slot';
       label = '🎰 Slot Friggitora';
       stake = () => m._validStake();
-    } else if (open(pokerModal) && pokerModal.engine) {
+    } else if (open(pokerModal) && !pokerModal._showRecords) {
       m = pokerModal;
       id = 'poker';
       label = '♠️ BeròStars Poker';
-      stake = () => Math.max(m.engine.bigBlind, Math.round(m.engine.buyIn / 10));
+      stake = (opt) => m.autoStake(opt);
+      if (!m.engine) {
+        const tables = m.autoTables();
+        if (tables.length > 1) option = { label: 'Tavolo', values: tables.map((_, i) => i), labels: tables.map((t) => t.name.replace('Tavolo ', '')), def: 0 };
+      }
     } else if (open(consoleGameModal) && consoleGameModal.consoleId === 'aviator') {
       m = consoleGameModal;
       id = 'aviator';
@@ -1098,7 +1102,7 @@ async function bootstrap() {
       root: m.root,
       stake,
       option,
-      ready: () => m.autoReady(),
+      ready: (opt) => m.autoReady(opt),
       play: (opt) => m.autoPlay(opt),
       busy: () => m.autoBusy(),
       step: m.autoStep ? (opt) => m.autoStep(opt) : null,
@@ -1106,7 +1110,7 @@ async function bootstrap() {
       canStart: () => {
         if (gameState.isJuventusMatchActive?.()) return 'C’è la partita della Juve.';
         if (gameState.dayPhase === 'MORNING') return 'Prima finisci la mattina.';
-        if (id === 'poker' && !(m.engine?.getHuman().stack > 0)) return 'Fiches finite: torna alla cassa.';
+        if (id === 'poker' && m.engine && !(m.engine.getHuman().stack > 0)) return 'Fiches finite: torna alla cassa.';
         return m.canAutoStart?.() || null;
       },
       onStart: () => m.autoStart?.(),

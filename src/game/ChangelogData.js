@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.62.0';
+export const APP_VERSION = '5.62.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.62.0',
+    version: '5.62.1',
     tag: 'ATTUALE',
+    title: '🤖 Autoplay sistemato in ogni gioco',
+    changes: [
+      '🔧 Dadi, Plinko e Corsa dei Mezzi: la Raffica ora parte e riparte da sola. Una Briscola lasciata a metà bloccava gli altri giochi del bar.',
+      '🔁 Freccette, Padella Bomba, Calcio Balilla e Briscola giocano da sole dall’inizio alla fine: niente più "Rigioca" da premere con l’autoplay acceso.',
+      '♠️ Poker: il pulsante 🤖 Auto c’è già nella lobby. Scegli il tavolo nel pannello e il bot si siede e gioca le mani da solo.',
+      '☑️ Nuova spunta "Fermati con un colpaccio": di base è spenta, quindi l’autoplay non si ferma per una vincita grossa.',
+      '📐 Il pulsante dell’autoplay resta fermo accanto al Saldo: la scheda della Roulette non salta più su e giù.',
+    ],
+  },
+  {
+    version: '5.62.0',
     title: '🤖 Gioco automatico e ⚡ Raffica su tutti i giochi',
     changes: [
       '🤖 Briscola, Calcio Balilla, Freccette, Poker, Blackjack, Padella Bomba e Torre di Bancali hanno il pulsante "🤖 Auto" nell’intestazione: un bot gioca al posto tuo come un giocatore medio, un po’ meno bravo di chi gioca bene a mano.',

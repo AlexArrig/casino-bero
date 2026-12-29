@@ -7571,3 +7571,6 @@ button.excuse-card { cursor: pointer; }
 .autoplay-panel .ap-down { color: #f87171; }
 .autoplay-panel .ap-why { color: #fde68a; font-size: 0.85em; }
 @media (pointer: coarse) { .autoplay-panel { top: auto; bottom: 12px; right: 12px; } }
+.autoplay-panel .ap-check { display: flex; align-items: center; gap: 8px; font-size: 0.86em; cursor: pointer; }
+.autoplay-panel .ap-check input { width: 18px; height: 18px; accent-color: #facc15; }
+.autoplay-btn { min-width: 92px; text-align: center; }

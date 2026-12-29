@@ -403,16 +403,21 @@ export class BarGamesModal {
     if (this._foosballEngine) this._foosballEngine.autoPilot = null;
   }
 
+  /**
+   * Partita in corso nel gioco aperto. v5.62.1: guarda solo il gioco aperto (prima una Briscola
+   * lasciata a metà teneva "occupati" anche Dadi, Plinko, Corsa e gli altri, e bloccava l'autoplay).
+   */
   _isBusy() {
-    return Boolean(
-      this._mines.active ||
-        this._plinko.balls.length > 0 ||
-        this._briscola.active ||
-        this._race.running ||
-        this._dice.rolling ||
-        this._foosball.active ||
-        this._darts.active
-    );
+    switch (this.gameType) {
+      case 'mines': return Boolean(this._mines.active);
+      case 'plinko': return this._plinko.balls.length > 0;
+      case 'briscola': return Boolean(this._briscola.active);
+      case 'race': return Boolean(this._race.running);
+      case 'dice': return Boolean(this._dice.rolling);
+      case 'foosball': return Boolean(this._foosball.active);
+      case 'darts': return Boolean(this._darts.active);
+      default: return false;
+    }
   }
 
   _sleepyHtml() {

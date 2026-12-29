@@ -53,6 +53,13 @@ export class AutoPlay {
       if (this.run) this._bigWin = true;
     });
     this._timer = setInterval(() => this._tick(), 120);
+    // v5.62.1: le schermate dei giochi si ridisegnano spesso; il pulsante torna subito al suo posto
+    // (prima spariva per un attimo e la scheda saltava su e giù).
+    this._observer = new MutationObserver(() => {
+      const g = this.resolveGame();
+      if (g) this._ensureButton(g);
+    });
+    this._observer.observe(document.body, { childList: true, subtree: true });
   }
 
   isRunning() {
@@ -99,7 +106,7 @@ export class AutoPlay {
 
   // --- pannello ----------------------------------------------------------------
   _gamePrefs(id) {
-    return { rounds: 10, loss: 10, opt: null, ...(this.prefs[id] || {}) };
+    return { rounds: 10, loss: 10, opt: null, stopBig: false, ...(this.prefs[id] || {}) };
   }
 
   _renderPanel(game) {
@@ -129,11 +136,11 @@ export class AutoPlay {
       return;
     }
     const p = this._gamePrefs(game.id);
-    const stake = game.stake();
-    const reason = game.canStart?.() || null;
-    const chip = (key, v, label, on) => `<button type="button" class="stake-btn ${on ? 'active' : ''}" data-ap="${key}" data-v="${v}">${label}</button>`;
     const opt = game.option;
     const optVal = opt ? (opt.values.includes(p.opt) ? p.opt : opt.def) : null;
+    const stake = game.stake(optVal);
+    const reason = game.canStart?.() || null;
+    const chip = (key, v, label, on) => `<button type="button" class="stake-btn ${on ? 'active' : ''}" data-ap="${key}" data-v="${v}">${label}</button>`;
     this.panel.className = 'autoplay-panel';
     this.panel.innerHTML = `
       <div class="ap-row"><strong>${game.kind === 'auto' ? '🤖 Gioco automatico' : '⚡ Raffica'} · ${game.label}</strong></div>
@@ -153,7 +160,8 @@ export class AutoPlay {
               .join('')}</div>`
           : ''
       }
-      <div class="ap-note">Puntata: <strong>${formatNum(stake)} €</strong>${p.loss ? ` · ti fermi sotto i −${formatNum(stake * p.loss)} €` : ''}. Si ferma anche con un colpaccio o quando è ora di dormire.</div>
+      <label class="ap-check"><input type="checkbox" data-ap="big" ${p.stopBig ? 'checked' : ''}> Fermati con un colpaccio</label>
+      <div class="ap-note">Puntata: <strong>${formatNum(stake)} €</strong>${p.loss ? ` · ti fermi sotto i −${formatNum(stake * p.loss)} €` : ''}. Si ferma anche quando è ora di dormire o finisce il saldo.</div>
       ${reason ? `<div class="ap-note ap-down">${reason}</div>` : ''}
       <div class="ap-actions">
         <button type="button" class="btn-primary" data-ap="start" ${reason || !(stake > 0) ? 'disabled' : ''}>${game.kind === 'auto' ? '🤖 Gioca da solo' : '⚡ Via la Raffica'}</button>
@@ -180,6 +188,7 @@ export class AutoPlay {
     const p = this._gamePrefs(game.id);
     if (act === 'rounds' || act === 'loss') p[act] = Number(el.dataset.v);
     if (act === 'opt') p.opt = Number(el.dataset.v);
+    if (act === 'big') p.stopBig = Boolean(el.checked);
     this.prefs[game.id] = p;
     writePrefs(this.prefs);
     if (act === 'start') {
@@ -199,12 +208,13 @@ export class AutoPlay {
     this.menuFor = null;
     this.summary = null;
     this._bigWin = false;
-    const stake = game.stake();
+    const stake = game.stake(opt);
     this.run = {
       game,
       id: game.id,
       rounds: p.rounds,
       lossLimit: p.loss ? p.loss * stake : 0,
+      stopBig: Boolean(p.stopBig),
       opt,
       done: 0,
       inRound: false,
@@ -278,17 +288,19 @@ export class AutoPlay {
     const lost = r.startWealth - this._wealth(game);
     if (r.done >= r.rounds) return this._stop('Partite finite');
     if (r.lossLimit && lost >= r.lossLimit) return this._stop('Raggiunto il limite di perdita');
-    if (this._bigWin) return this._stop('Colpaccio! Mi fermo per fartelo vedere');
+    if (this._bigWin && r.stopBig) return this._stop('Colpaccio! Mi fermo per fartelo vedere');
+    this._bigWin = false;
     if (this.gameState.isSleepyTime?.()) return this._stop('È ora di dormire');
     if (now < r.nextAt) return;
-    if (!game.ready()) {
+    if (!game.ready(r.opt)) {
       // Pulsante per giocare spento troppo a lungo (saldo, sonno, gioco cambiato): si ferma.
       r.notReadySince = r.notReadySince || now;
       if (now - r.notReadySince > 5000) this._stop('Il gioco non si può più giocare adesso');
       return;
     }
     r.notReadySince = 0;
-    if (!(game.stake() > 0) || (this.gameState.money < game.stake() && !game.wealth)) return this._stop('Saldo finito');
+    const stakeNow = game.stake(r.opt);
+    if (!(stakeNow > 0) || (this.gameState.money < stakeNow && !game.wealth)) return this._stop('Saldo finito');
     const reason = game.canStart?.();
     if (reason) return this._stop(reason);
     let ok = false;
