@@ -557,6 +557,7 @@ body {
   backdrop-filter: blur(6px);
   pointer-events: auto;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .overlay-card {
@@ -1082,6 +1083,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -5814,7 +5816,39 @@ body.mobile-ui .hud-topbar {
 
 body.mobile-ui .hud-left-stack {
   gap: 5px;
-  max-width: 62vw;
+  max-width: 52vw;
+  min-width: 0;
+}
+
+body.mobile-ui .hud-right {
+  min-width: 0;
+  max-width: 58vw;
+}
+
+body.mobile-ui .hud-right-row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+body.mobile-ui .hud-quick-btn.emote .hud-btn-label,
+body.mobile-ui .hud-quick-btn.chat .hud-btn-label,
+body.mobile-ui .hud-quick-btn.sleep .hud-btn-label {
+  display: none;
+}
+
+body.mobile-ui .hud-quick-btn.emote,
+body.mobile-ui .hud-quick-btn.chat,
+body.mobile-ui .hud-quick-btn.sleep {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+body.mobile-ui .online-badge {
+  padding: 4px 8px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 body.mobile-ui .chips-card {
@@ -5877,6 +5911,13 @@ body.mobile-ui .discord-hud-pill,
 body.mobile-ui .quest-hud-panel {
   max-width: 240px;
   font-size: 11.5px;
+}
+
+body.mobile-ui .todo-hud-panel,
+body.mobile-ui .quest-hud-panel {
+  max-height: calc((100dvh - 150px) / var(--ui-scale));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 body.mobile-ui .touch-joystick-zone {
@@ -6798,15 +6839,31 @@ body.mobile-ui .chat-log {
   .shop-tabs .meal-tab {
     flex-direction: column;
     gap: 1px;
-    font-size: 9.5px;
+    font-size: 8.8px;
     padding: 5px 1px;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .shop-tabs .shop-tab-icon {
     font-size: 15px;
   }
   .shop-row-btns {
     flex-direction: column;
+  }
+  .shop-item {
+    gap: 8px;
+    padding: 9px 10px;
+  }
+  .shop-item-title {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .shop-row .shop-buy-btn {
+    padding: 7px 8px;
+    font-size: 11.5px;
+    max-width: 112px;
+    text-align: center;
   }
 }
 
@@ -7632,7 +7689,13 @@ button.excuse-card { cursor: pointer; }
 
 /* 📅 Oggi: Calendario e sfide del giorno (v5.64.0) */
 .daily-sheet .daily-tabs { width: auto; margin: 0 16px 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.daily-sheet .daily-tabs .stake-btn { min-width: 0; padding: 8px 4px; font-size: 0.82rem; white-space: normal; line-height: 1.2; }
+.daily-sheet .daily-tabs .stake-btn { min-width: 0; padding: 8px 4px; font-size: 0.82rem; white-space: normal; line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: 4px; }
+@media (max-width: 520px) {
+  .daily-sheet .daily-tabs { margin: 0 10px 6px; gap: 4px; }
+  .daily-sheet .daily-tabs .stake-btn { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 0.68rem; }
+  .daily-sheet .daily-tabs .daily-tab-ic { font-size: 1rem; line-height: 1; }
+  .daily-sheet .daily-tabs .daily-tab-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-top: 8px; }
 .cal-cell { position: relative; border-radius: 10px; padding: 6px 4px 7px; text-align: center; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); min-height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; }
 .cal-day { font-size: 0.66rem; opacity: 0.65; font-weight: 700; }
@@ -7799,8 +7862,8 @@ button.excuse-card { cursor: pointer; }
 .morning-chip.info { border-color: rgba(56, 232, 255, 0.4); background: rgba(56, 232, 255, 0.1); }
 .morning-chip.open { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.55); }
 .morning-chip-detail { margin-top: -4px; padding: 8px 11px; border-radius: 12px; font-size: 0.82rem; line-height: 1.35; color: rgba(241, 234, 255, 0.9); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
-.bed-btn { position: relative; }
-.bed-btn-bonus { position: absolute; top: 6px; right: 8px; font-size: 0.72rem; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); border-radius: 8px; padding: 1px 6px; }
+.bed-btn { position: relative; padding-top: 22px; }
+.bed-btn-bonus { position: absolute; top: 5px; right: 6px; font-size: 0.7rem; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); border-radius: 8px; padding: 1px 6px; }
 .bed-btn:disabled .bed-btn-bonus { opacity: 0.5; }
 
 /* === v5.69.0: Schedina della Serie A === */
@@ -7995,3 +8058,109 @@ button.excuse-card { cursor: pointer; }
 .friend-delta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
 .friend-delta span { font-weight: 800; color: var(--gold); background: rgba(244, 196, 78, 0.12); border-radius: 999px; padding: 3px 10px; }
 .friend-sheet .btn-primary { width: 100%; }
+
+/* === v5.76.1: Fix mobile portrait, landscape e modali stretti === */
+@media (max-width: 640px) {
+  .hud-left-stack {
+    min-width: 0;
+    max-width: 52vw;
+  }
+  .hud-right {
+    min-width: 0;
+    max-width: 60vw;
+  }
+  .hud-right-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+  .pointer-lock-hint {
+    top: auto;
+    bottom: calc(16px + var(--safe-bottom));
+    padding: 7px 12px;
+    font-size: 11.5px;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  body.desktop-ui .hud-topbar,
+  body.desktop-ui .modal-sheet,
+  body.desktop-ui .overlay-card {
+    zoom: min(var(--ui-scale), 0.92);
+  }
+  .overlay-card {
+    width: min(460px, calc((100vw - 24px) / min(var(--ui-scale), 0.92)));
+    padding: 18px 14px;
+    box-sizing: border-box;
+  }
+  .overlay-title {
+    font-size: 26px;
+  }
+  .overlay-subtitle {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .controls-grid {
+    margin-bottom: 14px;
+  }
+  .hud-quick-btn.emote .hud-btn-label,
+  .hud-quick-btn.chat .hud-btn-label,
+  .hud-quick-btn.sleep .hud-btn-label {
+    display: none;
+  }
+  .hud-quick-btn.emote,
+  .hud-quick-btn.chat,
+  .hud-quick-btn.sleep {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .hud-quick-btn.phone {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .hud-icon-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+  .online-badge {
+    padding: 4px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .pu-chip {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .pu-name {
+    white-space: normal;
+    line-height: 1.15;
+    font-size: 11px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+
+@media (max-height: 520px) {
+  .todo-hud-panel,
+  .quest-hud-panel {
+    max-height: calc((100dvh - 120px) / var(--ui-scale));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .pointer-lock-hint {
+    top: auto;
+    bottom: calc(14px + var(--safe-bottom));
+    padding: 6px 12px;
+    font-size: 11.5px;
+  }
+  .desktop-hint {
+    display: none;
+  }
+}

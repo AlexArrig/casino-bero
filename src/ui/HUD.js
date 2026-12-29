@@ -71,17 +71,17 @@ export class HUD {
           <div class="hud-right-row">
             <div class="hud-pill online-badge hidden" data-ref="onlineBadge">🟢 1 online</div>
             <button type="button" class="hud-quick-btn emote hidden" data-ref="emoteToggleBtn" aria-label="Emote 3D">
-              😄 Emote
+              <span class="hud-btn-ic">😄</span><span class="hud-btn-label">Emote</span>
             </button>
             <button type="button" class="hud-quick-btn chat hidden" data-ref="chatToggleBtn" aria-label="Chat della stanza">
-              💬 Chat
+              <span class="hud-btn-ic">💬</span><span class="hud-btn-label">Chat</span>
             </button>
             <div class="hud-pill fps-badge hidden" data-ref="fps">60 FPS</div>
             <button type="button" class="hud-quick-btn sleep hidden" data-ref="quickSleepBtn" aria-label="Vai a dormire">
-              🌙 Dormi
+              <span class="hud-btn-ic">🌙</span><span class="hud-btn-label">Dormi</span>
             </button>
             <button type="button" class="hud-quick-btn phone hidden" data-ref="phoneBtn" aria-label="Smartphone del Berò">
-              📱 Telefono
+              <span class="hud-btn-ic">📱</span><span class="hud-btn-label">Telefono</span>
               <span class="phone-dot hidden" data-ref="phoneDot"></span>
             </button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>

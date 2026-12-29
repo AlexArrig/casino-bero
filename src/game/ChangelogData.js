@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.76.0';
+export const APP_VERSION = '5.76.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.76.0',
+    version: '5.76.1',
     tag: 'ATTUALE',
+    title: '📱 Interfaccia mobile sistemata',
+    changes: [
+      '📱 In verticale la barra in alto a destra ora va a capo in modo ordinato e compatta Emote, Chat e Dormi a icona: Telefono, Pausa e Radar non escono più fuori schermo.',
+      '↔️ In orizzontale su smartphone, Da Fare e Quest Log scorrono all’interno senza tagliarsi sotto lo schermo.',
+      '🛠️ Sistemati i tab stretti di Oggi ("Calendario") e Negozio ("Consumabili"), la sovrapposizione dei prezzi sulle card lunghe del Negozio, i boost leggibili su 2 righe nei pasti e lo spazio del badge +% sotto le coperte.',
+      '🖥️ Niente più sovrapposizione del banner del mouse sull’HUD nelle finestre strette o basse.',
+    ],
+  },
+  {
+    version: '5.76.0',
     title: '💶 Tutto scala con Prestigio e Ascensione',
     changes: [
       '👨 Il Babbo non dà più 65 € fissi: il premio per il finto sonno e la multa quando ti becca crescono con Prestigio e Ascensione.',

@@ -6,10 +6,10 @@ import { getVipTitleById } from '../game/MoneySinkCatalog.js';
  * (titolo, pioggia delle vincite, fiammella, cornice del Saldo, Hoverboard).
  */
 const TABS = [
-  ['calendar', '📅 Calendario'],
-  ['challenges', '🎯 Sfide'],
-  ['shop', '🎟️ Banco'],
-  ['style', '🎨 Stile'],
+  ['calendar', '📅', 'Calendario'],
+  ['challenges', '🎯', 'Sfide'],
+  ['shop', '🎟️', 'Banco'],
+  ['style', '🎨', 'Stile'],
 ];
 
 const STYLE_DEFAULTS = {
@@ -235,8 +235,8 @@ export class DailyModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
         <div class="stake-row daily-tabs">${TABS.map(
-          ([id, label]) =>
-            `<button type="button" class="stake-btn ${this.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}">${label}${id === 'calendar' && st.canClaim ? ' 🎁' : ''}</button>`
+          ([id, icon, label]) =>
+            `<button type="button" class="stake-btn ${this.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}"><span class="daily-tab-ic">${icon}</span><span class="daily-tab-lbl">${label}${id === 'calendar' && st.canClaim ? ' 🎁' : ''}</span></button>`
         ).join('')}</div>
         <div class="modal-body">${body}</div>
       </div>`;
