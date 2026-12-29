@@ -83,6 +83,10 @@ const plays = (game, label, base, opts) => counter(`plays_${game}`, label, base,
 const WEEKLY = { scaled: false };
 /** Azioni contate dalla storia (vedi STORY_HOOKS in GameState). */
 const story = (key, label, base, opts) => counter(`story_${key}`, label, base, (gs) => gs.getStoryStat(key), opts);
+// v5.73.3: le Sfide del giorno seguono la data vera, il contatore del giro si azzera col Prestigio.
+// Contano anche quelle già completate oggi, così un Prestigio a metà giornata non blocca la missione.
+const dailyChallenges = (label, base) =>
+  counter('story_weekly', label, base, (gs) => Math.max(gs.getStoryStat('weekly'), gs.getDailyChallengesDoneToday?.() || 0), WEEKLY);
 // Bollette: con l'Esenzione Totale del Patron non arrivano più, quindi il requisito è già fatto.
 const bills = (label, base) =>
   counter('story_bill', label, base, (gs) => (gs.hasPatronTalent?.('tax_exempt') ? Infinity : gs.getStoryStat('bill')));
@@ -445,7 +449,7 @@ const LEGACY_ACTS = [
         reqs: [
           story('triplete', 'Fai il Triplete (tutti i pasti indovinati in un giorno) {n} volte', 1),
           plays('slots', 'Fai {n} giri alla Slot Friggitora', 20),
-          story('weekly', 'Completa {n} Sfide del giorno', 2, WEEKLY),
+          dailyChallenges('Completa {n} Sfide del giorno', 2),
         ],
       },
       {
@@ -604,7 +608,7 @@ const LEGACY_ACTS = [
         rewardEuro: 7000,
         unlockText: 'Le Sfide Settimanali non fanno più paura.',
         story: 'Una settimana senza sbavature: sfide, bollette e un piatto dopo l’altro.',
-        reqs: [story('weekly', 'Completa {n} Sfide del giorno', 3, WEEKLY), bills('Paga {n} bollette', 3), days(8)],
+        reqs: [dailyChallenges('Completa {n} Sfide del giorno', 3), bills('Paga {n} bollette', 3), days(8)],
       },
       {
         name: 'Il Banco',

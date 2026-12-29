@@ -1,9 +1,16 @@
-export const APP_VERSION = '5.73.2';
+export const APP_VERSION = '5.73.3';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.73.2',
+    version: '5.73.3',
     tag: 'ATTUALE',
+    title: '🎯 Missione delle Sfide del giorno sbloccata',
+    changes: [
+      '🩹 "Completa N Sfide del giorno" (Atto 3 e Atto 4) conta anche le sfide che hai già completato oggi: prima, salendo di Prestigio dopo averle fatte, il contatore ripartiva da 0 e le sfide nuove arrivavano solo il giorno dopo.',
+    ],
+  },
+  {
+    version: '5.73.2',
     title: '🧶 Tappeti tutti dello stesso colore, senza sfarfallii',
     changes: [
       '🎨 Tutti i tappeti della casa hanno lo stesso colore: passatoie di Cucina e Sala Giochi, tappeto del Tabellone, tappeti dell’Ala Reale e tappeto della Camera. Il colore cambia col tema della casa dell’Ascensione, come prima.',

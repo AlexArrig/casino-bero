@@ -259,6 +259,12 @@ export const dailyMethods = {
     return credited;
   },
 
+  /** v5.73.3: sfide del giorno già completate oggi (data vera), per le missioni del giro. */
+  getDailyChallengesDoneToday() {
+    const d = this._dailyEnsure();
+    return d.ch.filter((c) => c.done).length;
+  },
+
   /** Avanza le sfide: fn(c) restituisce il nuovo progresso o null se non riguarda quella sfida. */
   _dailyBump(fn) {
     const d = this._dailyEnsure();
