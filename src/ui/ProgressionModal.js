@@ -160,8 +160,9 @@ export class ProgressionModal {
           <div class="shop-item-left">
             <span class="shop-icon">${fr.icon}</span>
             <div>
-              <div class="shop-item-title">${fr.name} <span class="shop-bonus">Lv.${p.level}/5</span></div>
+              <div class="shop-item-title">${fr.name}${fr.useNickname && fr.realName && fr.realName !== fr.name ? ` <small style="opacity:.65;font-weight:600">(${fr.realName})</small>` : ''} <span class="shop-bonus">Lv.${p.level}/5</span></div>
               <div class="shop-item-desc">${fr.role} · ${p.title}</div>
+              ${fr.trait ? `<div class="shop-item-desc" style="color:#fde68a;margin-top:3px">✨ ${fr.trait}</div>` : ''}
             </div>
           </div>
           <span class="ach-locked">${p.level >= 5 ? 'MAX ✓' : `${p.intoLevel}/${p.needed} XP`}</span>

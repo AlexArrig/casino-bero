@@ -339,30 +339,42 @@ export function addFriendExtras(model, id, look = {}) {
       break;
     }
     case 'guiscardo': {
-      // Naso rosso, parrucca arcobaleno, papillon a pois e scarpe giganti.
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), glow(0xef4444, 0.5));
-      nose.position.set(0, -0.02, 0.21);
-      head.add(nose);
-      [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0xa855f7].forEach((col, i) => {
-        for (const sx of [-1, 1]) {
-          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M(col));
-          puff.position.set(sx * (0.2 + (i % 2) * 0.04), 0.12 - i * 0.03, -0.05 + (i % 3) * 0.05);
-          head.add(puff);
-        }
+      // Dipendente McDonald's (v5.79.0): cappellino rosso/nero con la M gialla, targhetta e sacchetto del Mc.
+      const mcRed = M(0xb91c1c);
+      const mcDark = M(0x1f2937);
+      head.add(
+        box(0.41, 0.13, 0.41, mcDark, 0, 0.19, 0),
+        box(0.38, 0.028, 0.22, mcRed, 0, 0.135, 0.24)
+      );
+      const mTex = canvasTex(64, 64, (g) => {
+        g.fillStyle = '#1f2937';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#facc15';
+        g.font = 'bold 48px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('M', 32, 36);
       });
-      const tie = new THREE.Group();
-      const tieM = M(0xfacc15);
-      tie.add(box(0.12, 0.09, 0.03, tieM, -0.07, 0, 0), box(0.12, 0.09, 0.03, tieM, 0.07, 0, 0), box(0.04, 0.05, 0.035, M(0xdc2626), 0, 0, 0));
-      tie.position.set(0, 1.3, 0.16);
-      body.add(tie);
-      for (const leg of [av.leftLeg, av.rightLeg]) {
-        const shoe = leg.children.find((ch) => ch.geometry?.parameters?.depth === 0.3);
-        if (shoe) {
-          shoe.scale.set(1.3, 1.2, 1.7);
-          shoe.position.z = 0.14;
-          shoe.material = M(0xdc2626);
-        }
-      }
+      const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.12), new THREE.MeshStandardMaterial({ map: mTex }));
+      logo.position.set(0, 0.2, 0.21);
+      head.add(logo);
+      // Targhetta gialla sulla polo rossa
+      body.add(box(0.12, 0.06, 0.015, M(0xfacc15), 0.12, 1.18, 0.15));
+      // Sacchetto di carta McDonald's in mano
+      const bagTex = canvasTex(64, 64, (g) => {
+        g.fillStyle = '#c29b61';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#dc2626';
+        g.fillRect(0, 0, 64, 14);
+        g.fillStyle = '#facc15';
+        g.font = 'bold 34px sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('M', 32, 40);
+      });
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.1), new THREE.MeshStandardMaterial({ map: bagTex, roughness: 0.8 }));
+      hand(armL, bag, 0.06);
+      ticks.push(floaters(body, (i) => emojiSprite(i % 2 ? '🍔' : '🍟', 0.2), 3, { y0: 1.9, rise: 0.55, period: 2.6 }));
       break;
     }
     case 'giordano': {

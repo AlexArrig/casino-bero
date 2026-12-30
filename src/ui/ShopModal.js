@@ -5,6 +5,7 @@ import {
   CYCLIST_STANCE_POWERUP,
   GAMBLING_PITY_PERK,
   JEEP_AVENGER,
+  KONG_STRONG,
   LIBERTY_150S,
   POWERUPS,
   ROOM_UPGRADES,
@@ -84,14 +85,36 @@ export class ShopModal {
 
     // 🧭 Primo giorno guidato (v5.65.0): il primo potenziamento è offerto dalla casa.
     const guideFree = Boolean(gs.guide?.shopFree && gs.isGuideStep?.('shop'));
+    const walterSale = Boolean(gs.todayFlags?.friendFx?.walterDiscount || gs.isFriendInHouse?.('walter'));
     for (const pu of POWERUPS) {
+      const puPrice = guideFree ? 0 : gs.getPowerUpPrice(pu.price);
       items.push({
         key: `pu-${pu.id}`, tab: 'consumables', icon: pu.icon, name: pu.name,
-        bonus: `In tasca: ${gs.inventory[pu.id] || 0}`, desc: pu.description,
-        price: guideFree ? 0 : scaled(pu.price), owned: false, action: 'buy-pu', id: pu.id, consumable: true,
+        bonus: `In tasca: ${gs.inventory[pu.id] || 0}${walterSale && !guideFree ? ' · -20% LIDL!' : ''}`, desc: pu.description,
+        price: puPrice, owned: false, action: 'buy-pu', id: pu.id, consumable: true,
         freeLabel: guideFree ? '🎁 Gratis' : '',
       });
     }
+
+    // 🥫 Kong Strong (v5.79.0): sbloccato al Lv.2 di Walter (LIDL), bevibile anche dal Minifrigo in Camera!
+    const kongUnlocked = Boolean(gs.hasKongStrongUnlocked?.());
+    const kongQty = gs.inventory.kongStrong || 0;
+    const kongPrice = gs.getKongStrongPrice?.() || scaled(KONG_STRONG.price);
+    const kongActive = Boolean(gs.todayFlags?.kongStrongActive);
+    items.push({
+      key: 'pu-kongStrong', tab: 'consumables', icon: KONG_STRONG.icon, name: KONG_STRONG.name,
+      bonus: kongActive ? '⚡ ATTIVA (+25% vel.)' : `In tasca: ${kongQty}${walterSale ? ' · -20% LIDL!' : ''}`,
+      desc: KONG_STRONG.description,
+      price: kongPrice, owned: false, action: 'buy-kong', consumable: true,
+      locked: !kongUnlocked,
+      note: !kongUnlocked ? '🔒 Sblocca con Walter (LIDL) Lv.2' : '',
+      buttons: kongUnlocked && kongQty > 0 && !kongActive
+        ? `<div class="shop-row-btns">
+            <button type="button" class="shop-buy-btn play" data-action="drink-kong">⚡ Bevi</button>
+            <button type="button" class="shop-buy-btn" data-action="buy-kong" ${gs.money >= kongPrice ? '' : 'disabled'}>${formatNum(kongPrice)} €</button>
+          </div>`
+        : null,
+    });
 
     const perks = [
       [GAMBLING_PITY_PERK, gs.hasPityPerk, 'buy-pity', scaled(GAMBLING_PITY_PERK.price), 'Gioco più clemente', 0],
@@ -438,6 +461,8 @@ export class ShopModal {
           case 'buy-console': return buy(() => gs.buyConsole(btn.dataset.id));
           case 'buy-upgrade': return buy(() => gs.buyRoomUpgrade(btn.dataset.id));
           case 'buy-pu': return buy(() => gs.buyPowerUp(btn.dataset.id));
+          case 'buy-kong': return buy(() => gs.buyKongStrong());
+          case 'drink-kong': return buy(() => gs.drinkKongStrong({ fromFridge: false }));
           case 'buy-trophy': return buy(() => gs.buyTrophy(btn.dataset.id));
           case 'buy-endgame': return buy(() => gs.buyEndgameUpgrade(btn.dataset.id));
           case 'buy-patron-mega': return buy(() => gs.buyPatronMegaItem(btn.dataset.id));

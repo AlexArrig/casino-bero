@@ -1,9 +1,23 @@
-export const APP_VERSION = '5.78.2';
+export const APP_VERSION = '5.79.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.78.2',
+    version: '5.79.0',
     tag: 'ATTUALE',
+    title: '🤝 Sviluppo personaggi: tutti i 20 amici ora hanno poteri unici!',
+    changes: [
+      '🏷️ Sistema soprannomi sugli amici: Maurizio ora si mostra come "Il Mauro", Adriano come "Flanker", Marco come "Marcino", Matteo come "Il Panta" (insieme a "Il Billy" e "Il Cocco"). Nella scheda NPC vedi anche nome vero e tratto unico di ognuno.',
+      '🍔 Guiscardo è diventato un Dipendente del McDonald’s (nuovo look 3D con cappellino M gialla, targhetta e sacchetto del Mc, nuove scene, nuove carte e 2 Power-Up gratis dagli avanzi di fine turno).',
+      '🥦 Sonia: finché è in casa, il menù di Pranzo, Merenda e Cena si trasforma temporaneamente in 5 piatti vegani con la scritta "La Sonia dice di provare questi piatti" (sempre con Verdurine al forno e Pasta al Pomodoro) e qualunque scelta vince!',
+      '🛋️ Tommaso — Abuso di divano: dopo la visita resta accampato sul tuo divano in Cucina per i 2 giorni successivi a non fare niente! Ogni giorno puoi interagirci dal divano (o dal Da Fare) per mandarlo via o fare niente con lui.',
+      '🥫 Walter & Kong Strong (LIDL): sconto −20% sui Consumabili; dal Lv.2 sblocca il nuovo consumabile Kong Strong! Puoi prenderla dal Minifrigo 3D in Camera (o comprarne altre in Negozio) per avere +25% di velocità addizionale per tutto il resto della giornata.',
+      '♠️ Il Cocco: quando è in casa siede sempre al tavolo Poker del Polpo, regala +20 XP col Polpo e ti svela i suoi bluff per tutto il giorno.',
+      '💻 Alex (sviluppatore del gioco): +1 partita extra a Rocket League oggi… ma rischia di lasciare un bug grafico comico in produzione fino a quando vai a dormire!',
+      '✨ Poteri unici anche per tutti gli altri: Diego (accende la Radio e +morale), Sandro (ripara subito la Jeep gratis e azzera una bolletta), Paolo (previsione IA sul menù, a volte allucinata), Flanker (−50% serate PEC e cene compleanno), Gabriele e Natalia (+50% XP e 2 Power-Up, doppio malus se rifiutati), Marcino (ricarica console +25% drop PC), Arianna (−25% Armadio 3D e vernici Jeep), Alberto (pausa 5m + indizio gratis dal balcone), Il Panta (protezione dal prossimo Babbo o guasto Jeep), Giordano (+1 Annusa il Corridoio), Il Billy (+20% velocità tutto il giorno), Lelito (−25% minuti consumati dalle azioni oggi).',
+    ],
+  },
+  {
+    version: '5.78.2',
     title: '📋 Menù Da Fare e tasti rapidi allineati',
     changes: [
       '⌨️ Ogni azione nel Da Fare ha ora il suo tasto dedicato e funzionante: I (Ricettario, non più C), Q (Raccogli tutto), O (Oggi/Calendario), Y (Ruota Pazza), N (NPC & Scambi), J (Juve Club), K (anche per RLCS al PC), X (Compleanno / Serra / Consiglio / viaggio Maffucci), V (Torneo del Polpo quando pronto o IP/Officina), Z (Vai a dormire).',

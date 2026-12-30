@@ -182,9 +182,18 @@ export class BettingModal {
         `
         : '';
 
+      const soniaBannerHtml = menu.isSoniaVegan
+        ? `
+          <div class="result-banner info sonia-vegan-banner">
+            <div class="result-title">🥦 La Sonia dice di provare questi piatti</div>
+            <div class="result-quote">La Sonia è in casa e ha sostituito temporaneamente il menù con 5 piatti vegani: qualunque scegli, oggi va bene lo stesso!</div>
+          </div>
+        `
+        : '';
+
       const discordRumor = this.gameState.getActiveDiscordRumor?.();
       const discordHintHtml =
-        discordRumor && discordRumor.slotId === this.activeMealId
+        !menu.isSoniaVegan && discordRumor && discordRumor.slotId === this.activeMealId
           ? `
             <div class="whatsapp-hint discord-hint-box">
               <div class="whatsapp-title">💬 Indizio Discord (${discordRumor.label}):</div>
@@ -193,7 +202,7 @@ export class BettingModal {
           `
           : '';
 
-      const hintHtml = progress.hintRevealed
+      const hintHtml = !menu.isSoniaVegan && progress.hintRevealed
         ? `
           <div class="whatsapp-hint">
             <div class="whatsapp-title">📱 Berò su WhatsApp:</div>
@@ -203,10 +212,10 @@ export class BettingModal {
         : '';
 
       // v5.71.0: Suggerimento della Friggitora (Lv.5)
-      const friggiTipHtml = this.gameState.canUseFriggitoraTip?.(this.activeMealId)
+      const friggiTipHtml = !menu.isSoniaVegan && this.gameState.canUseFriggitoraTip?.(this.activeMealId)
         ? `<button type="button" class="friggi-tip-btn" data-action="friggi-tip">👩‍🍳 Suggerimento della Friggitora <span>1 al giorno: 2 piatti, uno è giusto</span></button>`
         : '';
-      const powerupsHtml = !progress.resolved
+      const powerupsHtml = !progress.resolved && !menu.isSoniaVegan
         ? friggiTipHtml + `
           <div class="powerup-strip">
             ${POWERUPS.map((pu) => {
@@ -242,7 +251,7 @@ export class BettingModal {
           const isSelected = !progress.resolved && this.selectedDishIds.includes(dish.id);
           const isWinner =
             progress.resolved &&
-            (progress.surprisePizza || progress.matuffi || progress.questLuck ? dish.id === progress.pickedId : dish.id === menu.winnerId);
+            (progress.surprisePizza || progress.matuffi || progress.questLuck || progress.soniaVegan ? dish.id === progress.pickedId : dish.id === menu.winnerId);
           const isPicked =
             progress.resolved &&
             (Array.isArray(progress.pickedIds)
@@ -345,7 +354,9 @@ export class BettingModal {
         const isMatuffi = Boolean(progress.matuffi);
         const isVeggieDebuff = Boolean(progress.veggieDebuff);
 
-        const resultHeading = isMatuffi
+        const resultHeading = progress.soniaVegan
+          ? `🥦 La Sonia approva! Hai vinto +${formatNum(progress.payout)} €`
+          : isMatuffi
           ? `🙅 La Friggitora ha fatto i Matuffi… NAGATE! Vella robaccia li te la mangi te!`
           : isPizzaSurprise
           ? `🍕 SORPRESA! Stasera la Friggitora ha cambiato i piani e ha ordinato la Pizza!!`
@@ -517,6 +528,7 @@ export class BettingModal {
       } else {
         bodyContentHtml = `
           ${momAwayBannerHtml}
+          ${soniaBannerHtml}
           ${discordHintHtml}
           ${hintHtml}
           ${powerupsHtml}

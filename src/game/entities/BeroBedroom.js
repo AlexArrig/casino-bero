@@ -1493,6 +1493,40 @@ export class BeroBedroom {
       fridge.add(can);
     }
     fridge.visible = false;
+    const fridgeInteractable = {
+      stationType: 'minifridge',
+      name: 'Mini-Frigo del Berò',
+      getPrompt: (gameState, isTouch = false) => {
+        if (!gameState.hasKongStrongUnlocked?.()) {
+          return isTouch
+            ? '🧊 Mini-Frigo · Porta Walter Lv.2'
+            : '[E] o [Click] 🧊 Mini-Frigo (porta Walter al Lv.2 per la Kong Strong LIDL)';
+        }
+        if (gameState.todayFlags?.kongStrongActive) {
+          return isTouch
+            ? '⚡ Kong Strong già attiva oggi (+25%)'
+            : '[E] o [Click] ⚡ Mini-Frigo · Kong Strong già attiva oggi (+25% velocità)';
+        }
+        if (!gameState.todayFlags?.kongFridgeTaken) {
+          return isTouch
+            ? '🥫 Prendi Kong Strong (LIDL) gratis!'
+            : '[E] o [Click] 🥫 Mini-Frigo · Prendi una Kong Strong (LIDL) (+25% velocità oggi)';
+        }
+        const qty = gameState.inventory?.kongStrong || 0;
+        return qty > 0
+          ? isTouch
+            ? `🥫 Bevi Kong Strong (x${qty})`
+            : `[E] o [Click] 🥫 Mini-Frigo · Bevi Kong Strong dall’inventario (x${qty})`
+          : isTouch
+            ? '🥫 Mini-Frigo · Kong Strong finita oggi'
+            : '[E] o [Click] 🥫 Mini-Frigo · Gratis già presa oggi (comprane in Negozio)';
+      },
+      interact: () => this.callbacks.onOpenMiniFridge?.(),
+    };
+    for (const m of [fBody, fGlass]) {
+      m.userData.interactable = fridgeInteractable;
+      this.interactableMeshes.push(m);
+    }
     this.group.add(fridge);
     this._upgradeMeshes.set('minifridge', fridge);
 
@@ -2783,7 +2817,10 @@ export class BeroBedroom {
       mesh.visible = gameState.hasConsole(id);
     }
     for (const [id, mesh] of this._upgradeMeshes.entries()) {
-      mesh.visible = gameState.hasRoomUpgrade(id);
+      mesh.visible =
+        id === 'minifridge'
+          ? Boolean(gameState.hasRoomUpgrade(id) || gameState.hasKongStrongUnlocked?.())
+          : gameState.hasRoomUpgrade(id);
     }
     if (this._baseTvGroup) {
       this._baseTvGroup.visible = !gameState.hasRoomUpgrade('tv85');

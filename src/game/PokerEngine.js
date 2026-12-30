@@ -32,6 +32,21 @@ const HAND_NAMES_IT = [
   'Scala Reale',
 ];
 
+// v5.79.0: quando Il Cocco è in casa si siede sempre al tavolo del Polpo al posto del Barista (stessi 6 posti e RTP).
+export const COCCO_POKER_BOT = {
+  id: 'cocco',
+  name: 'Il Cocco',
+  icon: '♠️',
+  style: 'balanced',
+  bluffChance: 0.22,
+  tightness: 0.42,
+  taunts: {
+    raise: 'Il Cocco fa l’occhiolino al Polpo: RAISE!',
+    call: 'Il Cocco: Call. Sempre call.',
+    fold: 'Il Cocco passa con eleganza.',
+  },
+};
+
 export const POKER_BOTS = [
   {
     id: 'polpo',
@@ -296,7 +311,7 @@ export class PokerEngine {
   /**
    * @param {{ buyIn: number, smallBlind: number, bigBlind: number }} config
    */
-  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, luckyEvery = 0, handsSinceLucky = 0, extraBots = [] }) {
+  constructor({ buyIn = 250, smallBlind = 5, bigBlind = 10, botShift = POKER_RULES.botTightnessShift, luckyEvery = 0, handsSinceLucky = 0, extraBots = [], withCocco = false }) {
     this.smallBlind = smallBlind;
     // Mano fortunata (v5.43.2): ogni luckyEvery mani il Berò riceve la combinazione finale più forte del tavolo
     // (carte e board scelti prima della mano). handsSinceLucky si salva fuori, tra una seduta e l'altra.
@@ -323,7 +338,7 @@ export class PokerEngine {
         acted: false,
         lastAction: '',
       },
-      ...POKER_BOTS.concat(extraBots).map((bot, idx) => ({
+      ...(withCocco ? POKER_BOTS.map((b) => (b.id === 'barista' ? COCCO_POKER_BOT : b)) : POKER_BOTS).concat(extraBots).map((bot, idx) => ({
         index: idx + 1,
         ...bot,
         tightness: (bot.tightness || 0.35) + botShift,

@@ -571,7 +571,7 @@ export class WardrobeModal {
         const isEquipped = eq[this.activeTab] === item.id;
         const lockReason = gs.getAvatarItemLockReason(item);
         const unlocked = gs.isAvatarItemUnlocked(this.activeTab, item);
-        const price = gs.getScaledPrice(item.price || 0);
+        const price = gs.getAvatarPrice(item.price || 0);
         const isRewardItem = Boolean(
           item.reqAchievement || item.reqChapter || item.minPrestige || item.minAscension
         );

@@ -1,8 +1,8 @@
 import { formatNum } from './utils/MoneyFormat.js';
-import { FRIENDS, FRIEND_VISIT, FRIEND_LEVELS, FRIEND_TITLES, FRIEND_TRADE, getFriendById, friendCardIds } from './FriendsCatalog.js';
+import { FRIENDS, FRIEND_VISIT, FRIEND_LEVELS, FRIEND_TITLES, FRIEND_TRADE, SONIA_VEGAN_MENU, getFriendById, friendCardIds } from './FriendsCatalog.js';
 import { CARD_SETS, CARD_RARITIES } from './CardCatalog.js';
 import { AVATAR_ITEMS, avatarKey } from './AvatarCatalog.js';
-import { POWERUPS } from './ShopCatalog.js';
+import { POWERUPS, KONG_STRONG, CONSOLES } from './ShopCatalog.js';
 import {
   CAPO_SLIP,
   ELEVATOR_PUNCH,
@@ -34,7 +34,7 @@ export function createDefaultLife() {
   return {
     rl2: { invited: false, week: null, champion: 0, best: 0 },
     kingBed: false,
-    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null, daySpawned: 0, lastSlot: -1, spawnDay: 1, valerioPending: null },
+    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null, daySpawned: 0, lastSlot: -1, spawnDay: 1, valerioPending: null, tommasoSofaDays: 0, tommasoInteractedDay: 0 },
     statue: 0,
     juve: {
       started: false,
@@ -89,10 +89,12 @@ export const lifeMethods = {
     friends.lastSlot = Number.isFinite(Number(friends.lastSlot)) ? Math.round(Number(friends.lastSlot)) : -1;
     friends.spawnDay = Math.max(1, Math.round(num(friends.spawnDay, 1)));
     friends.valerioPending = friends.valerioPending && typeof friends.valerioPending === 'object' ? { ...friends.valerioPending } : null;
+    friends.tommasoSofaDays = Math.max(0, Math.round(num(friends.tommasoSofaDays)));
+    friends.tommasoInteractedDay = Math.max(0, Math.round(num(friends.tommasoInteractedDay)));
     return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), juve, sim, shooter };
   },
 
-  /** Ogni nuovo giorno: azzera gli spawn amici (ora avvengono ogni 15m tra 12:00 e 20:00), scambi e dividendi Juve. */
+  /** Ogni nuovo giorno: azzera gli spawn amici (ora avvengono ogni 15m tra 12:00 e 20:00), decrementa Tommaso sul divano, scambi e dividendi Juve. */
   _lifeNewDay() {
     if (!this.life) this.life = createDefaultLife();
     const f = this._friendsState();
@@ -101,6 +103,9 @@ export const lifeMethods = {
     f.lastSlot = -1;
     f.spawnDay = this.dayNumber;
     f.valerioPending = null;
+    if ((f.tommasoSofaDays || 0) > 0) {
+      f.tommasoSofaDays = Math.max(0, f.tommasoSofaDays - 1);
+    }
     this._rollFriendTrade();
     this._juvePayDividends();
   },
@@ -397,7 +402,146 @@ export const lifeMethods = {
     return { friend, scene, leavesAt: v.at + FRIEND_VISIT.stayMin };
   },
 
-  /** Avviso quando un amico arriva (chiamato spesso da main.js: avvisa una volta sola). */
+  /** v5.79.0: contenitore effetti giornalieri degli amici (azzerato ogni mattina con todayFlags). */
+  _friendFx() {
+    if (!this.todayFlags) return {};
+    if (!this.todayFlags.friendFx || typeof this.todayFlags.friendFx !== 'object') this.todayFlags.friendFx = {};
+    return this.todayFlags.friendFx;
+  },
+
+  isFriendInHouse(id) {
+    return this.getFriendVisit()?.friend?.id === id;
+  },
+
+  isSoniaInHouse() {
+    return this.isFriendInHouse('sonia');
+  },
+
+  isCoccoInHouse() {
+    return this.isFriendInHouse('alessio');
+  },
+
+  isTommasoOnSofa() {
+    return Boolean(
+      (this.life?.friends?.tommasoSofaDays || 0) > 0 &&
+        !this.atMaffucci &&
+        this.dayPhase !== 'MORNING' &&
+        !this.isFriendInHouse('tommaso')
+    );
+  },
+
+  getTommasoSofaStatus() {
+    const f = this.life?.friends;
+    const daysLeft = Math.max(0, f?.tommasoSofaDays || 0);
+    return {
+      active: this.isTommasoOnSofa(),
+      daysLeft,
+      chilledToday: f?.tommasoInteractedDay === this.dayNumber,
+    };
+  },
+
+  interactTommasoSofa(mode = 'kick') {
+    if (!this.isTommasoOnSofa()) return { ok: false, message: 'Tommaso non è sul divano.' };
+    const f = this._friendsState();
+    if (mode === 'kick') {
+      f.tommasoSofaDays = 0;
+      this.addFriendXp('tommaso', 10);
+      this._emit('sound', 'click');
+      this._saveLocal();
+      this._emit('stateChange');
+      this.notify('🛋️ Hai mandato via Tommaso dal divano! «Vabbè, allora vado a non fare niente altrove…»', 'info');
+      return { ok: true, mode: 'kick' };
+    }
+    if (f.tommasoInteractedDay === this.dayNumber) {
+      return { ok: false, message: 'Hai già fatto niente con Tommaso oggi! Puoi solo mandarlo via.' };
+    }
+    f.tommasoInteractedDay = this.dayNumber;
+    this.todayFlags.dailyBonusPct += 4;
+    this.adjustBossSuspicion?.(-8);
+    this.advanceClock?.(20);
+    this.addFriendXp('tommaso', 15);
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify('🛋️ 20 minuti di nulla assoluto con Tommaso sul divano (+4% morale oggi, −8 Sospetto del Capo)!', 'win');
+    return { ok: true, mode: 'chill' };
+  },
+
+  hasKongStrongUnlocked() {
+    return this.getFriendLevel('walter') >= (KONG_STRONG.requiresFriendLv || 2);
+  },
+
+  getKongStrongPrice() {
+    return this.getPowerUpPrice ? this.getPowerUpPrice(KONG_STRONG.price) : this.getScaledPrice(KONG_STRONG.price);
+  },
+
+  buyKongStrong() {
+    if (!this.hasKongStrongUnlocked()) {
+      return { ok: false, reason: 'Porta Walter al Lv.2 per sbloccare la Kong Strong (LIDL)!' };
+    }
+    const price = this.getKongStrongPrice();
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${formatNum(price)} € per comprare una ${KONG_STRONG.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.inventory.kongStrong = (this.inventory.kongStrong || 0) + 1;
+    this._emit('sound', 'click');
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('stateChange');
+    this.notify(`🥫 Comprata 1 ${KONG_STRONG.name}! Bevila qui o dal Minifrigo in Camera (+25% velocità tutto il giorno).`, 'win');
+    return { ok: true };
+  },
+
+  drinkKongStrong({ fromFridge = false } = {}) {
+    if (!this.hasKongStrongUnlocked()) {
+      this.notify('🔒 Porta Walter al Lv.2 per riempire il Minifrigo di Kong Strong!', 'info');
+      return { ok: false, reason: 'Serve Walter Lv.2' };
+    }
+    if (this.todayFlags.kongStrongActive) {
+      this.notify('⚡ Hai già bevuto una Kong Strong oggi: sei già al +25% di velocità fino a stanotte!', 'info');
+      return { ok: false, reason: 'Già attiva oggi' };
+    }
+    let source = 'inventory';
+    if (fromFridge && !this.todayFlags.kongFridgeTaken) {
+      this.todayFlags.kongFridgeTaken = true;
+      source = 'fridge';
+    } else if ((this.inventory.kongStrong || 0) > 0) {
+      this.inventory.kongStrong -= 1;
+    } else {
+      const msg = fromFridge
+        ? '🥫 Hai già preso la Kong Strong gratis del Minifrigo oggi! Comprane altre tra i Consumabili del Negozio.'
+        : '🥫 Non hai Kong Strong in tasca! Prendine una dal Minifrigo in Camera o dal Negozio.';
+      this.notify(msg, 'info');
+      return { ok: false, reason: 'Nessuna Kong Strong disponibile' };
+    }
+    this.todayFlags.kongStrongActive = true;
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(
+      source === 'fridge'
+        ? '🥫 Glug glug! Kong Strong fresca dal Minifrigo (LIDL): +25% velocità addizionale per tutto il giorno!'
+        : '🥫 Glug glug! Kong Strong bevuta: +25% velocità addizionale per tutto il giorno!',
+      'win'
+    );
+    return { ok: true, source };
+  },
+
+  /** Svela gratuitamente l'indizio di un pasto ancora aperto di oggi (Alberto / Lelito). */
+  _revealOneOpenMealHint() {
+    for (const id of ['pranzo', 'merenda', 'cena']) {
+      const mp = this.mealProgress?.[id];
+      if (mp && !mp.resolved && !mp.skippedByWork && !mp.hintRevealed) {
+        mp.hintRevealed = true;
+        return id === 'pranzo' ? 'Pranzo' : id === 'merenda' ? 'Merenda' : 'Cena';
+      }
+    }
+    return null;
+  },
+
+  /** Avviso quando un amico arriva (chiamato spesso da main.js: avvisa una volta sola) + effetti allo spawn. */
   checkFriendArrival() {
     this.tickFriendSpawns(this.currentMinutes, this.currentMinutes);
     const valerio = this.getPendingValerioSleep();
@@ -406,11 +550,161 @@ export const lifeMethods = {
     const v = this.life?.friends?.visit;
     if (!visit || !v || v.told) return null;
     v.told = true;
-    const known = this.getFriendLevel(visit.friend.id) > 0;
-    this.notify(known ? `📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · Gira per casa (📋 Da Fare)` : '🚪 Suona il campanello: c’è qualcuno di nuovo in casa! (📋 Da Fare)', 'win');
+    const fid = visit.friend.id;
+    const known = this.getFriendLevel(fid) > 0;
+    const fx = this._friendFx();
+    // Effetti automatici allo spawn (v5.79.0)
+    if (fid === 'diego') {
+      this.todayFlags.dailyBonusPct += 5;
+      this._emit('diegoRadio');
+      this.notify('🎸 Diego è in casa e ha acceso la Radio a palla! (+5% morale oggi)', 'win');
+    } else if (fid === 'mauro') {
+      fx.mauroExtraBedMin = 60;
+      this._emit('confetti');
+      this.notify('🎉 Il Mauro è in casa coi coriandoli! Stasera si va a letto 1 ora più tardi!', 'win');
+    } else if (fid === 'sonia') {
+      this.notify('🥦 Sonia è in casa! Ha trasformato il menù in piatti vegani (tutti vincenti finché resta)!', 'win');
+    } else if (fid === 'alessio') {
+      this.notify('♠️ Il Cocco è in casa e si è già seduto al tavolo Poker del Polpo!', 'win');
+    } else if (fid === 'walter') {
+      fx.walterDiscount = true;
+      this.notify('🛒 Walter della LIDL è in casa: sconto −20% sui Consumabili del Negozio attivo!', 'win');
+    } else {
+      this.notify(known ? `📱 ${visit.friend.name} su WhatsApp: «Sono sotto casa, scendi!» · Gira per casa` : '🚪 Suona il campanello: c’è qualcuno di nuovo in casa!', 'win');
+    }
     this._emit('sound', 'whatsapp');
     this._saveLocal();
     return visit;
+  },
+
+  /** Applica l'effetto unico dell'amico dopo la sua visita (v5.79.0). Restituisce eventuale nota extra. */
+  _applyFriendChoiceEffect(friend, choiceId, scene) {
+    const f = this._friendsState();
+    const fx = this._friendFx();
+    const id = friend.id;
+    if (id === 'tommaso') {
+      f.tommasoSofaDays = 2;
+      return '🛋️ Tommaso si è piazzato sul tuo divano in Cucina per i prossimi 2 giorni!';
+    }
+    if (choiceId !== 'yes') return '';
+
+    if (id === 'alex') {
+      fx.rlBonus = (fx.rlBonus || 0) + 1;
+      if (Math.random() < 0.4) {
+        fx.alexBug = true;
+        return '💻 +1 partita extra a Rocket League oggi! 🐛 Ops: la patch di Alex ha lasciato un bug grafico fino a stanotte!';
+      }
+      return '💻 Patch pulita! +1 partita extra a Rocket League oggi.';
+    }
+    if (id === 'mauro') {
+      fx.mauroExtraBedMin = 60;
+      fx.freeAllNighter = true;
+      return '🎉 Stasera vai a letto 1 ora più tardi e la Nottata non ha malus!';
+    }
+    if (id === 'sandro') {
+      const done = [];
+      if (this.jeep?.owned && (this.jeep.mechanicDaysLeft || 0) > 0) {
+        this.jeep.mechanicDaysLeft = 0;
+        this.jeep.mechanicReason = '';
+        this.jeep.daysSinceLastBreakdown = 0;
+        this.bills.jeepDue = 0;
+        this._emit('unlocksChanged');
+        done.push('Jeep riparata gratis subito');
+      }
+      if (this.bills?.scamDue > 0) {
+        this.bills.scamDue = 0;
+        done.push('bolletta ENEL azzerata');
+      } else if (this.bills?.inpsFineDue > 0) {
+        this.bills.inpsFineDue = 0;
+        done.push('multa INPS sistemata');
+      } else if (this.bills?.gamingDue > 0) {
+        this.bills.gamingDue = 0;
+        done.push('bolletta Gaming pagata');
+      }
+      return done.length ? `🔧 Manutenzione a nero di Sandro: ${done.join(' e ')}!` : '';
+    }
+    if (id === 'paolo') {
+      const openId = ['pranzo', 'merenda', 'cena'].find((m) => this.mealProgress?.[m] && !this.mealProgress[m].resolved && !this.mealProgress[m].skippedByWork);
+      if (!openId) return '🤖 L’IA di Paolo dice: «Tutti i pasti sono già risolti, domani faccio training migliore.»';
+      const label = openId === 'pranzo' ? 'Pranzo' : openId === 'merenda' ? 'Merenda' : 'Cena';
+      if (Math.random() < 0.7) {
+        const win = this.dayMenu?.meals?.[openId]?.winner;
+        return win ? `🤖 L’IA di Paolo prevede per ${label}: «${win.icon} ${win.name}»!` : '';
+      }
+      const fake = ['Sushi di finocchini al plasma', 'Carbonara di alghe quantistiche', 'Risotto all’olio 5W-30', 'Tiramisù di bulloni bio'][Math.floor(Math.random() * 4)];
+      return `🤖 L’IA di Paolo prevede con sicurezza per ${label}: «${fake}»… (forse sta allucinando).`;
+    }
+    if (id === 'adriano') {
+      fx.flankerVip = true;
+      return '🌹 Lista VIP di Flanker attiva: −50% su serate PEC e cena di compleanno oggi!';
+    }
+    if (id === 'alessio') {
+      this.addNpcXp?.('polpo', 20);
+      fx.coccoPolpoTell = true;
+      return '♠️ +20 XP col Polpo e tell sui suoi bluff attivi al Poker per oggi!';
+    }
+    if (id === 'gabnat') {
+      const got = [];
+      for (let i = 0; i < 2; i += 1) {
+        const pu = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+        this.inventory[pu.id] = (this.inventory[pu.id] || 0) + 1;
+        got.push(`${pu.icon} ${pu.name}`);
+      }
+      return `💑 Regalo doppio da Gabriele e Natalia: ${got.join(' + ')}!`;
+    }
+    if (id === 'marco') {
+      fx.marcinoPcBoost = true;
+      const ownedConsoles = CONSOLES.map((c) => c.id).filter((cid) => this.consolesOwned?.[cid]);
+      const target = ownedConsoles.find((cid) => (this.todayFlags.consolePlays?.[cid] || 0) > 0) || ownedConsoles[0];
+      if (target) {
+        if (!this.todayFlags.consolePlays) this.todayFlags.consolePlays = {};
+        this.todayFlags.consolePlays[target] = 0;
+        const cName = CONSOLES.find((c) => c.id === target)?.name || target;
+        return `👾 Partite di ${cName} ricaricate e +25% sui drop del PC oggi!`;
+      }
+      return '👾 +25% sui drop del PC per oggi!';
+    }
+    if (id === 'arianna') {
+      fx.ariannaDiscount = true;
+      return '💅 Sconto Arianna attivo: −25% su Armadio 3D e vernici Jeep oggi!';
+    }
+    if (id === 'alberto') {
+      const mealName = this._revealOneOpenMealHint();
+      return mealName ? `🚬 Dal balcone Alberto ha sentito l’odore del ${mealName}: indizio gratis sbloccato!` : '';
+    }
+    if (id === 'matteo') {
+      fx.pantaShield = true;
+      return '🏔️ Benedizione del Panta attiva: oggi sei protetto dalla prossima visita del Babbo o guasto Jeep!';
+    }
+    if (id === 'guiscardo') {
+      const got = [];
+      for (let i = 0; i < 2; i += 1) {
+        const pu = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
+        this.inventory[pu.id] = (this.inventory[pu.id] || 0) + 1;
+        got.push(`${pu.icon} ${pu.name}`);
+      }
+      return `🍔 Dal sacchetto del McDonald’s trovi: ${got.join(' + ')}!`;
+    }
+    if (id === 'giordano') {
+      this.inventory.sniff = (this.inventory.sniff || 0) + 1;
+      return '🍕 Giordano ti lascia +1 👃 Annusa il Corridoio!';
+    }
+    if (id === 'michele') {
+      fx.billySpeed = true;
+      return '🧢 Carica del Billy attiva: +20% velocità di movimento per tutto il giorno!';
+    }
+    if (id === 'walter') {
+      fx.walterDiscount = true;
+      return '🛒 Sottocosto LIDL attivo: −20% sui Consumabili del Negozio oggi!';
+    }
+    if (id === 'lelito') {
+      fx.lelitoSlowTime = true;
+      const hintMeal = scene?.id === 'fame' ? this._revealOneOpenMealHint() : null;
+      return hintMeal
+        ? `🌿 Tempo rallentato (−25% minuti sulle azioni oggi) + indizio gratis sul ${hintMeal}!`
+        : '🌿 Tempo rallentato col cugino: −25% minuti consumati dalle azioni oggi!';
+    }
+    return '';
   },
 
   resolveFriendChoice(choiceId) {
@@ -456,12 +750,16 @@ export const lifeMethods = {
       gift = { title: 'Regalo da amico stretto', text: `${visit.friend.name} ti lascia ${pu.icon} ${pu.name}.`, cash: 0, morale: 0 };
     }
     if (choice.minutes) this.advanceClock(choice.minutes);
+    const fxNote = this._applyFriendChoiceEffect(visit.friend, choiceId, visit.scene);
+    if (fxNote) text = `${text} ${fxNote}`;
     this._emit('sound', won === false || morale < 0 ? 'loss' : 'win');
     this._emit('chipsChange', { chips: this.money, delta });
-    this.addFriendXp(id, choice.id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp);
+    const baseXp = choice.id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp;
+    const finalXp = id === 'gabnat' && choice.id !== 'no' ? Math.round(baseXp * 1.5) : baseXp;
+    this.addFriendXp(id, finalXp);
     this._saveLocal();
     this._emit('stateChange');
-    return { ok: true, friend: visit.friend, text, delta, morale, minutes: choice.minutes || 0, won, gift, met: levelBefore === 0 };
+    return { ok: true, friend: visit.friend, text, delta, morale, minutes: choice.minutes || 0, won, gift, met: levelBefore === 0, xpGain: finalXp };
   },
 
   /** Livello dell'amicizia: 0 = mai conosciuto, poi 1–5. */

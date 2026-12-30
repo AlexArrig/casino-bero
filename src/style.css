@@ -8177,3 +8177,35 @@ button.excuse-card { cursor: pointer; }
     display: none;
   }
 }
+
+/* v5.79.0: Bug grafico di Alex (dura fino a quando vai a dormire, sempre giocabile) */
+body.alex-bug canvas {
+  filter: hue-rotate(28deg) saturate(1.22) contrast(1.06);
+}
+body.alex-bug::after {
+  content: '🐛 BUG DI ALEX IN PRODUZIONE · FIX DOMANI DOPO SONNO';
+  position: fixed;
+  bottom: calc(10px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%) rotate(-0.8deg);
+  z-index: 950;
+  pointer-events: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px dashed #22d3ee;
+  color: #67e8f9;
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 16px rgba(34, 211, 238, 0.25);
+  animation: alexBugPulse 2.6s ease-in-out infinite;
+}
+@keyframes alexBugPulse {
+  0%, 100% { transform: translateX(-50%) rotate(-0.8deg); }
+  50% { transform: translateX(-49.2%) rotate(0.9deg); }
+}
+
+.sonia-vegan-banner {
+  border-color: rgba(74, 222, 128, 0.55) !important;
+  background: linear-gradient(135deg, rgba(20, 83, 45, 0.45), rgba(15, 23, 42, 0.7)) !important;
+}

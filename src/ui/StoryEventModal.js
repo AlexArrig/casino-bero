@@ -31,6 +31,12 @@ export class StoryEventModal {
       if (btn.dataset.ev === 'close' && !this.isLocked) this.close();
       else if (btn.dataset.ev === 'choice') this._choose(btn.dataset.id);
       else if (btn.dataset.ev === 'valerio-sleep') this._confirmValerioSleep();
+      else if (btn.dataset.ev === 'tommaso-kick' || btn.dataset.ev === 'tommaso-chill') {
+        const mode = btn.dataset.ev === 'tommaso-kick' ? 'kick' : 'chill';
+        const r = this.gameState.interactTommasoSofa?.(mode);
+        if (!r?.ok && r?.message) this.gameState.notify(r.message, 'info');
+        this.close();
+      }
     });
     this.container.appendChild(this.root);
   }
@@ -55,6 +61,20 @@ export class StoryEventModal {
     }
     this._queue.unshift({ type: 'friend', visit });
     this._next(true);
+  }
+
+  /** Abuso di divano (v5.79.0): Tommaso accampato sul divano in Cucina per 2 giorni. */
+  openTommasoSofa() {
+    const status = this.gameState.getTommasoSofaStatus?.();
+    if (!status?.active) {
+      this.gameState.notify('🛋️ Il divano è libero!', 'info');
+      return;
+    }
+    this._current = { type: 'tommasoSofa', status };
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.callbacks.onOpen?.();
+    this.render();
   }
 
   _next(force = false) {
@@ -107,7 +127,13 @@ export class StoryEventModal {
       if (!this.gameState.getFriendVisit()) this.close();
       return;
     }
-    this._current = { type: 'friendResult', res, before, after: this.gameState.getFriendProgress(res.friend.id), xp: id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp };
+    this._current = {
+      type: 'friendResult',
+      res,
+      before,
+      after: this.gameState.getFriendProgress(res.friend.id),
+      xp: res.xpGain ?? (id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp),
+    };
     this.render();
   }
 
@@ -170,7 +196,11 @@ export class StoryEventModal {
       const { friend, scene, leavesAt } = ev.visit;
       const gs = this.gameState;
       const p = gs.getFriendProgress?.(friend.id);
-      const xpFor = (c) => (p && p.level >= FRIEND_LEVELS.max ? '' : `+${c.id === 'no' ? FRIEND_LEVELS.declineXp : FRIEND_LEVELS.visitXp} XP`);
+      const xpFor = (c) => {
+        if (p && p.level >= FRIEND_LEVELS.max) return '';
+        const gain = c.id === 'no' ? FRIEND_LEVELS.declineXp : friend.id === 'gabnat' ? Math.round(FRIEND_LEVELS.visitXp * 1.5) : FRIEND_LEVELS.visitXp;
+        return `+${gain} XP`;
+      };
       this._sheet(
         'friend',
         `🚪 In visita · se ne va alle ${clock(leavesAt)}`,
@@ -195,6 +225,33 @@ export class StoryEventModal {
             .join('')}
         </div>
         <div class="friend-foot">Puoi anche chiudere: resta in casa fino alle ${clock(leavesAt)}.</div>`
+      );
+      return;
+    } else if (ev.type === 'tommasoSofa') {
+      const st = this.gameState.getTommasoSofaStatus?.() || ev.status;
+      const friend = { id: 'tommaso', name: 'Tommaso', icon: '🛋️', role: 'L’amico che abusa del divano' };
+      const p = this.gameState.getFriendProgress?.('tommaso');
+      this._sheet(
+        'friend',
+        `🛋️ Abuso di divano · ${st.daysLeft} ${st.daysLeft === 1 ? 'giorno rimasto' : 'giorni rimasti'}`,
+        '🛋️ Tommaso sul tuo divano',
+        `${this._friendHero(friend, p)}
+        <div class="friend-bubble"><span class="friend-bubble-who">Tommaso</span>«Oh, sto solo riposando un attimo… non ti do fastidio mica, vero? C’è qualcosa in frigo?»</div>
+        <div class="friend-choices">
+          ${
+            !st.chilledToday
+              ? `<button type="button" class="friend-choice" data-ev="tommaso-chill">
+                  <span class="friend-choice-label">😴 Non fare niente con lui (20m)</span>
+                  <span class="friend-choice-tags"><span>+4% oggi</span><span>−8 Sospetto Capo</span><span class="xp">+15 XP</span></span>
+                </button>`
+              : ''
+          }
+          <button type="button" class="friend-choice no" data-ev="tommaso-kick">
+            <span class="friend-choice-label">🚪 Mandalo via dal divano</span>
+            <span class="friend-choice-tags"><span>Libera il divano</span><span class="xp">+10 XP</span></span>
+          </button>
+        </div>
+        <div class="friend-foot">Se non lo mandi via, resta sul divano a non fare niente per altri ${st.daysLeft} ${st.daysLeft === 1 ? 'giorno' : 'giorni'}.</div>`
       );
       return;
     } else if (ev.type === 'valerioSleep') {

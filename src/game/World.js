@@ -602,6 +602,7 @@ export class World {
       onOpenPc: () => this.callbacks.onOpenPc?.(),
       onOpenConsoles: () => this.callbacks.onOpenConsoles?.(),
       onOpenShowcase: () => this.callbacks.onOpenShowcase?.(),
+      onOpenMiniFridge: () => this.callbacks.onOpenMiniFridge?.(),
       onSleep: () => this.callbacks.onSleep?.(),
       onWatchTv: () => this.callbacks.onWatchTv?.(),
       onOpenRadio: () => this.callbacks.onOpenRadio?.(),
@@ -1478,17 +1479,31 @@ export class World {
       const hit = new THREE.Mesh(new THREE.BoxGeometry(f.look2 ? 1.6 : 0.8, 1.9, 0.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hit.position.y = 0.95;
       npc.add(hit);
-      hit.userData.interactable = {
+      const walkInteractable = {
         stationType: 'friend',
         name: f.name,
         getPrompt: (gs, isTouch = false) => (isTouch ? `💬 Parla con ${f.name}` : `[E] o [Click] 💬 Parla con ${f.name}`),
         interact: () => this.callbacks.onFriend?.(f.id),
       };
+      hit.userData.interactable = walkInteractable;
+      npc.userData.hit = hit;
+      npc.userData.walkInteractable = walkInteractable;
       this.interactableMeshes.push(hit);
       this.root.add(npc);
       this._friendNpcs[f.id] = npc;
       this._setFriendModel(f, npc);
     }
+    this._tommasoSofaInteractable = {
+      stationType: 'tommaso_sofa',
+      name: 'Tommaso sul Divano',
+      getPrompt: (gs, isTouch = false) => {
+        const left = gs.getTommasoSofaStatus?.()?.daysLeft || 1;
+        return isTouch
+          ? `🛋️ Tommaso sul divano (${left}g)`
+          : `[E] o [Click] 🛋️ Tommaso sul divano (${left}g rimasti — mandalo via o non fare niente)`;
+      },
+      interact: () => this.callbacks.onTommasoSofa?.(),
+    };
     this._friendCol = { minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) };
     this.colliders.push(this._friendCol);
     this._friendWalk = null;
@@ -1702,10 +1717,15 @@ export class World {
     }
   }
 
-  /** Solo letto King e simulatore: leggero, chiamato a ogni stateChange. */
+  /** Solo letto King, Minifrigo e simulatore: leggero, chiamato a ogni stateChange. */
   syncLifeUnlocks(gameState) {
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
     this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
+    if (this._bedroom?._upgradeMeshes?.has('minifridge')) {
+      this._bedroom._upgradeMeshes.get('minifridge').visible = Boolean(
+        gameState.hasRoomUpgrade?.('minifridge') || gameState.hasKongStrongUnlocked?.()
+      );
+    }
     this._syncLife(gameState);
     this._syncGameLocks(gameState);
   }
@@ -1718,11 +1738,39 @@ export class World {
     if (!this._friendNpcs || !gameState) return;
     const visit = gameState.getFriendVisit?.();
     const id = visit?.friend?.id || null;
-    if (id !== this._activeFriend) {
-      for (const [fid, npc] of Object.entries(this._friendNpcs)) npc.visible = fid === id;
-      this._activeFriend = id;
-      // arriva dalla Cucina e comincia il suo giro
-      this._friendWalk = id ? { node: 'A', to: null, wait: 2.5, x: FRIEND_WALK_NODES.A.x, z: FRIEND_WALK_NODES.A.z, phase: 0, yaw: 0 } : null;
+    const tommasoSofa = Boolean(gameState.isTommasoOnSofa?.()) && id !== 'tommaso';
+    if (id !== this._activeFriend || tommasoSofa !== this._tommasoOnSofa) {
+      for (const [fid, npc] of Object.entries(this._friendNpcs)) {
+        const onSofa = fid === 'tommaso' && tommasoSofa;
+        npc.visible = fid === id || onSofa;
+        if (npc.userData.hit) {
+          npc.userData.hit.userData.interactable = onSofa
+            ? this._tommasoSofaInteractable
+            : npc.userData.walkInteractable;
+        }
+        if (onSofa) {
+          npc.position.set(10.32, 0.08, 3.0);
+          npc.rotation.y = -Math.PI / 2;
+          for (const leg of npc.userData.legs || []) leg.rotation.x = -1.25;
+          for (const arm of npc.userData.arms || []) arm.rotation.x = -0.35;
+        } else if (fid === 'tommaso') {
+          npc.position.y = 0;
+          for (const leg of npc.userData.legs || []) leg.rotation.x = 0;
+          for (const arm of npc.userData.arms || []) arm.rotation.x = 0;
+        }
+      }
+      if (id !== this._activeFriend) {
+        this._activeFriend = id;
+        // arriva dalla Cucina e comincia il suo giro
+        this._friendWalk = id ? { node: 'A', to: null, wait: 2.5, x: FRIEND_WALK_NODES.A.x, z: FRIEND_WALK_NODES.A.z, phase: 0, yaw: 0 } : null;
+      }
+      this._tommasoOnSofa = tommasoSofa;
+    }
+    if (tommasoSofa) {
+      const tom = this._friendNpcs.tommaso;
+      if (tom) {
+        for (const tick of tom.userData.ticks || []) tick(dt, this._time);
+      }
     }
     const npc = id ? this._friendNpcs[id] : null;
     if (!npc || !this._friendWalk) {

@@ -126,6 +126,7 @@ export class PokerModal {
       luckyEvery: Math.max(4, Math.round(pokerLuckyEvery(this.gameState.getGameRank('poker')) * (this.royal ? POKER_ROYAL.luckFactor : 1))),
       handsSinceLucky: this.gameState.pokerLuckHands || 0,
       extraBots: this.royal ? ROYAL_POKER_BOTS : [],
+      withCocco: Boolean(this.gameState.isCoccoInHouse?.()),
     });
     if (this.royal) this.gameState.trackCapoRoyal?.('poker');
     this._startHand();
@@ -350,7 +351,7 @@ export class PokerModal {
               : ''
           }
           ${this.royal ? '<div class="game-note">Tavolo da 9: ai soliti 5 si siedono <strong>👴 Il Consigliere</strong>, <strong>🕵️ L’Ispettore</strong> e <strong>🧑‍🌾 Dudu Uno</strong>. Al Tavolo del Re la Mano fortunata arriva più spesso.</div>' : ''}
-          <div class="game-note" ${this.royal ? 'hidden' : ''}>Tavolo da 6 con <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima), 🚜 Il Capo, 🥖 Il Fornaio e ☕ Il Barista. Quando ti alzi, le fiches tornano nel saldo.</div>
+          <div class="game-note" ${this.royal ? 'hidden' : ''}>Tavolo da 6 con <strong>🐙 Il Polpo</strong> (bluffatore), <strong>👩 La Friggitora</strong> (solidissima), 🚜 Il Capo, 🥖 Il Fornaio e ${this.gameState.isCoccoInHouse?.() ? '<strong>♠️ Il Cocco</strong> (ospite speciale!)' : '☕ Il Barista'}. Quando ti alzi, le fiches tornano nel saldo.</div>
           `
           }
         </div>
@@ -433,7 +434,7 @@ export class PokerModal {
           !eng.handOver &&
           !b.folded &&
           Boolean(b.isBluffingNow) &&
-          this.gameState.getNpcLevel('polpo') >= 3;
+          (this.gameState.getNpcLevel('polpo') >= 3 || Boolean(this.gameState.todayFlags?.friendFx?.coccoPolpoTell));
         const showMasterTell =
           !showPolpoTell &&
           !eng.handOver &&

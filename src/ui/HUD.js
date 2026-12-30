@@ -837,6 +837,15 @@ export class HUD {
       }
       const friendTrade = gameState.getFriendTrade?.();
       if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold', key: 'N' });
+      const tomSofa = gameState.getTommasoSofaStatus?.();
+      if (tomSofa?.active) {
+        items.push({
+          action: 'tommaso-sofa',
+          label: `🛋️ Tommaso sul divano (${tomSofa.daysLeft}g) · mandalo via`,
+          tone: 'gold',
+          key: friendTrade ? '' : 'N',
+        });
+      }
       const juveClub = gameState.getJuveClubStatus?.();
       if (juveClub?.canSign && juveClub.signings.some((s) => !s.owned && gameState.money >= s.price)) {
         items.push({ action: 'juveClub', label: '⚫⚪ Mercato della Juve aperto · un acquisto a settimana', tone: 'gold', key: 'J' });

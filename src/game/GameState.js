@@ -14,6 +14,7 @@ import {
   rollRelicOptions,
   rollEdictOptions,
 } from './LegendCatalog.js';
+import { SONIA_VEGAN_MENU } from './FriendsCatalog.js';
 import { questHintFor, questPlaceFor, capoPlaceFor } from './QuestHints.js';
 import { STORY_VERSION, getStoryChapters } from './StoryCatalog.js';
 import {
@@ -1414,7 +1415,7 @@ export class GameState {
     let bought = false;
 
     if (!alreadyUnlocked) {
-      const price = this.getScaledPrice(item.price || 0);
+      const price = this.getAvatarPrice(item.price || 0);
       if (this.money < price) {
         return { ok: false, message: `Ti servono ${formatNum(price)} € per comprare ${item.name}!` };
       }
@@ -1512,14 +1513,36 @@ export class GameState {
     return this.isWeekend() || Boolean(this.leaveType) || this.hasPrestige(3);
   }
 
+  getAvatarPrice(basePrice) {
+    const raw = this.getScaledPrice(basePrice || 0);
+    return this.todayFlags?.friendFx?.ariannaDiscount ? Math.round(raw * 0.75) : raw;
+  }
+
+  getJeepPaintPrice(basePrice) {
+    const raw = this.getScaledPrice(basePrice || 0);
+    return this.todayFlags?.friendFx?.ariannaDiscount ? Math.round(raw * 0.75) : raw;
+  }
+
+  getPowerUpPrice(basePrice) {
+    const raw = this.getScaledPrice(basePrice || 0);
+    const disc = Boolean(this.todayFlags?.friendFx?.walterDiscount || this.isFriendInHouse?.('walter'));
+    return disc ? Math.round(raw * 0.8) : raw;
+  }
+
+  getPecTierPrice(basePrice) {
+    const raw = this.getScaledPrice(basePrice || 0);
+    return this.todayFlags?.friendFx?.flankerVip ? Math.round(raw * 0.5) : raw;
+  }
+
   getBedtimeMinutes() {
     if (this.todayFlags?.allNighterActive) return ALL_NIGHTER_BEDTIME_MIN;
-    return this.hasLateBedtime() ? WEEKEND_BEDTIME_MIN : WEEKDAY_BEDTIME_MIN;
+    const base = this.hasLateBedtime() ? WEEKEND_BEDTIME_MIN : WEEKDAY_BEDTIME_MIN;
+    return base + (this.todayFlags?.friendFx?.mauroExtraBedMin || 0);
   }
 
   getBedtimeLabel() {
     if (this.todayFlags?.allNighterActive) return '05:00';
-    return this.hasLateBedtime() ? '02:00' : '23:00';
+    return formatMinutesToClock(this.getBedtimeMinutes());
   }
 
   canPullAllNighter() {
@@ -1585,7 +1608,8 @@ export class GameState {
     if (!b) return null;
     const hasJuveSameEvening = Boolean(this.juveMatch);
     const isSickOrInjured = Boolean(this.leaveType);
-    const dinnerCost = this.getScaledPrice(hasJuveSameEvening ? 110 : 65);
+    const rawDinner = this.getScaledPrice(hasJuveSameEvening ? 110 : 65);
+    const dinnerCost = this.todayFlags?.friendFx?.flankerVip ? Math.round(rawDinner * 0.5) : rawDinner;
     const moraleDebuffPct = hasJuveSameEvening ? 30 : 15;
     let dodgeChancePct = 45;
     if (isSickOrInjured) dodgeChancePct += 30;
@@ -1873,9 +1897,13 @@ export class GameState {
     const wasJuve = this.isJuventusMatchActive();
     const wasBirthday = this.isFriendBirthdayActive();
     const bedtime = this.getBedtimeMinutes();
-    const scaledDelta = this.hasPatronTalent('dilated_time')
+    let scaledDelta = this.hasPatronTalent('dilated_time')
       ? Math.max(1, Math.round(deltaMinutes * 0.5))
       : Math.max(0, Math.round(deltaMinutes));
+    // 🌿 Lelito: tempo al rallentatore (-25% minuti sulle azioni oggi)
+    if (scaledDelta > 0 && this.todayFlags?.friendFx?.lelitoSlowTime) {
+      scaledDelta = Math.max(1, Math.round(scaledDelta * 0.75));
+    }
     const prevMinutes = this.currentMinutes;
     this.currentMinutes = Math.min(bedtime, this.currentMinutes + scaledDelta);
     this.clockText = formatMinutesToClock(this.currentMinutes);
@@ -6096,7 +6124,11 @@ export class GameState {
   }
 
   getMoveSpeedMultiplier() {
-    const base = this.hasSpeedShoes ? SPEED_SHOES_POWERUP.speedMult : 1;
+    let base = this.hasSpeedShoes ? SPEED_SHOES_POWERUP.speedMult : 1;
+    // 🥫 Kong Strong (Walter Lv.2, Minifrigo): +25% velocità addizionale tutto il giorno
+    if (this.todayFlags?.kongStrongActive) base += 0.25;
+    // 🧢 Il Billy: +20% velocità addizionale tutto il giorno
+    if (this.todayFlags?.friendFx?.billySpeed) base += 0.2;
     // 🛹 Hoverboard RGB (v5.64.0, 7° giorno del Calendario): più veloce in casa.
     return this.isHoverboardOn?.() ? base * 1.4 : base;
   }
@@ -6327,7 +6359,8 @@ export class GameState {
   }
 
   getRocketLeaguePlaysLeft() {
-    return Math.max(0, MAX_RL_PLAYS_DAY - (this.todayFlags.rlPlaysToday || 0));
+    const extra = this.todayFlags?.friendFx?.rlBonus || 0;
+    return Math.max(0, MAX_RL_PLAYS_DAY + extra - (this.todayFlags.rlPlaysToday || 0));
   }
 
   playRocketLeague() {
@@ -6485,7 +6518,7 @@ export class GameState {
     }
     const tier = getPecNightTierById(tierId);
     if (!tier) return { ok: false, message: 'Pacchetto PEC non trovato.' };
-    const tierPrice = this.getScaledPrice(tier.price);
+    const tierPrice = this.getPecTierPrice(tier.price);
     if (!this.canAfford(tierPrice)) {
       this.notify(`Ti servono ${formatNum(tierPrice)} € per ${tier.name}.`, 'error');
       return { ok: false, message: `Servono ${formatNum(tierPrice)} € per prenotare.` };
@@ -6717,7 +6750,7 @@ export class GameState {
     }
 
     if (!this.hasJeepPremiumPaint(paintId)) {
-      const price = this.getScaledPrice(paint.price);
+      const price = this.getJeepPaintPrice(paint.price);
       if (!this.canAfford(price)) {
         this.notify(`Servono ${formatNum(price)} € per vernice ${paint.name}.`, 'error');
         return { ok: false, reason: 'Fondi insufficienti' };
@@ -8252,6 +8285,13 @@ export class GameState {
     if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
       return false;
     }
+    if (this.todayFlags?.friendFx?.pantaShield) {
+      this.todayFlags.friendFx.pantaShield = false;
+      this.todayFlags.dadTriggeredToday = true;
+      this._saveLocal();
+      this.notify('🏔️ Benedizione del Panta! Il Babbo si è distratto lungo il corridoio e ha passato la mano!', 'win');
+      return false;
+    }
     this.todayFlags.dadTriggeredToday = true;
     const dadSec = this.hasActivePact('dad_fury') ? 9 : 12;
     this.dadAlert = { active: true, timeLeft: dadSec };
@@ -8428,7 +8468,8 @@ export class GameState {
     const pcExtra =
       (this.hasEndgameUpgrade('pc_rtx6090') ? 15 : 0) +
       (this.hasEndgameUpgrade('pc_chair_massage') ? 20 : 0);
-    const dropMoney = Math.round(this.getScaledReward(20 + pcExtra) * this.getBedroomAcMultiplier());
+    const marcinoMult = this.todayFlags?.friendFx?.marcinoPcBoost ? 1.25 : 1;
+    const dropMoney = Math.round(this.getScaledReward(20 + pcExtra) * this.getBedroomAcMultiplier() * marcinoMult);
     const acNote = this._bedroomBonusNote();
     this.money += dropMoney;
     this.todayFlags.dailyBonusPct += 8;
@@ -8594,6 +8635,8 @@ export class GameState {
     const sleptAt5Am = Boolean(
       this.todayFlags?.allNighterActive && this.currentMinutes >= ALL_NIGHTER_BEDTIME_MIN
     );
+    const mauroFreeNight = Boolean(this.todayFlags?.friendFx?.freeAllNighter);
+    const pantaJeepShield = Boolean(this.todayFlags?.friendFx?.pantaShield);
 
     // Controllo "Dormi troppo spesso senza fare azioni" -> Malus -25% guadagni!
     let lazyMsg = null;
@@ -8668,7 +8711,10 @@ export class GameState {
         const shouldBreak =
           (this.jeep.daysSinceLastBreakdown >= 4 && Math.random() < 0.22) ||
           this.jeep.daysSinceLastBreakdown >= 10;
-        if (shouldBreak) {
+        if (shouldBreak && pantaJeepShield) {
+          this.jeep.daysSinceLastBreakdown = 0;
+          mechanicMsg = '🏔️ Benedizione del Panta: la Jeep stava per lasciarti a piedi, ma è ripartita al primo colpo!';
+        } else if (shouldBreak) {
           const rawRepairDays = 2 + Math.floor(Math.random() * 6); // da 2 a 7 giorni
           const repairDays = this.hasPrestige(2)
             ? Math.max(1, Math.ceil(rawRepairDays / 2))
@@ -8759,12 +8805,12 @@ export class GameState {
       );
     }
 
-    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30 (a P3 nessun malus morale!)
+    // Se ieri hai fatto nottata fino alle 05:00: -20% morale e La Friggitora ti sveglia alle 13:30 (a P3 o con Il Mauro nessun malus!)
     let allNighterWakeMsg = null;
     if (sleptAt5Am) {
       this.setClockMinutes(13 * 60 + 30);
       this.dayPhase = DayPhase.HOME_LUNCH;
-      const noMoraleMalus = this.hasPrestige(3);
+      const noMoraleMalus = this.hasPrestige(3) || mauroFreeNight;
       if (!noMoraleMalus) {
         this.todayFlags.dailyBonusPct -= 20;
       }
@@ -8866,7 +8912,7 @@ export class GameState {
   buyPowerUp(powerUpId) {
     const item = getPowerUpById(powerUpId);
     if (!item) return { ok: false, reason: 'Oggetto non trovato' };
-    const price = this.getScaledPrice(item.price);
+    const price = this.getPowerUpPrice(item.price);
     if (!this.canAfford(price)) {
       this.notify(`Ti servono ${formatNum(price)} € per ${item.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
@@ -8906,7 +8952,7 @@ export class GameState {
 
   getMealData(mealId) {
     return {
-      menu: this.dayMenu.meals[mealId],
+      menu: this.getActiveMealData(mealId) || this.dayMenu.meals[mealId],
       progress: this.mealProgress[mealId],
     };
   }
@@ -9091,12 +9137,49 @@ export class GameState {
     return { ok: false, message: 'Power-up sconosciuto.' };
   }
 
+  /** v5.79.0: menù attivo del pasto (con Sonia in casa, 5 piatti vegani temporanei tutti vincenti). */
+  getActiveMealData(mealId) {
+    const meal = this.dayMenu?.meals?.[mealId];
+    if (!meal) return null;
+    const progress = this.mealProgress?.[mealId];
+    if (progress?.resolved && progress.soniaVegan && Array.isArray(progress.soniaCandidates)) {
+      return {
+        ...meal,
+        isSoniaVegan: true,
+        isMatuffi: false,
+        isSurprisePizza: false,
+        candidates: progress.soniaCandidates,
+        winnerId: progress.pickedId || progress.soniaCandidates[0].id,
+        winner: progress.soniaCandidates.find((c) => c.id === progress.pickedId) || progress.soniaCandidates[0],
+      };
+    }
+    if (this.isSoniaInHouse?.() && progress && !progress.resolved && !this.isMomAway()) {
+      const vegList = (SONIA_VEGAN_MENU[mealId] || SONIA_VEGAN_MENU.pranzo).map((d) => ({
+        ...d,
+        canonicalName: d.name,
+        hint: '🥦 La Sonia dice di provare questi piatti!',
+        isVeggieSoup: false,
+        isSignature: false,
+      }));
+      return {
+        ...meal,
+        isSoniaVegan: true,
+        isMatuffi: false,
+        isSurprisePizza: false,
+        candidates: vegList,
+        winnerId: vegList[0].id,
+        winner: vegList[0],
+      };
+    }
+    return meal;
+  }
+
   placeMealBet(mealId, dishId, betAmount) {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! Hai sonno, vai a letto!` };
     }
-    const meal = this.dayMenu.meals[mealId];
+    const meal = this.getActiveMealData(mealId);
     const progress = this.mealProgress[mealId];
     if (!meal || !progress) return { ok: false, message: 'Pasto non valido.' };
     if (progress.skippedByWork) return { ok: false, message: 'Pranzo saltato: oggi hai pranzato al lavoro!' };
@@ -9125,7 +9208,8 @@ export class GameState {
       }
     }
 
-    const matchingDish = pickedDishes.find((d) => d.id === meal.winnerId) || null;
+    const isSoniaVegan = Boolean(meal.isSoniaVegan);
+    const matchingDish = isSoniaVegan ? pickedDishes[0] : (pickedDishes.find((d) => d.id === meal.winnerId) || null);
     const picked = matchingDish || pickedDishes[0];
 
     this.money -= cappedBet;
@@ -9135,27 +9219,29 @@ export class GameState {
     progress.pickedId = picked.id;
     progress.pickedIds = uniquePickedIds;
     progress.bet = cappedBet;
-    const isSurprisePizza = Boolean(meal.isSurprisePizza && !meal.isJunkMenu);
+    progress.soniaVegan = isSoniaVegan;
+    progress.soniaCandidates = isSoniaVegan ? meal.candidates : null;
+    const isSurprisePizza = Boolean(meal.isSurprisePizza && !meal.isJunkMenu && !isSoniaVegan);
     // Matuffi: il Berò li rifiuta e si mangia il piatto che ha scelto, che conta come indovinato.
-    const isMatuffi = Boolean(meal.isMatuffi && !meal.isJunkMenu && !isSurprisePizza);
+    const isMatuffi = Boolean(meal.isMatuffi && !meal.isJunkMenu && !isSurprisePizza && !isSoniaVegan);
     // Missione dei piatti in corso: se sbagli, a volte la Friggitora cambia idea e cucina il tuo.
     const questLuck = Boolean(
-      !matchingDish && !isSurprisePizza && !isMatuffi && !meal.isJunkMenu && Math.random() < this.getMealQuestLuck()
+      !matchingDish && !isSurprisePizza && !isMatuffi && !isSoniaVegan && !meal.isJunkMenu && Math.random() < this.getMealQuestLuck()
     );
     progress.questLuck = questLuck;
-    const newlyDiscovered = this.recordDiscoveredDish(isSurprisePizza || isMatuffi || questLuck ? picked.id : meal.winnerId);
+    const newlyDiscovered = isSoniaVegan ? false : this.recordDiscoveredDish(isSurprisePizza || isMatuffi || questLuck ? picked.id : meal.winnerId);
 
     // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti
     const mealMinutes = mealId === 'merenda' ? 10 : 15;
     this.advanceClock(mealMinutes);
 
-    const won = isSurprisePizza || isMatuffi || questLuck || Boolean(matchingDish);
+    const won = isSoniaVegan || isSurprisePizza || isMatuffi || questLuck || Boolean(matchingDish);
     progress.won = won;
     progress.surprisePizza = isSurprisePizza;
     progress.matuffi = isMatuffi;
 
     // Debuff -5% morale se la Friggitora cucina verdure (oppure +5% con Talento Chef Stellato!)
-    const rawVeggie = Boolean(!isSurprisePizza && !isMatuffi && !questLuck && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
+    const rawVeggie = Boolean(!isSoniaVegan && !isSurprisePizza && !isMatuffi && !questLuck && !meal.isJunkMenu && meal.winner?.isVeggieSoup);
     const starredChef = this.hasPatronTalent('starred_chef');
     const veggieDebuff = rawVeggie && !starredChef;
     progress.veggieDebuff = veggieDebuff;

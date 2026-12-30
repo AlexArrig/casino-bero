@@ -774,6 +774,19 @@ async function bootstrap() {
       gameState.setMode(GameMode.MODAL);
       shopModal?.open('perks');
     },
+    onOpenMiniFridge: () => {
+      if (blockIfJuveLive()) return;
+      gameState.drinkKongStrong?.({ fromFridge: true });
+    },
+    onTommasoSofa: () => {
+      if (blockIfJuveLive()) return;
+      if (!gameState.isTommasoOnSofa?.()) return;
+      input.exitPointerLock();
+      input.resetInputs();
+      closeAllModals();
+      gameState.setMode(GameMode.MODAL);
+      storyEventModal?.openTommasoSofa();
+    },
     onSleep: handleBedInteraction,
     onOpenCasinoGame: openCasinoGame,
     onOpenSlot: openSlotMachine,
@@ -1566,6 +1579,15 @@ async function bootstrap() {
           const t = gameState.getFriendTrade?.();
           openProgression('npcs', t ? `friend_${t.id}` : null);
         }
+        else if (action === 'tommaso-sofa') {
+          if (!blockIfJuveLive() && gameState.isTommasoOnSofa?.()) {
+            input.exitPointerLock();
+            input.resetInputs();
+            closeAllModals();
+            gameState.setMode(GameMode.MODAL);
+            storyEventModal?.openTommasoSofa();
+          }
+        }
         else if (action === 'rlcs') openStation('pc');
         else if (action === 'juveClub') openJuveClub();
         else if (action === 'capo-council') openScuse('council');
@@ -1975,7 +1997,19 @@ async function bootstrap() {
     }
   });
 
+  gameState.on('diegoRadio', () => {
+    if (sound.muted) return;
+    if (sound.radioUnlocked) sound.nextRadioTrack();
+    else sound.selectRadioStation('retro30', { force: true });
+  });
+
+  const syncAlexBugVisual = () => {
+    document.body.classList.toggle('alex-bug', Boolean(gameState.todayFlags?.friendFx?.alexBug));
+  };
+  syncAlexBugVisual();
+
   gameState.on('stateChange', () => {
+    syncAlexBugVisual();
     hud.syncState(gameState);
     gameState.checkFriendArrival?.();
     world.syncLifeUnlocks?.(gameState);
@@ -2181,7 +2215,16 @@ async function bootstrap() {
       else if (event.code === 'KeyY') openCrazyWheel();
       else if (event.code === 'KeyN') {
         const t = gameState.getFriendTrade?.();
-        openProgression('npcs', t ? `friend_${t.id}` : null);
+        if (t) openProgression('npcs', `friend_${t.id}`);
+        else if (gameState.isTommasoOnSofa?.()) {
+          if (!blockIfJuveLive()) {
+            input.exitPointerLock();
+            input.resetInputs();
+            closeAllModals();
+            gameState.setMode(GameMode.MODAL);
+            storyEventModal?.openTommasoSofa();
+          }
+        } else openProgression('npcs');
       }
       else if (event.code === 'KeyJ' && gameState.isJuveClubUnlocked?.()) openJuveClub();
       else if (event.code === 'KeyQ' && (gameState.countClaimableRewards?.() || 0) >= 2) gameState.claimAllRewards();
