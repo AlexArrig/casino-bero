@@ -183,9 +183,15 @@ export const tvQuizMethods = {
     ]).map((s) => ({ id: s.id, name: s.name, icon: s.icon }));
     const final = shuffle(SONGS).slice(0, Math.min(SARA_QUIZ.finalSongs, SONGS.length));
     const song = (s) => ({ id: s.id, src: s.src, name: s.name, icon: s.icon });
+    // v5.89.0: il Medley mischia i pezzi (mai due pezzi di fila della stessa canzone)
+    let segments = [];
+    for (let tries = 0; tries < 30; tries++) {
+      segments = shuffle(medley.flatMap((s) => Array.from({ length: SARA_QUIZ.medleySegments }, () => ({ id: s.id, src: s.src, start: frac() }))));
+      if (segments.every((x, k) => k === 0 || segments[k - 1].id !== x.id)) break;
+    }
     return {
       roundOne: one.map((s) => ({ ...song(s), options: this._saraOptions(s) })),
-      medley: { songs: medley.map((s) => ({ ...song(s), start: frac() })), options: medleyOptions },
+      medley: { songs: medley.map((s) => song(s)), segments, options: medleyOptions },
       final: final.map((s) => ({ ...song(s), start: frac(), options: this._saraOptions(s) })),
     };
   },

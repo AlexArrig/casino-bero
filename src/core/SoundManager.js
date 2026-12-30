@@ -1542,17 +1542,43 @@ export class SoundManager {
    * Suona un pezzo di canzone: start = frazione (0–1) della durata, seconds = quanto dura (0 = finché non lo fermi).
    * Restituisce una Promise che si risolve quando il pezzo parte (true) o non può partire (false).
    */
-  async playQuizClip(src, { start = 0, seconds = 0 } = {}) {
+  /** Secondo in cui la canzone comincia davvero a suonare (salta il silenzio iniziale). */
+  async findQuizSoundStart(src) {
+    if (!this._quizLeadCache) this._quizLeadCache = new Map();
+    if (this._quizLeadCache.has(src)) return this._quizLeadCache.get(src);
+    let lead = 0;
+    try {
+      const url = await this.prepareQuizTrack(src);
+      const data = await (await fetch(url)).arrayBuffer();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!this._decodeCtx && Ctx) this._decodeCtx = new Ctx();
+      const buf = await new Promise((res, rej) => this._decodeCtx.decodeAudioData(data, res, rej));
+      const ch = buf.getChannelData(0);
+      const limit = Math.min(ch.length, buf.sampleRate * 20);
+      for (let i = 0; i < limit; i += 32) {
+        if (Math.abs(ch[i]) > 0.04) {
+          lead = Math.max(0, i / buf.sampleRate - 0.02);
+          break;
+        }
+      }
+    } catch {
+      lead = 0;
+    }
+    this._quizLeadCache.set(src, lead);
+    return lead;
+  }
+
+  async playQuizClip(src, { start = 0, startSec = 0, seconds = 0 } = {}) {
     this.stopQuizClip();
     const token = (this._quizToken = (this._quizToken || 0) + 1);
     if (this.muted || typeof Audio === 'undefined') return false;
-    const url = start > 0 ? await this.prepareQuizTrack(src) : this._trackBlobCache.get(src) || src;
+    const url = start > 0 || startSec > 0 ? await this.prepareQuizTrack(src) : this._trackBlobCache.get(src) || src;
     if (token !== this._quizToken) return false;
     const audio = new Audio(url);
     audio.preload = 'auto';
     audio.volume = Math.max(0, Math.min(1, Math.max(0.3, this.musicVolume) * RADIO_MAX_VOLUME));
     this._quizAudio = audio;
-    if (start > 0) {
+    if (start > 0 || startSec > 0) {
       await new Promise((res) => {
         if (audio.readyState >= 1) return res();
         audio.addEventListener('loadedmetadata', res, { once: true });
@@ -1561,7 +1587,8 @@ export class SoundManager {
       });
       if (token !== this._quizToken) return false;
       const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
-      if (dur > 0) audio.currentTime = Math.max(0, Math.min(dur - 2, dur * start));
+      if (startSec > 0) audio.currentTime = startSec;
+      else if (dur > 0) audio.currentTime = Math.max(0, Math.min(dur - 2, dur * start));
     }
     try {
       await audio.play();

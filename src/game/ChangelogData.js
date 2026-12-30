@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.88.0';
+export const APP_VERSION = '5.89.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.88.0',
+    version: '5.89.0',
     tag: 'ATTUALE',
+    title: '📺 Quiz più ricchi: 344 domande, note da 0,1 secondi e Medley mischiato',
+    changes: [
+      '💰 Chi vuol essere Berò?: 136 domande nuove sul gioco, sulla serra, sui fiori e sul muletto (344 in tutto), sempre senza ripetere quelle già viste.',
+      '🎹 Saraberò, «La indovino con…»: si parte da 0,1 secondi, poi 0,5, 1, 2, 4, 8 e 16 (da 7 punti a 1). Il pezzo salta il silenzio iniziale della canzone, così anche 0,1 secondi si sentono.',
+      '🎶 Saraberò, «Il Medley»: le 3 canzoni ora sono davvero mischiate, a pezzetti alternati. Nuovo aiuto 🎯 che toglie 3 titoli sbagliati, ma ogni canzone giusta vale 1 punto invece di 2.',
+    ],
+  },
+  {
+    version: '5.88.0',
     title: '📺 I quiz della sera in TV: Saraberò e Chi vuol essere Berò?',
     changes: [
       '📺 Ogni Giovedì alle 19:00 va in onda un quiz sulla TV del Berò, a settimane alterne: una settimana Saraberò, quella dopo Chi vuol essere Berò?. Dalle 19:00 lo trovi nel Da Fare (tasto T). Giocare ti porta via tutta la sera, poi si va a dormire.',

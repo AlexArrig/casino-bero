@@ -6,6 +6,7 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const secLabel = (n) => `${String(n).replace('.', ',')} ${n === 1 ? 'secondo' : 'secondi'}`;
 
 export class TvQuizModal {
   /**
@@ -78,7 +79,8 @@ export class TvQuizModal {
       this.who = { qi: 0, used: {}, removed: [], audience: null, phone: null, locked: null, reveal: false };
       this.view = 'who';
     } else {
-      this.sara = { round: 1, points: 0, r1: { i: 0, step: 0, listened: false, answer: null }, r2: { listens: 0, picked: [], done: false, playing: false, loading: false }, r3: null };
+      this.sara = { round: 1, points: 0, r1: { i: 0, step: 0, listened: false, answer: null }, r2: { listens: 0, picked: [], done: false, playing: false, loading: false, help: false, removed: [] }, r3: null };
+      this._prefetchRoundOne(0);
       this.view = 'sara';
     }
     this.render();
@@ -143,8 +145,8 @@ export class TvQuizModal {
             <li>🏆 In palio fino a <strong>${formatNum(gs.getWhoPrize(15))} €</strong>.</li>
           </ul>`
         : `<ul class="tvq-rules">
-            <li>🎹 <strong>La indovino con…</strong>: 5 canzoni della Soundtrack del Berò, più ne riconosci con poche note più punti fai.</li>
-            <li>🎶 <strong>Il Medley</strong>: 3 canzoni mischiate, trova i titoli giusti.</li>
+            <li>🎹 <strong>La indovino con…</strong>: 5 canzoni della Soundtrack del Berò, si parte da <strong>0,1 secondi</strong>: meno note ti servono, più punti fai.</li>
+            <li>🎶 <strong>Il Medley</strong>: 3 canzoni mischiate a pezzetti, trova i titoli giusti (c’è un 🎯 aiuto che toglie 3 titoli sbagliati).</li>
             <li>⏱️ <strong>7×30</strong>: 7 canzoni in 30 secondi. Tutte e 7 = punti raddoppiati!</li>
             <li>✖️ I punti sono il moltiplicatore: ogni punto vale <strong>${formatNum(gs.getSaraPrize(1))} €</strong>.</li>
           </ul>
@@ -307,9 +309,9 @@ export class TvQuizModal {
     }
     return `
       <div class="tvq-info-line">Canzone <strong>${r.i + 1}</strong> di ${this.session.roundOne.length} · adesso vale <strong>${pts} punti</strong></div>
-      <div class="tvq-notes">${SARA_QUIZ.notes.map((n, k) => `<span class="${k === r.step ? 'on' : k < r.step ? 'done' : ''}">${n}s</span>`).join('')}</div>
+      <div class="tvq-notes">${SARA_QUIZ.notes.map((n, k) => `<span class="${k === r.step ? 'on' : k < r.step ? 'done' : ''}">${String(n).replace('.', ',')}s</span>`).join('')}</div>
       <div class="tvq-listen-row">
-        <button type="button" class="btn-primary tvq-play" data-tvq="r1-play">▶️ ${r.listened ? 'Riascolta' : 'Ascolta'} ${sec} ${sec === 1 ? 'secondo' : 'secondi'}</button>
+        <button type="button" class="btn-primary tvq-play" data-tvq="r1-play" ${r.loading ? 'disabled' : ''}>${r.loading ? '⏳ Un attimo…' : `▶️ ${r.listened ? 'Riascolta' : 'Ascolta'} ${secLabel(sec)}`}</button>
         <button type="button" class="btn-secondary" data-tvq="r1-more" ${lastStep || !r.listened ? 'disabled' : ''}>➕ Altre note (vale ${SARA_QUIZ.notePoints[Math.min(r.step + 1, SARA_QUIZ.notePoints.length - 1)]})</button>
       </div>
       <div class="tvq-answers">${song.options.map((o) => this._songBtn(o, 'r1-pick', r.listened ? '' : 'wait')).join('')}</div>
@@ -321,17 +323,23 @@ export class TvQuizModal {
     const m = this.session.medley;
     if (r.done) {
       const right = r.picked.filter((id) => m.songs.some((s) => s.id === id)).length;
+      const per = r.help ? SARA_QUIZ.medleyHelpPoints : SARA_QUIZ.medleyPoints;
       return `
-        <div class="result-banner ${right ? 'win' : 'loss'}"><div class="result-title">${right} su 3 · +${right * SARA_QUIZ.medleyPoints} punti</div>
+        <div class="result-banner ${right ? 'win' : 'loss'}"><div class="result-title">${right} su 3 · +${right * per} punti</div>
         <div class="result-quote">Nel Medley c’erano: ${m.songs.map((s) => `<strong>${s.icon} ${esc(s.name)}</strong>`).join(', ')}.</div></div>
         <button type="button" class="btn-primary" data-tvq="r2-next">⏱️ Vai alla finale 7×30</button>`;
     }
     const left = SARA_QUIZ.medleyListens - r.listens;
     return `
-      <div class="tvq-info-line">3 canzoni mischiate, ${SARA_QUIZ.medleyClipSec} secondi l’una · scegline <strong>3</strong> · ${SARA_QUIZ.medleyPoints} punti a canzone</div>
+      <div class="tvq-info-line">3 canzoni mischiate a pezzetti · scegline <strong>3</strong> · ${r.help ? SARA_QUIZ.medleyHelpPoints : SARA_QUIZ.medleyPoints} ${(r.help ? SARA_QUIZ.medleyHelpPoints : SARA_QUIZ.medleyPoints) === 1 ? 'punto' : 'punti'} a canzone</div>
       <button type="button" class="btn-primary tvq-play" data-tvq="r2-play" ${left <= 0 || r.playing || r.loading ? 'disabled' : ''}>${r.loading ? '⏳ Preparo il medley…' : r.playing ? '🎶 In ascolto…' : `▶️ Ascolta il Medley (${left} ${left === 1 ? 'ascolto' : 'ascolti'})`}</button>
-      <div class="tvq-answers tvq-grid8">${m.options.map((o) => this._songBtn(o, 'r2-pick', r.picked.includes(o.id) ? 'locked' : r.listens ? '' : 'wait')).join('')}</div>
-      <button type="button" class="btn-secondary" data-tvq="r2-confirm" ${r.picked.length === 3 ? '' : 'disabled'}>✅ Conferma (${r.picked.length}/3)</button>`;
+      <div class="tvq-answers tvq-grid8">${m.options
+        .map((o) => (r.removed.includes(o.id) ? `<button type="button" class="tvq-answer tvq-song removed" disabled><span class="tvq-letter">✖️</span><span></span></button>` : this._songBtn(o, 'r2-pick', r.picked.includes(o.id) ? 'locked' : r.listens ? '' : 'wait')))
+        .join('')}</div>
+      <div class="tvq-listen-row">
+        <button type="button" class="tvq-life" data-tvq="r2-help" ${r.help || !r.listens ? 'disabled' : ''}>🎯 Aiuto: togli ${SARA_QUIZ.medleyHelpRemove} titoli sbagliati (vale ${SARA_QUIZ.medleyHelpPoints} a canzone)</button>
+        <button type="button" class="btn-secondary" data-tvq="r2-confirm" ${r.picked.length === 3 ? '' : 'disabled'}>✅ Conferma (${r.picked.length}/3)</button>
+      </div>`;
   }
 
   _saraFinalHtml() {
@@ -351,6 +359,28 @@ export class TvQuizModal {
       <button type="button" class="btn-secondary" data-tvq="r3-pass" ${r.queue.length > 1 ? '' : 'disabled'}>⏭️ Passo</button>`;
   }
 
+  /** Prepara (in sottofondo) il punto dove la canzone comincia a suonare, per le note da 0,1 s. */
+  _prefetchRoundOne(i) {
+    for (const k of [i, i + 1]) {
+      const song = this.session?.roundOne?.[k];
+      if (song) this.sound?.findQuizSoundStart?.(song.src);
+    }
+  }
+
+  async _playRoundOne() {
+    const r = this.sara.r1;
+    if (r.loading || r.answer) return;
+    const song = this.session.roundOne[r.i];
+    r.loading = true;
+    this.render();
+    const lead = (await this.sound?.findQuizSoundStart?.(song.src)) || 0;
+    if (!this.isOpen || this.finished || this.sara.r1 !== r) return;
+    r.loading = false;
+    r.listened = true;
+    this.render();
+    this.sound?.playQuizClip?.(song.src, { startSec: lead, seconds: SARA_QUIZ.notes[r.step] });
+  }
+
   async _medleyPlay() {
     const r = this.sara.r2;
     if (r.playing || r.listens >= SARA_QUIZ.medleyListens) return;
@@ -358,15 +388,16 @@ export class TvQuizModal {
     r.loading = true;
     this.render();
     await Promise.all(songs.map((s) => this.sound?.prepareQuizTrack?.(s.src)));
+    const segments = this.session.medley.segments;
     if (!this.isOpen || this.finished) return;
     r.loading = false;
     r.playing = true;
     r.listens += 1;
     this.render();
-    for (const s of songs) {
-      if (!this.isOpen || this.finished) return;
+    for (const s of segments) {
+      if (!this.isOpen || this.finished || r.done) return;
       await this.sound?.playQuizClip?.(s.src, { start: s.start, seconds: SARA_QUIZ.medleyClipSec });
-      await wait(SARA_QUIZ.medleyClipSec * 1000 + 150);
+      await wait(SARA_QUIZ.medleyClipSec * 1000 + 60);
     }
     r.playing = false;
     if (this.isOpen && !this.finished && this.view === 'sara' && this.sara.round === 2) this.render();
@@ -460,14 +491,11 @@ export class TvQuizModal {
         this._finish({ withdraw: true });
         break;
       case 'r1-play':
-        s.r1.listened = true;
-        this.sound?.playQuizClip?.(this.session.roundOne[s.r1.i].src, { start: 0, seconds: SARA_QUIZ.notes[s.r1.step] });
-        this.render();
+        this._playRoundOne();
         break;
       case 'r1-more':
         if (s.r1.step < SARA_QUIZ.notes.length - 1) s.r1.step += 1;
-        this.sound?.playQuizClip?.(this.session.roundOne[s.r1.i].src, { start: 0, seconds: SARA_QUIZ.notes[s.r1.step] });
-        this.render();
+        this._playRoundOne();
         break;
       case 'r1-pick': {
         if (!s.r1.listened || s.r1.answer) break;
@@ -482,7 +510,10 @@ export class TvQuizModal {
         break;
       }
       case 'r1-next':
-        if (s.r1.i + 1 < this.session.roundOne.length) s.r1 = { i: s.r1.i + 1, step: 0, listened: false, answer: null };
+        if (s.r1.i + 1 < this.session.roundOne.length) {
+          s.r1 = { i: s.r1.i + 1, step: 0, listened: false, answer: null };
+          this._prefetchRoundOne(s.r1.i);
+        }
         else s.round = 2;
         this.render();
         break;
@@ -504,8 +535,19 @@ export class TvQuizModal {
         r.playing = false;
         r.done = true;
         const right = r.picked.filter((id) => this.session.medley.songs.some((x) => x.id === id)).length;
-        s.points += right * SARA_QUIZ.medleyPoints;
+        s.points += right * (r.help ? SARA_QUIZ.medleyHelpPoints : SARA_QUIZ.medleyPoints);
         gs._emit?.('sound', right >= 2 ? 'win' : 'loss');
+        this.render();
+        break;
+      }
+      case 'r2-help': {
+        const r = s.r2;
+        if (r.help || !r.listens) break;
+        const real = new Set(this.session.medley.songs.map((x) => x.id));
+        const wrong = this.session.medley.options.filter((o) => !real.has(o.id)).map((o) => o.id).sort(() => Math.random() - 0.5);
+        r.removed = wrong.slice(0, SARA_QUIZ.medleyHelpRemove);
+        r.picked = r.picked.filter((id) => !r.removed.includes(id));
+        r.help = true;
         this.render();
         break;
       }
