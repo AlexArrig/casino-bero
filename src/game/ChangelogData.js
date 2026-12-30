@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.94.0';
+export const APP_VERSION = '5.95.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.94.0',
+    version: '5.95.0',
     tag: 'ATTUALE',
+    title: '💶 Cifre più leggere',
+    changes: [
+      '💶 Dal grado 🔱 I in su prezzi, premi e puntate raddoppiano a ogni Ascensione (prima crescevano da ×6 a ×15): al grado X la puntata più alta resta sui milioni invece di arrivare ai Bilioni.',
+      '⭐ Dentro un grado ogni Prestigio vale +20%: il Prestigio 5 porta le cifre al livello del grado dopo, senza salti né cali tra un grado e l’altro.',
+      '🔄 Saldo, bollette, rate della Jeep, Schedina, Estratto Conto e Record personali sono convertiti da soli alla prima apertura, nelle stesse proporzioni: puoi comprare esattamente quello di prima.',
+      '🏆 Anche i Record del Gruppo in euro sono stati riportati alla nuova scala.',
+      '🌱 Prestigi 0–5 senza Ascensione: niente cambia.',
+    ],
+  },
+  {
+    version: '5.94.0',
     title: '🌿 La Serra entra nell’Ascensione',
     changes: [
       '🌿 Nuova Prova del Patron dal grado 🔱 V: La Prova della Serra. Per salire di grado serve chiudere una Stagione del Capo della Serra in questa Ascensione (la prima volta basta diventare Capo). Ogni grado ha così la sua Stagione: Primavera, Estate, Autunno, Inverno, d’Oro e poi il Mandato dopo.',

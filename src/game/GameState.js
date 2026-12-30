@@ -1,5 +1,6 @@
 import { isCelebratedCategory, winTierFor } from './WinTiers.js';
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
+import { getRecordGameMeta } from './RecordsCatalog.js';
 import { formatMoney } from './utils/MoneyFormat.js';
 import { playKingBankRound as playKingBankRoundEngine, kingBankPayout, dealGuestHand, drawBankCard, finishGuestHand, handTotal } from './KingBankEngine.js';
 import {
@@ -123,6 +124,8 @@ import { schedinaRoundFor, schedinaRound, serieAStandings, SCHEDINA_RULES } from
 import {
   ASCENSION_MIN_PRESTIGE,
   getAscensionEconomyMultiplier,
+  economyMultiplier,
+  legacyEconomyMultiplier,
   legacyAscension,
   getAscensionRank,
   getHouseThemeById,
@@ -234,6 +237,8 @@ export const MAX_RL_PLAYS_DAY = 4;
 export const MAX_PASSIVE_BONUS_PCT = 75;
 /** 2 = 5 Prestigi, 5 Ascensioni, 5 Atti (v5.38.0). */
 export const PROGRESSION_VERSION = 2;
+/** v5.95.0: 2 = cifre con la curva ×2 a grado (vedi _migrateEconomy). */
+export const ECONOMY_VERSION = 2;
 export const BASE_MEAL_STAKES = [50, 100, 300];
 export const MAX_MEAL_BET = 300;
 export const MAX_ROULETTE_BET = 150;
@@ -1199,6 +1204,7 @@ export class GameState {
     // Bollo Jeep rimasto senza Jeep (venduta, Prestigio): non si vede in Bollette e bloccava
     // la Bolletta ENEL della missione. Lo togliamo.
     if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
+    this._migrateEconomy(saved);
     this._ensureLegendWelcome();
     this._syncFriendCards?.(); // v5.72.0: carte degli amici già al Lv.3/5
     this.dailyQuestSweep?.();
@@ -1349,6 +1355,7 @@ export class GameState {
       gameRankXp: this.gameRankXp,
       storyVersion: STORY_VERSION,
       progressionVersion: PROGRESSION_VERSION,
+      economyVersion: ECONOMY_VERSION,
       storyStats: this.storyStats,
       ascStats: this.ascStats,
       netWorthHistory: this.netWorthHistory,
@@ -2399,11 +2406,8 @@ export class GameState {
   }
 
   getPrestigeEconomyMultiplier() {
-    const p = Math.max(0, Math.floor(Number(this.prestigeStars) || 0));
-    // 5 Prestigi (v5.38.0): ogni stella vale due delle vecchie → ×2, ×4, ×6, ×8, ×10.
-    const prestigeMult = p <= 0 ? 1 : p * 2;
-    const ascMult = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
-    return prestigeMult * ascMult;
+    // v5.95.0: curva unica in AscensionCatalog (grado 0 come prima, poi ×2 a grado).
+    return economyMultiplier(this.ascensionLevel || 0, this.prestigeStars || 0);
   }
 
   // === ASCENSIONE DEL PATRON (Prestigio 5+), TALENTI & PATTI DEL POLPO ===
@@ -2938,6 +2942,7 @@ export class GameState {
       gameRankXp: { ...(this.gameRankXp || {}) },
       storyVersion: STORY_VERSION,
       progressionVersion: PROGRESSION_VERSION,
+      economyVersion: ECONOMY_VERSION,
       storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
       npcXp: { ...this.npcXp }, // v5.73.0: gli NPC non si azzerano con l'Ascensione
       isoWeekId: this.isoWeekId,
@@ -3193,6 +3198,53 @@ export class GameState {
    * prima metà se ne tiene la metà. L'Ascensione diventa la metà per eccesso (il grado k vale
    * il vecchio 2k − 1). Soldi, Talenti, Punti, Reliquie, Rank e Ricettario non cambiano.
    */
+  /**
+   * v5.95.0: squish dei soldi. Le cifre salvate con la curva vecchia (×6–15 a grado) passano alla
+   * nuova (×2 a grado) moltiplicandole per nuova/vecchia al grado e Prestigio del salvataggio:
+   * quello che potevi comprare lo compri ancora. Il prezzo del PolpoCoin non dipende dal grado.
+   */
+  _migrateEconomy(saved) {
+    const from = Number(saved?.economyVersion) || 1;
+    this.economyVersion = ECONOMY_VERSION;
+    if (!saved || from >= ECONOMY_VERSION) return;
+    const a = this.ascensionLevel || 0;
+    const p = this.prestigeStars || 0;
+    const f = economyMultiplier(a, p) / legacyEconomyMultiplier(a, p);
+    if (!(f > 0) || Math.abs(f - 1) < 1e-9) return;
+    const sc = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * f) : v);
+    this.money = sc(this.money);
+    this.totalWon = sc(this.totalWon);
+    for (const k of ['gamingDue', 'jeepDue', 'inpsFineDue', 'scamDue']) if (this.bills) this.bills[k] = sc(this.bills[k]);
+    // solo una Jeep comprata: senza Jeep dailyRate è la cifra base del catalogo
+    if (this.jeep?.owned) for (const k of ['paidAmount', 'totalCost', 'dailyRate']) this.jeep[k] = sc(this.jeep[k]);
+    if (this.schedina && typeof this.schedina === 'object') for (const k of ['stake', 'payout']) if (k in this.schedina) this.schedina[k] = sc(this.schedina[k]);
+    this.lastMealStake = Math.max(1, sc(this.lastMealStake) || 1);
+    this.isoWeekProfit = sc(this.isoWeekProfit);
+    if (this.todayFlags) for (const k of ['dayStartMoney', 'montyLoss']) if (Number.isFinite(this.todayFlags[k])) this.todayFlags[k] = sc(this.todayFlags[k]);
+    for (const [game, rec] of Object.entries(this.personalRecords || {})) {
+      if (rec && getRecordGameMeta(game)?.unit === '€') rec.score = Math.max(1, sc(rec.score));
+    }
+    for (const row of Object.values(this.ledger || {})) {
+      if (row && typeof row === 'object') {
+        row.spent = sc(row.spent);
+        row.won = sc(row.won);
+      }
+    }
+    for (const mp of Object.values(this.mealProgress || {})) {
+      if (mp && typeof mp === 'object') for (const k of ['bet', 'payout']) if (Number.isFinite(mp[k])) mp[k] = sc(mp[k]);
+    }
+    for (const h of this.netWorthHistory || []) if (h && Number.isFinite(h.money)) h.money = sc(h.money);
+    if (this.life?.tvQuiz && Number.isFinite(this.life.tvQuiz.won)) this.life.tvQuiz.won = sc(this.life.tvQuiz.won);
+    if (this.life?.juve && Number.isFinite(this.life.juve.lastDividend)) this.life.juve.lastDividend = sc(this.life.juve.lastDividend);
+    const c = this.capo;
+    if (c?.lastWeek && Number.isFinite(c.lastWeek.profit)) c.lastWeek.profit = sc(c.lastWeek.profit);
+    for (const w of c?.weekHistory || []) if (Number.isFinite(w.profit)) w.profit = sc(w.profit);
+    this._economySquished = f;
+    if (f < 0.999 && typeof setTimeout === 'function') {
+      setTimeout(() => this.notify('💶 Cifre più leggere: dal grado 🔱 I in su prezzi, premi e puntate ora raddoppiano a ogni Ascensione invece di esplodere. Saldo, bollette e Record sono stati convertiti nelle stesse proporzioni: puoi comprare esattamente quello di prima.', 'info'), 4500);
+    }
+  }
+
   _migrateToFiveActs() {
     const oldP = this.prestigeStars || 0;
     const oldA = this.ascensionLevel || 0;
@@ -5425,6 +5477,7 @@ export class GameState {
       gameRankXp: { ...(this.gameRankXp || {}) },
       storyVersion: STORY_VERSION,
       progressionVersion: PROGRESSION_VERSION,
+      economyVersion: ECONOMY_VERSION,
       storyStats: { dishesAtStart: this.discoveredDishes.length, plays: {} },
       npcXp: { friggitora: 0, polpo: 0, marika: 0 },
       isoWeekId: this.isoWeekId,

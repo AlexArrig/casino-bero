@@ -41,11 +41,12 @@ export function toRoman(num) {
 }
 
 export const ASCENSION_RANKS = [
+  // v5.95.0: le cifre raddoppiano a ogni grado (prima ×6–15: al grado X si arrivava ai Bilioni).
   { level: 1, title: 'Patron di Camaiore', icon: '🔱', econMult: 10 },
-  { level: 2, title: 'Imperatore della Versilia', icon: '👑', econMult: 150 },
-  { level: 3, title: 'Divinità della Padella', icon: '🔥', econMult: 1200 },
-  { level: 4, title: 'Oracolo della Friggitora', icon: '🔮', econMult: 7500 },
-  { level: 5, title: 'Leggenda Infinita del Berò', icon: '♾️', econMult: 46875 },
+  { level: 2, title: 'Imperatore della Versilia', icon: '👑', econMult: 20 },
+  { level: 3, title: 'Divinità della Padella', icon: '🔥', econMult: 40 },
+  { level: 4, title: 'Oracolo della Friggitora', icon: '🔮', econMult: 80 },
+  { level: 5, title: 'Leggenda Infinita del Berò', icon: '♾️', econMult: 160 },
 ];
 
 export function getAscensionRank(level = 0) {
@@ -58,9 +59,32 @@ export function getAscensionRank(level = 0) {
     level: lv,
     title: `${last.title} ${toRoman(lv)}`,
     icon: last.icon,
-    // Oltre il V: ×6,25 a grado (due vecchi gradi da ×2,5).
-    econMult: Math.round(last.econMult * Math.pow(6.25, lv - last.level)),
+    // Oltre il V: ×2 a grado (v5.95.0).
+    econMult: Math.round(last.econMult * Math.pow(ASCENSION_ECON_STEP, lv - last.level)),
   };
+}
+
+/** v5.95.0: quanto crescono le cifre a ogni grado di Ascensione. */
+export const ASCENSION_ECON_STEP = 2;
+
+/**
+ * Moltiplicatore dell'economia (prezzi, premi, puntate). Grado 0: ×2 a stella (1, 2, 4, 6, 8, 10).
+ * Dal grado I: grado × (1 + 0,2 a stella), così il Prestigio 5 di un grado vale il grado dopo.
+ */
+export function economyMultiplier(ascension = 0, stars = 0) {
+  const p = Math.max(0, Math.floor(Number(stars) || 0));
+  const a = Math.max(0, Math.floor(Number(ascension) || 0));
+  if (a <= 0) return p <= 0 ? 1 : p * 2;
+  return getAscensionEconomyMultiplier(a) * (1 + ((ASCENSION_ECON_STEP - 1) / 5) * p);
+}
+
+/** Curva fino alla v5.94: serve solo per convertire i salvataggi vecchi. */
+export function legacyEconomyMultiplier(ascension = 0, stars = 0) {
+  const p = Math.max(0, Math.floor(Number(stars) || 0));
+  const a = Math.max(0, Math.floor(Number(ascension) || 0));
+  const OLD = [1, 10, 150, 1200, 7500, 46875];
+  const asc = a <= 5 ? OLD[a] : 46875 * Math.pow(6.25, a - 5);
+  return (p <= 0 ? 1 : p * 2) * asc;
 }
 
 export function getAscensionEconomyMultiplier(level = 0) {
