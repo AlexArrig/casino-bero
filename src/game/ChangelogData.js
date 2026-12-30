@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.93.0';
+export const APP_VERSION = '5.93.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.93.0',
+    version: '5.93.1',
     tag: 'ATTUALE',
+    title: '📺 Quiz della sera: niente più "Hai già giocato" sbagliato',
+    changes: [
+      '🐛 Dopo un Prestigio o un’Ascensione i giorni ripartono da 1, ma il quiz si ricordava il giorno della puntata del giro prima: arrivato di nuovo a quel giorno, diceva "Hai già giocato la puntata di stasera" anche se non l’avevi giocata.',
+      '✅ Ora la serata giocata si azzera a ogni Prestigio e Ascensione, e chi è già rimasto bloccato viene sistemato da solo.',
+    ],
+  },
+  {
+    version: '5.93.0',
     title: '🚀 Avvio più rapido: il Maffucci si costruisce al primo viaggio',
     changes: [
       '🌿 La zona del Maffucci e la strada per arrivarci si costruiscono solo la prima volta che parti: all’avvio la casa ha metà degli oggetti (4.000 invece di 8.600) e il gioco si apre prima.',

@@ -39,7 +39,22 @@ export const tvQuizMethods = {
   _tvQuizState() {
     if (!this.life) return createDefaultTvQuiz();
     if (!this.life.tvQuiz) this.life.tvQuiz = createDefaultTvQuiz();
-    return this.life.tvQuiz;
+    const st = this.life.tvQuiz;
+    // v5.93.1: la serata giocata è un giorno del giro; dopo un Prestigio i giorni ripartono da 1.
+    // Un giorno più avanti di oggi viene per forza dal giro di prima: non conta più.
+    if (st.played > (this.dayNumber || 0)) st.played = 0;
+    return st;
+  },
+
+  /** Chiamato a Prestigio e Ascensione: la serata giocata non passa al giro nuovo. */
+  _tvQuizNewRun() {
+    if (this.life?.tvQuiz) this.life.tvQuiz.played = 0;
+  },
+
+  /** La Vita da passare al giro nuovo (Prestigio o Ascensione). */
+  _lifeForNewRun() {
+    this._tvQuizNewRun();
+    return this.life;
   },
 
   getTvQuizKind(day = this.dayNumber) {
