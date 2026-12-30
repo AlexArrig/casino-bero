@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.78.1';
+export const APP_VERSION = '5.78.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.78.1',
+    version: '5.78.2',
     tag: 'ATTUALE',
+    title: '📋 Menù Da Fare e tasti rapidi allineati',
+    changes: [
+      '⌨️ Ogni azione nel Da Fare ha ora il suo tasto dedicato e funzionante: I (Ricettario, non più C), Q (Raccogli tutto), O (Oggi/Calendario), Y (Ruota Pazza), N (NPC & Scambi), J (Juve Club), K (anche per RLCS al PC), X (Compleanno / Serra / Consiglio / viaggio Maffucci), V (Torneo del Polpo quando pronto o IP/Officina), Z (Vai a dormire).',
+      '📺 Il tasto T ora apre direttamente la Schedina quando è pronta da incassare, altrimenti il TG PolpoCoin.',
+      '📌 Le voci di sola esplorazione in casa (Juve LIVE alla TV, amico in visita, luci spente, passi in serra al Maffucci) ora appaiono come promemoria tratteggiati non cliccabili invece di finti bottoni.',
+    ],
+  },
+  {
+    version: '5.78.1',
     title: '🧶 Rifiniture 3D sui tappeti',
     changes: [
       '🧶 Allineata la giunzione tra passatoia della Cucina e Sala Giochi (zero scalino e niente facce sovrapposte).',

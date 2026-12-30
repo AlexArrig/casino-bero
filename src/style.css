@@ -3565,6 +3565,19 @@ body {
   transform: scale(0.98);
 }
 
+.todo-hud-note {
+  cursor: default;
+  border-style: dashed;
+}
+
+.todo-hud-note:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.todo-hud-note:active {
+  transform: none;
+}
+
 .todo-hud-item.tone-gold {
   border-color: rgba(244, 196, 78, 0.55);
   background: rgba(244, 196, 78, 0.16);

@@ -2176,8 +2176,39 @@ async function bootstrap() {
       else if (event.code === 'KeyU') openLifestyle('bills');
       else if (event.code === 'KeyK') openStation('pc');
       else if (event.code === 'KeyC') openProgression('chapters');
-      else if (event.code === 'KeyV') openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
-      else if (event.code === 'KeyT') openTvHub('tg');
+      else if (event.code === 'KeyI') openProgression('recipes');
+      else if (event.code === 'KeyO') openDaily('calendar');
+      else if (event.code === 'KeyY') openCrazyWheel();
+      else if (event.code === 'KeyN') {
+        const t = gameState.getFriendTrade?.();
+        openProgression('npcs', t ? `friend_${t.id}` : null);
+      }
+      else if (event.code === 'KeyJ' && gameState.isJuveClubUnlocked?.()) openJuveClub();
+      else if (event.code === 'KeyQ' && (gameState.countClaimableRewards?.() || 0) >= 2) gameState.claimAllRewards();
+      else if (event.code === 'KeyZ') handleBedInteraction();
+      else if (event.code === 'KeyX') {
+        if (gameState.isFriendBirthdayActive?.()) openBirthdayModal();
+        else {
+          const capo = gameState.getCapoStatus?.();
+          const maff = gameState.getMaffucciStatus?.();
+          if (capo?.windowNow) openMaffucci({ type: 'travel' });
+          else if (capo?.councilPending) openScuse('council');
+          else if (capo) openMaffucci({ type: 'serra' });
+          else if (maff && !maff.done && !gameState.atMaffucci && maff.reqs.find((r) => !r.done)?.key === 'arrived') {
+            openMaffucci({ type: 'travel' });
+          }
+        }
+      }
+      else if (event.code === 'KeyV') {
+        if (gameState.canPlayPolpoInvitational?.() && gameState.isVipLoungeUnlocked?.() && !gameState.isOnMedicalLeave?.()) {
+          openVersilia('vip');
+        } else {
+          openVersilia(gameState.isJeepAtMechanic() ? 'mechanic' : 'q8');
+        }
+      }
+      else if (event.code === 'KeyT') {
+        openTvHub(gameState.getWeekendSchedinaData?.()?.canResolveNow ? 'schedina' : 'tg');
+      }
       else if (event.code === 'Digit1') triggerLocalEmote('wave');
       else if (event.code === 'Digit2') triggerLocalEmote('cheer');
       else if (event.code === 'Digit3') triggerLocalEmote('monty');

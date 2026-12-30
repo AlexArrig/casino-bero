@@ -774,20 +774,20 @@ export class HUD {
         action: 'juve',
         label: '📺 Vai alla TV in Camera (Juve LIVE!)',
         tone: 'urgent',
-        key: '',
+        note: true,
       });
     } else if (gameState.isFriendBirthdayActive?.()) {
       items.push({
         action: 'birthday',
         label: `🎂 Compleanno di ${gameState.friendBirthday?.friendName || 'un amico'}!`,
         tone: 'urgent',
-        key: '',
+        key: 'X',
       });
     } else {
       // Raccogli tutto: con 2 o più premi pronti, un pulsante solo in cima.
       const claimCount = gameState.countClaimableRewards?.() || 0;
       if (claimCount >= 2) {
-        items.push({ action: 'claim-all', label: `🎁 Raccogli tutto (${claimCount} premi)`, tone: 'win', key: '' });
+        items.push({ action: 'claim-all', label: `🎁 Raccogli tutto (${claimCount} premi)`, tone: 'win', key: 'Q' });
       }
       if (gameState.hasClaimableChapter?.()) {
         items.push({
@@ -802,7 +802,7 @@ export class HUD {
           action: 'recipes',
           label: '📖 Premio Ricettario pronto!',
           tone: 'win',
-          key: 'C',
+          key: 'I',
         });
       }
       if (!gameState.todayFlags?.scratchedToday && !sleepy) {
@@ -818,6 +818,7 @@ export class HUD {
           action: 'crazy-wheel',
           label: '🎡 Gira la Ruota Pazza',
           tone: 'gold',
+          key: 'Y',
         });
       }
       if (!gameState.isGuideActive?.() && gameState.canClaimCalendar?.()) {
@@ -825,36 +826,40 @@ export class HUD {
           action: 'daily',
           label: '📅 Ritira il premio del Calendario',
           tone: 'gold',
+          key: 'O',
         });
       }
-      // v5.59.0: amico in visita, RLCS su RL2
+      // v5.59.0: amico in visita (promemoria 3D), scambi, Juve Club, RLCS su RL2
       const friendVisit = gameState.getFriendVisit?.();
       if (friendVisit) {
         const isNew = (gameState.getFriendLevel?.(friendVisit.friend.id) || 0) === 0;
-        items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'}`, tone: 'win' });
+        items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'}`, tone: 'win', note: true });
       }
       const friendTrade = gameState.getFriendTrade?.();
-      if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold' });
+      if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold', key: 'N' });
       const juveClub = gameState.getJuveClubStatus?.();
       if (juveClub?.canSign && juveClub.signings.some((s) => !s.owned && gameState.money >= s.price)) {
-        items.push({ action: 'juveClub', label: '⚫⚪ Mercato della Juve aperto · un acquisto a settimana', tone: 'gold' });
+        items.push({ action: 'juveClub', label: '⚫⚪ Mercato della Juve aperto · un acquisto a settimana', tone: 'gold', key: 'J' });
       }
-      if (gameState.getRlcsStatus?.()?.ready) items.push({ action: 'rlcs', label: '🏆 RLCS su Rocket League 2 · al PC', tone: 'gold' });
+      if (gameState.getRlcsStatus?.()?.ready) items.push({ action: 'rlcs', label: '🏆 RLCS su Rocket League 2', tone: 'gold', key: 'K' });
       const capo = gameState.getCapoStatus?.();
-      if (capo?.windowNow) items.push({ action: 'capo-window', label: `👀 Il Consiglio è in serra adesso · vai al Maffucci`, tone: 'win' });
-      if (capo?.councilPending) items.push({ action: 'capo-council', label: capo.daysLeft ? `🏛️ Il Consiglio ti aspetta · scade tra ${capo.daysLeft} ${capo.daysLeft === 1 ? 'giorno' : 'giorni'}` : '🏛️ Il Consiglio ti aspetta · scade stasera!', tone: capo.daysLeft ? 'gold' : 'win' });
-      if (capo?.recallRisk?.last && capo.recallRisk.fixable && !capo.windowNow) items.push({ action: 'capo', label: '⚠️ Bilancio stasera: fatti vedere dal Consiglio', tone: 'win' });
+      if (capo?.windowNow) items.push({ action: 'capo-window', label: `👀 Il Consiglio è in serra adesso · vai al Maffucci`, tone: 'win', key: 'X' });
+      if (capo?.councilPending) items.push({ action: 'capo-council', label: capo.daysLeft ? `🏛️ Il Consiglio ti aspetta · scade tra ${capo.daysLeft} ${capo.daysLeft === 1 ? 'giorno' : 'giorni'}` : '🏛️ Il Consiglio ti aspetta · scade stasera!', tone: capo.daysLeft ? 'gold' : 'win', key: 'X' });
+      if (capo?.recallRisk?.last && capo.recallRisk.fixable && !capo.windowNow) items.push({ action: 'capo', label: '⚠️ Bilancio stasera: fatti vedere dal Consiglio', tone: 'win', key: 'X' });
       if (capo?.chapter) {
         const req = capo.reqs.find((r) => !r.done);
-        if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold' });
+        if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold', key: 'X' });
       }
       const maff = gameState.getMaffucciStatus?.();
       if (maff && !maff.done) {
         const req = maff.reqs.find((r) => !r.done);
-        if (req) items.push({ action: 'maffucci', label: `🌱 Maffucci · ${req.label} (${req.progress})`, tone: 'gold' });
+        if (req) {
+          const canTravel = !gameState.atMaffucci && req.key === 'arrived';
+          items.push({ action: 'maffucci', label: `🌱 Maffucci · ${req.label} (${req.progress})`, tone: 'gold', key: canTravel ? 'X' : '', note: !canTravel });
+        }
       }
       if (gameState.getSurprisePartyStage?.() === 'dark') {
-        items.push({ action: 'surprise-dark', label: '🕯️ Luci spente… vai in Cucina', tone: 'gold' });
+        items.push({ action: 'surprise-dark', label: '🕯️ Luci spente… vai in Cucina', tone: 'gold', note: true });
       }
       const legendPending = gameState.getLegendInfo?.().pending;
       if (legendPending && (legendPending.relicLeft > 0 || legendPending.edictOptions?.length)) {
@@ -890,7 +895,6 @@ export class HUD {
           key: 'T',
         });
       }
-      // Il Torneo sta nella Sala VIP (📱 Sala VIP): niente tasto V, che apre IP e Officina.
       if (
         gameState.canPlayPolpoInvitational?.() &&
         gameState.isVipLoungeUnlocked?.() &&
@@ -898,9 +902,9 @@ export class HUD {
       ) {
         items.push({
           action: 'versilia-vip',
-          label: '🐙 Torneo del Polpo · 📱 Sala VIP',
+          label: '🐙 Torneo del Polpo',
           tone: 'purple',
-          key: '',
+          key: 'V',
         });
       } else if (gameState.isJeepAtMechanic?.() && !gameState.todayFlags?.mechanicHaggledToday && !sleepy) {
         items.push({
@@ -959,7 +963,7 @@ export class HUD {
           action: 'sleep',
           label: '🌙 Ora di andare a letto!',
           tone: 'urgent',
-          key: '',
+          key: 'Z',
         });
       }
     }
@@ -984,8 +988,14 @@ export class HUD {
       </div>
       <div class="todo-hud-list">
         ${visibleItems
-          .map(
-            (it) => `
+          .map((it) =>
+            it.note
+              ? `
+              <div class="todo-hud-item todo-hud-note tone-${it.tone}">
+                <span class="todo-hud-label">${it.label}</span>
+              </div>
+            `
+              : `
               <button
                 type="button"
                 class="todo-hud-item tone-${it.tone}"
