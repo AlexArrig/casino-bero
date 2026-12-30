@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.98.0';
+export const APP_VERSION = '5.99.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.98.0',
+    version: '5.99.0',
     tag: 'ATTUALE',
+    title: '📆 Sfida della settimana, Corte del Re e classifiche nuove',
+    changes: [
+      '📆 Sfida della settimana: tre passi uguali per tutti fino a domenica (app 📅 Oggi › Sfide). Fatti tutti: Gettoni, soldi, +1 🪙 dal grado 🔱 I e la 🏆 accanto al nome nella classifica 📅 Settimana.',
+      '👑 Corte del Re: la prima volta al giorno che entri nella Corte di un Re online (Sala dei Banchetti o foto sul trono) ricevi un regalo e +5% su tutto oggi. Il Re prende +1 🎖️ Medaglia per ogni ospite, fino a 3 al giorno.',
+      '🌿 Nuove classifiche: 🌿 Serra (Mandato e Stagione del Capo) e 🎖️ Maestri (premi Gran Maestro), che non dipendono dai soldi.',
+      '🏅 Obiettivi nuovi: Ospite di Corte e Corte Piena.',
+    ],
+  },
+  {
+    version: '5.98.0',
     title: '✨ Costellazione, Reliquie Mitiche e Gran Maestro',
     changes: [
       '✨ Costellazione del Patron dal grado 🔱 VI: 4 coppie di stelle (Tavola o Sala Giochi, Serra o Amici, Storia o Fortuna, Tempo o Tesoro). Ne accendi una per coppia con i 🪙 e puoi girarla sull’altra gratis una volta a grado.',

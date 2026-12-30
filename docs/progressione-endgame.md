@@ -111,7 +111,7 @@ Più: obiettivi per VI, VIII, X, per Stagioni e Mandati; aura 3D che cambia colo
 - **Rank Gran Maestro**: ai rank 15, 20, 25, 30 un premio per gioco (cornice, titolo, effetto, una comodità come la Raffica ×20). Non più quota.
 - La Benedizione resta come pozzo infinito.
 
-### Fase 5 — Lungo termine e gruppo (facoltativa)
+### Fase 5 — Lungo termine e gruppo (facoltativa) — fatta in v5.99.0
 - Classifica per grado e per Mandato (oggi la classifica guarda soprattutto i soldi, che crescono con l'economia).
 - Sfida della settimana uguale per tutti (seme del server, già esiste `weekly_seed`).
 - La Corte del Re: premi per chi va a trovare un Re online.

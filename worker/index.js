@@ -9,6 +9,7 @@ const ADMIN_USERNAME_LOWER = 'alexarrig';
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let recordsTableReady = false;
 let ascensionColReady = false;
+let endgameColsReady = false; // v5.99.0: Serra, Gran Maestro, Sfida della settimana
 let recoveryTableReady = false;
 let flagsTableReady = false;
 
@@ -99,6 +100,24 @@ async function ensureAscensionColumn(db) {
     // Colonna già presente
   }
   ascensionColReady = true;
+}
+
+async function ensureEndgameColumns(db) {
+  if (endgameColsReady) return;
+  const cols = [
+    'ALTER TABLE leaderboard ADD COLUMN capo_mandate INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE leaderboard ADD COLUMN capo_season INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE leaderboard ADD COLUMN gm_tiers INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE weekly_seed_scores ADD COLUMN challenge_done INTEGER NOT NULL DEFAULT 0',
+  ];
+  for (const sql of cols) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // Colonna già presente
+    }
+  }
+  endgameColsReady = true;
 }
 
 async function ensureGameRecordsTable(db) {
@@ -223,11 +242,18 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
   const prestigeStars = Math.max(0, Math.round(Number(save.prestigeStars) || 0));
   const ascensionLevel = Math.max(0, Math.round(Number(save.ascensionLevel) || 0));
   await ensureAscensionColumn(db);
+  await ensureEndgameColumns(db);
+  // v5.99.0: Capo della Serra (Mandato e Stagione; 6 = Stagione d'Oro chiusa) e premi Gran Maestro.
+  const isCapo = Boolean(save.maffucci?.isCapo);
+  const capoMandate = isCapo ? Math.max(1, Math.min(99, Math.round(Number(save.capo?.mandate) || 1))) : 0;
+  const capoSeason = isCapo ? (save.capo?.mandateDone ? 6 : Math.max(1, Math.min(5, Math.round(Number(save.capo?.season) || 1)))) : 0;
+  const gmTiers = Object.values(save.grandMaster && typeof save.grandMaster === 'object' ? save.grandMaster : {})
+    .reduce((s, v) => s + Math.max(0, Math.min(4, Math.round(Number(v) || 0))), 0);
 
   await db
     .prepare(
-      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, capo_mandate, capo_season, gm_tiers, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13, ?14, ?15, ?12)
        ON CONFLICT(user_id) DO UPDATE SET
          username = excluded.username,
          money = excluded.money,
@@ -239,6 +265,9 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
          vip_title = excluded.vip_title,
          prestige_stars = excluded.prestige_stars,
          ascension_level = excluded.ascension_level,
+         capo_mandate = excluded.capo_mandate,
+         capo_season = excluded.capo_season,
+         gm_tiers = excluded.gm_tiers,
          updated_at = excluded.updated_at`
     )
     .bind(
@@ -253,26 +282,31 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
       vipTitle,
       prestigeStars,
       ascensionLevel,
-      now
+      now,
+      capoMandate,
+      capoSeason,
+      gmTiers
     )
     .run();
 
   if (typeof save.isoWeekId === 'string' && /^\d{4}-W\d{2}$/.test(save.isoWeekId)) {
     const weekProfit = Math.max(0, Math.round(Number(save.isoWeekProfit) || 0));
     const sameSeed = save.isSameSeedMode ? 1 : 0;
+    const challengeDone = save.daily?.week?.id === save.isoWeekId && save.daily?.week?.done ? 1 : 0;
     await db
       .prepare(
-        `INSERT INTO weekly_seed_scores (week_id, user_id, username, profit, same_seed, prestige_stars, day_number, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        `INSERT INTO weekly_seed_scores (week_id, user_id, username, profit, same_seed, prestige_stars, day_number, challenge_done, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?9, ?8)
          ON CONFLICT(week_id, user_id) DO UPDATE SET
            username = excluded.username,
            profit = MAX(weekly_seed_scores.profit, excluded.profit),
            same_seed = MAX(weekly_seed_scores.same_seed, excluded.same_seed),
+           challenge_done = MAX(weekly_seed_scores.challenge_done, excluded.challenge_done),
            prestige_stars = excluded.prestige_stars,
            day_number = excluded.day_number,
            updated_at = excluded.updated_at`
       )
-      .bind(save.isoWeekId, userId, username, weekProfit, sameSeed, prestigeStars, dayNumber, now)
+      .bind(save.isoWeekId, userId, username, weekProfit, sameSeed, prestigeStars, dayNumber, now, challengeDone)
       .run();
   }
 }
@@ -342,6 +376,7 @@ const CHAT_HISTORY_TTL_MS = 6 * 60 * 60 * 1000; // al rientro si vedono solo i m
 const CHAT_MIN_GAP_MS = 1200;
 // Galleria dei Ritratti (v5.49.0): l'ultimo stato di chi esce, per la Sala del Trono.
 const BANK_HAND_GAP_MS = 3000;
+const COURT_VISIT_GAP_MS = 30000; // v5.99.0: visita alla Corte del Re
 const CHAT_BURST = { count: 5, windowMs: 15000 };
 // Insulti razziali e discriminatori: coperti con asterischi.
 const CHAT_BLOCKLIST = ['negro', 'negri', 'frocio', 'froci', 'ricchione', 'nigger', 'nigga', 'faggot', 'zingaro di merda', 'terrone di merda'];
@@ -690,6 +725,25 @@ export class LobbyRoom extends DurableObject {
         },
         ws
       );
+      return;
+    }
+
+    if (data.type === 'court_visit') {
+      // v5.99.0: un ospite è entrato nella Corte del Re: lo dice solo al Re (che riceve una Medaglia).
+      const now = Date.now();
+      if (now - (att.lastCourtVisit || 0) < COURT_VISIT_GAP_MS) return;
+      att.lastCourtVisit = now;
+      this._setAttachment(ws, att);
+      const hostId = sanitizeShortText(data.hostId || '', 64);
+      for (const sock of this.ctx.getWebSockets()) {
+        const h = this._getAttachment(sock);
+        if (!h || h.id !== hostId || h.id === att.id || !h.isCapo || !h.court) continue;
+        try {
+          sock.send(JSON.stringify({ type: 'court_visit', fromId: att.id, fromName: att.username, guest: Boolean(att.guest) }));
+        } catch {
+          // ignora
+        }
+      }
       return;
     }
 
@@ -1337,15 +1391,18 @@ export default {
       // GET /api/leaderboard?sort=money|ascension|days_off|giaguaro
       if (pathname === '/api/leaderboard' && request.method === 'GET') {
         await ensureAscensionColumn(db);
+        await ensureEndgameColumns(db);
         const sortParam = url.searchParams.get('sort') || 'money';
         let orderBy = 'money DESC, updated_at DESC';
         if (sortParam === 'ascension') orderBy = 'ascension_level DESC, prestige_stars DESC, money DESC';
         else if (sortParam === 'days_off') orderBy = 'days_off DESC, money DESC';
         else if (sortParam === 'giaguaro') orderBy = 'giaguaro_count DESC, money DESC';
+        else if (sortParam === 'serra') orderBy = 'capo_mandate DESC, capo_season DESC, ascension_level DESC';
+        else if (sortParam === 'maestro') orderBy = 'gm_tiers DESC, ascension_level DESC, money DESC';
 
         const { results } = await db
           .prepare(
-            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level
+            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, capo_mandate, capo_season, gm_tiers
              FROM leaderboard
              ORDER BY ${orderBy}
              LIMIT 25`
@@ -1366,6 +1423,9 @@ export default {
             vipTitle: r.vip_title || '',
             prestigeStars: r.prestige_stars || 0,
             ascensionLevel: r.ascension_level || 0,
+            capoMandate: r.capo_mandate || 0,
+            capoSeason: r.capo_season || 0,
+            gmTiers: r.gm_tiers || 0,
           })),
         });
       }
@@ -1376,9 +1436,10 @@ export default {
         if (!/^\d{4}-W\d{2}$/.test(weekId)) {
           return jsonResponse({ ok: false, error: 'weekId non valido' }, 400);
         }
+        await ensureEndgameColumns(db);
         const { results } = await db
           .prepare(
-            `SELECT username, profit, same_seed, prestige_stars, day_number
+            `SELECT username, profit, same_seed, prestige_stars, day_number, challenge_done
              FROM weekly_seed_scores
              WHERE week_id = ?1
              ORDER BY profit DESC, updated_at DESC
@@ -1396,6 +1457,7 @@ export default {
             sameSeed: Boolean(r.same_seed),
             prestigeStars: r.prestige_stars || 0,
             dayNumber: r.day_number || 1,
+            challengeDone: Boolean(r.challenge_done),
           })),
         });
       }

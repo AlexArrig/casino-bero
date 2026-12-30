@@ -200,6 +200,11 @@ export class LobbyClient {
       return;
     }
 
+    if (msg.type === 'court_visit' && msg.fromId && msg.fromId !== this.selfId) {
+      this._emit('courtVisit', { fromId: msg.fromId, fromName: msg.fromName || 'Ospite', guest: Boolean(msg.guest) });
+      return;
+    }
+
     if (msg.type === 'bank_hand' && msg.fromId && msg.fromId !== this.selfId) {
       this._emit('bankHand', { fromId: msg.fromId, fromName: msg.fromName || 'Ospite', guest: Boolean(msg.guest), text: String(msg.text || '') });
       return;
@@ -340,6 +345,17 @@ export class LobbyClient {
       );
     } catch {
       // ignora
+    }
+  }
+
+  /** Ospite della Corte: avvisa il Re della visita (v5.99.0). */
+  sendCourtVisit(hostId) {
+    if (!hostId || !this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify({ type: 'court_visit', hostId }));
+      return true;
+    } catch {
+      return false;
     }
   }
 

@@ -165,3 +165,36 @@ export function pickChallenge(dateKey, difficulty, salt = 0, avoidId = null) {
 export function challengesForDate(dateKey) {
   return DIFFICULTIES.map((d) => pickChallenge(dateKey, d));
 }
+
+// --- Sfida della settimana (v5.99.0, Fase 5) ---------------------------------------
+// Tre passi uguali per tutti (seme = settimana ISO). Fatti tutti e 3: Gettoni, soldi e un 🪙.
+const WEEKLY_POOL = [
+  [
+    { id: 'w_game', type: 'play', game: true, n: 30, text: 'Gioca 30 partite a {game}' },
+    { id: 'w_play', type: 'play', n: 80, text: 'Gioca 80 partite, a qualsiasi gioco' },
+  ],
+  [
+    { id: 'w_wins', type: 'win', n: 45, text: 'Vinci 45 partite' },
+    { id: 'w_gamewin', type: 'win', game: true, n: 15, text: 'Vinci 15 partite a {game}' },
+  ],
+  [
+    { id: 'w_meal', type: 'meal', n: 6, text: 'Indovina 6 piatti della Friggitora' },
+    { id: 'w_big', type: 'tier', tier: 'big', n: 6, text: 'Fai 6 💰 Grandi Vincite' },
+    { id: 'w_streak', type: 'streak', n: 8, text: 'Fai una serie 🔥 da 8 vittorie di fila' },
+  ],
+];
+export const WEEKLY_CHALLENGE_REWARD = { tokens: 6, euroBase: 5000, patronPoints: 1 };
+
+export function weeklyChallengeFor(weekId) {
+  const r = rng(hashStr(`week|${weekId}`));
+  const g = CHALLENGE_GAMES.filter((x) => x.key !== 'poker')[Math.floor(r() * (CHALLENGE_GAMES.length - 1))];
+  return WEEKLY_POOL.map((list) => {
+    const base = list[Math.floor(r() * list.length)];
+    const ch = { id: base.id, type: base.type, n: base.n, tier: base.tier, text: base.text };
+    if (base.game) {
+      ch.game = g.key;
+      ch.text = base.text.replace('{game}', g.name);
+    }
+    return ch;
+  });
+}

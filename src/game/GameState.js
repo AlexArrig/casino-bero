@@ -678,6 +678,8 @@ function capoLabel(label, need) {
 
 /** v5.94.0: Prova della Serra (dal grado V) e Punti Patron a fine Stagione del Capo. */
 const SERRA_TRIAL = { minAscension: 5, seasonPoints: 2, goldPoints: 3 };
+// Corte del Re (v5.99.0): regalo all'ospite una volta al giorno, Medaglie al Re.
+const COURT_VISIT = { euroBase: 4000, bonusPct: 5, kingMedalsPerDay: 3 };
 
 /** v5.94.0: voci tenute nel registro della progressione. */
 const PROGRESS_LOG_MAX = 300;
@@ -1094,6 +1096,7 @@ export class GameState {
     this.giaguaroStreak = Math.max(0, Math.round(Number(saved?.giaguaroStreak) || 0));
     // Serie 🔥 di vincite di fila (v5.63.0), conservata tra Prestigio e Ascensione.
     this.winStreak = Math.max(0, Math.round(Number(saved?.winStreak) || 0));
+    this.courtVisits = Math.max(0, Math.round(Number(saved?.courtVisits) || 0)); // Corte del Re (v5.99.0)
     this.bestWinStreak = Math.max(this.winStreak, Math.round(Number(saved?.bestWinStreak) || 0));
     this.lastGiaguaroDay = Number.isFinite(Number(saved?.lastGiaguaroDay)) ? Number(saved.lastGiaguaroDay) : null;
     this.discoveredDishes = migrateDiscoveredDishes(saved?.discoveredDishes);
@@ -1396,6 +1399,7 @@ export class GameState {
       giaguaroStreak: this.giaguaroStreak,
       lastGiaguaroDay: this.lastGiaguaroDay,
       winStreak: this.winStreak || 0,
+      courtVisits: this.courtVisits || 0,
       bestWinStreak: this.bestWinStreak || 0,
       discoveredDishes: this.discoveredDishes,
       claimedRecipeMilestones: this.claimedRecipeMilestones,
@@ -3168,6 +3172,7 @@ export class GameState {
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
       winStreak: this.winStreak || 0,
+      courtVisits: this.courtVisits || 0,
       bestWinStreak: this.bestWinStreak || 0,
       avatarOwned: [...(this.avatarOwned || [])],
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
@@ -4011,6 +4016,7 @@ export class GameState {
         windowTold: Boolean(today.windowTold),
         stakeCard: Boolean(today.stakeCard),
         bankGuests: int(today.bankGuests),
+        courtVisits: int(today.courtVisits),
       },
       courtOpen: Boolean(src.courtOpen),
       privileges: (() => {
@@ -5300,6 +5306,43 @@ export class GameState {
     return { ...res, stake: g.stake, payout, delta: payout - g.stake };
   }
 
+  /**
+   * Visita alla Corte del Re (v5.99.0, Fase 5): la prima volta al giorno che un ospite entra nella Sala
+   * dei Banchetti o fa la foto sul trono riceve un regalo del Re (soldi sulla sua economia e +5% di oggi).
+   */
+  claimCourtVisit() {
+    if (!this.isCourtGuest() || this.todayFlags.courtVisited) return null;
+    const host = this.getCourtHost();
+    this.todayFlags.courtVisited = true;
+    const euro = this.getScaledReward(COURT_VISIT.euroBase);
+    this.money += euro;
+    this.todayFlags.dailyBonusPct = (this.todayFlags.dailyBonusPct || 0) + COURT_VISIT.bonusPct;
+    this.courtVisits = (this.courtVisits || 0) + 1;
+    this.trackStory('courtVisit');
+    this._emit('chipsChange', { chips: this.money, delta: euro });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(`👑 Regalo della Corte di ${host?.name || 'un Re'}: +${formatNum(euro)} € e +${COURT_VISIT.bonusPct}% su tutto oggi!`, 'win');
+    this._checkAchievements();
+    return { hostId: host?.id || null, euro };
+  }
+
+  /** Il Re riceve un ospite a Corte: +1 🎖️ Medaglia, fino a COURT_VISIT.kingMedalsPerDay al giorno. */
+  receiveCourtVisit(guestName) {
+    if (!this.isCapoCourtOpen()) return null;
+    const t = this.capo.today;
+    if ((t.courtVisits || 0) >= COURT_VISIT.kingMedalsPerDay) return { capped: true, name: guestName };
+    t.courtVisits = (t.courtVisits || 0) + 1;
+    this.capo.medals = (this.capo.medals || 0) + 1;
+    this._capoStat('courtGuests');
+    this._saveLocal();
+    this._emit('stateChange');
+    this._checkAchievements();
+    return { medal: 1, name: guestName };
+  }
+
   /** Il Re riceve la commissione per la mano di un ospite (sulla sua economia, mai soldi dell'ospite). */
   receiveCourtBankHand(guestName) {
     if (!this.isCapoCourtOpen()) return null;
@@ -5719,6 +5762,7 @@ export class GameState {
       isoWeekProfit: this.isoWeekProfit,
       playtimeSeconds: Math.floor(this.playtimeSeconds || 0),
       winStreak: this.winStreak || 0,
+      courtVisits: this.courtVisits || 0,
       bestWinStreak: this.bestWinStreak || 0,
       avatarOwned: [...(this.avatarOwned || [])],
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
@@ -8402,6 +8446,8 @@ export class GameState {
       ['epoch_re', (this.ascensionLevel || 0) >= 10],
       ['capo_mandate_2', (this.capo?.mandate || 1) >= 2],
       ['capo_mandate_3', (this.capo?.mandate || 1) >= 3],
+      ['court_guest_5', (this.courtVisits || 0) >= 5],
+      ['court_king_10', (this.capo?.stats?.courtGuests || 0) >= 10],
       ['legend_relic_5', Object.keys(this.legend?.relics || {}).length >= 5],
       ['legend_legendary', Object.keys(this.legend?.relics || {}).some((id) => isLegendaryRelic(id))],
       ['legend_relic_max', Object.values(this.legend?.relics || {}).some((lv) => lv >= RELIC_MAX_LEVEL)],

@@ -810,11 +810,17 @@ async function bootstrap() {
       const result = gameState.talkMaffucciPerson(id);
       if (result.ok) openMaffucci({ type: 'talk', result });
     },
-    onEnterBanquet: () => gameState.trackCapo('banquet'),
+    onEnterBanquet: () => {
+      gameState.trackCapo('banquet');
+      const v = gameState.claimCourtVisit(); // Corte del Re (v5.99.0)
+      if (v?.hostId) lobbyClient.sendCourtVisit(v.hostId);
+    },
     onEnterGarden: () => gameState.trackCapo('garden'),
     onCapoGame: (id) => openCapoGame(id),
     onThronePhoto: () => {
       if (!gameState.isCourtGuest()) return;
+      const v = gameState.claimCourtVisit();
+      if (v?.hostId) lobbyClient.sendCourtVisit(v.hostId);
       gameState.notify(`📸 Foto sul trono di ${gameState.getCourtHost()?.name || 'un Re'}: sembri nato per la corona!`, 'win');
       triggerLocalEmote('cheer');
     },
@@ -1892,6 +1898,11 @@ async function bootstrap() {
       gameState.notify(`👑 ${host.name} ha aperto la Corte: entra come ospite dal portone d’oro in fondo alla Cucina!`, 'win');
     }
   };
+  lobbyClient.on('courtVisit', ({ fromName }) => {
+    const r = gameState.receiveCourtVisit(fromName);
+    if (r?.medal) gameState.notify(`🎩 ${fromName} è venuto a trovarti a Corte: +1 🎖️ Medaglia!`, 'win');
+    else if (r?.capped) gameState.notify(`🎩 ${fromName} è venuto a trovarti a Corte.`, 'info');
+  });
   lobbyClient.on('bankHand', ({ fromName, text }) => {
     const r = gameState.receiveCourtBankHand(fromName);
     if (r?.fee) gameState.notify(`🎩 ${fromName} ha giocato al tuo Banco del Re (${text}): +${formatNum(r.fee)} € di commissione del Consiglio.`, 'win');

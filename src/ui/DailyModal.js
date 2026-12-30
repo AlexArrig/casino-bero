@@ -1,5 +1,6 @@
 import { CALENDAR_TOTAL, DAILY_REWARDS, DIFFICULTY_LABEL, CALENDAR_TITLES } from '../game/CalendarCatalog.js';
 import { getVipTitleById } from '../game/MoneySinkCatalog.js';
+import { formatNum } from '../game/utils/MoneyFormat.js';
 
 /**
  * 📅 Oggi (v5.64.0): Calendario dei 30 giorni, 3 sfide del giorno, Banco dei Gettoni e Stile
@@ -170,10 +171,16 @@ export class DailyModal {
         </div>`
       )
       .join('');
+    const wk = this.gameState.getWeeklyChallenge();
+    const weekHtml = `<div class="shop-section-title" style="margin-top:10px">📆 Sfida della settimana ${wk.done ? '✅' : ''}</div>
+      <div class="morning-subcard">Uguale per tutti fino a domenica. Fatti tutti e 3 i passi: <strong>+${wk.reward.tokens} 🎟️</strong>, <strong>+${formatNum(wk.reward.euro)} €</strong>${wk.reward.points ? ` e <strong>+${wk.reward.points} 🪙</strong>` : ''}, e la 🏆 accanto al tuo nome nella classifica 📅 Settimana.</div>
+      <div class="shop-list">${wk.steps
+        .map((c) => `<div class="shop-item ${c.done ? 'unlocked' : ''}"><div class="shop-item-left"><span class="shop-icon">${c.done ? '✅' : '📆'}</span><div style="flex:1"><div class="shop-item-title">${c.text}</div><div class="shop-item-desc">${c.p}/${c.n}</div><div class="jeep-progress" style="margin-top:5px"><div class="jeep-progress-bar" style="width:${c.pct}%"></div></div></div></div></div>`)
+        .join('')}</div>`;
     return `<div class="morning-subcard">🎯 Tre sfide nuove ogni giorno, uguali per tutti gli amici. Si completano da sole mentre giochi (anche con l’autoplay).
         Tutte e 3: <strong>+${dc.bonus} 🎟️</strong> di bonus${dc.allDone ? ' ✅' : ''}. ${dc.rerolled ? 'Cambio di oggi già usato.' : 'Puoi cambiare una sfida al giorno con 🔄.'}</div>
       <div class="cal-tokens">🎟️ Gettoni Sfida: <strong>${dc.tokens}</strong></div>
-      <div class="shop-list">${rows}</div>`;
+      <div class="shop-list">${rows}</div>${weekHtml}`;
   }
 
   _shopHtml() {

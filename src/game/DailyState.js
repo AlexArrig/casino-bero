@@ -6,9 +6,13 @@ import {
   CHALLENGE_TOKENS,
   CHALLENGE_ALL_BONUS,
   challengesForDate,
+  weeklyChallengeFor,
+  WEEKLY_CHALLENGE_REWARD,
   pickChallenge,
   rewardForEmote,
 } from './CalendarCatalog.js';
+import { getIsoWeekId } from './ExpansionCatalog.js';
+import { formatNum } from './utils/MoneyFormat.js';
 
 /**
  * 📅 Calendario e sfide del giorno (v5.64.0), mescolato in GameState con Object.assign.
@@ -59,6 +63,10 @@ export const dailyMethods = {
     d.allDone = Boolean(raw.allDone);
     d.autoShown = isDate(raw.autoShown) ? raw.autoShown : null;
     d.seen = raw.seen && typeof raw.seen === 'object' ? { games: Array.isArray(raw.seen.games) ? raw.seen.games.slice(0, 20) : [] } : {};
+    const w = raw.week;
+    if (w && typeof w === 'object' && typeof w.id === 'string' && /^\d{4}-W\d{2}$/.test(w.id)) {
+      d.week = { id: w.id, p: (Array.isArray(w.p) ? w.p : []).slice(0, 3).map((v) => Math.max(0, Number(v) || 0)), done: Boolean(w.done) };
+    }
     return d;
   },
 
@@ -291,7 +299,61 @@ export const dailyMethods = {
       this.notify(`🏆 Tutte e 3 le sfide di oggi fatte! Bonus +${CHALLENGE_ALL_BONUS} 🎟️ Gettoni Sfida.`, 'win');
       this._emit('confetti');
     }
+    if (this._weeklyBump(fn)) changed = true;
     if (changed) this._emit('dailyChange');
+    return changed;
+  },
+
+  // --- Sfida della settimana (v5.99.0) ---------------------------------------------
+  _weekState() {
+    const d = this._dailyState();
+    const id = getIsoWeekId(new Date());
+    if (!d.week || d.week.id !== id) d.week = { id, p: [0, 0, 0], done: false };
+    return d.week;
+  },
+
+  getWeeklyChallenge() {
+    const w = this._weekState();
+    const steps = weeklyChallengeFor(w.id).map((c, i) => {
+      const p = Math.min(c.n, w.p[i] || 0);
+      return { ...c, p, done: p >= c.n, pct: Math.round((p / c.n) * 100) };
+    });
+    const asc = this.ascensionLevel || 0;
+    return {
+      week: w.id,
+      steps,
+      done: w.done,
+      reward: { tokens: WEEKLY_CHALLENGE_REWARD.tokens, euro: this.getScaledReward(WEEKLY_CHALLENGE_REWARD.euroBase), points: asc >= 1 ? WEEKLY_CHALLENGE_REWARD.patronPoints : 0 },
+    };
+  },
+
+  _weeklyBump(fn) {
+    const w = this._weekState();
+    if (w.done) return false;
+    const list = weeklyChallengeFor(w.id);
+    let changed = false;
+    list.forEach((c, i) => {
+      const cur = w.p[i] || 0;
+      if (cur >= c.n) return;
+      const np = fn({ ...c, p: cur, done: false });
+      if (np == null || np === cur) return;
+      w.p[i] = np;
+      changed = true;
+      if (np >= c.n) this.notify(`📆 Sfida della settimana: ${c.text} ✓`, 'win');
+    });
+    if (changed && list.every((c, i) => (w.p[i] || 0) >= c.n)) {
+      w.done = true;
+      const r = this.getWeeklyChallenge().reward;
+      this._dailyState().tokens += r.tokens;
+      this.money += r.euro;
+      if (r.points) this.patronPoints = (this.patronPoints || 0) + r.points;
+      this._emit('chipsChange', { chips: this.money, delta: r.euro });
+      this._emit('confetti');
+      this._emit('sound', 'missionPassed');
+      this.notify(`🏆 Sfida della settimana completata! +${r.tokens} 🎟️, +${formatNum(r.euro)} €${r.points ? `, +${r.points} 🪙` : ''}. Lo vedono tutti nella classifica 📅 Settimana.`, 'win');
+      this._saveLocal?.();
+      this._emit('stateChange');
+    }
     return changed;
   },
 

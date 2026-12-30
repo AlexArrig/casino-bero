@@ -130,7 +130,13 @@ export class SocialModal {
                         ? `🩹 ${entry.daysOff}g a casa`
                         : this.sort === 'giaguaro'
                           ? `🐆 ${entry.giaguaroCount} giaguari`
-                          : `${formatNum(entry.money)} €`;
+                          : this.sort === 'serra'
+                            ? entry.capoMandate
+                              ? `🌿 Mandato ${entry.capoMandate} · ${entry.capoSeason >= 6 ? '👑 d’Oro chiusa' : `Stagione ${entry.capoSeason}`}`
+                              : '—'
+                            : this.sort === 'maestro'
+                              ? `🎖️ ${entry.gmTiers || 0}`
+                              : `${formatNum(entry.money)} €`;
                 const ascHtml =
                   (entry.ascensionLevel || 0) > 0
                     ? `<span class="lb-vip-pill" style="background:rgba(56,232,255,0.22);border-color:#38e8ff;color:#e0f7ff">🔱 ${toRoman(entry.ascensionLevel)}</span>`
@@ -149,7 +155,7 @@ export class SocialModal {
                         ${starsHtml}
                         ${entry.vipTitle ? `<span class="lb-vip-pill">${escapeHtml(entry.vipTitle)}</span>` : ''}
                       </div>
-                      <div class="lb-meta">Giorno ${entry.dayNumber}${this.sort === 'weekly_seed' ? (entry.sameSeed ? ' · Seme Comune ✓' : ' · Classica') : ` · 🏅 ${entry.achievementsCount} obiettivi`}</div>
+                      <div class="lb-meta">Giorno ${entry.dayNumber}${this.sort === 'weekly_seed' ? `${entry.sameSeed ? ' · Seme Comune ✓' : ' · Classica'}${entry.challengeDone ? ' · 🏆 Sfida della settimana' : ''}` : ` · 🏅 ${entry.achievementsCount} obiettivi`}</div>
                     </div>
                     <div class="lb-val">${statValue}</div>
                   </div>
@@ -180,6 +186,8 @@ export class SocialModal {
         ['weekly_seed', '📅 Settimana', 'Guadagno di questa settimana, stesso menù per tutti.'],
         ['days_off', '🩹 A casa', 'Giorni di malattia e infortunio lontano dalla serra.'],
         ['giaguaro', '🐆 Giaguari', 'Quante volte è riuscita la Mossa del Giaguaro.'],
+        ['serra', '🌿 Serra', 'Capi della Serra: Mandato, poi Stagione.'],
+        ['maestro', '🎖️ Maestri', 'Premi Gran Maestro presi nei giochi (rank 15, 20, 25, 30).'],
       ];
       const sortInfo = SORTS.find(([id]) => id === this.sort) || SORTS[0];
       const myIdx = myUser ? this.entries.findIndex((e) => e.username.toLowerCase() === myUser.toLowerCase()) : -1;

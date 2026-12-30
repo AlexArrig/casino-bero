@@ -466,6 +466,22 @@ const ALL_ACHIEVEMENTS = [
     tier: 'legendary',
   },
   {
+    id: 'court_guest_5',
+    icon: '🎩',
+    name: 'Ospite di Corte',
+    desc: 'Vai a trovare un Re della Serra a Corte in 5 giorni diversi.',
+    reward: 50000,
+    tier: 'rare',
+  },
+  {
+    id: 'court_king_10',
+    icon: '🏰',
+    name: 'Corte Piena',
+    desc: 'Ricevi 10 ospiti nella tua Corte da Re della Serra.',
+    reward: 250000,
+    tier: 'legendary',
+  },
+  {
     id: 'capo_mandate_3',
     icon: '🏛️',
     name: 'Terzo Mandato',
