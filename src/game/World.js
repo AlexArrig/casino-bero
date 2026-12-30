@@ -99,6 +99,10 @@ function createSignTexture(title, subtitle, accentHex) {
   });
 }
 
+/** v5.92.0: luci vere usate dal gruppo fisso (le più vicine tra quelle accese). */
+export const LIGHT_POOL_HIGH = 12;
+export const LIGHT_POOL_BATTERY = 6;
+
 export class World {
   /**
    * @param {THREE.Scene} scene
@@ -182,6 +186,7 @@ export class World {
     this._buildKitchenPrestige();
 
     this._installLightProxies();
+    this._installLightPool(LIGHT_POOL_HIGH);
     this._adoptHouseCarpets();
     this.syncUnlocks(gameState);
     this.scene.add(this.root);
@@ -233,6 +238,101 @@ export class World {
         proxy.position.setFromMatrixPosition(src.matrixWorld);
       }
     }
+  }
+
+  // === LUCI A GRUPPO FISSO (v5.92.0) ===
+  // La scheda video calcola per ogni pixel TUTTE le luci visibili, anche quelle a intensità 0
+  // (le copie delle luci nascoste). Ora tutte le PointLight della casa sono "virtuali" (nascoste) e
+  // un gruppo fisso di luci vere copia le più vicine tra quelle accese, con una dissolvenza quando
+  // cambiano. Il numero di luci resta fisso: niente ricompilazioni degli shader.
+  _installLightPool(size) {
+    this._poolSources = [];
+    for (const obj of this.root.children) {
+      if (obj.isPointLight && !obj.userData.poolSlot) {
+        obj.userData.poolWant = obj.visible;
+        obj.visible = false;
+        this._poolSources.push(obj);
+      }
+    }
+    this._poolSlots = [];
+    this._poolFirst = true;
+    this.setLightBudget(size);
+  }
+
+  /** Quante luci vere usare (12 di base, 6 in modalità Batteria). Cambiarlo ricompila una volta. */
+  setLightBudget(size) {
+    if (!this._poolSlots) return;
+    const n = Math.max(1, Math.round(size));
+    while (this._poolSlots.length < n) {
+      const light = new THREE.PointLight(0xffffff, 0, 10, 1.5);
+      light.userData.poolSlot = true;
+      this.root.add(light);
+      this._poolSlots.push({ light, src: null, fade: 0 });
+    }
+    while (this._poolSlots.length > n) {
+      const slot = this._poolSlots.pop();
+      this.root.remove(slot.light);
+      slot.light.dispose?.();
+    }
+    this._poolFirst = true;
+  }
+
+  _syncLightPool(dt, viewPos) {
+    if (!this._poolSlots?.length || !viewPos) return;
+    const tmp = this._poolTmp || (this._poolTmp = new THREE.Vector3());
+    const picks = [];
+    for (const src of this._poolSources) {
+      // le copie delle luci nascoste (v5.34.2) hanno intensità 0 quando il loro gruppo è nascosto
+      if (src.visible) {
+        src.userData.poolWant = true;
+        src.visible = false;
+      }
+      if (!src.userData.poolWant || !(src.intensity > 0.001)) continue;
+      src.updateWorldMatrix(true, false);
+      tmp.setFromMatrixPosition(src.matrixWorld);
+      const d = tmp.distanceTo(viewPos);
+      const reach = src.distance > 0 ? src.distance : 60;
+      if (d > reach + 14) continue;
+      picks.push({ src, score: d - reach * 0.35, x: tmp.x, y: tmp.y, z: tmp.z });
+    }
+    picks.sort((a, b) => a.score - b.score);
+    const chosen = new Map(picks.slice(0, this._poolSlots.length).map((p) => [p.src, p]));
+    const step = this._poolFirst ? 1 : Math.min(1, dt * 4);
+    for (const slot of this._poolSlots) {
+      if (slot.src && !chosen.has(slot.src)) {
+        slot.fade -= step;
+        if (slot.fade <= 0) {
+          slot.fade = 0;
+          slot.src = null;
+        }
+      }
+    }
+    const used = new Set(this._poolSlots.map((s) => s.src).filter(Boolean));
+    for (const [src] of chosen) {
+      if (used.has(src)) continue;
+      const free = this._poolSlots.find((s) => !s.src);
+      if (!free) break;
+      free.src = src;
+      free.fade = this._poolFirst ? 1 : 0;
+      used.add(src);
+    }
+    for (const slot of this._poolSlots) {
+      const { light, src } = slot;
+      if (!src) {
+        light.intensity = 0;
+        continue;
+      }
+      const p = chosen.get(src);
+      if (p) {
+        slot.fade = Math.min(1, slot.fade + step);
+        light.position.set(p.x, p.y, p.z);
+      }
+      light.color.copy(src.color);
+      light.distance = src.distance;
+      light.decay = src.decay;
+      light.intensity = src.intensity * slot.fade;
+    }
+    this._poolFirst = false;
   }
 
   spawnConfetti(position) {
@@ -2448,6 +2548,7 @@ export class World {
     if (this._route?.group) this._route.group.visible = this._inMaffucci;
     if (this._inMaffucci) this._maffucci?.update(dt, gameState, playerPos);
     this._syncLightProxies();
+    this._syncLightPool(dt, this._drive?.model?.position || playerPos);
   }
 
   _updateDayLighting(gameState, dt = 0.016) {

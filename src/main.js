@@ -15,7 +15,7 @@ import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { QUEST_PLACES } from './game/QuestHints.js';
 import { CAPO_INSPECTOR, ALIBI_DESK } from './game/CapoCatalog.js';
-import { World } from './game/World.js';
+import { World, LIGHT_POOL_HIGH, LIGHT_POOL_BATTERY } from './game/World.js';
 import { Player } from './game/entities/Player.js';
 import { RemotePlayersManager, buildHoverboardMesh, HOVER_LIFT } from './game/entities/RemotePlayersManager.js';
 import { HUD } from './ui/HUD.js';
@@ -902,6 +902,7 @@ async function bootstrap() {
     },
   });
   world.init(gameState);
+  world.setLightBudget(settingsManager.settings.graphicsQuality === 'battery' ? LIGHT_POOL_BATTERY : LIGHT_POOL_HIGH);
 
   player = new Player(engine.camera, input, world);
   player.init();
@@ -940,6 +941,7 @@ async function bootstrap() {
 
   settingsManager.onChange((cfg) => {
     engine.setGraphicsQuality(cfg.graphicsQuality);
+    world.setLightBudget?.(cfg.graphicsQuality === 'battery' ? LIGHT_POOL_BATTERY : LIGHT_POOL_HIGH);
     touchControls?.setSensitivity(cfg.touchSensitivity);
     gamepad?.setSensitivity(cfg.touchSensitivity);
     document.documentElement.style.setProperty(
@@ -2538,6 +2540,8 @@ async function bootstrap() {
   engine.onUpdate((dt) => {
     gamepad?.update(dt, gameState.mode);
     const isPlaying = gameState.mode === GameMode.PLAYING;
+    // v5.92.0: sotto schermate, pausa e menù (sfondo scuro e sfocato) la scena si ridisegna 12 volte al secondo
+    engine.renderInterval = isPlaying || world.isDriving() ? 0 : 1 / 12;
     if (!document.hidden && (isPlaying || gameState.mode === GameMode.MODAL)) {
       gameState.addPlaytime(dt);
       playtimeUiAcc += dt;

@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.91.0';
+export const APP_VERSION = '5.92.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.91.0',
+    version: '5.92.0',
     tag: 'ATTUALE',
+    title: '🔋 Meno lavoro per la scheda video (e più batteria sul telefono)',
+    changes: [
+      '🖼️ Con una schermata aperta, in pausa o nel menù la casa dietro si ridisegna 12 volte al secondo invece di 60: è scura e sfocata, non cambia niente a vederla, ma la scheda video lavora circa 5 volte meno.',
+      '💡 Luci: la scheda video calcolava 20 luci per ogni pixel, anche quelle spente. Ora usa le 12 accese più vicine (6 in modalità Batteria), con una dissolvenza quando cambiano: a casa e al Maffucci l’immagine è identica.',
+      '🌑 Le ombre si ricalcolano un fotogramma sì e uno no.',
+      '🪟 Niente più sfocatura dietro orologio, saldo, Da Fare, missioni e pulsanti: gli sfondi sono già quasi opachi e la sfocatura andava ricalcolata a ogni fotogramma.',
+    ],
+  },
+  {
+    version: '5.91.0',
     title: '⚡ Avvio più veloce: le schermate si caricano quando servono',
     changes: [
       '📦 Il codice da scaricare all’avvio scende da 633 a 401 KB (−37%): 30 schermate (giochi del bar e del casinò, Poker, Slot, Negozio, Garage, Armadio, Radio, TV, Carriera, Capo, Novità…) ora sono file a parte.',

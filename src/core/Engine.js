@@ -56,6 +56,10 @@ export class Engine {
     this._onDelayedResize = this._handleDelayedResize.bind(this);
     this._resizeTimeout = null;
     this._onTick = this._tick.bind(this);
+    // v5.92.0: sotto le schermate la scena si ridisegna meno spesso (renderInterval in secondi, 0 = ogni fotogramma)
+    this.renderInterval = 0;
+    this._renderAcc = 0;
+    this._renderCount = 0;
     this._isMobile = Boolean(
       window.matchMedia?.('(pointer: coarse)').matches ||
         navigator.maxTouchPoints > 0 ||
@@ -108,6 +112,9 @@ export class Engine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // v5.92.0: le ombre si ricalcolano un fotogramma sì e uno no (la casa è quasi tutta ferma)
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
 
     this.container.appendChild(this.renderer.domElement);
     window.addEventListener('resize', this._onResize);
@@ -168,6 +175,15 @@ export class Engine {
       callback(dt, this);
     }
 
+    if (this.renderInterval > 0) {
+      this._renderAcc += rawDelta;
+      if (this._renderAcc + 0.002 < this.renderInterval) return;
+      this._renderAcc = 0;
+    } else {
+      this._renderAcc = 0;
+    }
+    this._renderCount += 1;
+    if (this.renderInterval > 0 || this._renderCount % 2 === 0) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -191,6 +207,8 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._getMaxPixelRatio()));
     this.renderer.setSize(width, height);
+    this._renderAcc = this.renderInterval; // ridisegna subito dopo il ridimensionamento
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   dispose() {

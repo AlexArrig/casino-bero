@@ -8841,3 +8841,23 @@ svg.gta-arrow {
   .tvq-answers { grid-template-columns: 1fr; }
   .tvq-question { font-size: 15px; }
 }
+
+/* v5.92.0: niente sfocatura dietro i pezzi dell'HUD (sfondi già quasi opachi): la scheda video
+   non deve più ricalcolarla a ogni fotogramma sopra la scena 3D. */
+.clock-card,
+.chips-card,
+.hud-pill,
+.hud-icon-btn,
+.hud-quick-btn,
+.interact-prompt,
+.touch-joystick-ring,
+.touch-btn-interact,
+.touch-btn-jump,
+.touch-btn-sprint,
+.discord-hud-pill,
+.todo-hud-panel,
+.quest-hud-panel,
+.m-hud-pill {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
