@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.89.0';
+export const APP_VERSION = '5.90.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.89.0',
+    version: '5.90.0',
     tag: 'ATTUALE',
+    title: '⚡ Gioco più leggero: meno lavoro a ogni fotogramma e meno memoria',
+    changes: [
+      '🏠 A casa il Maffucci e la strada restano nascosti: era metà della scena e veniva controllata a ogni fotogramma. Il lavoro del gioco per fotogramma scende di circa 4 volte.',
+      '💡 Le luci delle stanze non ricalcolano più tutta la scena a ogni fotogramma.',
+      '🎵 Radio e Saraberò tengono in memoria al massimo 9 canzoni scaricate (prima restavano tutte fino alla chiusura della pagina).',
+      '🎹 Saraberò: per trovare dove parte la canzone si legge solo il suo inizio, non più tutta la canzone (molta meno RAM sui telefoni).',
+      '🌐 Il gioco resta nella cache del browser: alla seconda visita si apre senza riscaricare niente.',
+      '👥 Stanza condivisa: la posizione si prepara 20 volte al secondo invece che a ogni fotogramma.',
+    ],
+  },
+  {
+    version: '5.89.0',
     title: '📺 Quiz più ricchi: 344 domande, note da 0,1 secondi e Medley mischiato',
     changes: [
       '💰 Chi vuol essere Berò?: 136 domande nuove sul gioco, sulla serra, sui fiori e sul muletto (344 in tutto), sempre senza ripetere quelle già viste.',

@@ -2382,6 +2382,7 @@ async function bootstrap() {
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   let playtimeUiAcc = 0;
+  let lobbyStateAcc = 0; // v5.90.0: lo stato per la lobby si prepara 20 volte al secondo, non a ogni fotogramma
 
   engine.onUpdate((dt) => {
     gamepad?.update(dt, gameState.mode);
@@ -2431,7 +2432,9 @@ async function bootstrap() {
     }
     remotePlayers.update(dt);
 
-    if (lobbyClient?.connected) {
+    lobbyStateAcc += dt;
+    if (lobbyClient?.connected && lobbyStateAcc >= 0.05) {
+      lobbyStateAcc = 0;
       const mv = input.getMoveVector();
       lobbyClient.sendState({
         x: player.position.x,

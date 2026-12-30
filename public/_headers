@@ -1,0 +1,8 @@
+# v5.90.0: cache del browser (Cloudflare Static Assets)
+# I file in /assets/ hanno il nome che cambia a ogni versione: si tengono per un anno.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Le canzoni possono essere sostituite tenendo lo stesso nome: un giorno, poi si ricontrolla senza bloccare.
+/audio/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

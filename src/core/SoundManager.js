@@ -316,6 +316,9 @@ const SUITE_PROGRAM = [
 const STEPS_PER_MOVEMENT = 64;
 const TOTAL_SUITE_STEPS = SUITE_PROGRAM.length * STEPS_PER_MOVEMENT; // 1152 step (~5 minuti!)
 
+/** v5.90.0: canzoni scaricate tenute in memoria (la finale di Saraberò ne prepara 7 insieme). */
+const TRACK_BLOB_CACHE_MAX = 9;
+
 export class SoundManager {
   constructor() {
     this.ctx = null;
@@ -559,13 +562,36 @@ export class SoundManager {
 
   /** Scarica la traccia in un Blob URL locale: garantisce seek istantaneo anche senza HTTP 206 Range. */
   async _resolveTrackBlobUrl(src) {
-    if (this._trackBlobCache.has(src)) return this._trackBlobCache.get(src);
+    if (this._trackBlobCache.has(src)) {
+      const hit = this._trackBlobCache.get(src);
+      this._trackBlobCache.delete(src);
+      this._trackBlobCache.set(src, hit); // in fondo = usata da poco
+      return hit;
+    }
     const res = await fetch(src, { credentials: 'same-origin' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
+    if (this._trackBlobCache.has(src)) return this._trackBlobCache.get(src);
     const url = URL.createObjectURL(blob);
     this._trackBlobCache.set(src, url);
+    this._trimTrackBlobCache();
     return url;
+  }
+
+  /** v5.90.0: tiene in memoria al massimo TRACK_BLOB_CACHE_MAX canzoni (mai quelle che stanno suonando). */
+  _trimTrackBlobCache() {
+    if (this._trackBlobCache.size <= TRACK_BLOB_CACHE_MAX) return;
+    const inUse = new Set([this._radioAudio?.src, this._quizAudio?.src].filter(Boolean));
+    for (const [src, url] of this._trackBlobCache) {
+      if (this._trackBlobCache.size <= TRACK_BLOB_CACHE_MAX) break;
+      if (inUse.has(url)) continue;
+      this._trackBlobCache.delete(src);
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // ignore
+      }
+    }
   }
 
   _syncRadioVolume() {
@@ -1549,7 +1575,11 @@ export class SoundManager {
     let lead = 0;
     try {
       const url = await this.prepareQuizTrack(src);
-      const data = await (await fetch(url)).arrayBuffer();
+      // v5.90.0: basta l’inizio della canzone (decodificarla tutta occupava ~100 MB di RAM)
+      const blob = await (await fetch(url)).blob();
+      const head = new Uint8Array(await blob.slice(0, 10).arrayBuffer());
+      const tag = head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33 ? 10 + ((head[6] << 21) | (head[7] << 14) | (head[8] << 7) | head[9]) : 0;
+      const data = await blob.slice(0, tag + 700_000).arrayBuffer();
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!this._decodeCtx && Ctx) this._decodeCtx = new Ctx();
       const buf = await new Promise((res, rej) => this._decodeCtx.decodeAudioData(data, res, rej));

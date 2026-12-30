@@ -210,7 +210,7 @@ export class World {
 
   _syncLightProxies() {
     if (!this._lightProxies?.length) return;
-    this.root.updateMatrixWorld();
+    // v5.90.0: aggiorna solo la catena di genitori di ogni luce (prima: tutta la scena a ogni fotogramma).
     for (const { src, proxy } of this._lightProxies) {
       // L'originale non deve mai essere contato dal renderer: lo teniamo nascosto.
       if (src.visible) {
@@ -228,7 +228,10 @@ export class World {
       proxy.color.copy(src.color);
       proxy.distance = src.distance;
       proxy.decay = src.decay;
-      src.getWorldPosition(proxy.position);
+      if (shown) {
+        src.updateWorldMatrix(true, false);
+        proxy.position.setFromMatrixPosition(src.matrixWorld);
+      }
     }
   }
 
@@ -2439,6 +2442,10 @@ export class World {
     this._updateSlotJackpotBoard(dt, gameState);
     this._royal?.update(dt, playerPos);
     this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive);
+    // v5.90.0: a casa Maffucci e strada (metà degli oggetti della scena) restano nascosti, così il
+    // renderer non li attraversa a ogni fotogramma. Le loro luci sono copie in radice: niente ricompilazioni.
+    if (this._maffucci?.group) this._maffucci.group.visible = this._inMaffucci;
+    if (this._route?.group) this._route.group.visible = this._inMaffucci;
     if (this._inMaffucci) this._maffucci?.update(dt, gameState, playerPos);
     this._syncLightProxies();
   }
