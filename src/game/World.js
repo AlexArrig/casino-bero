@@ -958,11 +958,21 @@ export class World {
 
   /** Dudu e Reggia secondo lo stato del Capo (chiamato a ogni stateChange: è leggero). */
   syncCapo(gameState) {
+    this._lastGameState = gameState;
     this._royal?.sync(gameState);
     this._maffucci?.syncCapo?.(gameState);
   }
 
   _buildMaffucciZone() {
+    // v5.93.0: zona e strada si costruiscono al primo viaggio (_ensureMaffucci), non all'avvio.
+    this._maffucci = null;
+    this._route = null;
+    this._buildDriveVehicles();
+  }
+
+  /** Costruisce la zona del Maffucci e la strada la prima volta che servono. */
+  _ensureMaffucci() {
+    if (this._maffucci) return;
     this._maffucci = new MaffucciZone({
       onTask: (id) => this.callbacks.onMaffucciTask?.(id),
       onTalk: (id) => this.callbacks.onMaffucciTalk?.(id),
@@ -982,6 +992,26 @@ export class World {
     this._route = new MaffucciRoute();
     this._route.init();
     this.root.add(this._route.group);
+    this._maffucci.group.visible = false;
+    this._route.group.visible = false;
+    // Le luci della zona diventano copie in radice e voci del gruppo fisso (v5.92.0): le luci vere
+    // restano le stesse, quindi niente ricompilazioni nemmeno adesso.
+    for (const group of [this._maffucci.group, this._route.group]) {
+      group.traverse((obj) => {
+        if (!obj.isPointLight) return;
+        const proxy = new THREE.PointLight(obj.color, 0, obj.distance, obj.decay);
+        proxy.userData.isLightProxy = true;
+        proxy.userData.poolWant = true;
+        proxy.visible = false;
+        this.root.add(proxy);
+        this._lightProxies.push({ src: obj, proxy });
+        this._poolSources?.push(proxy);
+      });
+    }
+    if (this._lastGameState) this._maffucci.syncCapo?.(this._lastGameState);
+  }
+
+  _buildDriveVehicles() {
     this._drive = null;
     // Mezzo che guida durante il viaggio (copie del Liberty e della Jeep del garage).
     this._driveScooter = this._scooterGroup ? this._scooterGroup.clone(true) : null;
@@ -1015,6 +1045,7 @@ export class World {
    * contrario. toMaffucci = true: arrivo al parcheggio della serra. Chiama onDone all'arrivo.
    */
   startMaffucciDrive({ vehicle = 'scooter', toMaffucci = true, onDone, rider = null } = {}) {
+    this._ensureMaffucci();
     const model = vehicle === 'jeep' ? this._driveJeep : this._driveScooter;
     const route = this._route;
     const spec = MaffucciRoute.driveSpec(vehicle);
@@ -2414,6 +2445,7 @@ export class World {
   }
 
   resolveCollisions(x, z, radius, floor = 0) {
+    if (x > 300) this._ensureMaffucci();
     const inMaffucci = x > 300 && this._maffucci;
     const b = inMaffucci
       ? MAFFUCCI_BOUNDS
@@ -2541,7 +2573,9 @@ export class World {
     this._updateSurpriseParty(dt, gameState, playerPos);
     this._updateSlotJackpotBoard(dt, gameState);
     this._royal?.update(dt, playerPos);
+    this._lastGameState = gameState;
     this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive);
+    if (this._inMaffucci) this._ensureMaffucci();
     // v5.90.0: a casa Maffucci e strada (metà degli oggetti della scena) restano nascosti, così il
     // renderer non li attraversa a ogni fotogramma. Le loro luci sono copie in radice: niente ricompilazioni.
     if (this._maffucci?.group) this._maffucci.group.visible = this._inMaffucci;

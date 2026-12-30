@@ -314,12 +314,17 @@ export class HUD {
 
   setGtaWaypoint(visible, angleDeg = 0, distanceMeters = 0, mode = 'bed', label = '') {
     if (!this._elements.gtaWaypoint) return;
+    // v5.93.0: chiamata a ogni fotogramma: si tocca la pagina solo se qualcosa cambia davvero
+    const deg = Math.round(angleDeg);
+    const key = visible ? `${mode}|${label}|${deg}|${Math.max(1, Math.round(distanceMeters))}` : 'off';
+    if (key === this._gtaKey) return;
+    this._gtaKey = key;
     this._elements.gtaWaypoint.classList.toggle('hidden', !visible);
     this._elements.gtaWaypoint.classList.toggle('juve-waypoint', mode === 'tv');
     this._elements.gtaWaypoint.classList.toggle('guide-waypoint', mode === 'guide');
     if (visible) {
       if (this._elements.gtaArrow) {
-        this._elements.gtaArrow.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
+        this._elements.gtaArrow.style.transform = `rotate(${deg}deg)`;
       }
       // v5.87.0: se il punto è alle spalle lo diciamo chiaro
       this._elements.gtaWaypoint.classList.toggle('behind', Math.abs(angleDeg) > 120);
@@ -1216,6 +1221,10 @@ export class HUD {
     const promptEl = this._elements.prompt;
     const crosshairEl = this._elements.crosshair;
     if (!promptEl || !crosshairEl) return;
+    // v5.93.0: chiamata a ogni fotogramma: niente da fare se il testo è lo stesso
+    const next = text || '';
+    if (next === this._promptText) return;
+    this._promptText = next;
 
     if (text) {
       promptEl.textContent = text;

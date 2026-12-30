@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.92.0';
+export const APP_VERSION = '5.93.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.92.0',
+    version: '5.93.0',
     tag: 'ATTUALE',
+    title: '🚀 Avvio più rapido: il Maffucci si costruisce al primo viaggio',
+    changes: [
+      '🌿 La zona del Maffucci e la strada per arrivarci si costruiscono solo la prima volta che parti: all’avvio la casa ha metà degli oggetti (4.000 invece di 8.600) e il gioco si apre prima.',
+      '💡 Le luci del Maffucci entrano nel gruppo fisso di luci: anche al primo viaggio niente scatti per ricompilare.',
+      '🧭 HUD più leggero: freccia del waypoint e scritta "Interagisci" si aggiornano solo quando cambiano (prima venivano riscritte a ogni fotogramma).',
+    ],
+  },
+  {
+    version: '5.92.0',
     title: '🔋 Meno lavoro per la scheda video (e più batteria sul telefono)',
     changes: [
       '🖼️ Con una schermata aperta, in pausa o nel menù la casa dietro si ridisegna 12 volte al secondo invece di 60: è scura e sfocata, non cambia niente a vederla, ma la scheda video lavora circa 5 volte meno.',
