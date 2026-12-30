@@ -440,6 +440,37 @@ const ALL_AVATAR_ITEMS = {
       color: '#4ade80',
       desc: 'Un anello verde con le foglie che ti girano intorno, come i Dudu in serra.',
     },
+    // Epoche dell'Ascensione (v5.96.0)
+    {
+      id: 'onda_aura',
+      name: 'Aura dell’Onda',
+      icon: '🌊',
+      price: 0,
+      minAscension: 6,
+      unlockLabel: '🔱 VI · L’Epoca del Mare',
+      color: '#22d3ee',
+      desc: 'Due anelli d’acqua che ondeggiano e schiuma che ti gira intorno.',
+    },
+    {
+      id: 'polpo_ink_aura',
+      name: 'Aura dell’Inchiostro',
+      icon: '🐙',
+      price: 0,
+      minAscension: 9,
+      unlockLabel: '🔱 IX · L’Epoca del Polpo',
+      color: '#a855f7',
+      desc: 'Una pozza viola d’inchiostro con otto tentacoli di luce.',
+    },
+    {
+      id: 'corona_aura',
+      name: 'Aura della Corona',
+      icon: '👑',
+      price: 0,
+      minAscension: 10,
+      unlockLabel: '🔱 X · L’Epoca del Re',
+      color: '#facc15',
+      desc: 'Una corona d’oro che ti gira ai piedi, per il Re dei Re.',
+    },
   ],
 
   pet: [

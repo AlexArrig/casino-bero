@@ -1,5 +1,6 @@
 import { AVATAR_ITEMS, AVATAR_SLOTS, getAvatarItem } from '../game/AvatarCatalog.js';
 import { toRoman } from '../game/AscensionCatalog.js';
+import { epochColorFor } from '../game/EpochCatalog.js';
 import { WARDROBE_ITEM } from '../game/ShopCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
@@ -172,8 +173,23 @@ export class WardrobeModal {
           ctx.arc(cx + Math.cos(a) * 48, footY - 5 + Math.sin(a) * 12, 4, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (effAura === 'onda_aura' || effAura === 'polpo_ink_aura' || effAura === 'corona_aura' || effAura === 'serra_aura') {
+        const col = { onda_aura: '#22d3ee', polpo_ink_aura: '#a855f7', corona_aura: '#facc15', serra_aura: '#4ade80' }[effAura];
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 47, 12 + (effAura === 'onda_aura' ? Math.sin(t * 3) * 2 : 0), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        const n = effAura === 'polpo_ink_aura' ? 8 : 5;
+        for (let i = 0; i < n; i += 1) {
+          const a = t * 2 + (i / n) * Math.PI * 2;
+          ctx.fillStyle = effAura === 'corona_aura' ? '#ffd54f' : '#ffffff';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * 47, footY - 3 + Math.sin(a) * 11, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (effAura === 'patron_aura') {
-        ctx.strokeStyle = '#38e8ff';
+        ctx.strokeStyle = '#' + epochColorFor(gs.ascensionLevel || 0).toString(16).padStart(6, '0');
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.ellipse(cx, footY, 48, 13, 0, 0, Math.PI * 2);

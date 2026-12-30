@@ -103,6 +103,16 @@ function createSignTexture(title, subtitle, accentHex) {
 export const LIGHT_POOL_HIGH = 12;
 export const LIGHT_POOL_BATTERY = 6;
 
+/** Colori dei Temi della casa (Ascensione). v5.96.0: tabella, con i temi delle Epoche. */
+const HOUSE_THEME_PALETTES = {
+  classic: { kitchenFloor: 0xffffff, arcadeFloor: 0x5c72c8, kitchenRunner: 0x8f1833, arcadeRunner: 0x2a1f5c, wall: 0x2a1530, arcadeWall: 0x1c1736, trim: 0xd9a841, trimEmissive: 0x000000, trimGlow: 0, lights: [0xff4d88, 0x38e8ff, 0xc084fc] },
+  gold_marble: { kitchenFloor: 0x6e5628, arcadeFloor: 0x3d3222, kitchenRunner: 0xb8860b, arcadeRunner: 0x8c6218, wall: 0x1c1610, arcadeWall: 0x17120c, trim: 0xffdf5e, trimEmissive: 0x6e4700, trimGlow: 0.55, lights: [0xffd166, 0xffe082, 0xffb703] },
+  cyber_versilia: { kitchenFloor: 0x284e7a, arcadeFloor: 0x2a1858, kitchenRunner: 0x00b4d8, arcadeRunner: 0xd91cff, wall: 0x0d162c, arcadeWall: 0x130926, trim: 0x38f2ff, trimEmissive: 0x00a8e8, trimGlow: 0.85, lights: [0xff2a9d, 0x00f5ff, 0x9b5de5] },
+  darsena: { kitchenFloor: 0xc9a27a, arcadeFloor: 0x2f5f7a, kitchenRunner: 0x1e6091, arcadeRunner: 0x168aad, wall: 0x0f2a3d, arcadeWall: 0x0b2233, trim: 0xf1f5f9, trimEmissive: 0x0e7490, trimGlow: 0.45, lights: [0x22d3ee, 0x67e8f9, 0x38bdf8] },
+  trattoria: { kitchenFloor: 0xc2703d, arcadeFloor: 0x7a3e22, kitchenRunner: 0xb91c1c, arcadeRunner: 0x9a3412, wall: 0x3b2216, arcadeWall: 0x2e1a10, trim: 0xfbbf24, trimEmissive: 0x92400e, trimGlow: 0.5, lights: [0xfb923c, 0xfcd34d, 0xf97316] },
+  reggia_avorio: { kitchenFloor: 0xf5f0e1, arcadeFloor: 0xd9cfb4, kitchenRunner: 0x7e1d4f, arcadeRunner: 0x5b1a6b, wall: 0x3a2f45, arcadeWall: 0x2c2436, trim: 0xffe066, trimEmissive: 0xb88a00, trimGlow: 0.7, lights: [0xfacc15, 0xfff3b0, 0xe9d5ff] },
+};
+
 export class World {
   /**
    * @param {THREE.Scene} scene
@@ -2204,44 +2214,17 @@ export class World {
     if (this._appliedHouseTheme === themeId || !this._themeMats?.wall) return;
     this._appliedHouseTheme = themeId;
     const m = this._themeMats;
-
-    if (themeId === 'gold_marble') {
-      m.kitchenFloor.color.setHex(0x6e5628);
-      m.arcadeFloor.color.setHex(0x3d3222);
-      m.kitchenRunner.color.setHex(0xb8860b);
-      m.arcadeRunner.color.setHex(0x8c6218);
-      m.wall.color.setHex(0x1c1610);
-      m.arcadeWall.color.setHex(0x17120c);
-      m.trim.color.setHex(0xffdf5e);
-      m.trim.emissive.setHex(0x6e4700);
-      m.trim.emissiveIntensity = 0.55;
-      const goldCols = [0xffd166, 0xffe082, 0xffb703];
-      this._arcadeLights.forEach((l, i) => l.color.setHex(goldCols[i % goldCols.length]));
-    } else if (themeId === 'cyber_versilia') {
-      m.kitchenFloor.color.setHex(0x284e7a);
-      m.arcadeFloor.color.setHex(0x2a1858);
-      m.kitchenRunner.color.setHex(0x00b4d8);
-      m.arcadeRunner.color.setHex(0xd91cff);
-      m.wall.color.setHex(0x0d162c);
-      m.arcadeWall.color.setHex(0x130926);
-      m.trim.color.setHex(0x38f2ff);
-      m.trim.emissive.setHex(0x00a8e8);
-      m.trim.emissiveIntensity = 0.85;
-      const cyberCols = [0xff2a9d, 0x00f5ff, 0x9b5de5];
-      this._arcadeLights.forEach((l, i) => l.color.setHex(cyberCols[i % cyberCols.length]));
-    } else {
-      m.kitchenFloor.color.setHex(0xffffff);
-      m.arcadeFloor.color.setHex(0x5c72c8);
-      m.kitchenRunner.color.setHex(0x8f1833);
-      m.arcadeRunner.color.setHex(0x2a1f5c);
-      m.wall.color.setHex(0x2a1530);
-      m.arcadeWall.color.setHex(0x1c1736);
-      m.trim.color.setHex(0xd9a841);
-      m.trim.emissive.setHex(0x000000);
-      m.trim.emissiveIntensity = 0;
-      const classicCols = [0xff4d88, 0x38e8ff, 0xc084fc];
-      this._arcadeLights.forEach((l, i) => l.color.setHex(classicCols[i % classicCols.length]));
-    }
+    const t = HOUSE_THEME_PALETTES[themeId] || HOUSE_THEME_PALETTES.classic;
+    m.kitchenFloor.color.setHex(t.kitchenFloor);
+    m.arcadeFloor.color.setHex(t.arcadeFloor);
+    m.kitchenRunner.color.setHex(t.kitchenRunner);
+    m.arcadeRunner.color.setHex(t.arcadeRunner);
+    m.wall.color.setHex(t.wall);
+    m.arcadeWall.color.setHex(t.arcadeWall);
+    m.trim.color.setHex(t.trim);
+    m.trim.emissive.setHex(t.trimEmissive);
+    m.trim.emissiveIntensity = t.trimGlow;
+    this._arcadeLights.forEach((l, i) => l.color.setHex(t.lights[i % t.lights.length]));
   }
 
   _spawnGameStations() {

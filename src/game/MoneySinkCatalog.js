@@ -30,6 +30,25 @@ export const JEEP_PREMIUM_PAINTS = [
     metalness: 0.98,
     roughness: 0.06,
   },
+  // Epoche (v5.96.0)
+  {
+    id: 'oro_serra',
+    name: 'Oro della Serra 🔱 VII',
+    hex: '#9acd32',
+    price: 0,
+    requiresAscension: 7,
+    metalness: 0.9,
+    roughness: 0.14,
+  },
+  {
+    id: 'viola_polpo',
+    name: 'Viola del Polpo 🔱 IX',
+    hex: '#7e22ce',
+    price: 0,
+    requiresAscension: 9,
+    metalness: 0.85,
+    roughness: 0.12,
+  },
   // Calendario (v5.64.0): 9° giorno.
   {
     id: 'cal_neon',

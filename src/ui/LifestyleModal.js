@@ -233,7 +233,7 @@ export class LifestyleModal {
       const tripCan = gs.canTakeDayTrip();
       const onLeave = gs.isOnMedicalLeave();
       const tripsHtml = DAY_TRIPS.map((t) => {
-        const price = gs.getScaledPrice(t.price);
+        const price = gs.getVacationPrice(t.price);
         const visited = gs.dayTripsVisited.includes(t.id);
         return `
           <div class="shop-item">
@@ -269,7 +269,7 @@ export class LifestyleModal {
           : `<div class="morning-subcard">📞 Sospetto del Capo: <strong>${boss.value}/${boss.max}</strong>. Ogni giorno da lunedì a venerdì passato via usa un giorno di ferie (ne hai ${Math.floor(gs.vacationDays || 0)}); senza ferie il Sospetto sale di 12.</div>`;
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);
-        const price = gs.getScaledPrice(v.price);
+        const price = gs.getVacationPrice(v.price);
         const canBuy = gs.money >= price && !onLeave && !bossMax;
         return `
           <div class="shop-item ${visited ? 'unlocked' : ''}">

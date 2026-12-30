@@ -1,0 +1,146 @@
+// Epoche dell'Ascensione (v5.96.0, Fase 2 del piano in docs/progressione-endgame.md):
+// dal grado VI ogni grado ha un nome, un titolo, una regola obbligatoria (come un Patto, ma una per
+// grado) e dei premi che restano per sempre. Dal grado XI le regole tornano a giro, due insieme.
+// Niente percentuali di probabilità nei testi.
+
+/** Regole dei gradi: gli effetti veri stanno in GameState (hasEpochRule). */
+export const EPOCH_RULES = {
+  sea: {
+    id: 'sea',
+    icon: '🌊',
+    name: 'Mare in tempesta',
+    text: 'Vacanze e gite contano doppio per la storia e le Prove, ma costano la metà in più.',
+    vacationStoryMult: 2,
+    vacationPriceMult: 1.5,
+  },
+  dudu: {
+    id: 'dudu',
+    icon: '🌿',
+    name: 'Serra a pieno regime',
+    text: 'I Dudu producono un quarto in più, ma l’Ispettore arriva con meno Sospetto.',
+    duduProdMult: 1.25,
+    inspectorSuspicionCut: 15,
+  },
+  friggitora: {
+    id: 'friggitora',
+    icon: '🍳',
+    name: 'Cucina d’autore',
+    text: 'I piatti indovinati pagano di più, ma ogni tanto la Friggitora cambia idea all’ultimo.',
+    dishPayMult: 1.3,
+    dishFlipChance: 0.125,
+  },
+  polpo: {
+    id: 'polpo',
+    icon: '🐙',
+    name: 'Mercato del Polpo',
+    text: 'Il PolpoCoin sale e scende molto di più, e il Torneo del Polpo paga il doppio.',
+    polpoSwingMult: 1.5,
+    tourneyPrizeMult: 2,
+  },
+  king: {
+    id: 'king',
+    icon: '👑',
+    name: 'Corte del Re',
+    text: 'La Corte resta sempre aperta agli amici, ma il Consiglio fa domande più dure.',
+    courtAlwaysOpen: true,
+    councilPowerAdd: 1,
+  },
+};
+
+const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
+
+/** Epoche fisse VI–X. color = colore del Sigillo del Patron e dei temi. */
+export const EPOCHS = [
+  {
+    level: 6,
+    id: 'mare',
+    icon: '🌊',
+    name: 'L’Epoca del Mare',
+    title: 'Signore della Darsena',
+    rules: ['sea'],
+    color: 0x22d3ee,
+    rewards: ['🏛️ Tema della casa “Darsena di Viareggio”', '🌊 Aura dell’Onda'],
+  },
+  {
+    level: 7,
+    id: 'dudu',
+    icon: '🌿',
+    name: 'L’Epoca dei Dudu',
+    title: 'Patrono dei Dudu',
+    rules: ['dudu'],
+    color: 0x4ade80,
+    rewards: ['🚙 Vernice Jeep “Oro della Serra”', '🏷️ Titolo Patrono dei Dudu'],
+  },
+  {
+    level: 8,
+    id: 'friggitora',
+    icon: '🍳',
+    name: 'L’Epoca della Friggitora',
+    title: 'Gran Maestro della Padella',
+    rules: ['friggitora'],
+    color: 0xfb923c,
+    rewards: ['🏛️ Tema della casa “Trattoria Stellata”', '🏷️ Titolo Gran Maestro della Padella'],
+  },
+  {
+    level: 9,
+    id: 'polpo',
+    icon: '🐙',
+    name: 'L’Epoca del Polpo',
+    title: 'Banchiere del Polpo',
+    rules: ['polpo'],
+    color: 0xa855f7,
+    rewards: ['🐙 Aura dell’Inchiostro', '🚙 Vernice Jeep “Viola del Polpo”'],
+  },
+  {
+    level: 10,
+    id: 're',
+    icon: '👑',
+    name: 'L’Epoca del Re',
+    title: 'Re dei Re',
+    rules: ['king'],
+    color: 0xfacc15,
+    rewards: ['🏛️ Tema della casa “Reggia d’Avorio”', '👑 Aura della Corona', '🏷️ Titolo Re dei Re'],
+  },
+];
+
+/** Primo grado con un'Epoca. */
+export const EPOCH_MIN_LEVEL = 6;
+
+/** Epoca del grado (null sotto il VI). Dal grado XI: due regole a giro, mai uguali. */
+export function getEpochFor(level = 0) {
+  const lv = Math.max(0, Math.floor(Number(level) || 0));
+  if (lv < EPOCH_MIN_LEVEL) return null;
+  const fixed = EPOCHS.find((e) => e.level === lv);
+  if (fixed) return fixed;
+  const a = RULE_ORDER[(lv - 11) % RULE_ORDER.length];
+  const b = RULE_ORDER[(lv - 8) % RULE_ORDER.length];
+  const colors = [0x22d3ee, 0x4ade80, 0xfb923c, 0xa855f7, 0xfacc15];
+  return {
+    level: lv,
+    id: `giro_${lv}`,
+    icon: '♾️',
+    name: `L’Epoca ${toRomanSmall(lv)}`,
+    title: `Patron dell’Epoca ${toRomanSmall(lv)}`,
+    rules: [a, b],
+    color: colors[(lv - 11) % colors.length],
+    rewards: [`🏷️ Titolo Patron dell’Epoca ${toRomanSmall(lv)}`],
+  };
+}
+
+export function getEpochRules(level = 0) {
+  const e = getEpochFor(level);
+  return e ? e.rules.map((id) => EPOCH_RULES[id]).filter(Boolean) : [];
+}
+
+/** Colore del Sigillo del Patron al grado (prima del VI il ciano di sempre). */
+export function epochColorFor(level = 0) {
+  return getEpochFor(level)?.color ?? 0x38e8ff;
+}
+
+function toRomanSmall(n) {
+  const map = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let rem = n;
+  let out = '';
+  for (const [v, s] of map) while (rem >= v) { out += s; rem -= v; }
+  return out;
+}

@@ -1,9 +1,25 @@
-export const APP_VERSION = '5.95.0';
+export const APP_VERSION = '5.96.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.95.0',
+    version: '5.96.0',
     tag: 'ATTUALE',
+    title: '🌊 Le Epoche dell’Ascensione',
+    changes: [
+      '🔱 Dal grado VI ogni Ascensione è un’Epoca, con nome, titolo e una regola del grado che vale per tutto il giro.',
+      '🌊 VI · L’Epoca del Mare: vacanze e gite contano doppio per la storia e le Prove, ma costano la metà in più. Premi: tema della casa “Darsena di Viareggio” e Aura dell’Onda.',
+      '🌿 VII · L’Epoca dei Dudu: i Dudu producono un quarto in più, ma l’Ispettore arriva con meno Sospetto. Premio: vernice Jeep “Oro della Serra”.',
+      '🍳 VIII · L’Epoca della Friggitora: i piatti indovinati pagano di più, ma ogni tanto la Friggitora cambia idea all’ultimo. Premio: tema “Trattoria Stellata”.',
+      '🐙 IX · L’Epoca del Polpo: il PolpoCoin sale e scende molto di più e il Torneo del Polpo paga il doppio. Premi: Aura dell’Inchiostro e vernice “Viola del Polpo”.',
+      '👑 X · L’Epoca del Re: la Corte resta sempre aperta agli amici, ma il Consiglio fa domande più dure. Premi: tema “Reggia d’Avorio”, Aura della Corona e titolo Re dei Re.',
+      '♾️ Dal grado XI le regole tornano a giro, due insieme.',
+      '🏷️ Il titolo dell’Epoca compare accanto al grado, anche sopra la testa per gli amici online, e il Sigillo del Patron cambia colore a ogni Epoca.',
+      '🏆 Nuovi obiettivi: Epoca del Mare, della Friggitora, del Re, Secondo e Terzo Mandato.',
+      '📖 In Carriera › Ascensione trovi l’Epoca in corso e quella del grado dopo.',
+    ],
+  },
+  {
+    version: '5.95.0',
     title: '💶 Cifre più leggere',
     changes: [
       '💶 Dal grado 🔱 I in su prezzi, premi e puntate raddoppiano a ogni Ascensione (prima crescevano da ×6 a ×15): al grado X la puntata più alta resta sui milioni invece di arrivare ai Bilioni.',

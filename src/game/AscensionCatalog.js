@@ -1,5 +1,7 @@
 // Catalogo Ascensione del Patron (v5.0.0) — Sbloccabile dal Prestigio 5 (v5.38.0: 5 gradi).
 
+import { getEpochFor } from './EpochCatalog.js';
+
 export const ASCENSION_MIN_PRESTIGE = 5;
 
 /**
@@ -55,10 +57,11 @@ export function getAscensionRank(level = 0) {
   const exact = ASCENSION_RANKS.find((r) => r.level === lv);
   if (exact) return exact;
   const last = ASCENSION_RANKS[ASCENSION_RANKS.length - 1];
+  const epoch = getEpochFor(lv); // Epoche (v5.96.0): nome e icona del grado
   return {
     level: lv,
-    title: `${last.title} ${toRoman(lv)}`,
-    icon: last.icon,
+    title: epoch ? epoch.name : `${last.title} ${toRoman(lv)}`,
+    icon: epoch ? epoch.icon : last.icon,
     // Oltre il V: ×2 a grado (v5.95.0).
     econMult: Math.round(last.econMult * Math.pow(ASCENSION_ECON_STEP, lv - last.level)),
   };
@@ -247,6 +250,28 @@ export const HOUSE_THEMES = [
     icon: '⚡',
     minAscension: 2,
     description: 'Estetica futuristica con luci neon ciano e fucsia in tutta la casa (Ascensione 🔱 II).',
+  },
+  // Epoche (v5.96.0)
+  {
+    id: 'darsena',
+    name: 'Darsena di Viareggio',
+    icon: '🌊',
+    minAscension: 6,
+    description: 'Legno di barca, blu del porto e luci color mare in tutta la casa (L’Epoca del Mare, 🔱 VI).',
+  },
+  {
+    id: 'trattoria',
+    name: 'Trattoria Stellata',
+    icon: '🍳',
+    minAscension: 8,
+    description: 'Cotto toscano, tovaglie rosse e luci calde da cucina stellata (L’Epoca della Friggitora, 🔱 VIII).',
+  },
+  {
+    id: 'reggia_avorio',
+    name: 'Reggia d’Avorio',
+    icon: '👑',
+    minAscension: 10,
+    description: 'Marmo avorio, tappeti porpora e fregi d’oro acceso (L’Epoca del Re, 🔱 X).',
   },
 ];
 

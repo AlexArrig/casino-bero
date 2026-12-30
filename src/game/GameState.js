@@ -1,6 +1,7 @@
 import { isCelebratedCategory, winTierFor } from './WinTiers.js';
 import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
 import { getRecordGameMeta } from './RecordsCatalog.js';
+import { EPOCH_RULES, getEpochFor } from './EpochCatalog.js';
 import { formatMoney } from './utils/MoneyFormat.js';
 import { playKingBankRound as playKingBankRoundEngine, kingBankPayout, dealGuestHand, drawBankCard, finishGuestHand, handTotal } from './KingBankEngine.js';
 import {
@@ -745,6 +746,9 @@ export class GameState {
   trackStory(key, amount = 1) {
     if (!key) return;
     if (!this.storyStats || typeof this.storyStats !== 'object') this.storyStats = { plays: {} };
+    // Epoca del Mare (v5.96.0): vacanze e gite contano doppio.
+    const sea = this._epochRule('sea');
+    if (sea && (key === 'vacation' || key === 'vacTrip' || key === 'dayTrip')) amount *= sea.vacationStoryMult;
     this.storyStats[key] = (Number(this.storyStats[key]) || 0) + amount;
     // Prove del Patron: gli stessi contatori, ma su tutta l'Ascensione.
     if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
@@ -2428,6 +2432,25 @@ export class GameState {
     return PATRON_TRIALS.every((t) => this.hasPatronPurchase(t.itemId));
   }
 
+  // === EPOCHE DELL'ASCENSIONE (v5.96.0): dal grado VI una regola obbligatoria per grado ===
+
+  getEpoch() {
+    return getEpochFor(this.ascensionLevel || 0);
+  }
+
+  hasEpochRule(id) {
+    return Boolean(this.getEpoch()?.rules?.includes(id));
+  }
+
+  _epochRule(id) {
+    return this.hasEpochRule(id) ? EPOCH_RULES[id] : null;
+  }
+
+  /** Vacanze e gite: prezzo scalato, la metà in più nell'Epoca del Mare. */
+  getVacationPrice(base) {
+    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1));
+  }
+
   getAscensionLabel() {
     if (!this.ascensionLevel || this.ascensionLevel <= 0) return '';
     return `🔱 ${toRoman(this.ascensionLevel)}`;
@@ -2964,6 +2987,11 @@ export class GameState {
     this._checkAchievements();
     this._notifyLegendPending();
     this._announceNewCardSets(cardTotalBefore);
+    const epoch = getEpochFor(nextAsc);
+    if (epoch && typeof setTimeout === 'function') {
+      const rules = epoch.rules.map((id) => `${EPOCH_RULES[id].icon} ${EPOCH_RULES[id].text}`).join(' ');
+      setTimeout(() => this.notify(`${epoch.icon} Comincia ${epoch.name}! Regola del grado: ${rules} Premi: ${epoch.rewards.join(', ')}.`, 'info'), 1500);
+    }
     return { ok: true, ascensionLevel: nextAsc, earnedPoints, rank };
   }
 
@@ -3901,6 +3929,8 @@ export class GameState {
     // Dudu rari dei Mandati (v5.50.0): +10% a tutta la serra ciascuno.
     total *= 1 + RARE_DUDU_PROD * this.getCapoRareDudus().length;
     if (levels && this.getCardBonus('serra') > 0) total *= 1.05; // Espansione della Serra completa (v5.70.0): fuori dalla quota
+    const duduEpoch = this._epochRule('dudu'); // Epoca dei Dudu (v5.96.0): fuori dalla quota
+    if (levels && duduEpoch) total *= duduEpoch.duduProdMult;
     return Math.round(total);
   }
 
@@ -4658,7 +4688,7 @@ export class GameState {
     const questions = COUNCIL_MEMBERS.map((m) => {
       const type = types[Math.floor(Math.random() * types.length)];
       const texts = COUNCIL_QUESTIONS[type];
-      return { member: m.id, type, text: texts[Math.floor(Math.random() * texts.length)], power: councilQuestionPower(c.weekIndex, c.suspicion) };
+      return { member: m.id, type, text: texts[Math.floor(Math.random() * texts.length)], power: councilQuestionPower(c.weekIndex, c.suspicion) + (this._epochRule('king')?.councilPowerAdd || 0) };
     });
     const pool = Object.keys(c.excuses).filter((id) => !c.burned.includes(id));
     for (let i = pool.length - 1; i > 0; i -= 1) {
@@ -4737,7 +4767,8 @@ export class GameState {
     if (!this._ensureCapoStarted() || this.capo.today.inspector) return false;
     if (this.inpsAlert?.active || this.dadAlert?.active) return false;
     const need = this.capoNeeds('inspectorEscapes');
-    return this.capo.suspicion >= (need ? CAPO_INSPECTOR.questMinSuspicion : CAPO_INSPECTOR.minSuspicion);
+    const cut = this._epochRule('dudu')?.inspectorSuspicionCut || 0; // Epoca dei Dudu: l'Ispettore arriva prima
+    return this.capo.suspicion >= (need ? CAPO_INSPECTOR.questMinSuspicion : Math.max(CAPO_INSPECTOR.questMinSuspicion, CAPO_INSPECTOR.minSuspicion - cut));
   }
 
   triggerCapoInspector({ force = false } = {}) {
@@ -4986,7 +5017,8 @@ export class GameState {
 
   /** Corte aperta: il portone d'oro si apre agli amici online (stato mandato alla lobby). */
   isCapoCourtOpen() {
-    return this.isCapoActive() && Boolean(this.capo.courtOpen);
+    // Epoca del Re (v5.96.0): Corte sempre aperta.
+    return this.isCapoActive() && (Boolean(this.capo.courtOpen) || Boolean(this._epochRule('king')));
   }
 
   setCapoCourt(open) {
@@ -6314,7 +6346,7 @@ export class GameState {
   }
 
   getPolpoTourneyTopPrize() {
-    return this.getScaledReward(2200);
+    return Math.round(this.getScaledReward(2200) * (this._epochRule('polpo')?.tourneyPrizeMult || 1));
   }
 
   playPolpoInvitational() {
@@ -6351,7 +6383,8 @@ export class GameState {
     }
 
     const lv5Mult = polpoLv >= 5 ? 1.15 : 1;
-    const payout = rawPrize > 0 ? Math.round(this.getScaledReward(rawPrize) * lv5Mult) : 0;
+    const epochMult = this._epochRule('polpo')?.tourneyPrizeMult || 1;
+    const payout = rawPrize > 0 ? Math.round(this.getScaledReward(rawPrize) * lv5Mult * epochMult) : 0;
     if (payout > 0) {
       this.money += payout;
       this.totalWon += payout;
@@ -6966,7 +6999,10 @@ export class GameState {
     if (this.hasAscension(1)) {
       const ascTag = this.getAscensionLabel();
       // Re della Serra (v5.50.0): titolo della Stagione d'Oro, al posto di PATRON.
+      const epoch = this.getEpoch(); // Epoche (v5.96.0): dal VI il titolo del grado (Re della Serra = 👑 accanto al grado)
+      if (epoch && this.isCapoKing?.()) return base ? `${ascTag}👑 · ${epoch.icon} ${epoch.title} · ${base}` : `${ascTag}👑 · ${epoch.icon} ${epoch.title}`;
       if (this.isCapoKing?.()) return base ? `${ascTag} · 👑 RE DELLA SERRA · ${base}` : `${ascTag} · 👑 RE DELLA SERRA`;
+      if (epoch) return base ? `${ascTag} · ${epoch.icon} ${epoch.title} · ${base}` : `${ascTag} · ${epoch.icon} ${epoch.title}`;
       return base ? `${ascTag} · ${base}` : `${ascTag} PATRON`;
     }
     if (this.hasPrestige(3)) {
@@ -7027,7 +7063,7 @@ export class GameState {
       this.notify(can.reason, 'error');
       return { ok: false, reason: can.reason };
     }
-    const price = this.getScaledPrice(trip.price);
+    const price = this.getVacationPrice(trip.price);
     if (!this.canAfford(price)) {
       this.notify(`Ti servono ${formatNum(price)} € per la gita a ${trip.place}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
@@ -7378,7 +7414,7 @@ export class GameState {
     }
     const vac = getVacationById(vacationId);
     if (!vac) return { ok: false, reason: 'Vacanza non trovata' };
-    const price = this.getScaledPrice(vac.price);
+    const price = this.getVacationPrice(vac.price);
     if (!this.canAfford(price)) {
       this.notify(`Ti servono ${formatNum(price)} € per ${vac.name}.`, 'error');
       return { ok: false, reason: 'Fondi insufficienti' };
@@ -7554,6 +7590,9 @@ export class GameState {
       pctChange = sign * (0.11 + Math.random() * 0.08) * (isFever ? 1.35 : 1);
       bucket = pctChange > 0 ? 'pump' : 'dump';
     }
+
+    const polpoEpoch = this._epochRule('polpo'); // Epoca del Polpo (v5.96.0): il mercato si muove di più
+    if (polpoEpoch) pctChange *= polpoEpoch.polpoSwingMult;
 
     if (prev > 420 && pctChange > 0) {
       pctChange = Math.max(0.11, pctChange * 0.55);
@@ -8151,6 +8190,11 @@ export class GameState {
       ['ascension_2', (this.ascensionLevel || 0) >= 2],
       ['ascension_5', (this.ascensionLevel || 0) >= 3],
       ['ascension_10', (this.ascensionLevel || 0) >= 5],
+      ['epoch_mare', (this.ascensionLevel || 0) >= 6],
+      ['epoch_friggitora', (this.ascensionLevel || 0) >= 8],
+      ['epoch_re', (this.ascensionLevel || 0) >= 10],
+      ['capo_mandate_2', (this.capo?.mandate || 1) >= 2],
+      ['capo_mandate_3', (this.capo?.mandate || 1) >= 3],
       ['legend_relic_5', Object.keys(this.legend?.relics || {}).length >= 5],
       ['legend_legendary', Object.keys(this.legend?.relics || {}).some((id) => isLegendaryRelic(id))],
       ['legend_relic_max', Object.values(this.legend?.relics || {}).some((lv) => lv >= RELIC_MAX_LEVEL)],
@@ -9815,7 +9859,13 @@ export class GameState {
     const mealMinutes = mealId === 'merenda' ? 10 : 15;
     this.advanceClock(mealMinutes);
 
-    const won = isSoniaVegan || isSurprisePizza || isMatuffi || questLuck || Boolean(matchingDish);
+    // Epoca della Friggitora (v5.96.0): ogni tanto cambia idea anche quando avevi indovinato.
+    const friggiEpoch = this._epochRule('friggitora');
+    const epochFlip = Boolean(
+      friggiEpoch && matchingDish && !guideLuck && !isSurprisePizza && !isMatuffi && !isSoniaVegan && !meal.isJunkMenu && Math.random() < friggiEpoch.dishFlipChance
+    );
+    progress.epochFlip = epochFlip;
+    const won = !epochFlip && (isSoniaVegan || isSurprisePizza || isMatuffi || questLuck || Boolean(matchingDish));
     progress.won = won;
     progress.surprisePizza = isSurprisePizza;
     progress.matuffi = isMatuffi;
@@ -9878,7 +9928,8 @@ export class GameState {
           friggitoraLvMult *
           marikaLvMult *
           surprisePizzaMult *
-          effortMult
+          effortMult *
+          (friggiEpoch ? friggiEpoch.dishPayMult : 1)
       );
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
         rawPayout += this.getScaledReward(50);
@@ -9970,10 +10021,14 @@ export class GameState {
       this.recordLedger('meals', { spent: cappedBet, won: hrRefund, play: true });
       quote = hrRefund > 0
         ? `🛡️ Assicurazione High-Roller: era ${meal.winner.name}, ma recuperi +${formatNum(hrRefund)} €!`
-        : randomFrom(BERO_QUOTES.loss);
+        : epochFlip
+          ? `👩‍🍳 Avevi indovinato, ma la Friggitora ha cambiato idea all’ultimo e ha cucinato altro!`
+          : randomFrom(BERO_QUOTES.loss);
       this._emit('sound', hrRefund > 0 ? 'click' : 'loss');
       this.notify(
-        veggieDebuff
+        epochFlip
+          ? '👩‍🍳 La Friggitora ha cambiato idea all’ultimo: avevi indovinato, ma stasera si mangia altro!'
+          : veggieDebuff
           ? `🤢 Era ${meal.winner.icon} ${meal.winner.name}! Verdure a tavola (-5% morale oggi)!`
           : `Era ${meal.winner.icon} ${meal.winner.name}!`,
         'loss'

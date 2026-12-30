@@ -84,7 +84,7 @@ Dal grado **V** in su:
 
 Risultato atteso: dal V in poi ogni grado ha una storia (la Stagione), un Dudu nuovo ogni tanto, il Consiglio, l'Ispettore. Tutto già fatto e già provato, ora con un motivo per giocarlo.
 
-### Fase 2 — Ogni grado ha un'identità (Epoche)
+### Fase 2 — Ogni grado ha un'identità (Epoche) — fatta in v5.96.0
 Gradi VI–X con nome, icona e una **regola del grado** (un modificatore obbligatorio, come un Patto ma uno per grado). Esempi da tarare:
 
 | Grado | Nome | Regola del grado (esempio) | Premio |

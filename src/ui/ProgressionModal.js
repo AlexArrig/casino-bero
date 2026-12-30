@@ -1,3 +1,4 @@
+import { EPOCH_RULES, getEpochFor } from '../game/EpochCatalog.js';
 import {
   ASCENSION_MIN_PRESTIGE,
   getAscensionEconomyMultiplier,
@@ -715,11 +716,24 @@ export class ProgressionModal {
           : aSub === 'themes'
             ? `<div class="shop-list">${themesHtml}</div>`
             : `${talentsByBranchHtml}${blessingHtml}${legendCollectionHtml(gs)}`;
+      // Epoche (v5.96.0): regola e premi del grado, e il grado dopo.
+      const epochLine = (e) => e.rules.map((id) => `${EPOCH_RULES[id].icon} <strong>${EPOCH_RULES[id].name}:</strong> ${EPOCH_RULES[id].text}`).join('<br/>');
+      const curEpoch = getEpochFor(curAsc);
+      const nextEpoch = getEpochFor(nextAsc);
+      const epochHtml = curEpoch || nextEpoch
+        ? `<div class="morning-subcard epoch-card">
+            ${curEpoch ? `<div class="epoch-title">${curEpoch.icon} <strong>${curEpoch.name}</strong> · ${curEpoch.title}</div>
+              <div class="epoch-rule">${epochLine(curEpoch)}</div>
+              <div class="epoch-rewards">🎁 ${curEpoch.rewards.join(' · ')}</div>` : ''}
+            ${nextEpoch ? `<div class="epoch-next">⏭️ Grado ${toRoman(nextAsc)}: <strong>${nextEpoch.icon} ${nextEpoch.name}</strong><br/>${epochLine(nextEpoch)}<br/>🎁 ${nextEpoch.rewards.join(' · ')}</div>` : ''}
+          </div>`
+        : '';
       bodyHtml = `
         <div class="morning-subcard">
           🔱 <strong>Grado Ascensione:</strong> ${curAsc > 0 ? `<strong>🔱 ${toRoman(curAsc)} — ${curRank?.title}</strong> (Economia ×${getAscensionEconomyMultiplier(curAsc)} · +${legacyAscension(curAsc) * 50}% bonus permanente & cap!)` : 'Non ancora asceso'}
           <br/>🪙 <strong>Punti Patron disponibili:</strong> <strong style="color:#fde047">${gs.patronPoints || 0} 🪙</strong> · Talenti sbloccati: <strong>${gs.patronTalents?.length || 0}/${PATRON_TALENTS.length}</strong>${bless.level > 0 ? ` · ${PATRON_BLESSING.icon} Benedizione: <strong>Lv.${bless.level}</strong>` : ''}
         </div>
+        ${epochHtml}
 
         ${
           canAsc

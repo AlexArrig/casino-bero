@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { toRoman } from '../AscensionCatalog.js';
+import { epochColorFor } from '../EpochCatalog.js';
 import { getEmoteById, sanitizeAvatarPayload } from '../AvatarCatalog.js';
 
 export const SELF_ID = '__self__';
@@ -314,7 +315,8 @@ export class RemotePlayersManager {
       prevAv.p !== nextAv.p ||
       prevAv.hr !== nextAv.hr ||
       (prev.prestige >= 5) !== (normalized.prestige >= 5) ||
-      (prev.ascension >= 1) !== (normalized.ascension >= 1);
+      (prev.ascension >= 1) !== (normalized.ascension >= 1) ||
+      epochColorFor(prev.ascension || 0) !== epochColorFor(normalized.ascension || 0); // Sigillo del Patron col colore dell'Epoca
 
     av.data = normalized;
 
@@ -1058,10 +1060,32 @@ export class RemotePlayersManager {
           star.position.set(Math.cos(a) * 0.54, 0.18 + (i % 2) * 0.14, Math.sin(a) * 0.54);
           spinGrp.add(star);
         }
+      } else if (effectiveAura === 'onda_aura' || effectiveAura === 'polpo_ink_aura' || effectiveAura === 'corona_aura') {
+        // Aure delle Epoche (v5.96.0): anello + pezzi che girano, solo materiali base (niente luci).
+        const col = effectiveAura === 'onda_aura' ? 0x22d3ee : effectiveAura === 'polpo_ink_aura' ? 0xa855f7 : 0xfacc15;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.36, 0.52, 28),
+          new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        spinGrp.add(ring);
+        const n = effectiveAura === 'polpo_ink_aura' ? 8 : effectiveAura === 'corona_aura' ? 5 : 10;
+        const bitMat = effectiveAura === 'corona_aura' ? goldMat : new THREE.MeshBasicMaterial({ color: effectiveAura === 'onda_aura' ? 0xe0f7ff : 0xd8b4fe });
+        for (let i = 0; i < n; i += 1) {
+          const a = (i / n) * Math.PI * 2;
+          const geo = effectiveAura === 'corona_aura'
+            ? new THREE.ConeGeometry(0.06, 0.16, 4)
+            : effectiveAura === 'polpo_ink_aura'
+              ? new THREE.CylinderGeometry(0.02, 0.008, 0.2, 5)
+              : new THREE.SphereGeometry(0.04, 6, 5);
+          const bit = new THREE.Mesh(geo, bitMat);
+          bit.position.set(Math.cos(a) * 0.5, 0.1 + (effectiveAura === 'onda_aura' ? (i % 2) * 0.08 : 0.04), Math.sin(a) * 0.5);
+          spinGrp.add(bit);
+        }
       } else if (effectiveAura === 'patron_aura') {
         const outer = new THREE.Mesh(
           new THREE.RingGeometry(0.38, 0.54, 24),
-          new THREE.MeshBasicMaterial({ color: 0x38e8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+          new THREE.MeshBasicMaterial({ color: epochColorFor(d.ascension || 0), side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
         );
         outer.rotation.x = -Math.PI / 2;
         const inner = new THREE.Mesh(
