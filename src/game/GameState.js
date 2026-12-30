@@ -201,6 +201,7 @@ import {
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
+import { kitchenFaultMethods } from './KitchenFaultState.js';
 import { dailyMethods } from './DailyState.js';
 import { guideMethods, createNewGuide } from './GuideState.js';
 import { SHOWCASE_ITEMS, SHOWCASE_BONUS_PCT, getShowcaseItem } from './ShowcaseCatalog.js';
@@ -9124,12 +9125,16 @@ export class GameState {
    * Quando La Friggitora è assente (2-4 giorni), il Berò può ordinare da asporto
    * invece di cucinarsi cibo spazzatura!
    */
+  getTakeawayPrice(dish) {
+    return this.getScaledPrice(dish?.price || 0);
+  }
+
   orderTakeawayMeal(mealId, takeawayId) {
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) {
       return { ok: false, message: `Sono le ${this.getBedtimeLabel()}! I rider hanno chiuso, vai a letto!` };
     }
-    if (!this.isMomAway()) {
+    if (!this.isMomAway() && !this.isKitchenBroken()) {
       return { ok: false, message: 'La Friggitora è in cucina! Oggi si mangia roba fatta in casa!' };
     }
     const progress = this.mealProgress[mealId];
@@ -9137,8 +9142,10 @@ export class GameState {
     if (progress.skippedByWork) return { ok: false, message: 'Pranzo già dato dal lavoro!' };
     if (progress.resolved) return { ok: false, message: 'Hai già risolto questo pasto!' };
 
-    const dish = TAKEAWAY_DISHES.find((d) => d.id === takeawayId);
-    if (!dish) return { ok: false, message: 'Piatto da asporto non trovato.' };
+    const base = TAKEAWAY_DISHES.find((d) => d.id === takeawayId);
+    if (!base) return { ok: false, message: 'Piatto da asporto non trovato.' };
+    // v5.85.0: il prezzo dell'asporto scala con Prestigio e Ascensione
+    const dish = { ...base, price: this.getTakeawayPrice(base) };
 
     const eaten = this.getAlreadyEatenDishNamesToday(mealId);
     if (eaten.has(String(dish.name).trim().toLowerCase())) {
@@ -9414,6 +9421,10 @@ export class GameState {
     if (!meal || !progress) return { ok: false, message: 'Pasto non valido.' };
     if (progress.skippedByWork) return { ok: false, message: 'Pranzo saltato: oggi hai pranzato al lavoro!' };
     if (progress.resolved) return { ok: false, message: 'Hai già scommesso su questo pasto.' };
+    // v5.85.0: con la cucina rotta la Friggitora non cucina, si ordina solo da asporto
+    if (this.isKitchenBroken() && !this.isMomAway()) {
+      return { ok: false, message: '🔧 La cucina è rotta: oggi niente da indovinare, ordina da asporto e chiama il Sandro!' };
+    }
     const maxMealBet = this.getMaxMealBet();
     const cappedBet = Math.min(betAmount, maxMealBet);
     if (cappedBet <= 0 || !this.canAfford(cappedBet)) {
@@ -9706,6 +9717,7 @@ export class GameState {
 
 // v5.59.0: eventi del Capo, amici, Letto King, Juventus, Simulatore e Commando Versilia.
 Object.assign(GameState.prototype, lifeMethods);
+Object.assign(GameState.prototype, kitchenFaultMethods);
 Object.assign(GameState.prototype, dailyMethods);
 Object.assign(GameState.prototype, guideMethods);
 Object.assign(GameState.prototype, cardMethods);

@@ -3,6 +3,7 @@ import { FRIENDS, FRIEND_VISIT, FRIEND_LEVELS, FRIEND_TITLES, FRIEND_TRADE, SONI
 import { CARD_SETS, CARD_RARITIES } from './CardCatalog.js';
 import { AVATAR_ITEMS, avatarKey } from './AvatarCatalog.js';
 import { POWERUPS, KONG_STRONG, CONSOLES } from './ShopCatalog.js';
+import { createDefaultKitchen, sanitizeKitchen, sanitizePhone } from './KitchenFaultState.js';
 import {
   CAPO_SLIP,
   ELEVATOR_PUNCH,
@@ -36,6 +37,8 @@ export function createDefaultLife() {
     kingBed: false,
     friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null, daySpawned: 0, lastSlot: -1, spawnDay: 1, valerioPending: null, tommasoSofaDays: 0, tommasoInteractedDay: 0, flankerNextPec: false },
     statue: 0,
+    kitchen: createDefaultKitchen(), // v5.85.0: cucina rotta e Sandro
+    phone: { calls: {} }, // v5.85.0: Rubrica (ultima chiamata agli amici)
     juve: {
       started: false,
       stake: 0,
@@ -92,7 +95,7 @@ export const lifeMethods = {
     friends.tommasoSofaDays = Math.max(0, Math.round(num(friends.tommasoSofaDays)));
     friends.tommasoInteractedDay = Math.max(0, Math.round(num(friends.tommasoInteractedDay)));
     friends.flankerNextPec = Boolean(friends.flankerNextPec);
-    return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), juve, sim, shooter };
+    return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), kitchen: sanitizeKitchen(raw.kitchen), phone: sanitizePhone(raw.phone), juve, sim, shooter };
   },
 
   /** Ogni nuovo giorno: azzera gli spawn amici (ora avvengono ogni 15m tra 12:00 e 20:00), decrementa Tommaso sul divano, scambi e dividendi Juve. */
@@ -109,6 +112,7 @@ export const lifeMethods = {
     }
     this._rollFriendTrade();
     this._juvePayDividends();
+    this._kitchenNewDay?.(); // v5.85.0: forse si rompe la cucina
   },
 
   _lifeEvent(payload) {
@@ -549,6 +553,7 @@ export const lifeMethods = {
 
   /** Avviso quando un amico arriva (chiamato spesso da main.js: avvisa una volta sola) + effetti allo spawn. */
   checkFriendArrival() {
+    this.checkSandroArrival?.();
     this.tickFriendSpawns(this.currentMinutes, this.currentMinutes);
     const valerio = this.getPendingValerioSleep();
     if (valerio) return null;

@@ -16,6 +16,8 @@ import { buildFriend } from './entities/FriendBuilder.js';
 import { FRIEND_AVATARS, addFriendExtras, addCoupleHeart } from './entities/FriendStyles.js';
 
 // v5.75.0: punti liberi dove camminano gli amici in visita (Cucina e Sala Giochi, passando dall'arco).
+// v5.85.0: dove aspetta il Sandro (davanti ai tavoli, tra Pranzo e Merenda), libero a ogni Prestigio.
+const SANDRO_SPOT = { x: -2.2, z: -2.5 };
 const FRIEND_WALK_NODES = {
   A: { x: -2.6, z: 3.6, area: 'Cucina' },
   B: { x: 3.5, z: 2.2, area: 'Cucina' },
@@ -1505,6 +1507,16 @@ export class World {
       },
       interact: () => this.callbacks.onTommasoSofa?.(),
     };
+    // v5.85.0: il Sandro arriva (alla terza chiamata) per riparare la cucina della Friggitora
+    this._sandroRepairInteractable = {
+      stationType: 'sandro_repair',
+      name: 'Sandro',
+      getPrompt: (gs, isTouch = false) => {
+        const price = formatNum(gs.getKitchenRepairPrice?.() || 0);
+        return isTouch ? `🔧 Paga il Sandro (${price} €)` : `[E] o [Click] 🔧 Paga il Sandro per la cucina (${price} €)`;
+      },
+      interact: () => this.callbacks.onSandroRepair?.(),
+    };
     this._friendCol = { minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) };
     this.colliders.push(this._friendCol);
     this._friendWalk = null;
@@ -1740,14 +1752,24 @@ export class World {
     const visit = gameState.getFriendVisit?.();
     const id = visit?.friend?.id || null;
     const tommasoSofa = Boolean(gameState.isTommasoOnSofa?.()) && id !== 'tommaso';
-    if (id !== this._activeFriend || tommasoSofa !== this._tommasoOnSofa) {
+    const sandroFix = Boolean(gameState.isSandroRepairHere?.()) && id !== 'sandro';
+    if (id !== this._activeFriend || tommasoSofa !== this._tommasoOnSofa || sandroFix !== this._sandroFixing) {
       for (const [fid, npc] of Object.entries(this._friendNpcs)) {
         const onSofa = fid === 'tommaso' && tommasoSofa;
-        npc.visible = fid === id || onSofa;
+        const fixing = fid === 'sandro' && sandroFix;
+        npc.visible = fid === id || onSofa || fixing;
         if (npc.userData.hit) {
           npc.userData.hit.userData.interactable = onSofa
             ? this._tommasoSofaInteractable
-            : npc.userData.walkInteractable;
+            : fixing
+              ? this._sandroRepairInteractable
+              : npc.userData.walkInteractable;
+        }
+        if (fixing) {
+          npc.position.set(SANDRO_SPOT.x, 0, SANDRO_SPOT.z);
+          for (const leg of npc.userData.legs || []) leg.rotation.x = 0;
+        } else if (fid === 'sandro') {
+          for (const arm of npc.userData.arms || []) arm.rotation.x = 0;
         }
         if (onSofa) {
           npc.position.set(10.32, 0.08, 3.0);
@@ -1766,6 +1788,20 @@ export class World {
         this._friendWalk = id ? { node: 'A', to: null, wait: 2.5, x: FRIEND_WALK_NODES.A.x, z: FRIEND_WALK_NODES.A.z, phase: 0, yaw: 0 } : null;
       }
       this._tommasoOnSofa = tommasoSofa;
+      this._sandroFixing = sandroFix;
+    }
+    if (sandroFix) {
+      const san = this._friendNpcs.sandro;
+      if (san) {
+        if (playerPos) {
+          const want = Math.atan2(playerPos.x - san.position.x, playerPos.z - san.position.z);
+          san.rotation.y += Math.atan2(Math.sin(want - san.rotation.y), Math.cos(want - san.rotation.y)) * Math.min(1, dt * 4);
+        }
+        // batte i piedi: aspetta i soldi
+        const arms = san.userData.arms || [];
+        if (arms[0]) arms[0].rotation.x = -0.5 + Math.sin(this._time * 3) * 0.25;
+        for (const tick of san.userData.ticks || []) tick(dt, this._time);
+      }
     }
     if (tommasoSofa) {
       const tom = this._friendNpcs.tommaso;

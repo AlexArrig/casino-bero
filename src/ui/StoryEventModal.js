@@ -1,5 +1,6 @@
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { FRIEND_PERKS, FRIEND_LEVELS } from '../game/FriendsCatalog.js';
+import { KITCHEN_FAULT } from '../game/KitchenFaultCatalog.js';
 
 const clock = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`;
 
@@ -31,6 +32,16 @@ export class StoryEventModal {
       if (btn.dataset.ev === 'close' && !this.isLocked) this.close();
       else if (btn.dataset.ev === 'choice') this._choose(btn.dataset.id);
       else if (btn.dataset.ev === 'valerio-sleep') this._confirmValerioSleep();
+      else if (btn.dataset.ev === 'sandro-pay') {
+        const r = this.gameState.paySandroRepair?.();
+        if (r?.ok) {
+          this._current = { type: 'sandroDone', line: r.message, price: r.price };
+          this.render();
+        } else {
+          if (r?.message) this.gameState.notify(`🔧 Sandro: ${r.message}`, 'error');
+          this.close();
+        }
+      }
       else if (btn.dataset.ev === 'tommaso-kick' || btn.dataset.ev === 'tommaso-chill') {
         const mode = btn.dataset.ev === 'tommaso-kick' ? 'kick' : 'chill';
         const r = this.gameState.interactTommasoSofa?.(mode);
@@ -71,6 +82,19 @@ export class StoryEventModal {
       return;
     }
     this._current = { type: 'tommasoSofa', status };
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.callbacks.onOpen?.();
+    this.render();
+  }
+
+  /** v5.85.0: il Sandro è in Cucina e aspetta di essere pagato per riparare la cucina. */
+  openSandroRepair() {
+    if (!this.gameState.isSandroRepairHere?.()) {
+      this.gameState.notify('🔧 Il Sandro non è qui.', 'info');
+      return;
+    }
+    this._current = { type: 'sandroRepair' };
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.callbacks.onOpen?.();
@@ -225,6 +249,37 @@ export class StoryEventModal {
             .join('')}
         </div>
         <div class="friend-foot">Puoi anche chiudere: resta in casa fino alle ${clock(leavesAt)}.</div>`
+      );
+      return;
+    } else if (ev.type === 'sandroRepair' || ev.type === 'sandroDone') {
+      const friend = { id: 'sandro', name: 'Sandro', icon: '🔧', role: 'Riparatore di Elettrodomestici' };
+      const p = this.gameState.getFriendProgress?.('sandro');
+      const st = this.gameState.getKitchenFaultStatus?.();
+      const done = ev.type === 'sandroDone';
+      const price = done ? ev.price : st?.price || 0;
+      const canPay = this.gameState.money >= price;
+      this._sheet(
+        'friend',
+        done ? '🔧 Cucina riparata' : '🔧 Riparazione della cucina',
+        done ? '✅ La cucina è come nuova!' : '🔧 Il Sandro è in Cucina',
+        `${this._friendHero(friend, p)}
+        <div class="friend-bubble"><span class="friend-bubble-who">Sandro</span>${esc(done ? ev.line : KITCHEN_FAULT.payLine)}</div>
+        ${
+          done
+            ? `<div class="result-banner win"><div class="result-title">🍳 La Friggitora torna ai fornelli</div><div class="result-quote">Pagati ${formatNum(price)} €. Da adesso si torna a indovinare cosa si mangia!</div></div>
+               <button type="button" class="btn-primary" data-ev="close">👋 Ciao Sandro!</button>`
+            : `<div class="friend-choices">
+                <button type="button" class="friend-choice" data-ev="sandro-pay" ${canPay ? '' : 'disabled'}>
+                  <span class="friend-choice-label">💶 Paga ${formatNum(price)} € in contanti</span>
+                  <span class="friend-choice-tags"><span>Ripara la cucina</span><span>${KITCHEN_FAULT.repairMinutes} min</span><span class="xp">+${KITCHEN_FAULT.repairXp} XP</span></span>
+                </button>
+                <button type="button" class="friend-choice no" data-ev="close">
+                  <span class="friend-choice-label">⏳ Non adesso</span>
+                  <span class="friend-choice-tags"><span>Resta in Cucina fino a stasera</span></span>
+                </button>
+              </div>
+              ${canPay ? '' : `<div class="friend-foot">${esc(KITCHEN_FAULT.poorLine)}</div>`}`
+        }`
       );
       return;
     } else if (ev.type === 'tommasoSofa') {

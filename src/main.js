@@ -419,6 +419,22 @@ async function bootstrap() {
     scratchModal?.open();
   };
 
+  // v5.85.0: il Sandro in Cucina per riparare (pagamento)
+  const openSandroRepair = () => {
+    if (blockIfJuveLive()) return;
+    if (!gameState.isSandroRepairHere?.()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    storyEventModal?.openSandroRepair();
+  };
+  // v5.85.0: cucina rotta → Rubrica (chiama il Sandro) o paga il Sandro se è arrivato
+  const openKitchenFault = () => {
+    if (gameState.isSandroRepairHere?.()) openSandroRepair();
+    else openPhone('calls');
+  };
+
   const openPhone = (view = 'home') => {
     input.exitPointerLock();
     input.resetInputs();
@@ -786,6 +802,7 @@ async function bootstrap() {
       if (blockIfJuveLive()) return;
       gameState.drinkKongStrong?.({ fromFridge: true });
     },
+    onSandroRepair: () => openSandroRepair(),
     onTommasoSofa: () => {
       if (blockIfJuveLive()) return;
       if (!gameState.isTommasoOnSofa?.()) return;
@@ -1619,6 +1636,7 @@ async function bootstrap() {
           const t = gameState.getFriendTrade?.();
           openProgression('npcs', t ? `friend_${t.id}` : null);
         }
+        else if (action === 'kitchen-fault') openKitchenFault();
         else if (action === 'tommaso-sofa') {
           if (!blockIfJuveLive() && gameState.isTommasoOnSofa?.()) {
             input.exitPointerLock();
@@ -2277,7 +2295,8 @@ async function bootstrap() {
       else if (event.code === 'KeyY') openCrazyWheel();
       else if (event.code === 'KeyN') {
         const t = gameState.getFriendTrade?.();
-        if (t) openProgression('npcs', `friend_${t.id}`);
+        if (gameState.isKitchenBroken?.()) openKitchenFault();
+        else if (t) openProgression('npcs', `friend_${t.id}`);
         else if (gameState.isTommasoOnSofa?.()) {
           if (!blockIfJuveLive()) {
             input.exitPointerLock();

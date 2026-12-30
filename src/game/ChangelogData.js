@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.84.0';
+export const APP_VERSION = '5.85.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.84.0',
+    version: '5.85.0',
     tag: 'ATTUALE',
+    title: '🔧 Cucina rotta, il Sandro e la Rubrica del telefono',
+    changes: [
+      '🔧 Ogni tanto si rompe la cucina della Friggitora: finché non è riparata non si indovina cosa si mangia, ai tavoli si può solo ordinare da Asporto.',
+      '📞 Nuova app Rubrica nel telefono: chiami il Sandro (il suo numero c’è sempre) e gli amici che hai conosciuto (una chiamata al giorno a testa, un po’ di esperienza).',
+      '🧔 Il Sandro adesso è il Riparatore di Elettrodomestici: dice sempre che viene in giornata, ma arriva solo alla terza chiamata (tra una chiamata e l’altra deve passare un po’ di tempo). Poi in Cucina va pagato profumatamente, e la Friggitora torna ai fornelli.',
+      '📋 Nuova voce Da Fare per la cucina rotta (tasto N): apre la Rubrica o, se il Sandro è arrivato, il pagamento. Se lo lasci in Cucina senza pagarlo se ne va a fine giornata e va richiamato.',
+      '🛵 I prezzi dell’Asporto ora crescono con Prestigio e Ascensione come tutto il resto.',
+    ],
+  },
+  {
+    version: '5.84.0',
     title: '🎡 Crazy Time 3D Prestigio P0–P5 più grande & Radio Extended Cut (Berò il Campione 01:50)',
     changes: [
       '🎡 Ruota 3D del Crazy Time rifatta in 6 livelli Prestigio (P0–P5) come la Friggitora e il Divano del Negozio, e ingrandita su tutti i rank (+22%): a P0 sta in piedi per miracolo su una cassetta con mattone e scotch e traballa girando, fino a P5 Super Lusso RGB con raggiera olografica rotante, 32 lampadine arcobaleno, corona RGB fluttuante e Super Cartello animato.',

@@ -64,7 +64,7 @@ const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '�
 
 // Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
 // 'serra' (v5.46.0) compare solo da Capo della Serra.
-const PHONE_ROOT_APPS = ['serra', 'juveClub', 'menu', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
+const PHONE_ROOT_APPS = ['serra', 'juveClub', 'menu', 'calls', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, NPC, Eventi', apps: ['chapters', 'recipes', 'npcs', 'events', 'social', 'ledger'] },
@@ -272,6 +272,59 @@ export class PhoneModal {
           </div>
         </div>
       `;
+    } else if (this.view === 'calls') {
+      const k = gs.getKitchenFaultStatus();
+      const contacts = gs.getPhoneContacts();
+      const reply = this._callReply;
+      this.root.innerHTML = `
+        <div class="modal-sheet phone-sheet">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Telefono · ⏰ ${gs.clockText}</div>
+              <h2 class="modal-title">📞 Rubrica</h2>
+            </div>
+            <button type="button" class="modal-close" data-action="back">←</button>
+          </div>
+          <div class="modal-body">
+            ${
+              k.broken
+                ? `<div class="result-banner loss">
+                    <div class="result-title">🔧 Cucina della Friggitora rotta</div>
+                    <div class="result-quote">${
+                      k.here
+                        ? `Il Sandro è arrivato in Cucina: vai a parlarci e pagalo (${formatNum(k.price)} €).`
+                        : k.arriving
+                          ? 'Il Sandro dice che sta arrivando…'
+                          : `Chiama il Sandro finché non viene davvero. Chiamate: <strong>${k.calls}/${k.needed}</strong>${k.waitMin > 0 && k.calls > 0 ? ` · richiamalo tra ${k.waitMin} min` : ''}`
+                    }</div>
+                  </div>`
+                : ''
+            }
+            ${
+              reply
+                ? `<div class="phone-call-reply"><span class="phone-call-who">${escapeHtml(reply.icon)} ${escapeHtml(reply.name)}</span>${escapeHtml(reply.text)}</div>`
+                : ''
+            }
+            <div class="shop-list">
+              ${contacts
+                .map(
+                  (c) => `
+                <div class="shop-item ${c.urgent ? 'phone-contact-urgent' : ''}">
+                  <div class="shop-item-left">
+                    <span class="shop-icon">${c.icon}</span>
+                    <div>
+                      <div class="shop-item-title">${escapeHtml(c.name)} ${c.level > 0 ? `<span class="shop-bonus">Lv.${c.level}</span>` : ''}</div>
+                      <div class="shop-item-desc">${escapeHtml(c.role || '')}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="shop-buy-btn ${c.urgent ? 'trophy' : ''}" data-call="${c.id}" ${c.calledToday ? 'disabled' : ''}>${c.calledToday ? 'Sentito ✓' : '📞 Chiama'}</button>
+                </div>`
+                )
+                .join('')}
+            </div>
+            <small class="phone-rename-rule">Ogni chiamata dura qualche minuto. Gli amici compaiono in Rubrica dopo che li hai conosciuti.</small>
+          </div>
+        </div>`;
     } else if (this.view === 'rename') {
       const current = this.cloudSync.getUsername();
       const isAdmin = this.cloudSync.isAdmin?.();
@@ -600,6 +653,12 @@ export class PhoneModal {
         return { id: 'oggi', icon: '📅', label: 'Oggi', sub: cal?.canClaim ? 'Premio pronto!' : `Sfide ${done}/3`, badge: cal?.canClaim ? '🎁' : '' };
       })(),
       menu: { id: 'menu', icon: '🍝', label: 'Menù', sub: mealSummary },
+      // v5.85.0: 📞 Rubrica, per chiamare gli NPC (il Sandro quando si rompe la cucina)
+      calls: (() => {
+        const k = gs.getKitchenFaultStatus?.();
+        const sub = k?.broken ? (k.here ? 'Sandro in Cucina!' : `Sandro ${k.calls}/${k.needed}`) : 'Chiama gli amici';
+        return { id: 'calls', icon: '📞', label: 'Rubrica', sub, badge: k?.broken ? (k.here ? 'PAGA' : '🔧') : '', warn: Boolean(k?.broken) };
+      })(),
       scratch: { id: 'scratch', icon: '🎟️', label: 'Gratta', sub: scratchFree ? '1 oggi!' : 'Usato ✓', badge: scratchFree ? 'GRATIS' : '' },
       sleep: { id: 'sleep', icon: '🌙', label: 'Dormi', sub: `Vai a G${gs.dayNumber + 1}` },
       shop: { id: 'shop', icon: '🛋️', label: 'Negozio', sub: 'Upgrade & Spesa' },
@@ -716,6 +775,12 @@ export class PhoneModal {
           this.render();
           return;
         }
+        if (app === 'calls') {
+          this.view = 'calls';
+          this._callReply = null;
+          this.render();
+          return;
+        }
         if (app === 'rename') {
           this.view = 'rename';
           this.render();
@@ -726,6 +791,21 @@ export class PhoneModal {
         this.callbacks.onOpenApp?.(app);
       });
     });
+
+    this.root.querySelectorAll('[data-call]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const res = this.gameState.callNpc(btn.dataset.call);
+        if (!res?.ok) {
+          this._callReply = null;
+          if (res?.message) this.gameState.notify(res.message, 'error');
+        } else {
+          const c = this.gameState.getPhoneContacts().find((x) => x.id === res.id);
+          this._callReply = { name: res.name, icon: c?.icon || '📞', text: res.reply };
+          if (res.coming) this.gameState.notify('🚐 Il Sandro arriva davvero! Tra poco è in Cucina.', 'win');
+        }
+        this.render();
+      })
+    );
 
     const renameBtn = this.root.querySelector('[data-action="do-rename"]');
     const renameInput = this.root.querySelector('[data-ref="renameInput"]');

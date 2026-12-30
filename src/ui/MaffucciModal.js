@@ -193,6 +193,12 @@ export class MaffucciModal {
          <button type="button" class="btn-danger strong big-tap-btn" data-action="dev-disable-all" ${hasAnyDevSim ? '' : 'disabled'}>
            🧹 Disattiva tutte le funzioni Dev attive${hasAnyDevSim ? '' : ' (nessuna attiva)'}
          </button>
+         <div class="morning-subcard"><strong>🔧 Cucina della Friggitora</strong> (${this.gameState.isKitchenBroken?.() ? 'rotta' : 'funziona'})
+           <div class="stake-row" style="margin-top:6px">
+             <button type="button" class="stake-btn" data-action="dev-kitchen-break">🔧 Rompi la cucina</button>
+             <button type="button" class="stake-btn" data-action="dev-kitchen-fix">✅ Aggiustala</button>
+           </div>
+         </div>
          <div class="morning-subcard"><strong>🎉 Prova le vincite a livelli</strong> (solo grafica, il saldo non cambia)
            <div class="stake-row" style="margin-top:6px">
              <button type="button" class="stake-btn" data-action="dev-wintier" data-tier="nice">🙂 Bella</button>
@@ -488,6 +494,11 @@ export class MaffucciModal {
       this.isOpen = false;
       this.root.classList.add('hidden');
       this.callbacks.onTravel?.(vehicle);
+      return;
+    }
+    if (action === 'dev-kitchen-break' || action === 'dev-kitchen-fix') {
+      this.gameState.devSetKitchenBroken?.(action === 'dev-kitchen-break');
+      this.render();
       return;
     }
     if (action === 'dev-disable-all') {

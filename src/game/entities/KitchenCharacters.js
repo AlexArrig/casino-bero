@@ -186,6 +186,11 @@ export class KitchenExtras {
         if (gs?.isJuventusMatchActive?.()) {
           return '⚫⚪ Gioca la Juventus, corri a guardarla!';
         }
+        if (gs?.isKitchenBroken?.() && !gs?.isMomAway?.()) {
+          return isTouch
+            ? '🔧 Cucina rotta · Solo asporto'
+            : '[E] o [Click] 🔧 Cucina rotta! Ordina da asporto e chiama il Sandro';
+        }
         if (gs?.isMomAway?.()) {
           return isTouch
             ? `Friggitora via (${gs.momAwayDaysLeft}g) · Cucina tu o Asporto`

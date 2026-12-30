@@ -92,7 +92,10 @@ export class BettingModal {
     const { menu, progress } = this.gameState.getMealData(this.activeMealId);
     const slotMeta = MEAL_SLOTS.find((s) => s.id === this.activeMealId) || MEAL_SLOTS[0];
     const dayMenu = this.gameState.dayMenu;
-    const momAway = this.gameState.isMomAway();
+    // v5.85.0: con la cucina rotta (e la Friggitora in casa) si può solo ordinare da asporto
+    const kitchenBroken = Boolean(this.gameState.isKitchenBroken?.()) && !this.gameState.isMomAway();
+    const momAway = this.gameState.isMomAway() || kitchenBroken;
+    if (kitchenBroken) this.momAwayMode = 'takeaway';
     const validStake = this._getValidStake();
     this.stake = validStake;
 
@@ -165,7 +168,31 @@ export class BettingModal {
         </div>
       `;
     } else {
-      const momAwayBannerHtml = momAway
+      const fault = kitchenBroken ? this.gameState.getKitchenFaultStatus() : null;
+      const momAwayBannerHtml = kitchenBroken
+        ? `
+          <div class="result-banner loss kitchen-fault-banner">
+            <div class="result-title">🔧 La cucina della Friggitora è rotta!</div>
+            <div class="result-quote">${fault.reason} Finché non la ripara il Sandro <strong>non si indovina cosa si mangia</strong>: puoi solo ordinare da <strong>Asporto</strong>.</div>
+            <div class="result-quote">${
+              fault.here
+                ? `🔧 <strong>Il Sandro è in Cucina!</strong> Paga la riparazione: ${formatNum(fault.price)} €.`
+                : fault.arriving
+                  ? '🚐 Il Sandro sta arrivando (giura).'
+                  : `📞 Chiamate al Sandro: <strong>${fault.calls}/${fault.needed}</strong>${fault.calls > 0 ? ' · dice che viene in giornata…' : ''}`
+            }</div>
+          </div>
+          <div class="jeep-actions">
+            ${
+              fault.here
+                ? `<button type="button" class="stake-btn active" data-action="pay-sandro" ${this.gameState.money >= fault.price ? '' : 'disabled'}>💶 Paga il Sandro (${formatNum(fault.price)} €)</button>`
+                : !fault.arriving
+                  ? '<button type="button" class="stake-btn active" data-action="call-sandro">📞 Chiama il Sandro</button>'
+                  : ''
+            }
+          </div>
+        `
+        : momAway
         ? `
           <div class="result-banner info">
             <div class="result-title">🧳 La Friggitora è via (${this.gameState.momAwayDaysLeft}g rimasti)!</div>
@@ -494,7 +521,8 @@ export class BettingModal {
             <div class="shop-list">
               ${TAKEAWAY_DISHES.map((tk) => {
                 const alreadyOrdered = eatenTodayNames.has(String(tk.name).trim().toLowerCase());
-                const canOrder = !alreadyOrdered && this.gameState.money >= tk.price;
+                const tkPrice = this.gameState.getTakeawayPrice(tk);
+                const canOrder = !alreadyOrdered && this.gameState.money >= tkPrice;
                 return `
                   <div class="shop-item ${alreadyOrdered ? 'eliminated' : ''}">
                     <div class="shop-item-left">
@@ -505,7 +533,7 @@ export class BettingModal {
                       </div>
                     </div>
                     <button type="button" class="shop-buy-btn trophy" data-action="order-takeaway" data-id="${tk.id}" ${canOrder ? '' : 'disabled'}>
-                      ${alreadyOrdered ? 'Già preso' : `${formatNum(tk.price)} €`}
+                      ${alreadyOrdered ? 'Già preso' : `${formatNum(tkPrice)} €`}
                     </button>
                   </div>
                 `;
@@ -612,6 +640,21 @@ export class BettingModal {
           this.activeMealId = btn.dataset.meal;
           this.selectedDishId = null;
           this.selectedDishIds = [];
+          this.render();
+          return;
+        }
+
+        if (action === 'call-sandro') {
+          const res = this.gameState.callNpc('sandro');
+          if (res?.ok) this.gameState.notify(`📞 Sandro: ${res.reply}`, res.coming ? 'win' : 'info');
+          else if (res?.message) this.gameState.notify(res.message, 'error');
+          this.render();
+          return;
+        }
+
+        if (action === 'pay-sandro') {
+          const res = this.gameState.paySandroRepair();
+          if (!res?.ok && res?.message) this.gameState.notify(`🔧 Sandro: ${res.message}`, 'error');
           this.render();
           return;
         }

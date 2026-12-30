@@ -868,15 +868,29 @@ export class HUD {
         const isNew = (gameState.getFriendLevel?.(friendVisit.friend.id) || 0) === 0;
         items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'}`, tone: 'win', note: true });
       }
+      // v5.85.0: cucina della Friggitora rotta
+      const fault = gameState.getKitchenFaultStatus?.();
+      if (fault?.broken) {
+        items.push({
+          action: 'kitchen-fault',
+          label: fault.here
+            ? `🔧 Il Sandro è in Cucina · pagalo (${formatNum(fault.price)} €)`
+            : fault.arriving
+              ? '🔧 Cucina rotta · il Sandro sta arrivando'
+              : `🔧 Cucina rotta · chiama il Sandro (${fault.calls}/${fault.needed})`,
+          tone: fault.here ? 'gold' : 'loss',
+          key: 'N',
+        });
+      }
       const friendTrade = gameState.getFriendTrade?.();
-      if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold', key: 'N' });
+      if (friendTrade) items.push({ action: 'friendTrade', label: `🔄 ${friendTrade.friend.name} ti propone uno scambio`, tone: 'gold', key: fault?.broken ? '' : 'N' });
       const tomSofa = gameState.getTommasoSofaStatus?.();
       if (tomSofa?.active) {
         items.push({
           action: 'tommaso-sofa',
           label: `🛋️ Tommaso sul divano (${tomSofa.daysLeft}g) · mandalo via`,
           tone: 'gold',
-          key: friendTrade ? '' : 'N',
+          key: friendTrade || fault?.broken ? '' : 'N',
         });
       }
       const juveClub = gameState.getJuveClubStatus?.();
