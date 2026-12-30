@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { screenReady } from './ScreenCulling.js';
 
 /**
  * Insegna animata "Negozio del Berò" (v5.80.0): segue la stessa logica a 6 livelli (P0–P5)
@@ -78,6 +79,7 @@ export class ShopLogo {
     if (this.tier.cheap) return; // P0: cartello di cartone fisso, nessuna lucina!
     this._acc += dt;
     if (this._acc < 0.1) return;
+    if (!screenReady(this.texture)) return; // v5.100.0: solo se si vede
     this._acc = 0;
     this.draw(time);
   }

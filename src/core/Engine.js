@@ -187,6 +187,48 @@ export class Engine {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /**
+   * v5.100.0: shader e immagini della casa pronti prima di arrivarci. Senza, la prima volta che si guardava
+   * una stanza il fotogramma aspettava compilazioni e caricamenti (36–190 ms di scatto).
+   * Immagini a pezzi (circa 1 milione di pixel a fotogramma) per non bloccare l'avvio.
+   */
+  warmUp() {
+    const r = this.renderer;
+    const scene = this.scene;
+    const run = async () => {
+      if (!r || !scene || !this.camera) return;
+      try {
+        await r.compileAsync(scene, this.camera);
+      } catch {
+        /* niente: si compila al primo disegno come prima */
+      }
+      const textures = new Set();
+      scene.traverseVisible((o) => {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m) continue;
+          for (const k in m) {
+            const t = m[k];
+            if (t?.isTexture && !t.isRenderTargetTexture && t.image) textures.add(t);
+          }
+        }
+      });
+      const list = [...textures];
+      let i = 0;
+      const step = () => {
+        let px = 0;
+        while (i < list.length && px < 1000000) {
+          const t = list[i++];
+          r.initTexture(t);
+          px += (t.image.width || 256) * (t.image.height || 256);
+        }
+        if (i < list.length) setTimeout(step, 16);
+      };
+      step();
+    };
+    setTimeout(run, 400);
+  }
+
   _handleDelayedResize() {
     this._handleResize();
     if (this._resizeTimeout) clearTimeout(this._resizeTimeout);

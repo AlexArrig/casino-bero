@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { Engine } from './core/Engine.js';
+import { setScreenViewer } from './game/utils/ScreenCulling.js';
 import { InputManager } from './core/InputManager.js';
 import { AssetLoader } from './core/AssetLoader.js';
 import { CloudSync } from './core/CloudSync.js';
@@ -2569,6 +2570,7 @@ async function bootstrap() {
       world.updateMaffucciDrive(dt, engine.camera, move, input.isSprinting());
       updateDriveOverlay(dt);
     }
+    setScreenViewer(engine.camera, engine.scene, dt); // v5.100.0: schermi animati ridisegnati solo se in vista
     world.update(dt, gameState, player.position);
     // Corte chiusa con un ospite dentro l'Ala Reale (v5.49.0): accompagnato alla porta.
     {
@@ -2786,6 +2788,7 @@ async function bootstrap() {
   });
 
   engine.start();
+  engine.warmUp(); // v5.100.0: niente scatti alla prima visita di una stanza
   prefetchLazyModals(); // v5.91.0: le schermate a richiesta si scaricano in sottofondo dopo l’avvio
 
   // Rilevamento live di nuove versioni pubblicate: non interrompe mai minigiochi/menu/modali

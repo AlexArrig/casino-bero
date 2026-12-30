@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { screenReady } from './ScreenCulling.js';
 
 /**
  * Insegna animata e texture disco 3D della Ruota "Crazy Time" (v5.84.0) — 6 livelli P0–P5
@@ -174,6 +175,7 @@ export class CrazyWheelLogo {
     if (this.tier.cheap || this.level === 1) return;
     this._acc += dt;
     if (this._acc < 0.1) return;
+    if (!screenReady(this.texture)) return; // v5.100.0: solo se si vede
     this._acc = 0;
     this.draw(time);
   }

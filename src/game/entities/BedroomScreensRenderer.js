@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { screenReady } from '../utils/ScreenCulling.js';
 
 const OPPONENT_COLORS = {
   Inter: { primary: '#1d4ed8', secondary: '#09090b', code: 'INT' },
@@ -78,15 +79,16 @@ export class BedroomScreensRenderer {
     this._tickCount += 1;
 
     // TV & Monitor Principale: fluidi (ogni tick pari / dispari)
+    // v5.100.0: ogni schermo si ridisegna solo se si vede (screenReady), così fuori dalla Camera non pesa
     if (this._tickCount % 2 === 0) {
-      this._drawTv(gameState);
-      this._drawSidePc(gameState);
+      if (screenReady(this.tv.tex)) this._drawTv(gameState);
+      if (screenReady(this.sidePc.tex)) this._drawSidePc(gameState);
     } else {
-      this._drawMainPc();
-      if (this._tickCount % 4 === 1) {
+      if (screenReady(this.mainPc.tex)) this._drawMainPc();
+      if (this._tickCount % 4 === 1 && screenReady(this.topCurved.tex)) {
         this._drawTopCurved();
       }
-      if (gameState?.hasEndgameUpgrade?.('pc_screen4') && this._tickCount % 4 === 3) {
+      if (gameState?.hasEndgameUpgrade?.('pc_screen4') && this._tickCount % 4 === 3 && screenReady(this.verticalPc.tex)) {
         this._drawVerticalDiscord();
       }
     }

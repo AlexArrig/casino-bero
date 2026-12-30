@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SHOWCASE_ITEMS } from '../ShowcaseCatalog.js';
 import { disposeObject3D } from '../../core/Engine.js';
 import { BedroomScreensRenderer } from './BedroomScreensRenderer.js';
+import { screenReady } from '../utils/ScreenCulling.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 
 function createScreenTexture(title, subtitle, bg1, bg2, accent) {
@@ -2946,7 +2947,7 @@ export class BeroBedroom {
     this._time += dt;
     if (this._consoleTv) {
       this._consoleTv.acc += dt;
-      if (this._consoleTv.acc >= 0.1) {
+      if (this._consoleTv.acc >= 0.1 && screenReady(this._consoleTv.tex)) {
         this._consoleTv.acc = 0;
         this._drawConsoleTv(this._time);
       }

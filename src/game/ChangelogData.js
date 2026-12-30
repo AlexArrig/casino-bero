@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.99.0';
+export const APP_VERSION = '5.100.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.99.0',
+    version: '5.100.0',
     tag: 'ATTUALE',
+    title: '⚡ Casa più fluida: niente più scatti girando per le stanze',
+    changes: [
+      '⚡ Schermi e insegne animati (PC, TV, Angolo Console, insegne della Friggitora, del Negozio e del Crazy Time, tabellone della classifica) si aggiornano solo quando li stai guardando: prima ridisegnavano anche dalle altre stanze e ogni volta il fotogramma si fermava.',
+      '🧮 Al massimo un’insegna grande per fotogramma: gli schermi non si aggiornano più tutti nello stesso istante.',
+      '🚀 Grafica della casa preparata all’avvio: la prima volta che entri in una stanza non c’è più lo scatto.',
+    ],
+  },
+  {
+    version: '5.99.0',
     title: '📆 Sfida della settimana, Corte del Re e classifiche nuove',
     changes: [
       '📆 Sfida della settimana: tre passi uguali per tutti fino a domenica (app 📅 Oggi › Sfide). Fatti tutti: Gettoni, soldi, +1 🪙 dal grado 🔱 I e la 🏆 accanto al nome nella classifica 📅 Settimana.',

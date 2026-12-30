@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { screenReady } from './ScreenCulling.js';
 
 /**
  * Insegna animata "Ristorante della Friggitora" (v5.44.1): una per livello della cucina.
@@ -71,6 +72,7 @@ export class FriggitoraLogo {
   update(dt, time) {
     this._acc += dt;
     if (this._acc < 0.1) return;
+    if (!screenReady(this.texture)) return; // v5.100.0: solo se si vede
     this._acc = 0;
     this.draw(time);
   }

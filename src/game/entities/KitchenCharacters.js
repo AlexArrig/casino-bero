@@ -4,6 +4,7 @@ import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
 import { CrazyWheelLogo, createCrazyWheelDiscTexture } from '../utils/CrazyWheelLogo.js';
 import { RANKED_GAMES } from '../GameBalance.js';
 import { formatNum } from '../utils/MoneyFormat.js';
+import { screenReady } from '../utils/ScreenCulling.js';
 
 function createBoardTexture(title, subtitle, accentHex) {
   return createHdBannerTexture({
@@ -1233,7 +1234,7 @@ export class KitchenExtras {
 
     // Ridisegna il Tabellone Casinò Dinamico ~5 volte al secondo (fluido e leggero!)
     this._socialAccum += dt;
-    if (this._socialAccum >= 0.2) {
+    if (this._socialAccum >= 0.4 && screenReady(this._socialTex)) { // v5.100.0: solo se si vede
       this._socialAccum = 0;
       this._drawCasinoLeaderboardCanvas(gameState);
     }
