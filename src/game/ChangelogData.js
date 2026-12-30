@@ -1,9 +1,16 @@
-export const APP_VERSION = '5.90.0';
+export const APP_VERSION = '5.90.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.90.0',
+    version: '5.90.1',
     tag: 'ATTUALE',
+    title: '🎵 Canzoni più leggere',
+    changes: [
+      '🎵 Le 17 canzoni della Radio e di Saraberò ora sono a 160 kbps: da 85 a 68 MB in tutto, si scaricano prima e consumano meno dati sul telefono. Volume e voci restano uguali.',
+    ],
+  },
+  {
+    version: '5.90.0',
     title: '⚡ Gioco più leggero: meno lavoro a ogni fotogramma e meno memoria',
     changes: [
       '🏠 A casa il Maffucci e la strada restano nascosti: era metà della scena e veniva controllata a ogni fotogramma. Il lavoro del gioco per fotogramma scende di circa 4 volte.',
