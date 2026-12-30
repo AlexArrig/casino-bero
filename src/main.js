@@ -6,6 +6,7 @@ import { AssetLoader } from './core/AssetLoader.js';
 import { CloudSync } from './core/CloudSync.js';
 import { SoundManager } from './core/SoundManager.js';
 import { SettingsManager } from './core/SettingsManager.js';
+import { DisplayManager } from './core/DisplayManager.js';
 import { VersionWatcher } from './core/VersionWatcher.js';
 import { GamepadController } from './core/GamepadController.js';
 import { LobbyClient } from './core/LobbyClient.js';
@@ -89,6 +90,8 @@ async function bootstrap() {
   const modalContainer = document.getElementById('modal-layer');
 
   const settingsManager = new SettingsManager();
+  const displayManager = new DisplayManager();
+  displayManager.init(settingsManager.settings.orientationMode);
 
   const engine = new Engine(appContainer);
   engine.init();
@@ -1438,8 +1441,35 @@ async function bootstrap() {
   });
   playerInspectModal.init();
 
+  const handleToggleFullscreen = async () => {
+    const res = await displayManager.toggleFullscreen();
+    if (!res.ok && res.message) {
+      gameState.notify(res.message, 'info');
+    }
+    engine._handleDelayedResize?.();
+    return res;
+  };
+
+  const handleSetOrientationMode = async (mode) => {
+    settingsManager.setOrientationMode(mode);
+    const res = await displayManager.setOrientationMode(mode, { ensureFullscreen: true });
+    if (res.message) {
+      gameState.notify(res.message, res.ok ? 'win' : 'info');
+    }
+    engine._handleDelayedResize?.();
+    return res;
+  };
+
+  const handleToggleOrientation = async () => {
+    const next = displayManager.getOrientation() === 'landscape' ? 'portrait' : 'landscape';
+    return handleSetOrientationMode(next);
+  };
+
   phoneModal = new PhoneModal(modalContainer, gameState, cloudSync, sound, settingsManager, {
     isMobile: isMobileUi,
+    getDisplayState: () => displayManager.getState(),
+    onToggleFullscreen: handleToggleFullscreen,
+    onSetOrientationMode: handleSetOrientationMode,
     onClose: () => resumeExploration(),
     onOpenChangelog: openChangelog,
     onResetProgress: () => {
@@ -1551,6 +1581,8 @@ async function bootstrap() {
         }
       },
       onOpenPhone: () => openPhone('home'),
+      onToggleFullscreen: handleToggleFullscreen,
+      onToggleOrientation: handleToggleOrientation,
       onTriggerEmote: (emoteId) => triggerLocalEmote(emoteId),
       onOpenChat: () => openChat(),
       onSleep: handleBedInteraction,
@@ -1625,6 +1657,13 @@ async function bootstrap() {
   hud.setRadarEnabled(settingsManager.settings.showRadar);
   hud.setMobileCompactHud(settingsManager.settings.mobileCompactHud);
   hud.setMode(gameState.mode);
+  hud.setDisplayState(displayManager.getState());
+  displayManager.onChange((st) => {
+    hud.setDisplayState(st);
+    if (phoneModal?.isOpen && phoneModal.view === 'settings') {
+      phoneModal.render();
+    }
+  });
   hud.setCloudStatus({ status: cloudSync.status, session: cloudSync.session });
 
   let lastCloudUsername = cloudSync.getUsername() || '';

@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.81.0';
+export const APP_VERSION = '5.82.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.81.0',
+    version: '5.82.0',
     tag: 'ATTUALE',
+    title: '⛶ Schermo Intero (PC & Mobile) e switch istantaneo Verticale ↔ Orizzontale su telefono',
+    changes: [
+      '⛶ Nuovo pulsante Schermo Intero (Full Screen) su PC e smartphone: disponibile direttamente nell’HUD in alto a destra, nel menù iniziale/pausa e in Telefono → Impostazioni. Su Android nasconde sia la barra indirizzi in alto che la barra di navigazione in basso.',
+      '🔄 Switch Verticale ↔ Orizzontale su mobile: nuovo tasto rapido nell’HUD (e selettore Auto / Verticale / Orizzontale nelle Impostazioni) che entra in Full Screen e blocca l’orientamento desiderato senza barre di sistema.',
+      '📺 Layout mobile Orizzontale rifinito: saldo e orologio affiancati in cima per liberare il 3D, tasti Salta/Corri affiancati a Gioca per non sovrapporsi al radar, e riadattamento automatico di canvas 3D e schede minigiochi ad ogni rotazione o cambio Full Screen.',
+    ],
+  },
+  {
+    version: '5.81.0',
     title: '🔱 Ascensione più fluida: Leggenda da 🔱 II, Benedizione del Patron, Reliquie & Prove bilanciate',
     changes: [
       '🌌 Leggenda del Patron anticipata all’Ascensione 🔱 II (prima 🔱 III): niente più «zona morta» con Punti Patron fermi nel grado II; chi è già ad Ascensione 🔱 II recupera subito le Reliquie e l’Editto del proprio grado.',

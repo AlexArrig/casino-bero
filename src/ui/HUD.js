@@ -84,6 +84,8 @@ export class HUD {
               <span class="hud-btn-ic">📱</span><span class="hud-btn-label">Telefono</span>
               <span class="phone-dot hidden" data-ref="phoneDot"></span>
             </button>
+            <button type="button" class="hud-icon-btn rotate-btn hidden" data-ref="rotateBtn" aria-label="Cambia orientamento Verticale / Orizzontale" title="Passa tra Verticale e Orizzontale (Full Screen)">🔄</button>
+            <button type="button" class="hud-icon-btn fs-btn hidden" data-ref="fullscreenBtn" aria-label="Schermo intero" title="Schermo intero">⛶</button>
             <button type="button" class="hud-icon-btn hidden" data-ref="pauseBtn" aria-label="Pausa">⏸</button>
           </div>
           <div class="emote-bar hidden" data-ref="emoteBar">
@@ -139,6 +141,10 @@ export class HUD {
           <div class="controls-grid">${controlsMarkup}</div>
           <div class="overlay-actions">
             <button type="button" class="btn-primary" data-ref="playBtn">Vivi la Giornata del Berò</button>
+            <div class="overlay-display-row">
+              <button type="button" class="btn-secondary" data-ref="overlayFsBtn">⛶ Schermo Intero</button>
+              ${this.isTouchDevice ? '<button type="button" class="btn-secondary" data-ref="overlayRotateBtn">🔄 Orizzontale</button>' : ''}
+            </div>
             <button type="button" class="btn-secondary" data-ref="overlayAuthBtn">☁️ Accedi / Salva nel Cloud</button>
             <button type="button" class="btn-secondary version-btn" data-ref="overlayChangelogBtn">
               📜 Novità & Changelog · v${APP_VERSION}${hasUnseenVersion() ? ' ✨' : ''}
@@ -170,6 +176,20 @@ export class HUD {
       this.callbacks.onOpenPhone?.();
     };
     this._elements.phoneBtn.addEventListener('click', this._onPhoneClick);
+
+    this._onFullscreenClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onToggleFullscreen?.();
+    };
+    this._elements.fullscreenBtn?.addEventListener('click', this._onFullscreenClick);
+    this._elements.overlayFsBtn?.addEventListener('click', this._onFullscreenClick);
+
+    this._onRotateClick = (event) => {
+      event.stopPropagation();
+      this.callbacks.onToggleOrientation?.();
+    };
+    this._elements.rotateBtn?.addEventListener('click', this._onRotateClick);
+    this._elements.overlayRotateBtn?.addEventListener('click', this._onRotateClick);
 
     this._emoteBarOpen = false;
     this._onEmoteToggleClick = (event) => {
@@ -1023,6 +1043,27 @@ export class HUD {
     panel.classList.toggle('hidden', hideByCompact);
   }
 
+  setDisplayState(displayState) {
+    if (!displayState) return;
+    const isFs = Boolean(displayState.isFullscreen);
+    const isLand = displayState.orientation === 'landscape';
+    if (this._elements.fullscreenBtn) {
+      this._elements.fullscreenBtn.classList.toggle('active', isFs);
+      this._elements.fullscreenBtn.textContent = isFs ? '✕' : '⛶';
+      this._elements.fullscreenBtn.title = isFs ? 'Esci da Schermo Intero' : 'Schermo Intero';
+      this._elements.fullscreenBtn.setAttribute('aria-label', isFs ? 'Esci da Schermo Intero' : 'Schermo Intero');
+    }
+    if (this._elements.overlayFsBtn) {
+      this._elements.overlayFsBtn.textContent = isFs ? '⤢ Esci da Schermo Intero' : '⛶ Schermo Intero';
+    }
+    if (this._elements.rotateBtn) {
+      this._elements.rotateBtn.title = isLand ? 'Passa a Verticale' : 'Passa a Orizzontale (Full Screen)';
+    }
+    if (this._elements.overlayRotateBtn) {
+      this._elements.overlayRotateBtn.textContent = isLand ? '📱 Passa a Verticale' : '📺 Passa a Orizzontale';
+    }
+  }
+
   setMode(mode) {
     const isPlaying = mode === GameMode.PLAYING;
     const showMenuOverlay = mode === GameMode.MENU || mode === GameMode.PAUSED;
@@ -1030,6 +1071,8 @@ export class HUD {
     this._elements.overlay.classList.toggle('hidden', !showMenuOverlay);
     this._elements.crosshair.classList.toggle('hidden', !isPlaying);
     this._elements.pauseBtn.classList.toggle('hidden', !(isPlaying && this.isTouchDevice));
+    this._elements.fullscreenBtn?.classList.toggle('hidden', !isPlaying);
+    this._elements.rotateBtn?.classList.toggle('hidden', !(isPlaying && this.isTouchDevice));
     this._elements.phoneBtn.classList.toggle('hidden', !isPlaying);
 
     if (this._elements.quickSleepBtn) {
@@ -1211,6 +1254,10 @@ export class HUD {
     this._elements.playBtn?.removeEventListener('click', this._onPlayClick);
     this._elements.pauseBtn?.removeEventListener('click', this._onPauseClick);
     this._elements.phoneBtn?.removeEventListener('click', this._onPhoneClick);
+    this._elements.fullscreenBtn?.removeEventListener('click', this._onFullscreenClick);
+    this._elements.overlayFsBtn?.removeEventListener('click', this._onFullscreenClick);
+    this._elements.rotateBtn?.removeEventListener('click', this._onRotateClick);
+    this._elements.overlayRotateBtn?.removeEventListener('click', this._onRotateClick);
     this._elements.emoteToggleBtn?.removeEventListener('click', this._onEmoteToggleClick);
     this._elements.emoteBar?.removeEventListener('click', this._onEmoteBarClick);
     this._elements.quickSleepBtn?.removeEventListener('click', this._onQuickSleepClick);

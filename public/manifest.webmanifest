@@ -4,6 +4,7 @@
   "description": "Vivi il sogno di vita del Berò tra camera da gaming 3D, menù della Friggitora, console e Jeep Avenger!",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
   "background_color": "#140a1a",
   "theme_color": "#140a1a",

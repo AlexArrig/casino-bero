@@ -8389,3 +8389,122 @@ body.alex-bug::after {
     width: 100%;
   }
 }
+
+/* === v5.82.0: Schermo Intero (Desktop & Mobile) e Switch Verticale/Orizzontale === */
+.hud-icon-btn.fs-btn.active {
+  border-color: var(--gold);
+  background: rgba(244, 196, 78, 0.22);
+  color: #fde68a;
+  box-shadow: 0 0 12px rgba(244, 196, 78, 0.35);
+}
+
+.overlay-display-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.overlay-display-row > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+/* Mobile in Orizzontale: HUD compatta su una riga e controlli touch orizzontali */
+body.mobile-ui.is-landscape .hud-topbar {
+  top: calc(6px + var(--safe-top));
+  left: calc(8px + var(--safe-left));
+  right: calc(8px + var(--safe-right));
+}
+
+body.mobile-ui.is-landscape .hud-left-stack {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 58vw;
+  gap: 6px;
+}
+
+body.mobile-ui.is-landscape .mobile-hud-pills {
+  flex-basis: 100%;
+}
+
+body.mobile-ui.is-landscape .hud-right {
+  max-width: 46vw;
+}
+
+body.mobile-ui.is-landscape .gta-radar-wrap,
+body.mobile-ui.is-landscape .gta-radar-canvas {
+  width: 72px;
+  height: 72px;
+}
+
+body.mobile-ui.is-landscape .touch-joystick-zone {
+  width: 108px;
+  height: 108px;
+  bottom: calc(12px + var(--safe-bottom));
+  left: calc(12px + var(--safe-left));
+}
+
+body.mobile-ui.is-landscape .touch-joystick-ring {
+  width: 94px;
+  height: 94px;
+}
+
+body.mobile-ui.is-landscape .touch-joystick-knob {
+  width: 40px;
+  height: 40px;
+}
+
+body.mobile-ui.is-landscape .touch-actions {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 8px;
+  bottom: calc(12px + var(--safe-bottom));
+  right: calc(12px + var(--safe-right));
+}
+
+body.mobile-ui.is-landscape .touch-btn-interact {
+  min-width: 74px;
+  height: 74px;
+  font-size: 12px;
+}
+
+body.mobile-ui.is-landscape .touch-btn-sprint,
+body.mobile-ui.is-landscape .touch-btn-jump,
+body.mobile-ui.is-landscape .touch-btn-refill {
+  padding: 9px 11px;
+  font-size: 11px;
+}
+
+body.mobile-ui.is-landscape .interact-prompt {
+  bottom: calc(14px + var(--safe-bottom));
+  max-width: calc(100vw - 320px);
+}
+
+body.mobile-ui.is-landscape .overlay-card {
+  width: min(560px, calc((100vw - 24px - var(--safe-left) - var(--safe-right)) / var(--ui-scale)));
+  max-height: calc((100dvh - 16px - var(--safe-top) - var(--safe-bottom)) / var(--ui-scale));
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+body.mobile-ui.is-landscape .overlay-title {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+body.mobile-ui.is-landscape .overlay-subtitle {
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+body.mobile-ui.is-landscape .controls-grid {
+  margin-bottom: 10px;
+  gap: 6px;
+}
+
+body.mobile-ui.is-landscape .modal-sheet {
+  max-height: calc((100dvh - 14px - var(--safe-top) - var(--safe-bottom)) / var(--ui-scale));
+}

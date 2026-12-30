@@ -32,6 +32,7 @@ export class SettingsManager {
       showRadar: true,
       multiplayerMode: 'all', // 'all' | 'common' | 'off'
       winFx: 'full', // v5.63.0, animazioni delle vincite: 'full' | 'light' | 'off'
+      orientationMode: 'auto', // v5.82.0: 'auto' | 'portrait' | 'landscape'
     };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -66,6 +67,9 @@ export class SettingsManager {
           ? parsed.multiplayerMode
           : 'all',
         winFx: ['full', 'light', 'off'].includes(parsed?.winFx) ? parsed.winFx : 'full',
+        orientationMode: ['auto', 'portrait', 'landscape'].includes(parsed?.orientationMode)
+          ? parsed.orientationMode
+          : 'auto',
       };
     } catch {
       return defaults;
@@ -142,6 +146,12 @@ export class SettingsManager {
 
   setMultiplayerMode(mode) {
     this.settings.multiplayerMode = ['all', 'common', 'off'].includes(mode) ? mode : 'all';
+    this._save();
+    this._emit();
+  }
+
+  setOrientationMode(mode) {
+    this.settings.orientationMode = ['auto', 'portrait', 'landscape'].includes(mode) ? mode : 'auto';
     this._save();
     this._emit();
   }

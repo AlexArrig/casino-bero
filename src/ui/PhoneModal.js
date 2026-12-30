@@ -305,6 +305,15 @@ export class PhoneModal {
       const cfg = this.settingsManager.settings;
       const scaleBounds = this.isMobile ? UI_SCALE_BOUNDS.mobile : UI_SCALE_BOUNDS.desktop;
       const currentScale = this.settingsManager.getActiveUiScale(this.isMobile);
+      const disp = this.callbacks.getDisplayState?.() || {
+        isFullscreen: false,
+        isStandalone: false,
+        fullscreenSupported: true,
+        isIos: false,
+        orientation: 'landscape',
+        orientationMode: cfg.orientationMode || 'auto',
+      };
+      const curOrientMode = cfg.orientationMode || 'auto';
       this.root.innerHTML = `
         <div class="modal-sheet phone-sheet">
           <div class="modal-header">
@@ -406,6 +415,42 @@ export class PhoneModal {
                     <button type="button" class="shop-buy-btn ${gs.isAcHeaterActive() ? '' : 'trophy'}" data-action="toggle-ac">
                       ${gs.isAcHeaterActive() ? 'Spegni' : '🔥 32°C'}
                     </button>
+                  </div>`
+                : ''
+            }
+
+            <div class="shop-item">
+              <div class="shop-item-left">
+                <span class="shop-icon">⛶</span>
+                <div>
+                  <div class="shop-item-title">Schermo Intero (Full Screen)</div>
+                  <div class="shop-item-desc">${
+                    disp.isFullscreen
+                      ? 'Attivo: barra indirizzi e barre di sistema nascoste'
+                      : disp.isIos && !disp.isStandalone
+                        ? 'Su iPhone/iPad usa Condividi → «Aggiungi alla Home» per togliere le barre'
+                        : 'Nasconde le barre del browser su PC e smartphone per il massimo spazio di gioco'
+                  }</div>
+                </div>
+              </div>
+              <button type="button" class="shop-buy-btn ${disp.isFullscreen ? 'trophy' : ''}" data-action="toggle-fullscreen">
+                ${disp.isFullscreen ? 'Esci' : 'Attiva'}
+              </button>
+            </div>
+
+            ${
+              this.isMobile
+                ? `<div class="settings-box">
+                    <div class="stake-header">
+                      <span>📱 Orientamento Schermo</span>
+                      <strong>${curOrientMode === 'landscape' ? 'Orizzontale' : curOrientMode === 'portrait' ? 'Verticale' : `Auto (${disp.orientation === 'landscape' ? 'Orizz.' : 'Vert.'})`}</strong>
+                    </div>
+                    <div class="stake-row">
+                      <button type="button" class="stake-btn ${curOrientMode === 'auto' ? 'active' : ''}" data-action="orientation-mode" data-val="auto">🔄 Auto</button>
+                      <button type="button" class="stake-btn ${curOrientMode === 'portrait' ? 'active' : ''}" data-action="orientation-mode" data-val="portrait">📱 Verticale</button>
+                      <button type="button" class="stake-btn ${curOrientMode === 'landscape' ? 'active' : ''}" data-action="orientation-mode" data-val="landscape">📺 Orizzontale</button>
+                    </div>
+                    <div class="shop-item-desc" style="margin-top:6px">Verticale e Orizzontale attivano anche il Full Screen per nascondere barra superiore e inferiore.</div>
                   </div>`
                 : ''
             }
@@ -722,6 +767,20 @@ export class PhoneModal {
       this.settingsManager.setMobileCompactHud(!this.settingsManager.settings.mobileCompactHud);
       this.sound.playClick();
       this.render();
+    });
+
+    this.root.querySelector('[data-action="toggle-fullscreen"]')?.addEventListener('click', async () => {
+      this.sound.playClick();
+      await this.callbacks.onToggleFullscreen?.();
+      this.render();
+    });
+
+    this.root.querySelectorAll('[data-action="orientation-mode"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        this.sound.playClick();
+        await this.callbacks.onSetOrientationMode?.(btn.dataset.val);
+        this.render();
+      });
     });
 
     this.root.querySelector('[data-action="toggle-ac"]')?.addEventListener('click', () => {

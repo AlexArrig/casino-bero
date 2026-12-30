@@ -112,9 +112,23 @@ export function registerGameSheet(root) {
   fitTargets.add(root);
   if (resizeBound) return;
   resizeBound = true;
-  window.addEventListener('resize', () => {
+  const refitAll = () => {
     for (const r of fitTargets) if (!r.classList.contains('hidden')) fitGameSheet(r);
-  });
+  };
+  let delayId = null;
+  const refitDelayed = () => {
+    refitAll();
+    if (delayId) clearTimeout(delayId);
+    delayId = setTimeout(() => {
+      delayId = null;
+      refitAll();
+    }, 140);
+  };
+  window.addEventListener('resize', refitAll);
+  window.addEventListener('orientationchange', refitDelayed);
+  document.addEventListener('fullscreenchange', refitDelayed);
+  document.addEventListener('webkitfullscreenchange', refitDelayed);
+  window.visualViewport?.addEventListener('resize', refitAll);
 }
 
 /** Pulsante 🏆 Record per l'intestazione dei giochi. */

@@ -53,6 +53,8 @@ export class Engine {
     this.fps = 60;
 
     this._onResize = this._handleResize.bind(this);
+    this._onDelayedResize = this._handleDelayedResize.bind(this);
+    this._resizeTimeout = null;
     this._onTick = this._tick.bind(this);
     this._isMobile = Boolean(
       window.matchMedia?.('(pointer: coarse)').matches ||
@@ -109,7 +111,15 @@ export class Engine {
 
     this.container.appendChild(this.renderer.domElement);
     window.addEventListener('resize', this._onResize);
-    window.addEventListener('orientationchange', this._onResize);
+    window.addEventListener('orientationchange', this._onDelayedResize);
+    document.addEventListener('fullscreenchange', this._onDelayedResize);
+    document.addEventListener('webkitfullscreenchange', this._onDelayedResize);
+    window.visualViewport?.addEventListener('resize', this._onResize);
+    try {
+      window.screen?.orientation?.addEventListener?.('change', this._onDelayedResize);
+    } catch {
+      // Ignora su browser senza supporto
+    }
   }
 
   /**
@@ -161,10 +171,20 @@ export class Engine {
     this.renderer.render(this.scene, this.camera);
   }
 
+  _handleDelayedResize() {
+    this._handleResize();
+    if (this._resizeTimeout) clearTimeout(this._resizeTimeout);
+    this._resizeTimeout = setTimeout(() => {
+      this._resizeTimeout = null;
+      this._handleResize();
+    }, 150);
+  }
+
   _handleResize() {
     if (!this.camera || !this.renderer) return;
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
+    if (width <= 0 || height <= 0) return;
 
     this.camera.fov = this._getResponsiveFov(width, height);
     this.camera.aspect = width / height;
@@ -175,8 +195,20 @@ export class Engine {
 
   dispose() {
     this.stop();
+    if (this._resizeTimeout) {
+      clearTimeout(this._resizeTimeout);
+      this._resizeTimeout = null;
+    }
     window.removeEventListener('resize', this._onResize);
-    window.removeEventListener('orientationchange', this._onResize);
+    window.removeEventListener('orientationchange', this._onDelayedResize);
+    document.removeEventListener('fullscreenchange', this._onDelayedResize);
+    document.removeEventListener('webkitfullscreenchange', this._onDelayedResize);
+    window.visualViewport?.removeEventListener('resize', this._onResize);
+    try {
+      window.screen?.orientation?.removeEventListener?.('change', this._onDelayedResize);
+    } catch {
+      // Ignora
+    }
     this._updateCallbacks.clear();
 
     if (this.scene) {
