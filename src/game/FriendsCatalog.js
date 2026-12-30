@@ -137,7 +137,7 @@ export const FRIENDS = [
     name: 'Flanker',
     icon: '🌹',
     role: 'Gigolò, seduttore di professione',
-    trait: 'Lista VIP: −50% sulle serate PEC e sul conto della cena di compleanno di stasera!',
+    trait: 'Lista VIP: −50% sulla prossima serata PEC (anche se oggi non ne hai!) e sul conto della cena di compleanno di oggi!',
     look: { shirt: 0x7f1d1d, pants: 0x111827, hair: 0x0b0b0b, suit: true },
     trade: 'Una persona speciale mi ha regalato questo. Te lo cedo.',
     cards: { rare: ['🌹', 'Flanker e la Rosa', 'Una per ogni appuntamento.'], legend: ['💋', 'Flanker, Cuore Infranto', 'Non ho mai detto di no a nessuno.'] },

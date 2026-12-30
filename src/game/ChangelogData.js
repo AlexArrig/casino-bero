@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.80.1';
+export const APP_VERSION = '5.80.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.80.1',
+    version: '5.80.2',
     tag: 'ATTUALE',
+    title: '⚽ Schedina compatta, spawn NPC intelligente, Flanker sulla prossima PEC & Prova del Mare',
+    changes: [
+      '⚽ Schedina della Serie A rifatta più compatta (partite su una riga e fascia puntata fissa in cima): ora selezionando partite o puntata mantiene la posizione di scorrimento senza risalire in alto.',
+      '🤝 Spawn degli amici bilanciato: gli NPC non ancora scoperti escono molto più spesso; una volta scoperti tutti, quelli con livello di amicizia più basso hanno probabilità più alta di comparire così salgono tutti in modo equilibrato.',
+      '🌹 Lista VIP di Flanker: se non hai una serata PEC disponibile oggi, lo sconto −50% resta salvato e viene applicato automaticamente sulla tua prossima PEC!',
+      '🌊 Prova del Mare: le gite in giornata fatte durante malattia o infortunio (quando le Vacanze da Sogno sono bloccate) ora contano per la Prova del Mare.',
+      '🔱 Corretto il testo dei Patti del Polpo (+2 🪙 per Patto) e il messaggio di blocco dell’Ascensione quando manca una Prova del Patron.',
+    ],
+  },
+  {
+    version: '5.80.1',
     title: '🚙 Nuovo Garage stile Armadio, adesivi Jeep 3D, reset Dev e rifiniture',
     changes: [
       '🚙 Interfaccia Garage rifatta in stile Armadio: anteprima animata live del veicolo a sinistra e schede contestuali a destra (Veicoli per scegliere Liberty 150S o Jeep Avenger, Vernici, Tuning, Adesivo, Officina). Rimosso il bottone ridondante «Ammira la Jeep in 3D».',

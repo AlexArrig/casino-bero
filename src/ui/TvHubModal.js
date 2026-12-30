@@ -109,36 +109,33 @@ export class TvHubModal {
     const potWin = enough ? Math.round(this._stake * total * (tredici ? SCHEDINA_RULES.tredici : 1)) : 0;
     const rows = sched.fixtures
       .map(
-        (fx) => `<div class="schedina-row">
-            <div class="schedina-match">${team(fx.home, fx.homeForm)} <span class="sched-vs">vs</span> ${team(fx.away, fx.awayForm)}</div>
+        (fx) => `<div class="schedina-row compact ${this._picks[fx.id] ? 'picked' : ''}">
+            <div class="schedina-match">${team(fx.home, fx.homeForm)} <span class="sched-vs">–</span> ${team(fx.away, fx.awayForm)}</div>
             <div class="schedina-btns">${['1', 'X', '2']
-              .map((s) => `<button type="button" class="stake-btn ${this._picks[fx.id] === s ? 'active' : ''}" data-pick-match="${fx.id}" data-pick-val="${s}" ${open ? '' : 'disabled'}>${s} <small>${fx.odds[s]}</small></button>`)
+              .map((s) => `<button type="button" class="stake-btn sched-pick-btn ${this._picks[fx.id] === s ? 'active' : ''}" data-pick-match="${fx.id}" data-pick-val="${s}" ${open ? '' : 'disabled'}><b>${s}</b><small>${fx.odds[s]}</small></button>`)
               .join('')}</div>
           </div>`
       )
       .join('');
     return `${msg}${head}${views}
-      <div class="morning-subcard">${
-        open
-          ? `Scegli da <strong>${SCHEDINA_RULES.minPicks} a 10 partite</strong>: le quote seguono la forza delle squadre (↗️ in forma, ↘️ in calo). Tutte e 10 giuste = <strong>Tredici, vincita ×${SCHEDINA_RULES.tredici}</strong>.`
-          : '⚽ La Schedina si gioca <strong>Sabato e Domenica</strong> fino alle 18:00. Intanto guarda la giornata e la classifica.'
-      }</div>
       ${
         open
-          ? `<div class="stake-section sched-bet">
+          ? `<div class="stake-section sched-bet compact">
               <div class="stake-header">
-                <span>${count} scelte · Quota <strong>${count ? total : 0}x</strong></span>
-                <span>${enough ? `→ <strong>+${formatNum(potWin)} €</strong>${tredici ? ' (Tredici)' : ''}` : `ancora ${SCHEDINA_RULES.minPicks - count}`}</span>
+                <span><strong>${count}/${sched.fixtures.length}</strong> scelte · Quota <strong>${count ? total : 0}x</strong></span>
+                <span>${enough ? `→ <strong>+${formatNum(potWin)} €</strong>${tredici ? ' 🏆Tredici!' : ''}` : `min ${SCHEDINA_RULES.minPicks} (mancano ${SCHEDINA_RULES.minPicks - count})`}</span>
               </div>
-              <div class="stake-row">${gs
-                .getGameBetPresets()
-                .map((amt) => `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`)
-                .join('')}</div>
-              <button type="button" class="btn-primary" data-action="place-schedina" ${enough && this._stake > 0 && gs.money >= this._stake ? '' : 'disabled'}>🎟️ Gioca la Schedina (⏱️ +15m)</button>
+              <div class="sched-bet-controls">
+                <div class="stake-row">${gs
+                  .getGameBetPresets()
+                  .map((amt) => `<button type="button" class="stake-btn ${this._stake === amt ? 'active' : ''}" data-sched-stake="${amt}" ${gs.money < amt ? 'disabled' : ''}>${formatNum(amt)} €</button>`)
+                  .join('')}</div>
+                <button type="button" class="btn-primary sched-play-btn" data-action="place-schedina" ${enough && this._stake > 0 && gs.money >= this._stake ? '' : 'disabled'}>🎟️ Gioca (+15m)</button>
+              </div>
             </div>`
-          : ''
+          : `<div class="morning-subcard">⚽ La Schedina si gioca <strong>Sabato e Domenica</strong> fino alle 18:00. Intanto guarda la giornata e la classifica.</div>`
       }
-      <div class="shop-list">${rows}</div>`;
+      <div class="sched-list">${rows}</div>`;
   }
 
   _standingsHtml(gs) {
@@ -155,8 +152,11 @@ export class TvHubModal {
       <table class="sched-table"><thead><tr><th>#</th><th>Squadra</th><th>Pt</th><th>G</th><th>V-N-P</th><th>DR</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
-  render() {
+  render(preserveScroll = false) {
     if (!this.isOpen || !this.root) return;
+
+    const prevBody = preserveScroll ? this.root.querySelector('.modal-body') : null;
+    const savedScrollTop = prevBody ? prevBody.scrollTop : 0;
 
     const gs = this.gameState;
     const cal = gs.calendarEvent;
@@ -276,21 +276,26 @@ export class TvHubModal {
         // Ritocca lo stesso segno per toglierlo.
         if (this._picks[id] === b.dataset.pickVal) delete this._picks[id];
         else this._picks[id] = b.dataset.pickVal;
-        this.render();
+        this.render(true);
       })
     );
     this.root.querySelectorAll('[data-sched-view]').forEach((b) =>
       b.addEventListener('click', () => {
         this._schedView = b.dataset.schedView;
-        this.render();
+        this.render(false);
       })
     );
     this.root.querySelectorAll('[data-sched-stake]').forEach((b) =>
       b.addEventListener('click', () => {
         this._stake = Number.parseInt(b.dataset.schedStake, 10);
-        this.render();
+        this.render(true);
       })
     );
+
+    if (preserveScroll) {
+      const nextBody = this.root.querySelector('.modal-body');
+      if (nextBody) nextBody.scrollTop = savedScrollTop;
+    }
   }
 
   dispose() {

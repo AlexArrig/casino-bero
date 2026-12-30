@@ -165,7 +165,7 @@ export const POLPO_PACTS = [
     name: 'Il Babbo Furia',
     winBonusPct: 50,
     extraPatronPoints: 1,
-    description: 'Il Babbo torna agguerrito (anche dopo P5) e corre più veloce, ma +50% sulle vincite (un quinto nei minigiochi) & +1 🪙 alla prossima Ascensione!',
+    description: 'Il Babbo torna agguerrito (anche dopo P5) e corre più veloce, ma +50% sulle vincite (un quinto nei minigiochi) & +2 🪙 alla prossima Ascensione!',
   },
   {
     id: 'secret_menu',
@@ -174,7 +174,7 @@ export const POLPO_PACTS = [
     winBonusPct: 0,
     dishOddsBonusMult: 1.4,
     extraPatronPoints: 1,
-    description: '+1 piatto candidato extra in ogni pasto, ma quote dei piatti +40% & +1 🪙 alla prossima Ascensione!',
+    description: '+1 piatto candidato extra in ogni pasto, ma quote dei piatti +40% & +2 🪙 alla prossima Ascensione!',
   },
   {
     id: 'wild_market',
@@ -182,7 +182,7 @@ export const POLPO_PACTS = [
     name: 'Mercato Folle',
     winBonusPct: 50,
     extraPatronPoints: 1,
-    description: 'PolpoCoin ultra-volatile e spese di casa raddoppiate (se non esente), ma +50% sulle vincite (un quinto nei minigiochi) & +1 🪙 alla prossima Ascensione!',
+    description: 'PolpoCoin ultra-volatile e spese di casa raddoppiate (se non esente), ma +50% sulle vincite (un quinto nei minigiochi) & +2 🪙 alla prossima Ascensione!',
   },
 ];
 

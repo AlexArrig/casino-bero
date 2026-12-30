@@ -280,6 +280,7 @@ export class PcModal {
         body = `
           <div class="pc-mail-meta">Prot. #${gs.dayNumber * 17 + 402} · Posta Elettronica Certificata</div>
           <p>Gentile cliente, ecco il listino ufficiale della settimana. Si prenota una volta a settimana.</p>
+          ${gs.todayFlags?.friendFx?.flankerVip || gs.life?.friends?.flankerNextPec ? '<div class="result-banner win" style="margin-bottom:8px"><div class="result-quote">🌹 <strong>Lista VIP di Flanker attiva:</strong> −50% già applicato su questa PEC!</div></div>' : ''}
           <div class="shop-list">
             ${PEC_NIGHT_TIERS.map(
               (t) => `

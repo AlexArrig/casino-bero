@@ -1531,7 +1531,8 @@ export class GameState {
 
   getPecTierPrice(basePrice) {
     const raw = this.getScaledPrice(basePrice || 0);
-    return this.todayFlags?.friendFx?.flankerVip ? Math.round(raw * 0.5) : raw;
+    const hasFlanker = Boolean(this.todayFlags?.friendFx?.flankerVip || this.life?.friends?.flankerNextPec);
+    return hasFlanker ? Math.round(raw * 0.5) : raw;
   }
 
   getBedtimeMinutes() {
@@ -2649,10 +2650,11 @@ export class GameState {
 
   triggerAscension(selectedPacts = []) {
     if (!this.canAscend()) {
-      return {
-        ok: false,
-        message: `Serve almeno Prestigio ${ASCENSION_MIN_PRESTIGE} per attivare l’Ascensione del Patron!`,
-      };
+      const msg =
+        (this.prestigeStars || 0) < ASCENSION_MIN_PRESTIGE
+          ? `Serve almeno Prestigio ${ASCENSION_MIN_PRESTIGE} per attivare l’Ascensione del Patron!`
+          : 'Completa prima tutte e 4 le Prove del Patron per salire al grado di Ascensione successivo!';
+      return { ok: false, message: msg };
     }
     const nextAsc = (this.ascensionLevel || 0) + 1;
     const rank = getAscensionRank(nextAsc);
@@ -6554,6 +6556,12 @@ export class GameState {
     this.lastDonnineWeek = this.getWeekNumber();
     this.donnineCount += 1;
     this.todayFlags.dailyBonusPct += tier.bonusPct;
+    if (this.life?.friends?.flankerNextPec) {
+      this.life.friends.flankerNextPec = false;
+    }
+    if (this.todayFlags?.friendFx?.flankerVip) {
+      this.todayFlags.friendFx.flankerVip = false;
+    }
 
     let extraBonus = '';
     if (tier.bonusPowerUp) {
@@ -6568,7 +6576,7 @@ export class GameState {
 
     this.advanceClock(tier.minutes);
     this._saveLocal();
-    this._emit('chipsChange', { chips: this.money, delta: -tier.price });
+    this._emit('chipsChange', { chips: this.money, delta: -tierPrice });
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('stateChange');
@@ -6677,9 +6685,15 @@ export class GameState {
     if (!this.dayTripsVisited.includes(trip.id)) this.dayTripsVisited.push(trip.id);
     this.advanceClock(trip.hours * 60);
 
+    // In malattia o infortunio le Vacanze da Sogno sono bloccate, quindi le gite in giornata contano per la Prova del Mare!
+    const countsForSeaTrial = this.isOnMedicalLeave();
+    if (countsForSeaTrial) {
+      this.trackStory('vacation');
+    }
+
     // In malattia o infortunio l'INPS può passare mentre sei via: multa nelle Bollette.
     let fine = 0;
-    if (this.isOnMedicalLeave() && Math.random() < DAY_TRIP_INPS_CHANCE) {
+    if (countsForSeaTrial && Math.random() < DAY_TRIP_INPS_CHANCE) {
       fine = this.getScaledPrice(DAY_TRIP_INPS_FINE);
       this.bills.inpsFineDue = (this.bills.inpsFineDue || 0) + fine;
       this.inpsTripFines = (this.inpsTripFines || 0) + 1;
@@ -6688,12 +6702,13 @@ export class GameState {
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: -price });
     this._emit('stateChange');
+    const seaNote = countsForSeaTrial && this.hasAscension?.(1) ? ' · +1 Prova del Mare 🌊' : '';
     if (fine > 0) {
       this._emit('sound', 'alert');
-      this.notify(`🚨 L’INPS è passato mentre eri a ${trip.place}! Multa di ${formatNum(fine)} € nelle Bollette.`, 'error');
+      this.notify(`🚨 L’INPS è passato mentre eri a ${trip.place}! Multa di ${formatNum(fine)} € nelle Bollette.${seaNote}`, 'error');
     } else {
       this._emit('sound', 'win');
-      this.notify(`${trip.icon} Che giornata a ${trip.place}! Morale +${trip.bonusPct}% per oggi.`, 'win');
+      this.notify(`${trip.icon} Che giornata a ${trip.place}! Morale +${trip.bonusPct}% per oggi.${seaNote}`, 'win');
     }
     return { ok: true, trip, price, fine, caught: fine > 0 };
   }

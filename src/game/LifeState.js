@@ -34,7 +34,7 @@ export function createDefaultLife() {
   return {
     rl2: { invited: false, week: null, champion: 0, best: 0 },
     kingBed: false,
-    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null, daySpawned: 0, lastSlot: -1, spawnDay: 1, valerioPending: null, tommasoSofaDays: 0, tommasoInteractedDay: 0 },
+    friends: { visit: null, met: {}, last: null, xp: {}, rewarded: {}, drinks: {}, trade: null, daySpawned: 0, lastSlot: -1, spawnDay: 1, valerioPending: null, tommasoSofaDays: 0, tommasoInteractedDay: 0, flankerNextPec: false },
     statue: 0,
     juve: {
       started: false,
@@ -91,6 +91,7 @@ export const lifeMethods = {
     friends.valerioPending = friends.valerioPending && typeof friends.valerioPending === 'object' ? { ...friends.valerioPending } : null;
     friends.tommasoSofaDays = Math.max(0, Math.round(num(friends.tommasoSofaDays)));
     friends.tommasoInteractedDay = Math.max(0, Math.round(num(friends.tommasoInteractedDay)));
+    friends.flankerNextPec = Boolean(friends.flankerNextPec);
     return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), juve, sim, shooter };
   },
 
@@ -267,7 +268,12 @@ export const lifeMethods = {
   _pickFriendForSpawn() {
     const f = this._friendsState();
     const pool = FRIENDS.filter((x) => x.id !== f.last);
-    const weights = pool.map((x) => (this.getFriendLevel(x.id) > 0 ? 1 : FRIEND_VISIT.unmetWeight));
+    // v5.80.2: priorità forte ai non scoperti (peso 12); tra gli scoperti più probabilità ai livelli bassi (Lv.1=5 .. Lv.5=1).
+    const weights = pool.map((x) => {
+      const lv = this.getFriendLevel(x.id);
+      if (lv <= 0) return 12;
+      return Math.max(1, 6 - lv);
+    });
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     let friend = pool[pool.length - 1];
     for (let i = 0; i < pool.length; i += 1) {
@@ -636,7 +642,11 @@ export const lifeMethods = {
     }
     if (id === 'adriano') {
       fx.flankerVip = true;
-      return '🌹 Lista VIP di Flanker attiva: −50% su serate PEC e cena di compleanno oggi!';
+      f.flankerNextPec = true;
+      const pecReadyNow = !this.hasDoneDonnineThisWeek?.() && !this.isHouseboundByCrash?.() && !this.isSleepyTime?.();
+      return pecReadyNow
+        ? '🌹 Lista VIP di Flanker attiva: −50% sulla prossima serata PEC e sulla cena di compleanno di oggi!'
+        : '🌹 Lista VIP di Flanker salvata: non hai PEC ora, ma avrai −50% sulla tua prossima serata PEC (e sulla cena di compleanno di oggi)!';
     }
     if (id === 'alessio') {
       this.addNpcXp?.('polpo', 20);
