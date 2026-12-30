@@ -90,24 +90,24 @@ export class ShopModal {
       const puPrice = guideFree ? 0 : gs.getPowerUpPrice(pu.price);
       items.push({
         key: `pu-${pu.id}`, tab: 'consumables', icon: pu.icon, name: pu.name,
-        bonus: `In tasca: ${gs.inventory[pu.id] || 0}${walterSale && !guideFree ? ' · -20% LIDL!' : ''}`, desc: pu.description,
+        bonus: `In tasca: ${gs.inventory[pu.id] || 0}${walterSale && !guideFree ? ' · -20% Walter!' : ''}`, desc: pu.description,
         price: puPrice, owned: false, action: 'buy-pu', id: pu.id, consumable: true,
         freeLabel: guideFree ? '🎁 Gratis' : '',
       });
     }
 
-    // 🥫 Kong Strong (v5.79.0): sbloccato al Lv.2 di Walter (LIDL), bevibile anche dal Minifrigo in Camera!
+    // 🥫 Kong Strong (v5.79.0): sbloccato al Lv.2 di Walter, bevibile anche dal Minifrigo in Camera!
     const kongUnlocked = Boolean(gs.hasKongStrongUnlocked?.());
     const kongQty = gs.inventory.kongStrong || 0;
     const kongPrice = gs.getKongStrongPrice?.() || scaled(KONG_STRONG.price);
     const kongActive = Boolean(gs.todayFlags?.kongStrongActive);
     items.push({
       key: 'pu-kongStrong', tab: 'consumables', icon: KONG_STRONG.icon, name: KONG_STRONG.name,
-      bonus: kongActive ? '⚡ ATTIVA (+25% vel.)' : `In tasca: ${kongQty}${walterSale ? ' · -20% LIDL!' : ''}`,
+      bonus: kongActive ? '⚡ ATTIVA (+25% vel.)' : `In tasca: ${kongQty}${walterSale ? ' · -20% Walter!' : ''}`,
       desc: KONG_STRONG.description,
       price: kongPrice, owned: false, action: 'buy-kong', consumable: true,
       locked: !kongUnlocked,
-      note: !kongUnlocked ? '🔒 Sblocca con Walter (LIDL) Lv.2' : '',
+      note: !kongUnlocked ? '🔒 Sblocca con Walter Lv.2' : '',
       buttons: kongUnlocked && kongQty > 0 && !kongActive
         ? `<div class="shop-row-btns">
             <button type="button" class="shop-buy-btn play" data-action="drink-kong">⚡ Bevi</button>

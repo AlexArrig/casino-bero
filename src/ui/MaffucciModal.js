@@ -180,10 +180,19 @@ export class MaffucciModal {
     }
     if (v.type === 'dev') {
       const st = gs.getMaffucciStatus();
+      const hasAnyDevSim = Boolean(
+        gs.maffucci?.devSim ||
+        Number.isFinite(gs.devKitchenPrestige) ||
+        gs.getCourtHost?.()?.id === 'dev-re' ||
+        ((gs.ascensionLevel || 0) < 5 && (gs.maffucci?.isCapo || gs.capo?.started))
+      );
       this._sheet(
         '🧪 Contenuti in sviluppo · solo dev',
         '🧪 Pannello Dev',
         `<div class="morning-subcard">Qui provi quello che non è ancora uscito. I tuoi progressi veri (Prestigio, Ascensione, soldi) non cambiano.</div>
+         <button type="button" class="btn-danger strong big-tap-btn" data-action="dev-disable-all" ${hasAnyDevSim ? '' : 'disabled'}>
+           🧹 Disattiva tutte le funzioni Dev attive${hasAnyDevSim ? '' : ' (nessuna attiva)'}
+         </button>
          <div class="morning-subcard"><strong>🎉 Prova le vincite a livelli</strong> (solo grafica, il saldo non cambia)
            <div class="stake-row" style="margin-top:6px">
              <button type="button" class="stake-btn" data-action="dev-wintier" data-tier="nice">🙂 Bella</button>
@@ -479,6 +488,14 @@ export class MaffucciModal {
       this.isOpen = false;
       this.root.classList.add('hidden');
       this.callbacks.onTravel?.(vehicle);
+      return;
+    }
+    if (action === 'dev-disable-all') {
+      this.gameState.devDisableAll?.();
+      this.callbacks.onKitchenPreview?.();
+      this.callbacks.onCapoChanged?.();
+      this.gameState.notify('🧹 Tutte le simulazioni Dev disattivate! Sei tornato al tuo stato vero.', 'win');
+      this.render();
       return;
     }
     if (action === 'dev-sim') {

@@ -35,14 +35,14 @@ export const POWERUPS = [
 
 export const KONG_STRONG = {
   id: 'kongStrong',
-  name: 'Kong Strong (LIDL)',
+  name: 'Kong Strong',
   icon: '🥫',
   price: 90,
   speedBonus: 0.25,
   requiresFriend: 'walter',
   requiresFriendLv: 2,
   description:
-    'L’energy drink leggendario della LIDL sbloccato con Walter Lv.2! Bevila o prendila dal Minifrigo in Camera per muoverti +25% più veloce per tutto il giorno.',
+    'L’energy drink leggendario sbloccato con Walter Lv.2! Bevila o prendila dal Minifrigo in Camera per muoverti +25% più veloce per tutto il giorno.',
 };
 
 export const CONSOLES = [

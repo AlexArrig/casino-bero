@@ -208,7 +208,6 @@ async function bootstrap() {
       authModal,
       socialModal,
       casinoGamesModal,
-      garageModal,
       scratchModal,
       dailyModal,
       guideModal,
@@ -227,7 +226,6 @@ async function bootstrap() {
       slotModal,
       barGamesModal,
       radioModal,
-      wardrobeModal,
       playerInspectModal,
       maffucciModal,
       scuseModal,
@@ -247,6 +245,11 @@ async function bootstrap() {
       wardrobeModal._stopPreviewLoop();
       wardrobeModal.isOpen = false;
       wardrobeModal.root?.classList.add('hidden');
+    }
+    if (garageModal?.isOpen) {
+      garageModal._stopPreviewLoop?.();
+      garageModal.isOpen = false;
+      garageModal.root?.classList.add('hidden');
     }
     if (pokerModal?.isOpen) {
       pokerModal.close();

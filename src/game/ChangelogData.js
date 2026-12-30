@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.80.0';
+export const APP_VERSION = '5.80.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.80.0',
+    version: '5.80.1',
     tag: 'ATTUALE',
+    title: '🚙 Nuovo Garage stile Armadio, adesivi Jeep 3D, reset Dev e rifiniture',
+    changes: [
+      '🚙 Interfaccia Garage rifatta in stile Armadio: anteprima animata live del veicolo a sinistra e schede contestuali a destra (Veicoli per scegliere Liberty 150S o Jeep Avenger, Vernici, Tuning, Adesivo, Officina). Rimosso il bottone ridondante «Ammira la Jeep in 3D».',
+      '🏷️ Adesivi Jeep ora davvero visibili in 3D sia sul paraurti posteriore che sulla fascia alta del parabrezza, aggiornati in tempo reale quando li cambi.',
+      '🧼 Lavare la Jeep in Garage usando la Carta del Maffucci (💳 0€) ora conta correttamente anche per la missione dell’autolavaggio.',
+      '🖥️ Alzato il cartello 3D «CAMERA DEL BERÒ» sopra la porta in Cucina (e rifinito quello interno) così non tocca più lo stipite.',
+      '🥫 Rimosso «(LIDL)» da Kong Strong e da Walter nel Negozio e dal prompt del Minifrigo.',
+      '🧪 Aggiunto nel Pannello Dev il bottone «Disattiva tutte le funzioni Dev attive» per tornare subito al proprio stato vero senza toccare i progressi.',
+    ],
+  },
+  {
+    version: '5.80.0',
     title: '🛋️ Negozio del Berò P0–P5, Radio in background, Crazy Time e Combo Friggitora Lv.3',
     changes: [
       '🛋️ Il Negozio del Berò 3D ora evolve col Prestigio da P0 a P5 come la Cucina della Friggitora: a P0 parti con un divano usato rattoppato e un cartello scarso in cartone con lo scotch, fino al P5 con il Divano di Lusso RGB animato e il Super Cartello RGB con corona e lampadine multicolor!',

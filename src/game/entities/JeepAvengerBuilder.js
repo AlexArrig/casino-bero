@@ -180,6 +180,48 @@ function createTailLightXTexture() {
   return tex;
 }
 
+function createJeepStickerCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  let lastText = null;
+  const draw = (rawText) => {
+    const label = String(rawText || 'VITA DA SOGNO').trim().toUpperCase();
+    if (label === lastText) return;
+    lastText = label;
+    ctx.clearRect(0, 0, 512, 96);
+    // Adesivo paraurti giallo/nero stile motorsport ben leggibile in 3D
+    const bg = ctx.createLinearGradient(0, 0, 512, 96);
+    bg.addColorStop(0, '#111827');
+    bg.addColorStop(1, '#1e293b');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(4, 6, 504, 84, 14);
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#facc15';
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let fontSize = 38;
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    while (fontSize > 18 && ctx.measureText(label).width > 466) {
+      fontSize -= 2;
+      ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    }
+    ctx.fillText(label, 256, 50);
+    tex.needsUpdate = true;
+  };
+  draw('VITA DA SOGNO');
+  return { tex, draw };
+}
+
 function createHoneycombTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -495,7 +537,24 @@ export function buildJeepAvenger3D() {
   const rearPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.115, 0.02), plateMat);
   rearPlate.position.set(0, 0.62, -1.925);
   rearPlate.rotation.y = Math.PI;
-  jeep.add(rearBumper, rearSkid, rearPlate);
+
+  // Adesivo paraurti posteriore (e fascione anteriore basso) dinamico in tempo reale 3D!
+  const stickerData = createJeepStickerCanvas();
+  const stickerMat = new THREE.MeshStandardMaterial({
+    map: stickerData.tex,
+    emissive: 0xffffff,
+    emissiveMap: stickerData.tex,
+    emissiveIntensity: 0.42,
+    roughness: 0.3,
+  });
+  const rearSticker = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.155, 0.018), stickerMat);
+  rearSticker.position.set(0, 0.785, -1.905);
+  rearSticker.rotation.y = Math.PI;
+  // Anche una striscia adesiva in cima al parabrezza (fascia parasole sportiva, visibilissima entrando in Garage!)
+  const windshieldSticker = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.145), stickerMat);
+  windshieldSticker.position.set(0, 1.46, 0.42);
+  windshieldSticker.rotation.x = -0.82;
+  jeep.add(rearBumper, rearSkid, rearPlate, rearSticker, windshieldSticker);
 
   // === 5. FASCE LATERALI NERE, PASSARUOTA TRAPEZOIDALI JEEP, MANIGLIE & SPECCHIETTI ===
   for (const side of [-1, 1]) {
@@ -683,5 +742,6 @@ export function buildJeepAvenger3D() {
     tangaPivot: tangaGroup,
     tuningMeshes,
     interactableTargets,
+    setSticker: stickerData.draw,
   };
 }

@@ -671,6 +671,7 @@ export class World {
     this._jeepHeadlightMat = jeepBuilt.headlightMat;
     this._jeepNeonMat = jeepBuilt.neonMat;
     this._jeepTangaPivot = jeepBuilt.tangaPivot;
+    this._jeepSetSticker = jeepBuilt.setSticker;
     for (const [k, mesh] of jeepBuilt.tuningMeshes.entries()) {
       this._jeepTuningMeshes.set(k, mesh);
     }
@@ -1878,6 +1879,9 @@ export class World {
       }
       if (ownsJeep && !atMechanic && this._jeepRoofMat && gameState.jeep.roofHex) {
         this._jeepRoofMat.color.set(gameState.jeep.roofHex);
+      }
+      if (ownsJeep && !atMechanic && this._jeepSetSticker) {
+        this._jeepSetSticker(gameState.jeep.sticker || 'VITA DA SOGNO');
       }
       for (const [partId, mesh] of this._jeepTuningMeshes.entries()) {
         mesh.visible = ownsJeep && !atMechanic && gameState.hasJeepTuning(partId);

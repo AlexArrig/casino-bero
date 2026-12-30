@@ -1438,7 +1438,7 @@ export class BeroBedroom {
       '#f4c44e'
     );
     const toKitchenSign = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.72, 0.1),
+      new THREE.BoxGeometry(3.0, 0.54, 0.1),
       new THREE.MeshStandardMaterial({
         map: toKitchenTex,
         emissive: 0xffffff,
@@ -1446,7 +1446,8 @@ export class BeroBedroom {
         emissiveIntensity: 0.55,
       })
     );
-    toKitchenSign.position.set(0, 3.85, 6.68);
+    // Camera alta 4.2m, stipite fino a 3.58m: 3.89 ± 0.27 = 3.62..4.16 (zero collisione!)
+    toKitchenSign.position.set(0, 3.89, 6.68);
     this.group.add(toKitchenSign);
 
     // Cartello lato Cucina -> Camera del Berò
@@ -1464,7 +1465,8 @@ export class BeroBedroom {
         emissiveIntensity: 0.55,
       })
     );
-    toBedroomSign.position.set(0, 3.85, 6.32);
+    // Cucina alta 5.6m, stipite fino a 3.58m: 4.18 ± 0.36 = 3.82..4.54 (sopra lo stipite come Sala Giochi!)
+    toBedroomSign.position.set(0, 4.18, 6.32);
     toBedroomSign.rotation.y = Math.PI;
     this.group.add(toBedroomSign);
   }
@@ -1500,7 +1502,7 @@ export class BeroBedroom {
         if (!gameState.hasKongStrongUnlocked?.()) {
           return isTouch
             ? '🧊 Mini-Frigo · Porta Walter Lv.2'
-            : '[E] o [Click] 🧊 Mini-Frigo (porta Walter al Lv.2 per la Kong Strong LIDL)';
+            : '[E] o [Click] 🧊 Mini-Frigo (porta Walter al Lv.2 per la Kong Strong)';
         }
         if (gameState.todayFlags?.kongStrongActive) {
           return isTouch
@@ -1509,8 +1511,8 @@ export class BeroBedroom {
         }
         if (!gameState.todayFlags?.kongFridgeTaken) {
           return isTouch
-            ? '🥫 Prendi Kong Strong (LIDL) gratis!'
-            : '[E] o [Click] 🥫 Mini-Frigo · Prendi una Kong Strong (LIDL) (+25% velocità oggi)';
+            ? '🥫 Prendi Kong Strong gratis!'
+            : '[E] o [Click] 🥫 Mini-Frigo · Prendi una Kong Strong (+25% velocità oggi)';
         }
         const qty = gameState.inventory?.kongStrong || 0;
         return qty > 0

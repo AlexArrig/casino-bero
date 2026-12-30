@@ -3093,6 +3093,8 @@ export class GameState {
     this.maffucciCardLastUsedDay = this.dayNumber;
     this.todayFlags.jeepWashedToday = true;
     this.todayFlags.dailyBonusPct += 8;
+    // v5.80.1: lavare la Jeep in Garage con la Carta del Maffucci conta anche per la missione 'wash'!
+    if (source === 'garage') this.trackStory('wash');
     const bossAdded = this.adjustBossSuspicion(MAFFUCCI_DAD_SUSPICION_DELTA);
     this.markGameplayAction();
     if (source === 'q8') {
@@ -3399,6 +3401,30 @@ export class GameState {
     this.maffucci = this._sanitizeMaffucci({ devSim: keepSim });
     this.atMaffucci = false;
     this._saveLocal();
+    this._emit('stateChange');
+    return { ok: true };
+  }
+
+  /**
+   * DEV: disattiva tutte le funzioni/simulazioni Dev attualmente attive (Ascensione V simulata,
+   * Capo simulato, Corte simulata, anteprima cucina/negozio Prestigio), senza toccare i progressi veri.
+   */
+  devDisableAll() {
+    if (!this.devMode) return { ok: false, message: 'Serve il flag dev.' };
+    this.devKitchenPrestige = null;
+    if (this.getCourtHost?.()?.id === 'dev-re') {
+      this.setCourtHost(null);
+    }
+    const hadRealAsc5 = (this.ascensionLevel || 0) >= 5;
+    if (this.maffucci?.devSim || !hadRealAsc5) {
+      this.maffucci = this._sanitizeMaffucci({});
+      this.capo = this._sanitizeCapo({});
+      this.atMaffucci = false;
+    } else if (this.maffucci) {
+      this.maffucci.devSim = false;
+    }
+    this._saveLocal();
+    this._emit('unlocksChanged');
     this._emit('stateChange');
     return { ok: true };
   }

@@ -477,7 +477,7 @@ export const lifeMethods = {
 
   buyKongStrong() {
     if (!this.hasKongStrongUnlocked()) {
-      return { ok: false, reason: 'Porta Walter al Lv.2 per sbloccare la Kong Strong (LIDL)!' };
+      return { ok: false, reason: 'Porta Walter al Lv.2 per sbloccare la Kong Strong!' };
     }
     const price = this.getKongStrongPrice();
     if (!this.canAfford(price)) {
@@ -522,7 +522,7 @@ export const lifeMethods = {
     this._emit('stateChange');
     this.notify(
       source === 'fridge'
-        ? '🥫 Glug glug! Kong Strong fresca dal Minifrigo (LIDL): +25% velocità addizionale per tutto il giorno!'
+        ? '🥫 Glug glug! Kong Strong fresca dal Minifrigo: +25% velocità addizionale per tutto il giorno!'
         : '🥫 Glug glug! Kong Strong bevuta: +25% velocità addizionale per tutto il giorno!',
       'win'
     );
