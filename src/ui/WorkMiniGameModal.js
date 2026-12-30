@@ -39,7 +39,8 @@ export class WorkMiniGameModal {
     this._stopLoop();
 
     // Se vai in serra col Motorino Liberty 150S: bassa probabilità (5%) di grande incidente (1 mese bloccato a casa!)
-    if (vehicle === 'liberty' && Math.random() < 0.05) {
+    // v5.87.0: con le Gomme Slick il rischio sale (getScooterCrashChance)
+    if (vehicle === 'liberty' && Math.random() < (this.gameState.getScooterCrashChance?.() ?? 0.05)) {
       this.gameState.applyScooterMajorCrash();
       this.callbacks.onFinish?.();
       return;

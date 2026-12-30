@@ -266,7 +266,9 @@ export class BettingModal {
       const friggiTipHtml = !menu.isSoniaVegan && this.gameState.canUseFriggitoraTip?.(this.activeMealId)
         ? `<button type="button" class="friggi-tip-btn" data-action="friggi-tip">👩‍🍳 Suggerimento della Friggitora <span>1 al giorno: 2 piatti, uno è giusto</span></button>`
         : '';
-      const powerupsHtml = !progress.resolved && !menu.isSoniaVegan
+      const powerupsHtml = this.gameState.isGuideFirstDay?.() && !progress.resolved
+        ? '<div class="morning-subcard">🧭 Oggi niente Power-Up: al primo giorno basta il tuo fiuto!</div>'
+        : !progress.resolved && !menu.isSoniaVegan
         ? friggiComboHtml + friggiTipHtml + `
           <div class="powerup-strip">
             ${POWERUPS.map((pu) => {
@@ -428,6 +430,11 @@ export class BettingModal {
                   const d = menu.candidates.find((c) => c.id === progress.pickedId);
                   return `Niente Matuffi: ti sei fatto ${d ? `${d.icon} ${d.name}` : 'da mangiare'} e vinci <strong>+${formatNum(progress.payout)} €</strong> come se avessi indovinato!`;
                 })()
+              : progress.guideLuck
+                ? (() => {
+                    const d = menu.candidates.find((c) => c.id === progress.pickedId);
+                    return `Piatto servito: ${d ? `${d.icon} ${d.name}` : 'il tuo piatto'}`;
+                  })()
               : progress.questLuck
                 ? (() => {
                     const d = menu.candidates.find((c) => c.id === progress.pickedId);

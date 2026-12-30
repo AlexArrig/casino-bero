@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.86.0';
+export const APP_VERSION = '5.87.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.86.0',
+    version: '5.87.0',
     tag: 'ATTUALE',
+    title: '🛵 Liberty tunabile con Gomme Slick, primo giorno più facile e waypoint a terra',
+    changes: [
+      '🎨 Garage: il Liberty 150S ha le sue schede Vernici (7 colori) e Tuning (Bauletto, Parabrezza Fumé, Marmitta Racing, Neon RGB sotto la pedana), visibili in 3D e nell’anteprima.',
+      '🏁 Gomme Slick per il Liberty: si montano e si smontano quando vuoi. Col motorino il bonus in busta paga raddoppia, ma andando a lavoro è più facile fare un incidente.',
+      '🧭 Primo giorno della guida: il piatto che scegli è sempre quello giusto e al tavolo non si usano i Power-Up. Durante la guida, se i soldi scendono troppo, la Friggitora ti allunga la paghetta: non resti mai senza soldi per la Slot.',
+      '📍 Nuovo cerchio luminoso a terra stile GTA (come quello del letto con il Babbo) sul punto dove andare: passi della guida, TV della Juve e Scrivania dell’Alibi.',
+      '🧭 La freccia del waypoint ora è una bussola grande e chiara; se il punto è alle tue spalle compare «↩️ GIRATI».',
+    ],
+  },
+  {
+    version: '5.86.0',
     title: '⚫⚪ Calendario della Juve, amichevoli a sorpresa e comandi mobile più comodi',
     changes: [
       '📅 Nuova scheda «⚫⚪ Juve» nella TV del Berò (anche dal telefono): calendario delle partite delle prossime 2 settimane con giorno e orario. L’icona della TV nel telefono mostra la prossima partita.',

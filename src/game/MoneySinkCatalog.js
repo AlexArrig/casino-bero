@@ -90,6 +90,37 @@ export const JEEP_TUNING_PARTS = [
   },
 ];
 
+// v5.87.0: Liberty 150S tunabile (prezzi base, scalati con getTechPrice)
+export const LIBERTY_PAINTS = [
+  { id: 'grigio', name: 'Grigio Sport', hex: '#454c59', price: 0 },
+  { id: 'rosso', name: 'Rosso Corsa', hex: '#b91c1c', price: 600 },
+  { id: 'nero', name: 'Nero Opaco', hex: '#111318', price: 600 },
+  { id: 'bianco', name: 'Bianco Perla', hex: '#e5e7eb', price: 600 },
+  { id: 'giallo', name: 'Giallo Moto GP', hex: '#facc15', price: 800 },
+  { id: 'azzurro', name: 'Azzurro Versilia', hex: '#0ea5e9', price: 800 },
+  { id: 'verde', name: 'Verde Acido', hex: '#65a30d', price: 900 },
+];
+
+export const LIBERTY_TUNING_PARTS = [
+  { id: 'sc_topcase', name: 'Bauletto Posteriore', icon: '📦', price: 700, description: 'Bauletto nero dietro la sella: ci sta il casco e pure la cena da asporto.' },
+  { id: 'sc_windshield', name: 'Parabrezza Fumé', icon: '🪟', price: 900, description: 'Cupolino alto fumé sopra il manubrio, stile corriere di Viareggio.' },
+  { id: 'sc_exhaust', name: 'Marmitta Racing', icon: '🔥', price: 1500, description: 'Terminale cromato che fa svegliare tutto il quartiere alle 7 di mattina.' },
+  { id: 'sc_neon', name: 'Neon Sottopedana RGB', icon: '🌈', price: 2200, description: 'Luci RGB sotto la pedana che cambiano colore: il Liberty più tamarro della Versilia.' },
+];
+
+// Gomme Slick: si montano e si smontano quando vuoi (dopo averle comprate).
+// Col Liberty in serra paga doppia (arrivi prima), ma il rischio di incidente sale.
+export const LIBERTY_SLICK = {
+  id: 'sc_slick',
+  name: 'Gomme Slick',
+  icon: '🏁',
+  price: 1200,
+  crashChance: 0.18,
+  baseCrashChance: 0.05,
+  workBonusMult: 2,
+  description: 'Gomme da pista lisce: arrivi in serra in un attimo e il bonus del Liberty in busta paga raddoppia… ma sull’asfalto bagnato è un attimo finire per terra.',
+};
+
 export const ENDGAME_UPGRADES = [
   {
     id: 'pc_rtx6090',

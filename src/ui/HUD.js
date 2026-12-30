@@ -124,7 +124,7 @@ export class HUD {
         🖱️ Clicca sullo schermo per riagganciare il mouse
       </button>
       <div class="gta-waypoint hidden" data-ref="gtaWaypoint">
-        <span class="gta-arrow" data-ref="gtaArrow">▲</span>
+        <span class="gta-compass"><svg class="gta-arrow" data-ref="gtaArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 20 L12 15.5 L4 20 Z" fill="currentColor" stroke="rgba(0,0,0,0.55)" stroke-width="1.2" stroke-linejoin="round"/></svg></span>
         <span class="gta-label" data-ref="gtaDist">🛏️ LETTO · 10m</span>
       </div>
       <div class="toast-container" data-ref="toasts"></div>
@@ -321,10 +321,13 @@ export class HUD {
       if (this._elements.gtaArrow) {
         this._elements.gtaArrow.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
       }
+      // v5.87.0: se il punto è alle spalle lo diciamo chiaro
+      this._elements.gtaWaypoint.classList.toggle('behind', Math.abs(angleDeg) > 120);
+      this._elements.gtaWaypoint.classList.toggle('ahead', Math.abs(angleDeg) < 20);
       if (this._elements.gtaDist) {
         const d = Math.max(1, Math.round(distanceMeters));
         this._elements.gtaDist.textContent =
-          mode === 'guide' ? `${label} · ${d}m` : mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : mode === 'desk' ? `📊 SCRIVANIA DELL’ALIBI · ${d}m` : `🔴 LETTO · ${d}m`;
+          (Math.abs(angleDeg) > 120 && d > 2 ? '↩️ GIRATI · ' : '') + (mode === 'guide' ? `${label} · ${d}m` : mode === 'tv' ? `📺 TV · JUVENTUS · ${d}m` : mode === 'desk' ? `📊 SCRIVANIA DELL’ALIBI · ${d}m` : `🔴 LETTO · ${d}m`);
       }
     }
   }

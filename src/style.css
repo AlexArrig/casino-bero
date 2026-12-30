@@ -8732,3 +8732,40 @@ body.is-fullscreen {
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), 10px);
   --safe-left: max(env(safe-area-inset-left, 0px), 10px);
 }
+
+/* v5.87.0: freccia del waypoint a bussola, più grande e leggibile */
+.gta-compass {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid currentColor;
+  flex: 0 0 auto;
+}
+.gta-compass::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 6px solid rgba(255, 255, 255, 0.85);
+}
+svg.gta-arrow {
+  width: 24px;
+  height: 24px;
+  font-size: 0;
+  text-shadow: none;
+  filter: drop-shadow(0 0 6px currentColor);
+  transition: transform 0.08s linear;
+}
+.gta-waypoint.ahead .gta-compass { box-shadow: 0 0 12px currentColor; }
+.gta-waypoint.behind .gta-compass { animation: gtaBehind 0.9s ease-in-out infinite; }
+@keyframes gtaBehind { 50% { transform: scale(1.12); } }
+.gta-waypoint .gta-compass { color: #ff4757; }
+.gta-waypoint.juve-waypoint .gta-compass { color: #fde047; }
+.gta-waypoint.guide-waypoint .gta-compass { color: #38e8ff; }

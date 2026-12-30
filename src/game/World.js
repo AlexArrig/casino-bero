@@ -7,7 +7,7 @@ import { BeroBedroom } from './entities/BeroBedroom.js';
 import { KitchenExtras } from './entities/KitchenCharacters.js';
 import { KitchenPrestige } from './entities/KitchenPrestige.js';
 import { ParticleSystem } from './ParticleSystem.js';
-import { getJeepPremiumPaintById } from './MoneySinkCatalog.js';
+import { getJeepPremiumPaintById, LIBERTY_PAINTS } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
@@ -175,6 +175,7 @@ export class World {
     this._buildRoyalWing();
     this._spawnGameStations();
     this._buildLifeExtras();
+    this._buildGoalMarker();
 
     this.particles = new ParticleSystem(this.scene);
     this.particles.init(this._extras.steamPosition);
@@ -731,6 +732,38 @@ export class World {
     const scLamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), this._jeepHeadlightMat);
     scLamp.position.set(0, 1.04, 0.5);
     scooter.add(scDeck, scBody, scSeat, scShield, scStripe, scBar, scLamp);
+    // v5.87.0: pezzi del tuning (nascosti finché non li compri) e gomme Slick
+    const scParts = {};
+    const topcase = new THREE.Group();
+    const tcBox = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.36), blackMat);
+    tcBox.position.set(0, 0.98, -0.72);
+    const tcLid = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.38), scRedMat);
+    tcLid.position.set(0, 1.15, -0.72);
+    topcase.add(tcBox, tcLid);
+    scParts.sc_topcase = topcase;
+    const windshield = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.42, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x1f2937, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.3 })
+    );
+    windshield.position.set(0, 1.3, 0.5);
+    windshield.rotation.x = -0.35;
+    scParts.sc_windshield = windshield;
+    const exhaust = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.08, 0.62, 10).rotateX(Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.95, roughness: 0.12 })
+    );
+    exhaust.position.set(0.24, 0.32, -0.62);
+    exhaust.rotation.x = -0.18;
+    scParts.sc_exhaust = exhaust;
+    const neonMat = new THREE.MeshBasicMaterial({ color: 0xff00ff, transparent: true, opacity: 0.85 });
+    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 1.0), neonMat);
+    neon.position.set(0, 0.27, -0.02);
+    scParts.sc_neon = neon;
+    for (const p of Object.values(scParts)) {
+      p.visible = false;
+      scooter.add(p);
+    }
+    this._scooterLook = { bodyMat: scGreyMat, parts: scParts, neonMat, tires: scooter.children.filter((c) => c.geometry === scWheelGeo), key: '' };
     scooter.visible = false;
     this.root.add(scooter);
     this._scooterGroup = scooter;
@@ -1523,6 +1556,79 @@ export class World {
     this._buildSimRig();
   }
 
+  /**
+   * v5.87.0: cerchio a terra stile GTA (come quello del letto nella fuga dal Babbo) che si sposta
+   * dove devi andare: passi della guida, TV della Juve, Scrivania dell'Alibi. Niente luci (solo additivi).
+   */
+  /** v5.87.0: vernice, pezzi e gomme Slick del Liberty 150S (anche sui cloni del viaggio: stessi materiali). */
+  _syncScooterLook(gameState) {
+    const look = this._scooterLook;
+    const m = gameState?.scooterMods;
+    if (!look || !m) return;
+    const key = `${m.paint}|${m.parts.join(',')}|${m.slick ? 1 : 0}`;
+    if (key === look.key) return;
+    look.key = key;
+    const paint = LIBERTY_PAINTS.find((p) => p.id === m.paint) || LIBERTY_PAINTS[0];
+    look.bodyMat.color.set(paint.hex);
+    for (const [id, mesh] of Object.entries(look.parts)) mesh.visible = m.parts.includes(id);
+    // Slick: gomme più larghe e basse
+    for (const t of look.tires) t.scale.set(m.slick ? 1.7 : 1, m.slick ? 0.94 : 1, m.slick ? 0.94 : 1);
+  }
+
+  _buildGoalMarker() {
+    const g = new THREE.Group();
+    const add = (color, opacity) =>
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const beamMat = add(0x38e8ff, 0.34);
+    const ringMat = add(0x38e8ff, 0.95);
+    const innerMat = add(0xfde68a, 0.55);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 3.4, 28, 1, true), beamMat);
+    beam.position.y = 1.7;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.98, 40), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    const inner = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32), innerMat);
+    inner.rotation.x = -Math.PI / 2;
+    inner.position.y = 0.055;
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.95 });
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 4), arrowMat);
+    arrow.rotation.x = Math.PI;
+    arrow.position.y = 2.3;
+    g.add(beam, ring, inner, arrow);
+    g.visible = false;
+    this.root.add(g);
+    this._goalMarker = { group: g, beamMat, ringMat, innerMat, arrowMat, arrow, ring, inner };
+  }
+
+  /** target = { x, z } o null; color = esadecimale (ciano guida, verde TV, oro scrivania). */
+  setGoalMarker(target, color = 0x38e8ff) {
+    const m = this._goalMarker;
+    if (!m) return;
+    if (!target) {
+      m.group.visible = false;
+      return;
+    }
+    m.group.visible = true;
+    m.group.position.set(target.x, 0, target.z);
+    if (m._color !== color) {
+      m._color = color;
+      m.beamMat.color.setHex(color);
+      m.ringMat.color.setHex(color);
+    }
+  }
+
+  _updateGoalMarker() {
+    const m = this._goalMarker;
+    if (!m?.group.visible) return;
+    const t = this._time || 0;
+    m.arrow.position.y = 2.3 + Math.sin(t * 3) * 0.16;
+    m.arrow.rotation.y = t * 1.6;
+    const s = 1 + Math.sin(t * 4) * 0.06;
+    m.ring.scale.set(s, s, s);
+    m.inner.scale.set(2 - s, 2 - s, 2 - s);
+    m.beamMat.opacity = 0.26 + Math.sin(t * 2.4) * 0.08;
+  }
+
   /** v5.75.0: gli amici usano l'avatar dei giocatori (main.js passa remotePlayers.buildNpcAvatar). */
   setFriendAvatarFactory(factory) {
     this._friendAvatarFactory = factory;
@@ -1931,6 +2037,7 @@ export class World {
     }
     if (this._scooterGroup) {
       this._scooterGroup.visible = Boolean(gameState.scooterOwned);
+      this._syncScooterLook(gameState);
     }
     if (this._goldStatueGroup) {
       this._goldStatueGroup.visible = gameState.hasEndgameUpgrade('gold_statue');
@@ -2247,6 +2354,8 @@ export class World {
   update(dt, gameState, playerPos = null) {
     this._time += dt;
     this._updateLife(dt, gameState, playerPos);
+    this._updateGoalMarker();
+    if (this._scooterLook?.parts.sc_neon.visible && this._scooterGroup?.visible) this._scooterLook.neonMat.color.setHSL((this._time * 0.25) % 1, 1, 0.55);
 
     for (const entity of this.entities) {
       if (typeof entity.update === 'function') {

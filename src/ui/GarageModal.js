@@ -5,6 +5,9 @@ import {
   JEEP_CARWASH_PRICE,
   JEEP_PREMIUM_PAINTS,
   JEEP_TUNING_PARTS,
+  LIBERTY_PAINTS,
+  LIBERTY_TUNING_PARTS,
+  LIBERTY_SLICK,
 } from '../game/MoneySinkCatalog.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
@@ -93,8 +96,12 @@ export class GarageModal {
   _getTabsForVehicle() {
     const gs = this.gameState;
     if (this.selectedVehicle === 'scooter') {
+      // v5.87.0: il Liberty è tunabile
+      if (!gs.scooterOwned) return [{ id: 'vehicles', icon: '🚗', label: 'Veicoli' }];
       return [
         { id: 'vehicles', icon: '🚗', label: 'Veicoli' },
+        { id: 'paints', icon: '🎨', label: 'Vernici' },
+        { id: 'tuning', icon: '🔧', label: 'Tuning' },
         { id: 'service', icon: '🗺️', label: 'Stato' },
       ];
     }
@@ -153,13 +160,16 @@ export class GarageModal {
     ctx.stroke();
 
     if (this.selectedVehicle === 'scooter') {
-      this._drawScooterPreview(ctx, cx, t, Boolean(gs.scooterOwned));
+      this._drawScooterPreview(ctx, cx, t, Boolean(gs.scooterOwned), gs.scooterMods);
     } else {
       this._drawJeepPreview(ctx, cx, t, gs);
     }
   }
 
-  _drawScooterPreview(ctx, cx, t, owned) {
+  _drawScooterPreview(ctx, cx, t, owned, mods = null) {
+    const paint = (LIBERTY_PAINTS.find((p) => p.id === mods?.paint) || LIBERTY_PAINTS[0]).hex;
+    const parts = mods?.parts || [];
+    const slick = Boolean(mods?.slick);
     const bob = Math.sin(t * 2.2) * 1.5;
     ctx.save();
     ctx.translate(cx, 114 + bob);
@@ -171,12 +181,26 @@ export class GarageModal {
     ctx.ellipse(0, 26, 56, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ruote Liberty 150S
+    // v5.87.0: neon sotto la pedana
+    if (parts.includes('sc_neon')) {
+      ctx.fillStyle = `hsla(${(t * 90) % 360}, 100%, 60%, 0.55)`;
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 48, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Ruote Liberty 150S (Slick: più spesse, con la riga gialla)
     for (const wx of [-40, 42]) {
       ctx.fillStyle = '#11131a';
       ctx.beginPath();
-      ctx.arc(wx, 12, 16, 0, Math.PI * 2);
+      ctx.arc(wx, 12, slick ? 17.5 : 16, 0, Math.PI * 2);
       ctx.fill();
+      if (slick) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(wx, 12, 13, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.arc(wx, 12, 8.5, 0, Math.PI * 2);
@@ -190,10 +214,24 @@ export class GarageModal {
     // Pedana + scocca grigia sportiva + fascia rossa
     ctx.fillStyle = '#1e2430';
     ctx.fillRect(-34, 4, 68, 7);
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = paint;
     ctx.beginPath();
     ctx.roundRect(-48, -14, 52, 20, 8);
     ctx.fill();
+    if (parts.includes('sc_exhaust')) {
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath();
+      ctx.roundRect(-62, 4, 30, 7, 3);
+      ctx.fill();
+    }
+    if (parts.includes('sc_topcase')) {
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.roundRect(-58, -40, 22, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#e63946';
+      ctx.fillRect(-58, -42, 22, 4);
+    }
     ctx.fillStyle = '#e63946';
     ctx.fillRect(-44, -6, 44, 5);
 
@@ -204,7 +242,7 @@ export class GarageModal {
     ctx.fill();
 
     // Scudo anteriore + manubrio + faro LED acceso
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = paint;
     ctx.beginPath();
     ctx.moveTo(22, 6);
     ctx.lineTo(36, -34);
@@ -215,6 +253,16 @@ export class GarageModal {
 
     ctx.fillStyle = '#111827';
     ctx.fillRect(30, -40, 18, 7);
+    if (parts.includes('sc_windshield')) {
+      ctx.fillStyle = 'rgba(31, 41, 55, 0.6)';
+      ctx.beginPath();
+      ctx.moveTo(34, -40);
+      ctx.lineTo(40, -64);
+      ctx.lineTo(50, -62);
+      ctx.lineTo(46, -40);
+      ctx.closePath();
+      ctx.fill();
+    }
     const glow = 0.75 + Math.sin(t * 4) * 0.25;
     ctx.fillStyle = `rgba(255, 248, 210, ${glow})`;
     ctx.beginPath();
@@ -535,6 +583,66 @@ export class GarageModal {
           <button type="button" class="stake-btn ${jeep.roofHex === jeep.colorHex ? 'active' : ''}" data-action="roof" data-hex="${jeep.colorHex}">Tetto in Tinta</button>
         </div>
       `;
+    } else if (this.activeTab === 'paints' && this.selectedVehicle === 'scooter' && ownsScooter) {
+      const m = gs.scooterMods;
+      panelHtml = `
+        <div class="morning-subcard">🎨 Scegli il colore del <strong>Liberty 150S</strong>: cambia subito anche in 3D nel Garage. Una vernice comprata resta tua.</div>
+        ${LIBERTY_PAINTS.map((p) => {
+          const owned = m.paints.includes(p.id);
+          const on = m.paint === p.id;
+          const price = gs.getTechPrice(p.price);
+          return `
+            <div class="shop-item ${on ? 'unlocked' : ''}">
+              <div class="shop-item-left">
+                <span class="shop-icon" style="display:inline-block;width:26px;height:26px;border-radius:50%;background:${p.hex};border:2px solid rgba(255,255,255,0.5)"></span>
+                <div><div class="shop-item-title">${escapeHtml(p.name)}</div></div>
+              </div>
+              ${
+                on
+                  ? '<span class="shop-badge-owned">IN USO ✓</span>'
+                  : `<button type="button" class="shop-buy-btn ${owned ? 'play' : 'trophy'}" data-action="sc-paint" data-id="${p.id}" ${owned || gs.money >= price ? '' : 'disabled'}>${owned ? 'Metti' : `${formatNum(price)} €`}</button>`
+              }
+            </div>`;
+        }).join('')}
+      `;
+    } else if (this.activeTab === 'tuning' && this.selectedVehicle === 'scooter' && ownsScooter) {
+      const m = gs.scooterMods;
+      const slickPrice = gs.getTechPrice(LIBERTY_SLICK.price);
+      panelHtml = `
+        <div class="shop-item ${m.slick ? 'unlocked' : ''}">
+          <div class="shop-item-left">
+            <span class="shop-icon">${LIBERTY_SLICK.icon}</span>
+            <div>
+              <div class="shop-item-title">${LIBERTY_SLICK.name} ${m.slick ? '<span class="shop-owned">MONTATE</span>' : ''}</div>
+              <div class="shop-item-desc">${escapeHtml(LIBERTY_SLICK.description)} ⚠️ Con le Slick è più facile fare un incidente andando a lavoro col motorino.</div>
+            </div>
+          </div>
+          ${
+            m.slickOwned
+              ? `<button type="button" class="shop-buy-btn play" data-action="sc-slick" data-on="${m.slick ? '0' : '1'}">${m.slick ? '🛞 Rimetti stradali' : '🏁 Monta'}</button>`
+              : `<button type="button" class="shop-buy-btn trophy" data-action="sc-slick" data-on="1" ${gs.money >= slickPrice ? '' : 'disabled'}>${formatNum(slickPrice)} €</button>`
+          }
+        </div>
+        ${LIBERTY_TUNING_PARTS.map((part) => {
+          const owned = gs.hasLibertyPart(part.id);
+          const price = gs.getTechPrice(part.price);
+          return `
+            <div class="shop-item ${owned ? 'unlocked' : ''}">
+              <div class="shop-item-left">
+                <span class="shop-icon">${part.icon}</span>
+                <div>
+                  <div class="shop-item-title">${escapeHtml(part.name)}</div>
+                  <div class="shop-item-desc">${escapeHtml(part.description)}</div>
+                </div>
+              </div>
+              ${
+                owned
+                  ? '<span class="shop-badge-owned">MONTATO ✓</span>'
+                  : `<button type="button" class="shop-buy-btn trophy" data-action="sc-part" data-id="${part.id}" ${gs.money >= price ? '' : 'disabled'}>${formatNum(price)} €</button>`
+              }
+            </div>`;
+        }).join('')}
+      `;
     } else if (this.activeTab === 'tuning' && this.selectedVehicle === 'jeep' && ownsJeep && !atMech) {
       panelHtml = JEEP_TUNING_PARTS.map((part) => {
         const owned = gs.hasJeepTuning(part.id);
@@ -580,7 +688,7 @@ export class GarageModal {
             <strong>🛵 ${escapeHtml(LIBERTY_150S.name)}</strong><br/>
             ${ownsScooter ? 'Stato: <strong>Pronto in Garage ✓</strong> · Perfetto per l’IP di Marika, la Sala VIP e il viaggio al Maffucci.' : 'Non ancora acquistato.'}
           </div>
-          <div class="morning-subcard">Vernici, Tuning 3D e Adesivi sono dedicati alla <strong>🚙 Jeep Avenger</strong>: selezionala nella scheda Veicoli!</div>
+          ${ownsScooter ? `<div class="morning-subcard">🛞 Gomme: <strong>${gs.hasLibertySlick() ? '🏁 Slick (più veloce, più rischioso)' : 'Stradali'}</strong> · Vernice e pezzi dalle schede 🎨 Vernici e 🔧 Tuning.</div>` : ''}
         `;
       } else if (atMech) {
         panelHtml = `
@@ -800,6 +908,21 @@ export class GarageModal {
         }
         if (action === 'premium-paint') {
           this.gameState.buyJeepPremiumPaint(btn.dataset.id);
+          this.render(true);
+          return;
+        }
+        if (action === 'sc-paint') {
+          this.gameState.paintLiberty(btn.dataset.id);
+          this.render(true);
+          return;
+        }
+        if (action === 'sc-part') {
+          this.gameState.buyLibertyPart(btn.dataset.id);
+          this.render(true);
+          return;
+        }
+        if (action === 'sc-slick') {
+          this.gameState.setLibertySlick(btn.dataset.on === '1');
           this.render(true);
           return;
         }

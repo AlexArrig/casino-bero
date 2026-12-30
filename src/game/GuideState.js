@@ -7,6 +7,7 @@ import {
   GRADUAL_LAST_DAY,
   GUIDE_MAX_DAY,
   GAME_LOCK_NAMES,
+  GUIDE_MIN_MONEY,
 } from './GuideCatalog.js';
 
 /** Stato della guida per una partita nuova (nessun salvataggio). */
@@ -57,6 +58,25 @@ export const guideMethods = {
     return { ...step, index: this.guide.step, total: GUIDE_STEPS.length, freeSpins: this.guide.freeSpins };
   },
 
+  /** v5.87.0: primo giorno della guida (piatto sempre giusto, niente Power-Up al tavolo). */
+  isGuideFirstDay() {
+    return this.isGuideActive() && (this.dayNumber || 1) === 1;
+  },
+
+  /** v5.87.0: durante la guida non si resta mai senza soldi per provare i giochi. */
+  _guideMoneyFloor() {
+    if (!this.isGuideActive()) return false;
+    const floor = this.getScaledPrice(GUIDE_MIN_MONEY);
+    if ((this.money || 0) >= floor) return false;
+    const gift = Math.round(floor - (this.money || 0));
+    this.money += gift;
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: gift });
+    this._emit('stateChange');
+    this.notify(`👩‍🍳 La Friggitora ti allunga la paghetta (+${formatNum(gift)} €): durante la guida non resti mai a secco!`, 'win');
+    return true;
+  },
+
   isGuideStep(id) {
     return this.getGuideStep()?.id === id;
   },
@@ -104,6 +124,7 @@ export const guideMethods = {
   guideTick(pos) {
     const step = this.getGuideStep();
     if (!step) return;
+    if (this.mode === 'PLAYING' && (this.money || 0) < this.getScaledPrice(GUIDE_MIN_MONEY)) this._guideMoneyFloor();
     if (step.id === 'morning' && this.dayPhase !== 'MORNING') {
       this.guideAdvance('morning');
       return;

@@ -87,6 +87,9 @@ import {
   getGourmetTierById,
   getJeepPremiumPaintById,
   getJeepTuningById,
+  LIBERTY_PAINTS,
+  LIBERTY_TUNING_PARTS,
+  LIBERTY_SLICK,
   getPecNightTierById,
   getVacationById,
   getVipTitleById,
@@ -310,6 +313,19 @@ function sanitizeJuveFriendly(raw) {
   const startMinutes = Math.round(Number(raw.startMinutes));
   if (!Number.isFinite(day) || !Number.isFinite(startMinutes)) return null;
   return { day, startMinutes, opponent: String(raw.opponent || 'Lucchese').slice(0, 40) };
+}
+
+function sanitizeScooterMods(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const paints = Array.isArray(r.paints) ? r.paints.filter((id) => LIBERTY_PAINTS.some((p) => p.id === id)) : [];
+  const paint = LIBERTY_PAINTS.some((p) => p.id === r.paint) ? r.paint : 'grigio';
+  return {
+    paint,
+    paints: [...new Set(['grigio', ...paints])],
+    parts: Array.isArray(r.parts) ? r.parts.filter((id) => LIBERTY_TUNING_PARTS.some((p) => p.id === id)) : [],
+    slickOwned: Boolean(r.slickOwned),
+    slick: Boolean(r.slickOwned && r.slick),
+  };
 }
 
 function computeWeekendJuveMatch(dayNumber, runSeed) {
@@ -836,6 +852,8 @@ export class GameState {
       ? Math.max(1, Math.round(saved.daysUntilNextMomAway))
       : 7 + Math.floor(Math.random() * 15); // 1-3 settimane (7-21 giorni)
     this.scooterOwned = Boolean(saved?.scooterOwned);
+    // v5.87.0: tuning del Liberty 150S (vernice, pezzi, Gomme Slick)
+    this.scooterMods = sanitizeScooterMods(saved?.scooterMods);
     this.hasPityPerk = Boolean(saved?.hasPityPerk);
     this.hasCyclistStance = Boolean(saved?.hasCyclistStance);
     this.hasSpeedShoes = Boolean(saved?.hasSpeedShoes);
@@ -1171,6 +1189,7 @@ export class GameState {
       momAwayReason: this.momAwayReason,
       daysUntilNextMomAway: this.daysUntilNextMomAway,
       scooterOwned: this.scooterOwned,
+      scooterMods: this.scooterMods,
       hasPityPerk: this.hasPityPerk,
       hasCyclistStance: this.hasCyclistStance,
       hasSpeedShoes: this.hasSpeedShoes,
@@ -6993,6 +7012,95 @@ export class GameState {
     return { ok: true };
   }
 
+  // ===== v5.87.0: tuning del Liberty 150S =====
+  _scooterModsState() {
+    if (!this.scooterMods) this.scooterMods = sanitizeScooterMods(null);
+    return this.scooterMods;
+  }
+
+  hasLibertyPart(id) {
+    return Boolean(this.scooterMods?.parts?.includes(id));
+  }
+
+  hasLibertySlick() {
+    return Boolean(this.scooterOwned && this.scooterMods?.slick);
+  }
+
+  /** Probabilità di incidente andando in serra col Liberty (sale con le Gomme Slick). */
+  getScooterCrashChance() {
+    return this.hasLibertySlick() ? LIBERTY_SLICK.crashChance : LIBERTY_SLICK.baseCrashChance;
+  }
+
+  _scooterTuneGuard() {
+    if (!this.scooterOwned) return { ok: false, reason: 'Prima compra il Liberty 150S!' };
+    return null;
+  }
+
+  _payScooterTune(basePrice, label) {
+    const price = this.getTechPrice(basePrice);
+    if (!this.canAfford(price)) {
+      this.notify(`Servono ${formatNum(price)} € per ${label}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    return { ok: true, price };
+  }
+
+  _afterScooterTune(msg) {
+    this._saveLocal();
+    this._emit('unlocksChanged');
+    this._emit('sound', 'jackpot');
+    this._emit('stateChange');
+    this.notify(msg, 'win');
+    return { ok: true };
+  }
+
+  /** Compra (se serve) e mette una vernice sul Liberty. */
+  paintLiberty(paintId) {
+    const g = this._scooterTuneGuard();
+    if (g) return g;
+    const paint = LIBERTY_PAINTS.find((p) => p.id === paintId);
+    if (!paint) return { ok: false, reason: 'Vernice non trovata' };
+    const m = this._scooterModsState();
+    if (!m.paints.includes(paint.id)) {
+      const pay = this._payScooterTune(paint.price, paint.name);
+      if (!pay.ok) return pay;
+      m.paints.push(paint.id);
+    }
+    m.paint = paint.id;
+    return this._afterScooterTune(`🎨 Liberty verniciato: ${paint.name}!`);
+  }
+
+  buyLibertyPart(partId) {
+    const g = this._scooterTuneGuard();
+    if (g) return g;
+    const part = LIBERTY_TUNING_PARTS.find((p) => p.id === partId);
+    if (!part) return { ok: false, reason: 'Pezzo non trovato' };
+    if (this.hasLibertyPart(partId)) return { ok: false, reason: 'Già montato' };
+    const pay = this._payScooterTune(part.price, part.name);
+    if (!pay.ok) return pay;
+    this._scooterModsState().parts.push(partId);
+    this._emit('confetti');
+    return this._afterScooterTune(`${part.icon} ${part.name} montato sul Liberty 3D!`);
+  }
+
+  /** Gomme Slick: la prima volta si comprano, poi si montano e smontano gratis. */
+  setLibertySlick(on) {
+    const g = this._scooterTuneGuard();
+    if (g) return g;
+    const m = this._scooterModsState();
+    if (on && !m.slickOwned) {
+      const pay = this._payScooterTune(LIBERTY_SLICK.price, LIBERTY_SLICK.name);
+      if (!pay.ok) return pay;
+      m.slickOwned = true;
+    }
+    m.slick = Boolean(on && m.slickOwned);
+    return this._afterScooterTune(
+      m.slick ? '🏁 Gomme Slick montate! Bonus del Liberty in serra raddoppiato… e occhio alle curve.' : '🛞 Rimesse le gomme stradali: si va piano ma sicuri.'
+    );
+  }
+
   buyJeepTuning(partId) {
     if (!this.jeep.owned) return { ok: false, reason: 'Prima compra la Jeep Avenger!' };
     const part = getJeepTuningById(partId);
@@ -8344,7 +8452,7 @@ export class GameState {
       vehicle === 'jeep' && this.jeep.owned && !this.isJeepAtMechanic()
         ? JEEP_AVENGER.workBonusEuro
         : vehicle === 'liberty' && this.scooterOwned
-          ? LIBERTY_150S.workBonusEuro
+          ? LIBERTY_150S.workBonusEuro * (this.hasLibertySlick() ? LIBERTY_SLICK.workBonusMult : 1)
           : 0;
     const vehicleLabel =
       vehicle === 'jeep' && vehicleExtra > 0
@@ -9284,6 +9392,7 @@ export class GameState {
   }
 
   usePowerUpOnMeal(mealId, powerUpId) {
+    if (this.isGuideFirstDay?.()) return { ok: false, message: '🧭 Oggi niente Power-Up: al primo giorno la Friggitora ti aiuta già lei!' };
     const meal = this.dayMenu.meals[mealId];
     const progress = this.mealProgress[mealId];
     if (!meal || !progress || progress.resolved) {
@@ -9537,10 +9646,13 @@ export class GameState {
     // Matuffi: il Berò li rifiuta e si mangia il piatto che ha scelto, che conta come indovinato.
     const isMatuffi = Boolean(meal.isMatuffi && !meal.isJunkMenu && !isSurprisePizza && !isSoniaVegan);
     // Missione dei piatti in corso: se sbagli, a volte la Friggitora cambia idea e cucina il tuo.
+    // v5.87.0: il primo giorno della guida il piatto scelto è sempre quello giusto
+    const guideLuck = Boolean(!matchingDish && !isSurprisePizza && !isMatuffi && !isSoniaVegan && !meal.isJunkMenu && this.isGuideFirstDay?.());
     const questLuck = Boolean(
-      !matchingDish && !isSurprisePizza && !isMatuffi && !isSoniaVegan && !meal.isJunkMenu && Math.random() < this.getMealQuestLuck()
+      guideLuck || (!matchingDish && !isSurprisePizza && !isMatuffi && !isSoniaVegan && !meal.isJunkMenu && Math.random() < this.getMealQuestLuck())
     );
     progress.questLuck = questLuck;
+    progress.guideLuck = guideLuck;
     const newlyDiscovered = isSoniaVegan ? false : this.recordDiscoveredDish(isSurprisePizza || isMatuffi || questLuck ? picked.id : meal.winnerId);
 
     // Ogni scommessa su Pranzo/Merenda/Cena consuma solo 10–15 minuti

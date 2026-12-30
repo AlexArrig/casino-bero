@@ -77,6 +77,8 @@ export const GUIDE_STEPS = [
 
 /** Giri della Slot offerti al passo della Slot. */
 export const GUIDE_FREE_SPINS = 3;
+// v5.87.0: soldi minimi durante la guida (sotto, la Friggitora ti rimette in pari)
+export const GUIDE_MIN_MONEY = 100;
 
 /** Giorno di gioco da cui si apre ciascun gioco (partite nuove). */
 export const GAME_UNLOCK_DAY = {

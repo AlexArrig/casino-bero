@@ -2552,8 +2552,11 @@ async function bootstrap() {
         const rightDot = dx * -fz + dz * fx;
         const relDeg = (Math.atan2(rightDot, forwardDot) * 180) / Math.PI;
         hud.setGtaWaypoint(true, relDeg, dist, waypointMode, guideTarget?.label);
+        // v5.87.0: cerchio a terra stile GTA dove andare (il letto ha già il suo)
+        world.setGoalMarker(waypointMode === 'bed' ? null : wpTarget, waypointMode === 'tv' ? 0x22c55e : waypointMode === 'desk' ? 0xf4c44e : 0x38e8ff);
       } else {
         hud.setGtaWaypoint(false);
+        world.setGoalMarker(null);
       }
 
       const target = player.focusedInteractable;
