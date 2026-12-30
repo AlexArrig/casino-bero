@@ -280,7 +280,7 @@ export class KitchenExtras {
     baseTrim.position.set(0, 0.92, 0.2);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.6, 0.16), goldMat);
     post.position.set(0, 1.0, 0.1);
-    const signTex = createHdBannerTexture({ title: '🎡 RUOTA PAZZA', subtitle: '1 GIRO AL GIORNO · ×2 – ×100', accentHex: '#f4c44e' });
+    const signTex = createHdBannerTexture({ title: '🎡 CRAZY TIME', subtitle: '1 GIRO AL GIORNO · ×2 – ×100', accentHex: '#f4c44e' });
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(1.4, 0.42),
       new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.6 })
@@ -296,16 +296,20 @@ export class KitchenExtras {
 
     const interactable = {
       stationType: 'crazyWheel',
-      name: 'Ruota Pazza del Berò',
+      name: 'Crazy Time del Berò',
       getPrompt: (gameState, isTouch = false) => {
         const cw = gameState.getCrazyWheelToday?.();
         if (cw) {
           const left = Math.max(0, cw.winsLeft || 0);
           const g = RANKED_GAMES.find((x) => x.key === cw.game);
-          const txt = left > 0 ? `×${cw.mult} su ${g ? `${g.icon} ${g.name}` : cw.game} · ${left} vincite` : 'già usata oggi';
-          return isTouch ? `🎡 Ruota: ${txt}` : `[E] o [Click] 🎡 Ruota Pazza: ${txt}`;
+          const txt = cw.discarded
+            ? 'scartato · domani rigiri'
+            : left > 0
+              ? `×${cw.mult} su ${g ? `${g.icon} ${g.name}` : cw.game} · ${left} vincite`
+              : 'già usato oggi';
+          return isTouch ? `🎡 Crazy Time: ${txt}` : `[E] o [Click] 🎡 Crazy Time: ${txt}`;
         }
-        return isTouch ? '🎡 Gira la Ruota Pazza' : '[E] o [Click] 🎡 Gira la Ruota Pazza (1 al giorno)';
+        return isTouch ? '🎡 Gira Crazy Time' : '[E] o [Click] 🎡 Gira Crazy Time (1 al giorno)';
       },
       interact: () => this.callbacks.onOpenCrazyWheel?.(),
     };

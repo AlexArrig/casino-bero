@@ -45,7 +45,7 @@ export function rankBadgeHtml(gameState, key, mode) {
   const cw = gameState.getCrazyWheelToday?.();
   const crazy =
     cw && cw.game === key && cw.winsLeft > 0
-      ? `<div class="cw-badge">🎡 Ruota Pazza ×${cw.mult}: ancora ${cw.winsLeft} ${cw.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'} oggi</div>`
+      ? `<div class="cw-badge">🎡 Crazy Time ×${cw.mult}: ancora ${cw.winsLeft} ${cw.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'} oggi</div>`
       : '';
   return `
     ${gameQuestHtml(gameState, key)}

@@ -211,12 +211,24 @@ export class BettingModal {
         `
         : '';
 
+      // v5.80.0: Combo 1-Click della Friggitora (Lv.3) — Annusa + WhatsApp + Olio 1.5x (senza rimborso)
+      const comboInfo = !progress.resolved && !menu.isSoniaVegan
+        ? this.gameState.getFriggitoraComboInfo?.(this.activeMealId)
+        : null;
+      const comboIcons = { sniff: '👃', whatsapp: '📱', oil2x: '🔥' };
+      const friggiComboHtml =
+        comboInfo?.unlocked && !comboInfo.allActive
+          ? comboInfo.usableIds.length > 0
+            ? `<button type="button" class="friggi-combo-btn" data-action="friggi-combo">⚡ Usa insieme (${comboInfo.usableIds.map((id) => comboIcons[id]).join(' + ')}) <span>Bonus Friggitora Lv.3 · 1 click</span></button>`
+            : `<button type="button" class="friggi-combo-btn empty" data-action="friggi-combo">⚡ Combo Friggitora Lv.3 (👃 + 📱 + 🔥) <span>Comprali al Negozio</span></button>`
+          : '';
+
       // v5.71.0: Suggerimento della Friggitora (Lv.5)
       const friggiTipHtml = !menu.isSoniaVegan && this.gameState.canUseFriggitoraTip?.(this.activeMealId)
         ? `<button type="button" class="friggi-tip-btn" data-action="friggi-tip">👩‍🍳 Suggerimento della Friggitora <span>1 al giorno: 2 piatti, uno è giusto</span></button>`
         : '';
       const powerupsHtml = !progress.resolved && !menu.isSoniaVegan
-        ? friggiTipHtml + `
+        ? friggiComboHtml + friggiTipHtml + `
           <div class="powerup-strip">
             ${POWERUPS.map((pu) => {
               const count = this.gameState.inventory[pu.id] || 0;
@@ -632,6 +644,20 @@ export class BettingModal {
               this.gameState.setLastMealStake(nextStake);
             }
           }
+          this.render();
+          return;
+        }
+
+        if (action === 'friggi-combo') {
+          const info = this.gameState.getFriggitoraComboInfo?.(this.activeMealId);
+          if (info?.unlocked && !info.allActive && info.usableIds.length === 0) {
+            this.isOpen = false;
+            this.root.classList.add('hidden');
+            this.callbacks.onOpenShop?.();
+            return;
+          }
+          const res = this.gameState.useFriggitoraCombo?.(this.activeMealId);
+          if (!res?.ok && res?.message) this.gameState.notify(res.message, 'info');
           this.render();
           return;
         }

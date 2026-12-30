@@ -5535,10 +5535,10 @@ export class GameState {
 
   canSpinCrazyWheel() {
     const today = this.getCrazyWheelToday();
-    if (today?.discarded) return { ok: false, reason: '🗑️ Ruota Pazza scartata per oggi: domani la rigiri!' };
-    if (today) return { ok: false, reason: '🎡 La Ruota Pazza l’hai già girata oggi: torna domani!' };
+    if (today?.discarded) return { ok: false, reason: '🗑️ Crazy Time scartato per oggi: domani lo rigiri!' };
+    if (today) return { ok: false, reason: '🎡 Crazy Time l’hai già girato oggi: torna domani!' };
     if (this.dayPhase === DayPhase.MORNING) return { ok: false, reason: '☀️ Prima finisci la routine del mattino!' };
-    if (this.isJuventusMatchActive()) return { ok: false, reason: '⚫⚪ C’è la Juve in TV: la Ruota aspetta!' };
+    if (this.isJuventusMatchActive()) return { ok: false, reason: '⚫⚪ C’è la Juve in TV: Crazy Time aspetta!' };
     return { ok: true, reason: '' };
   }
 
@@ -5575,7 +5575,7 @@ export class GameState {
     }
     this._saveLocal();
     this._emit('stateChange');
-    this.notify('🗑️ Ruota Pazza scartata per oggi: domani la rigiri!', 'info');
+    this.notify('🗑️ Crazy Time scartato per oggi: domani lo rigiri!', 'info');
     return { ok: true };
   }
 
@@ -5588,7 +5588,7 @@ export class GameState {
     if (!b || b.category !== category) return null;
     this._lastCrazyBonus = null;
     const left = b.winsLeft > 0 ? `ancora ${b.winsLeft} ${b.winsLeft === 1 ? 'vincita potenziata' : 'vincite potenziate'}` : 'ultima vincita potenziata di oggi';
-    return { ...b, text: `🎡 Ruota Pazza ×${b.mult}: +${formatNum(b.extra)} € in più (${left})` };
+    return { ...b, text: `🎡 Crazy Time ×${b.mult}: +${formatNum(b.extra)} € in più (${left})` };
   }
 
   /** Vincite nette di un minigioco: le prime 5 del giorno sul gioco della Ruota valgono × moltiplicatore. */
@@ -8786,10 +8786,6 @@ export class GameState {
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
     this._lifeNewDay(); // v5.59.0: amici che passano, dividendi della Juve
 
-    // Affinità Friggitora Lv.3+: indizio WhatsApp gratis automatico sul Pranzo nei giorni dispari!
-    if (this.getNpcLevel('friggitora') >= 3 && this.dayNumber % 2 === 1 && this.momAwayDaysLeft <= 0) {
-      this.mealProgress.pranzo.hintRevealed = true;
-    }
     // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
 
@@ -9135,6 +9131,90 @@ export class GameState {
     }
 
     return { ok: false, message: 'Power-up sconosciuto.' };
+  }
+
+  /** v5.80.0: Bonus Friggitora Lv.3 — attiva con 1 click i 3 Power-Up classici (Annusa, WhatsApp, Olio 1.5x; escluso Rimborso). */
+  getFriggitoraComboInfo(mealId) {
+    const unlocked = this.getNpcLevel('friggitora') >= 3;
+    const meal = this.dayMenu?.meals?.[mealId];
+    const progress = this.mealProgress?.[mealId];
+    if (!unlocked || !meal || !progress || progress.resolved) {
+      return { unlocked, usableIds: [], missingIds: [], allActive: true };
+    }
+    const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
+    const hasRemovable = meal.candidates.some(
+      (c) =>
+        c.id !== meal.winnerId &&
+        !progress.eliminatedIds.includes(c.id) &&
+        !eatenNames.has(String(c.canonicalName || c.name).trim().toLowerCase())
+    );
+    const checks = [
+      { id: 'sniff', active: Boolean(progress.sniffUsed || progress.eliminatedIds.length > 0), canRun: hasRemovable },
+      { id: 'whatsapp', active: Boolean(progress.hintRevealed), canRun: true },
+      { id: 'oil2x', active: Boolean(progress.activeOil2x), canRun: true },
+    ];
+    const usableIds = [];
+    const missingIds = [];
+    let pendingCount = 0;
+    for (const c of checks) {
+      if (c.active) continue;
+      pendingCount += 1;
+      if ((this.inventory[c.id] || 0) > 0 && c.canRun) usableIds.push(c.id);
+      else if ((this.inventory[c.id] || 0) <= 0) missingIds.push(c.id);
+    }
+    return { unlocked, usableIds, missingIds, allActive: pendingCount === 0 };
+  }
+
+  useFriggitoraCombo(mealId) {
+    const info = this.getFriggitoraComboInfo(mealId);
+    if (!info.unlocked) {
+      return { ok: false, message: 'Porta La Friggitora al Lv.3 per attivare la Combo 1-Click!' };
+    }
+    const meal = this.dayMenu?.meals?.[mealId];
+    const progress = this.mealProgress?.[mealId];
+    if (!meal || !progress || progress.resolved) {
+      return { ok: false, message: 'Questo pasto non è più giocabile oggi.' };
+    }
+    if (info.allActive) {
+      return { ok: false, message: 'Tutti e 3 i Power-Up della combo sono già attivi su questo pasto!' };
+    }
+    if (info.usableIds.length === 0) {
+      return { ok: false, message: 'Non hai Annusa, WhatsApp o Olio Bollente in inventario! Comprali al Negozio del Berò.' };
+    }
+    const activated = [];
+    for (const id of info.usableIds) {
+      if (id === 'sniff') {
+        const eatenNames = this.getAlreadyEatenDishNamesToday(mealId);
+        const removable = meal.candidates.filter(
+          (c) =>
+            c.id !== meal.winnerId &&
+            !progress.eliminatedIds.includes(c.id) &&
+            !eatenNames.has(String(c.canonicalName || c.name).trim().toLowerCase())
+        );
+        if (removable.length >= 1) {
+          progress.sniffUsed = true;
+          progress.eliminatedIds = [...progress.eliminatedIds, ...removable.slice(0, 2).map((c) => c.id)];
+          this.inventory.sniff -= 1;
+          activated.push('👃 Annusa');
+        }
+      } else if (id === 'whatsapp') {
+        progress.hintRevealed = true;
+        this.inventory.whatsapp -= 1;
+        activated.push('📱 WhatsApp');
+      } else if (id === 'oil2x') {
+        progress.activeOil2x = true;
+        this.inventory.oil2x -= 1;
+        activated.push('🔥 Olio 1.5x');
+      }
+    }
+    if (activated.length === 0) {
+      return { ok: false, message: 'Nessun Power-Up della combo attivabile ora.' };
+    }
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    this.notify(`⚡ Combo Friggitora attivata: ${activated.join(' + ')}!`, 'win');
+    return { ok: true, activated };
   }
 
   /** v5.79.0: menù attivo del pasto (con Sonia in casa, 5 piatti vegani temporanei tutti vincenti). */

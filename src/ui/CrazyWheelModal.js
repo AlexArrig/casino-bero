@@ -79,7 +79,7 @@ export class CrazyWheelModal {
       <div class="modal-header">
         <div>
           <div class="modal-kicker">${kicker}</div>
-          <h2 class="modal-title">🎡 Ruota Pazza del Berò</h2>
+          <h2 class="modal-title">🎡 Crazy Time del Berò</h2>
         </div>
         <button type="button" class="modal-close" data-action="close">✕</button>
       </div>`;
@@ -102,7 +102,7 @@ export class CrazyWheelModal {
       <div class="cw-result">
         <div class="cw-result-mult">🗑️</div>
         <div class="cw-result-game">${gd ? `${gd.icon} ${gd.name} · ×${cw.mult}` : 'Giro saltato'}</div>
-        <div class="cw-result-note">Ruota Pazza scartata per oggi. Domani la rigiri, anche sullo stesso gioco!</div>
+        <div class="cw-result-note">Crazy Time scartato per oggi. Domani lo rigiri, anche sullo stesso gioco!</div>
       </div>`;
     }
     const g = gameMeta(cw.game);
@@ -132,7 +132,7 @@ export class CrazyWheelModal {
           ${this._header('Cucina · 1 giro al giorno')}
           <div class="modal-body">
             ${this._resultCard(today)}
-            ${!today.discarded && today.winsLeft > 0 ? '<button type="button" class="btn-secondary" data-action="cw-discard">🗑️ Scarta la Ruota di oggi (domani la rigiri)</button>' : ''}
+            ${!today.discarded && today.winsLeft > 0 ? '<button type="button" class="btn-secondary" data-action="cw-discard">🗑️ Scarta Crazy Time di oggi (domani lo rigiri)</button>' : ''}
             <button type="button" class="btn-secondary" data-action="close">Chiudi</button>
           </div>
         </div>`;
@@ -153,8 +153,8 @@ export class CrazyWheelModal {
           </div>
           ${prev ? `<div class="cw-note">🚫 Ieri è uscito ${prev.icon} ${prev.name}: oggi non può ripetersi.</div>` : ''}
           ${!can.ok ? `<div class="result-banner info"><div class="result-quote">${can.reason}</div></div>` : ''}
-          <button type="button" class="btn-primary big-tap-btn" data-action="cw-spin" ${can.ok ? '' : 'disabled'}>🎡 Gira la Ruota Pazza!</button>
-          <button type="button" class="btn-secondary" data-action="cw-discard">🗑️ Salta la Ruota di oggi</button>
+          <button type="button" class="btn-primary big-tap-btn" data-action="cw-spin" ${can.ok ? '' : 'disabled'}>🎡 Gira Crazy Time!</button>
+          <button type="button" class="btn-secondary" data-action="cw-discard">🗑️ Salta Crazy Time di oggi</button>
         </div>
       </div>`;
     this._bind();

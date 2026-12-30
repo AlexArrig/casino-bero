@@ -1896,8 +1896,10 @@ export class World {
       this._goldStatueGroup.visible = gameState.hasEndgameUpgrade('gold_statue');
     }
     this.applyHouseTheme(gameState.houseTheme || 'classic');
-    this._kitchenPrestige?.apply(gameState.getKitchenPrestigeLevel?.() ?? 0, this._mealStations, this.particles);
+    const prestigeLv = gameState.getKitchenPrestigeLevel?.() ?? 0;
+    this._kitchenPrestige?.apply(prestigeLv, this._mealStations, this.particles);
     this._kitchenPrestige?.syncState(gameState);
+    this._shopStation?.setShopPrestige?.(prestigeLv);
     this.syncCapo(gameState);
     this._bedroom?.syncConsoles(gameState);
     this._extras?.syncState(gameState);
@@ -2070,8 +2072,10 @@ export class World {
     ];
 
     this._mealStations = {};
+    this._shopStation = null;
     for (const station of stations) {
       if (['pranzo', 'merenda', 'cena'].includes(station.stationType)) this._mealStations[station.stationType] = station;
+      if (station.stationType === 'shop') this._shopStation = station;
       station.init();
       this.root.add(station.group);
       this.entities.push(station);

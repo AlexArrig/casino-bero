@@ -816,7 +816,7 @@ export class HUD {
       if (!sleepy && gameState.isGameOpen?.('crazyWheel') !== false && gameState.canSpinCrazyWheel?.().ok) {
         items.push({
           action: 'crazy-wheel',
-          label: '🎡 Gira la Ruota Pazza',
+          label: '🎡 Gira Crazy Time',
           tone: 'gold',
           key: 'Y',
         });

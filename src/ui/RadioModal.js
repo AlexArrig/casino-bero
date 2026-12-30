@@ -273,6 +273,20 @@ export class RadioModal {
               />
               <strong data-ref="radioVolLabel">${Math.round(info.musicVolume * 100)}%</strong>
             </div>
+
+            <div class="radio-bg-row">
+              <div class="radio-bg-info">
+                <span>🎧 Continua in background</span>
+                <small>Non interrompere la musica quando cambi scheda o riduci il browser</small>
+              </div>
+              <button
+                type="button"
+                class="radio-bg-toggle ${info.radioBackground ? 'active' : ''}"
+                data-action="toggle-bg"
+              >
+                ${info.radioBackground ? '✓ Attiva' : 'Spenta'}
+              </button>
+            </div>
           </div>
 
           <div class="shop-section-title">🎵 Soundtrack Casinò Berò (${tracks.length} brani)</div>
@@ -356,6 +370,12 @@ export class RadioModal {
     this.root.querySelector('[data-action="toggle-repeat"]')?.addEventListener('click', () => {
       this.sound.playClick();
       this.sound.toggleRadioRepeatMode();
+      this.render(true);
+    });
+
+    this.root.querySelector('[data-action="toggle-bg"]')?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.sound.toggleRadioBackground();
       this.render(true);
     });
 

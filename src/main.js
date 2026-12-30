@@ -1830,7 +1830,7 @@ async function bootstrap() {
     if (radioModal.isOpen) return '📻 Alla Radio';
     if (wardrobeModal.isOpen) return '👔 All’Armadio';
     if (socialModal.isOpen) return '🏅 Classifica';
-    if (crazyWheelModal.isOpen) return '🎡 Alla Ruota Pazza';
+    if (crazyWheelModal.isOpen) return '🎡 Al Crazy Time';
     return '';
   };
 

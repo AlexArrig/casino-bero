@@ -113,7 +113,7 @@ export const GAME_LOCK_NAMES = {
   briscola: '🂡 Briscola',
   poker: '♠️ Poker',
   aviator: '✈️ Aviator',
-  crazyWheel: '🎡 Ruota Pazza',
+  crazyWheel: '🎡 Crazy Time',
 };
 
 /** stationType del mondo 3D → id del gioco. */

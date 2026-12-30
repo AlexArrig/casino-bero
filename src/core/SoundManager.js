@@ -12,6 +12,7 @@ const OTHERS_VOL_KEY = 'casino_bero_others_vol_v1';
 const RADIO_STATION_KEY = 'casino_bero_radio_station_v1';
 const RADIO_SHUFFLE_KEY = 'casino_bero_radio_shuffle_v1';
 const RADIO_REPEAT_KEY = 'casino_bero_radio_repeat_v1';
+const RADIO_BG_KEY = 'casino_bero_radio_bg_v1';
 const BGM_MAX_GAIN = 0.15;
 const RADIO_MAX_VOLUME = 0.85;
 // Voci registrate (v5.45.6): misurate in dB RMS (parti non silenziose) e portate al livello delle
@@ -339,6 +340,7 @@ export class SoundManager {
     if (this.radioStationId === 'custom_local') this.radioStationId = DEFAULT_RADIO_STATION_ID;
     this.radioShuffle = this._loadFlag(RADIO_SHUFFLE_KEY, false);
     this.radioRepeatMode = this._loadString(RADIO_REPEAT_KEY, 'playlist') === 'one' ? 'one' : 'playlist';
+    this.radioBackground = this._loadFlag(RADIO_BG_KEY, false);
     this.radioStatus = 'idle'; // 'idle' | 'loading' | 'playing' | 'paused' | 'error'
     this.radioError = '';
     this._radioAudio = null;
@@ -463,10 +465,15 @@ export class SoundManager {
       musicVolume: this.musicVolume,
       shuffle: this.radioShuffle,
       repeatMode: this.radioRepeatMode,
+      radioBackground: this.radioBackground,
       canSeek: isSeekableType,
       currentTime,
       duration,
     };
+  }
+
+  _shouldPauseForHidden() {
+    return document.hidden && !this.radioBackground;
   }
 
   setRadioUnlocked(unlocked) {
@@ -475,10 +482,10 @@ export class SoundManager {
     this.radioUnlocked = next;
     if (!next) {
       this._stopRadioAudio(true);
-      if (!this.muted && this.musicEnabled && !document.hidden && this.ctx?.state === 'running') {
+      if (!this.muted && this.musicEnabled && !this._shouldPauseForHidden() && this.ctx?.state === 'running') {
         this._startBgmLoop();
       }
-    } else if (!this.muted && this.musicEnabled && !document.hidden && this.ctx?.state === 'running') {
+    } else if (!this.muted && this.musicEnabled && !this._shouldPauseForHidden() && this.ctx?.state === 'running') {
       this._startMusicPlayback(false);
     }
     this._emitRadioChange();
@@ -587,7 +594,7 @@ export class SoundManager {
   }
 
   _startRadioAudio(forceReload = false) {
-    if (this.muted || !this.musicEnabled || document.hidden || !this._isExternalRadioActive()) {
+    if (this.muted || !this.musicEnabled || this._shouldPauseForHidden() || !this._isExternalRadioActive()) {
       return;
     }
     const audio = this._ensureRadioAudio();
@@ -646,7 +653,7 @@ export class SoundManager {
         .catch(() => targetSrc)
         .then((playableUrl) => {
           if (seq !== this._radioLoadSeq) return;
-          if (this.muted || !this.musicEnabled || document.hidden || !this._isExternalRadioActive()) {
+          if (this.muted || !this.musicEnabled || this._shouldPauseForHidden() || !this._isExternalRadioActive()) {
             this.radioStatus = 'paused';
             this._emitRadioChange();
             return;
@@ -666,7 +673,7 @@ export class SoundManager {
   }
 
   _startMusicPlayback(forceReload = false) {
-    if (this.muted || !this.musicEnabled || document.hidden) {
+    if (this.muted || !this.musicEnabled || this._shouldPauseForHidden()) {
       this._stopBgmLoop();
       this._stopRadioAudio(false);
       this._emitRadioChange();
@@ -841,6 +848,17 @@ export class SoundManager {
     return this.radioShuffle;
   }
 
+  toggleRadioBackground() {
+    this.radioBackground = !this.radioBackground;
+    try {
+      window.localStorage.setItem(RADIO_BG_KEY, this.radioBackground ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    this._emitRadioChange();
+    return this.radioBackground;
+  }
+
   toggleRadioRepeatMode() {
     this.radioRepeatMode = this.radioRepeatMode === 'one' ? 'playlist' : 'one';
     try {
@@ -921,12 +939,15 @@ export class SoundManager {
 
   _onVisibilityChange() {
     if (document.hidden) {
+      if (this.radioBackground) return;
       this._stopBgmLoop();
       this._stopRadioAudio(false);
     } else if (!this.muted && this.musicEnabled) {
       if (this._isExternalRadioActive()) {
-        this._startRadioAudio(false);
-      } else if (this.ctx?.state === 'running') {
+        if (!this._radioAudio || this._radioAudio.paused) {
+          this._startRadioAudio(false);
+        }
+      } else if (this.ctx?.state === 'running' && !this._bgmTimer) {
         this._startBgmLoop();
       }
     }
@@ -970,7 +991,7 @@ export class SoundManager {
       }
     }
     const ensureMusicStarted = () => {
-      if (this.muted || !this.musicEnabled || document.hidden) return;
+      if (this.muted || !this.musicEnabled || this._shouldPauseForHidden()) return;
       if (this._isExternalRadioActive()) {
         if (!this._radioAudio || this._radioAudio.paused) {
           this._startRadioAudio(false);
@@ -993,7 +1014,7 @@ export class SoundManager {
     this._ensureBgmBus();
     const stepMs = 260; // 1152 step * 260ms = 299.5 secondi (5 minuti precisi!)
     this._bgmTimer = window.setInterval(() => {
-      if (this.muted || !this.musicEnabled || document.hidden || !this.ctx || this.ctx.state !== 'running') {
+      if (this.muted || !this.musicEnabled || this._shouldPauseForHidden() || !this.ctx || this.ctx.state !== 'running') {
         return;
       }
       this._playBgmStep(this._bgmStep);

@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.79.1';
+export const APP_VERSION = '5.80.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.79.1',
+    version: '5.80.0',
     tag: 'ATTUALE',
+    title: '🛋️ Negozio del Berò P0–P5, Radio in background, Crazy Time e Combo Friggitora Lv.3',
+    changes: [
+      '🛋️ Il Negozio del Berò 3D ora evolve col Prestigio da P0 a P5 come la Cucina della Friggitora: a P0 parti con un divano usato rattoppato e un cartello scarso in cartone con lo scotch, fino al P5 con il Divano di Lusso RGB animato e il Super Cartello RGB con corona e lampadine multicolor!',
+      '🎧 Radio in background: nuova opzione direttamente nel sintonizzatore Radio («Continua in background») per non interrompere la musica quando cambi scheda o riduci il browser.',
+      '🎡 «Ruota Pazza» rinominata ufficialmente in «Crazy Time» ovunque (cartello 3D in Cucina, modale, Da Fare, badge nei minigiochi e Reliquia).',
+      '⚡ Nuovo bonus Friggitora Lv.3 — Combo 1-Click: nei pasti compare il pulsante rapido per attivare con un solo click i 3 Power-Up classici insieme (👃 Annusa il Corridoio + 📱 Indizio WhatsApp + 🔥 Olio Bollente 1.5x, lasciando fuori il rimborso).',
+    ],
+  },
+  {
+    version: '5.79.1',
     title: '📻 Radio: generi musicali, seek istantaneo e volume 1–100 su PC',
     changes: [
       '🎵 Ogni brano della Soundtrack Casinò Berò ora mostra il proprio genere accanto alla descrizione (Opera Sinfonica, Pop Italiano, Hyperpop, Techno, Pop-Rock, Electro-Pop, Funk, Rap-Rock, Eurobeat, J-Rock, Dark Pop, Italo Disco, Hard Rock, Psytrance, Nu-Disco, Latin Pop).',
