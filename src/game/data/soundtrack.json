@@ -5,7 +5,10 @@
     "name": "Berò il Campione",
     "genre": "Opera Sinfonica",
     "subtitle": "Inno Ufficiale · Opera Sinfonica",
-    "src": "./audio/bero-il-campione.mp3"
+    "src": "./audio/bero-il-campione.mp3?v=2",
+    "extendedSrc": "./audio/bero-il-campione-extended.mp3",
+    "normalLabel": "Normale (01:50)",
+    "extendedLabel": "Extended Cut (versione lunga)"
   },
   {
     "id": "amore_ottani",

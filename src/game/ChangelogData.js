@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.83.0';
+export const APP_VERSION = '5.84.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.83.0',
+    version: '5.84.0',
     tag: 'ATTUALE',
+    title: '🎡 Crazy Time 3D Prestigio P0–P5 più grande & Radio Extended Cut (Berò il Campione 01:50)',
+    changes: [
+      '🎡 Ruota 3D del Crazy Time rifatta in 6 livelli Prestigio (P0–P5) come la Friggitora e il Divano del Negozio, e ingrandita su tutti i rank (+22%): a P0 sta in piedi per miracolo su una cassetta con mattone e scotch e traballa girando, fino a P5 Super Lusso RGB con raggiera olografica rotante, 32 lampadine arcobaleno, corona RGB fluttuante e Super Cartello animato.',
+      '👑 Nuova versione compatta da 01:50 per #1 «Berò il Campione» (impostata di base).',
+      '🎬 Nuova sezione a scendere «Extended Cut» in fondo alla Radio (dopo le radio pubbliche) per scegliere tra la versione Normale (01:50) e l’Extended Cut originale integrale, salvata sul tuo account.',
+    ],
+  },
+  {
+    version: '5.83.0',
     title: '🧭 Waypoint tutorial, blocco canzoni Radio per account, fix saldo Slot, Online & Lelito pelato',
     changes: [
       '🧭 Tutorial potenziato col sistema Waypoint stile Babbo: freccia direzionale pulsante con metri, instradamento attraverso la porta Camera/Cucina, pallino lampeggiante sul Radar 2D e waypoint anche verso il Negozio.',

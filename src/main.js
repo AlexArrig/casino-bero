@@ -118,6 +118,7 @@ async function bootstrap() {
   const gameState = new GameState();
   sound.setRadioUnlocked(Boolean(gameState.hasRadio));
   sound.setBlockedRadioTracks(gameState.radioBlockedTracks);
+  sound.setExtendedRadioTracks(gameState.radioExtendedTracks);
   // ⭐ Missioni: evidenzia app e pulsanti che fanno avanzare il capitolo in corso.
   installQuestHighlighter(modalContainer, gameState);
   installBalanceChips(modalContainer, gameState);
@@ -2087,6 +2088,7 @@ async function bootstrap() {
     world.syncUnlocks(gameState);
     sound.setRadioUnlocked(Boolean(gameState.hasRadio));
     sound.setBlockedRadioTracks(gameState.radioBlockedTracks);
+    sound.setExtendedRadioTracks(gameState.radioExtendedTracks);
   });
 
   gameState.on('notification', ({ message, tone }) => {

@@ -905,6 +905,10 @@ export class GameState {
     this.radioBlockedTracks = Array.isArray(saved?.radioBlockedTracks)
       ? [...new Set(saved.radioBlockedTracks.filter((x) => typeof x === 'string'))].slice(0, 200)
       : [];
+    // 🎬 Brani impostati su Extended Cut (salvati per account; di base vuoto = Normale — v5.84.0).
+    this.radioExtendedTracks = Array.isArray(saved?.radioExtendedTracks)
+      ? [...new Set(saved.radioExtendedTracks.filter((x) => typeof x === 'string'))].slice(0, 50)
+      : [];
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -1208,6 +1212,7 @@ export class GameState {
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
       radioBlockedTracks: [...(this.radioBlockedTracks || [])],
+      radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -2743,6 +2748,7 @@ export class GameState {
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
       radioBlockedTracks: [...(this.radioBlockedTracks || [])],
+      radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -5204,6 +5210,7 @@ export class GameState {
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
       radioBlockedTracks: [...(this.radioBlockedTracks || [])],
+      radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       patronTalents: [...(this.patronTalents || [])],
       patronBlessings: this.patronBlessings || 0,
       activePacts: [...(this.activePacts || [])],
@@ -6289,6 +6296,22 @@ export class GameState {
     this._saveLocal();
     this._emit('stateChange');
     return blocked;
+  }
+
+  isRadioTrackExtended(trackId) {
+    return Boolean(trackId && Array.isArray(this.radioExtendedTracks) && this.radioExtendedTracks.includes(trackId));
+  }
+
+  setRadioTrackExtended(trackId, extended) {
+    if (!trackId || typeof trackId !== 'string') return false;
+    if (!Array.isArray(this.radioExtendedTracks)) this.radioExtendedTracks = [];
+    const want = Boolean(extended);
+    const idx = this.radioExtendedTracks.indexOf(trackId);
+    if (want && idx < 0) this.radioExtendedTracks.push(trackId);
+    else if (!want && idx >= 0) this.radioExtendedTracks.splice(idx, 1);
+    this._saveLocal();
+    this._emit('stateChange');
+    return want;
   }
 
   isAcHeaterActive() {

@@ -352,6 +352,7 @@ export class SoundManager {
     this._radioDuckTimer = null;
     this._radioHistory = [];
     this.blockedRadioTracks = new Set();
+    this.extendedRadioTracks = new Set();
     this._radioListeners = new Set();
     this._radioTimeListeners = new Set();
   }
@@ -468,6 +469,7 @@ export class SoundManager {
       repeatMode: this.radioRepeatMode,
       radioBackground: this.radioBackground,
       blockedTracks: [...this.blockedRadioTracks],
+      extendedTracks: [...this.extendedRadioTracks],
       canSeek: isSeekableType,
       currentTime,
       duration,
@@ -595,6 +597,12 @@ export class SoundManager {
     }
   }
 
+  _resolveStationSrc(st) {
+    if (!st) return '';
+    if (st.extendedSrc && this.extendedRadioTracks.has(st.id)) return st.extendedSrc;
+    return st.src || '';
+  }
+
   _startRadioAudio(forceReload = false) {
     if (this.muted || !this.musicEnabled || this._shouldPauseForHidden() || !this._isExternalRadioActive()) {
       return;
@@ -604,7 +612,7 @@ export class SoundManager {
 
     const effectiveId = this._getEffectiveStationId();
     const st = getRadioStationById(effectiveId);
-    const targetSrc = st?.src || '';
+    const targetSrc = this._resolveStationSrc(st);
     const shouldLoop = st?.type === 'track' && this.radioRepeatMode === 'one';
 
     if (!targetSrc) return;
@@ -698,7 +706,7 @@ export class SoundManager {
     const prevId = this._getEffectiveStationId();
     const st = getRadioStationById(stationId);
     const nextId = st ? st.id : DEFAULT_RADIO_STATION_ID;
-    const isSameTrack = prevId === nextId && Boolean(this._radioSrcLoaded) && this._radioSrcLoaded === (st?.src || '');
+    const isSameTrack = prevId === nextId && Boolean(this._radioSrcLoaded) && this._radioSrcLoaded === this._resolveStationSrc(st);
 
     if (pushHistory && prevId && prevId !== nextId) {
       this._radioHistory.push(prevId);
@@ -802,6 +810,24 @@ export class SoundManager {
 
   isRadioTrackBlocked(id) {
     return Boolean(id && this.blockedRadioTracks.has(id));
+  }
+
+  setExtendedRadioTracks(ids = []) {
+    const next = new Set(Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : []);
+    if (next.size === this.extendedRadioTracks.size && [...next].every((x) => this.extendedRadioTracks.has(x))) {
+      return;
+    }
+    this.extendedRadioTracks = next;
+    // Se sta suonando proprio una traccia di cui è cambiata la versione (Normale <-> Extended Cut), ricaricala!
+    const curSt = getRadioStationById(this._getEffectiveStationId());
+    if (curSt?.extendedSrc && this._radioSrcLoaded && this._radioSrcLoaded !== this._resolveStationSrc(curSt)) {
+      if (!this.muted && this.musicEnabled && !this._shouldPauseForHidden() && this.radioUnlocked) {
+        this._startRadioAudio(true);
+      } else {
+        this._radioSrcLoaded = '';
+      }
+    }
+    this._emitRadioChange();
   }
 
   nextRadioTrack(fromAutoEnd = false) {

@@ -1904,6 +1904,7 @@ export class World {
     this._kitchenPrestige?.apply(prestigeLv, this._mealStations, this.particles);
     this._kitchenPrestige?.syncState(gameState);
     this._shopStation?.setShopPrestige?.(prestigeLv);
+    this._extras?.setCrazyWheelPrestige?.(prestigeLv);
     this.syncCapo(gameState);
     this._bedroom?.syncConsoles(gameState);
     this._extras?.syncState(gameState);

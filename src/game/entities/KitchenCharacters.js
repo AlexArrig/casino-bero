@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../../core/Engine.js';
 import { createHdBannerTexture } from '../utils/BannerTextureBuilder.js';
+import { CrazyWheelLogo, createCrazyWheelDiscTexture } from '../utils/CrazyWheelLogo.js';
 import { RANKED_GAMES } from '../GameBalance.js';
 import { formatNum } from '../utils/MoneyFormat.js';
 
@@ -37,6 +38,12 @@ export class KitchenExtras {
     this._socialTex = null;
     this._socialBulbs = [];
     this._socialAccum = 0;
+    this._crazyWheel = null;
+    this._crazyBulbs = [];
+    this._crazyTiers = [];
+    this._crazyPrestige = 0;
+    this._crazyLogos = [];
+    this._crazyRgbColor = new THREE.Color();
     this._time = 0;
     this.steamPosition = new THREE.Vector3(-5.6, 1.32, -7.2);
   }
@@ -207,92 +214,12 @@ export class KitchenExtras {
   }
 
   _buildCrazyWheel() {
-    // === RUOTA PAZZA DEL BERÒ (v5.23.0): Cucina, muro della Sala Giochi a sud dell'arco (-8.15, 0, 3.4), guarda +X ===
+    // === CRAZY TIME DEL BERÒ (v5.84.0): 6 livelli Prestigio P0–P5 + più grande su tutti i rank ===
+    // Cucina, muro della Sala Giochi a sud dell'arco (-8.12, 0, 3.4), guarda +X.
     const zone = new THREE.Group();
     zone.position.set(-8.12, 0, 3.4);
     zone.rotation.y = Math.PI / 2;
-
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c44e, emissive: 0x7c4a00, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.22 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a0f24, roughness: 0.5, metalness: 0.3, flatShading: true });
-
-    // Disco della ruota disegnato su canvas (16 spicchi con i moltiplicatori)
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    const labels = ['×2', '×50', '×5', '×10', '×3', '×100', '×7', '×20', '×4', '×75', '×6', '×15', '×8', '×40', '×9', '×25'];
-    const colors = ['#1d4ed8', '#d97706', '#0e7490', '#be123c', '#7c3aed', '#facc15', '#15803d', '#b45309'];
-    const n = labels.length;
-    for (let i = 0; i < n; i += 1) {
-      ctx.beginPath();
-      ctx.moveTo(256, 256);
-      ctx.arc(256, 256, 250, (i / n) * Math.PI * 2 - Math.PI / 2, ((i + 1) / n) * Math.PI * 2 - Math.PI / 2);
-      ctx.closePath();
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.fill();
-      ctx.strokeStyle = '#f4c44e';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(256, 256);
-      ctx.rotate(((i + 0.5) / n) * Math.PI * 2);
-      ctx.fillStyle = labels[i] === '×100' ? '#1a1020' : '#ffffff';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(labels[i], 0, -170);
-      ctx.restore();
-    }
-    const wheelTex = new THREE.CanvasTexture(canvas);
-    wheelTex.colorSpace = THREE.SRGBColorSpace;
-    const wheel = new THREE.Mesh(
-      new THREE.CircleGeometry(1.05, 48),
-      new THREE.MeshStandardMaterial({ map: wheelTex, emissive: 0xffffff, emissiveMap: wheelTex, emissiveIntensity: 0.55, roughness: 0.4 })
-    );
-    wheel.position.set(0, 2.05, 0.2);
-    this._crazyWheel = wheel;
-
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.07, 10, 48), goldMat);
-    rim.position.copy(wheel.position);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 24), goldMat);
-    hub.rotation.x = Math.PI / 2;
-    hub.position.set(0, 2.05, 0.24);
-    const back = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.12, 40), darkMat);
-    back.rotation.x = Math.PI / 2;
-    back.position.set(0, 2.05, 0.1);
-    // Lampadine attorno alla ruota
-    this._crazyBulbs = [];
-    for (let i = 0; i < 20; i += 1) {
-      const a = (i / 20) * Math.PI * 2;
-      const mat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd76a, emissiveIntensity: 0.6 });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat);
-      bulb.position.set(Math.cos(a) * 1.16, 2.05 + Math.sin(a) * 1.16, 0.2);
-      zone.add(bulb);
-      this._crazyBulbs.push(mat);
-    }
-    // Lancetta in alto
-    const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 3), goldMat);
-    pointer.rotation.z = Math.PI;
-    pointer.position.set(0, 3.12, 0.26);
-    // Base e cartello
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.6), darkMat);
-    base.position.set(0, 0.45, 0.2);
-    const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.06, 0.64), goldMat);
-    baseTrim.position.set(0, 0.92, 0.2);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.6, 0.16), goldMat);
-    post.position.set(0, 1.0, 0.1);
-    const signTex = createHdBannerTexture({ title: '🎡 CRAZY TIME', subtitle: '1 GIRO AL GIORNO · ×2 – ×100', accentHex: '#f4c44e' });
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.4, 0.42),
-      new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.6 })
-    );
-    sign.position.set(0, 0.55, 0.505);
-
-    zone.add(back, wheel, rim, hub, pointer, base, baseTrim, post, sign);
-    for (const m of zone.children) {
-      m.castShadow = true;
-      m.receiveShadow = true;
-    }
-    this.group.add(zone);
+    this._crazyZone = zone;
 
     const interactable = {
       stationType: 'crazyWheel',
@@ -313,12 +240,342 @@ export class KitchenExtras {
       },
       interact: () => this.callbacks.onOpenCrazyWheel?.(),
     };
-    for (const m of [back, wheel, rim, hub, base, sign]) {
-      m.userData.interactable = interactable;
-      this.interactableMeshes.push(m);
+
+    const R = 1.28; // +22% più grande rispetto al vecchio 1.05 su tutti i rank!
+    const CY = 2.34;
+
+    const registerTierInteractable = (tierRoot) => {
+      tierRoot.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.userData.interactable = interactable;
+          this.interactableMeshes.push(obj);
+        }
+      });
+    };
+
+    this._crazyTiers = [];
+    this._crazyLogos = [];
+
+    for (let lv = 0; lv <= 5; lv += 1) {
+      const root = new THREE.Group();
+      root.visible = lv === 0;
+      const logo = new CrazyWheelLogo(lv);
+      this._crazyLogos.push(logo);
+
+      const discTex = createCrazyWheelDiscTexture(lv);
+      const wheelMat = new THREE.MeshStandardMaterial({
+        map: discTex,
+        emissive: 0xffffff,
+        emissiveMap: discTex,
+        emissiveIntensity: lv === 0 ? 0.14 : lv === 5 ? 0.72 : 0.45 + lv * 0.05,
+        roughness: lv === 0 ? 0.92 : lv >= 4 ? 0.25 : 0.42,
+      });
+
+      const mount = new THREE.Group();
+      mount.position.set(0, CY, 0.22);
+      const wheel = new THREE.Mesh(new THREE.CircleGeometry(R, 48), wheelMat);
+      wheel.position.set(0, 0, 0.02);
+      mount.add(wheel);
+
+      const bulbs = [];
+      const rgbMats = [];
+      let rayGroup = null;
+      let crownGroup = null;
+      const sideOrbs = [];
+
+      if (lv === 0) {
+        // === P0: RUOTA CHE STA IN PIEDI CON LA FORTUNA ===
+        // Cassetta di legno grezzo, mattone come zeppa, cavalletto storto e ruota inclinata!
+        const rawWood = new THREE.MeshStandardMaterial({ color: 0x7c5c3e, roughness: 0.94, flatShading: true });
+        const darkWood = new THREE.MeshStandardMaterial({ color: 0x4f3824, roughness: 0.95, flatShading: true });
+        const rustMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.85, metalness: 0.35 });
+        const brickMat = new THREE.MeshStandardMaterial({ color: 0xb9472f, roughness: 0.92, flatShading: true });
+        const tapeMat = new THREE.MeshStandardMaterial({ color: 0xcbc6b7, roughness: 0.75 });
+
+        // Base sgangherata (cassetta di legno) leggermente storta sorretta da un mattone!
+        const crate = new THREE.Group();
+        crate.position.set(0, 0.48, 0.22);
+        crate.rotation.z = 0.032;
+        const crateBox = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.86, 0.66), rawWood);
+        crate.add(crateBox);
+        for (const dy of [-0.28, 0, 0.28]) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.7), darkWood);
+          slat.position.y = dy;
+          crate.add(slat);
+        }
+        // Zeppa di mattone sotto il lato destro che tiene dritta la baracca!
+        const brick = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.22), brickMat);
+        brick.position.set(0.68, 0.05, 0.24);
+        brick.rotation.y = 0.18;
+        root.add(crate, brick);
+
+        // Due assi di legno incrociate e storte a reggere la ruota dietro
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.55, 0.1), darkWood);
+        legL.position.set(-0.26, 1.35, 0.06);
+        legL.rotation.z = -0.14;
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.55, 0.1), darkWood);
+        legR.position.set(0.28, 1.35, 0.06);
+        legR.rotation.z = 0.17;
+        const crossTape = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.14), tapeMat);
+        crossTape.position.set(0.02, 1.3, 0.08);
+        crossTape.rotation.z = 0.12;
+        root.add(legL, legR, crossTape);
+
+        // Ruota leggermente pendente con retro di compensato
+        mount.rotation.z = 0.048;
+        const backWood = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.07, 24), rawWood);
+        backWood.rotation.x = Math.PI / 2;
+        backWood.position.z = -0.04;
+        const hubBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 6), rustMat);
+        hubBolt.rotation.x = Math.PI / 2;
+        hubBolt.position.z = 0.04;
+        mount.add(backWood, hubBolt);
+
+        // 8 chiodi/pioli arrugginiti irregolari attorno al bordo
+        for (let i = 0; i < 8; i += 1) {
+          const a = (i / 8) * Math.PI * 2 + 0.15;
+          const nail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.08, 6), rustMat);
+          nail.rotation.x = Math.PI / 2;
+          nail.position.set(Math.cos(a) * (R - 0.03), Math.sin(a) * (R - 0.03), 0.05);
+          mount.add(nail);
+        }
+
+        // Lancetta di cartone rosso inchiodata un po' storta in cima
+        const cardboardPtr = new THREE.Mesh(
+          new THREE.ConeGeometry(0.13, 0.28, 3),
+          new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.9 })
+        );
+        cardboardPtr.rotation.z = Math.PI + 0.08;
+        cardboardPtr.position.set(0.03, CY + R + 0.08, 0.3);
+        root.add(mount, cardboardPtr);
+
+        // Cartello di cartone appiccicato storto sulla cassetta
+        const sign = logo.createMesh(1.56);
+        sign.position.set(0, 0.52, 0.585);
+        sign.rotation.z = -0.03;
+        root.add(sign);
+      } else {
+        // === P1–P5: EVOLUZIONE CRESCENTE FINO A RUOTA RGB DI SUPER LUSSO ===
+        const isRgb = lv === 5;
+        const isGold = lv === 4 || lv === 5;
+        const isNeon = lv === 3;
+
+        const baseColor = [0x3b2416, 0x3b2416, 0x261028, 0x0e1326, 0x15111b, 0x090812][lv];
+        const trimColor = [0x9c7c5b, 0xc27828, 0xf4c44e, 0x38bdf8, 0xfacc15, 0xffd700][lv];
+        const accentColor = [0x9c7c5b, 0xd97706, 0xffd76a, 0xf472b6, 0xfef08a, 0x38f2ff][lv];
+
+        const baseMat = new THREE.MeshStandardMaterial({
+          color: baseColor,
+          roughness: lv >= 3 ? 0.26 : 0.62,
+          metalness: lv >= 3 ? 0.45 : 0.15,
+          flatShading: lv < 3,
+        });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: trimColor,
+          emissive: isNeon ? 0x0ea5e9 : isGold ? 0x7c4a00 : 0x2b1600,
+          emissiveIntensity: lv === 1 ? 0.08 : isNeon ? 0.85 : isGold ? 0.45 : 0.3,
+          metalness: lv === 1 ? 0.4 : 0.86,
+          roughness: lv === 1 ? 0.55 : 0.2,
+        });
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: accentColor,
+          emissive: accentColor,
+          emissiveIntensity: lv >= 3 ? 1.15 : 0.45,
+          roughness: 0.22,
+          metalness: 0.5,
+        });
+        if (isRgb) rgbMats.push(accentMat);
+
+        // Retro disco e cornice
+        const back = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.16, R + 0.16, 0.14, 44), baseMat);
+        back.rotation.x = Math.PI / 2;
+        back.position.z = -0.09;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 0.05, 0.085, 12, 52), trimMat);
+        rim.position.z = 0.02;
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.14, 24), trimMat);
+        hub.rotation.x = Math.PI / 2;
+        hub.position.z = 0.06;
+        mount.add(back, rim, hub);
+
+        // Doppio anello luminoso esterno da P3+
+        if (lv >= 3) {
+          const outerRingMat = isRgb
+            ? new THREE.MeshStandardMaterial({ color: 0x38f2ff, emissive: 0x38f2ff, emissiveIntensity: 1.4, roughness: 0.2 })
+            : accentMat;
+          if (isRgb) rgbMats.push(outerRingMat);
+          const outerRing = new THREE.Mesh(new THREE.TorusGeometry(R + 0.19, 0.036, 10, 56), outerRingMat);
+          outerRing.position.z = 0.01;
+          mount.add(outerRing);
+        }
+
+        // P5: grande raggiera olografica dorata/RGB che gira dietro la ruota!
+        if (isRgb) {
+          rayGroup = new THREE.Group();
+          rayGroup.position.set(0, CY, 0.07);
+          for (let i = 0; i < 12; i += 1) {
+            const rayMat = new THREE.MeshStandardMaterial({
+              color: 0xffffff,
+              emissive: 0x38f2ff,
+              emissiveIntensity: 1.15,
+              roughness: 0.2,
+              metalness: 0.6,
+            });
+            rgbMats.push(rayMat);
+            const ray = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.03), rayMat);
+            const a = (i / 12) * Math.PI * 2;
+            ray.position.set(Math.cos(a) * (R + 0.3), Math.sin(a) * (R + 0.3), 0);
+            ray.rotation.z = a - Math.PI / 2;
+            rayGroup.add(ray);
+          }
+          root.add(rayGroup);
+        }
+
+        // Lampadine o pioli attorno al perimetro
+        const bulbCount = [0, 14, 20, 24, 28, 32][lv];
+        for (let i = 0; i < bulbCount; i += 1) {
+          const a = (i / bulbCount) * Math.PI * 2;
+          const bColor =
+            lv === 1
+              ? 0xeab308
+              : lv === 3
+                ? i % 2 === 0
+                  ? 0x38e8ff
+                  : 0xf472b6
+                : lv === 4
+                  ? i % 2 === 0
+                    ? 0xfef08a
+                    : 0xf43f5e
+                  : 0xfff3c4;
+          const bMat = new THREE.MeshStandardMaterial({
+            color: bColor,
+            emissive: bColor,
+            emissiveIntensity: lv === 1 ? 0.22 : 0.7,
+            roughness: 0.25,
+          });
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(lv >= 4 ? 0.044 : 0.038, 8, 6), bMat);
+          bulb.position.set(Math.cos(a) * (R + 0.13), Math.sin(a) * (R + 0.13), 0.04);
+          mount.add(bulb);
+          bulbs.push(bMat);
+        }
+
+        // Lancetta in alto
+        const ptrMat = isRgb
+          ? new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38f2ff, emissiveIntensity: 1.4, metalness: 0.9, roughness: 0.1 })
+          : trimMat;
+        if (isRgb) rgbMats.push(ptrMat);
+        const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, lv >= 4 ? 4 : 3), ptrMat);
+        pointer.rotation.z = Math.PI;
+        pointer.position.set(0, CY + R + 0.14, 0.3);
+        root.add(mount, pointer);
+
+        // Corona in cima per P4 (oro) e P5 (RGB fluttuante + rotante!)
+        if (lv >= 4) {
+          crownGroup = new THREE.Group();
+          crownGroup.position.set(0, CY + R + 0.42, 0.24);
+          const cMat = isRgb
+            ? new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 0.9, metalness: 0.92, roughness: 0.15 })
+            : trimMat;
+          const cRing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.13, 12), cMat);
+          crownGroup.add(cRing);
+          for (let k = 0; k < 5; k += 1) {
+            const ang = (k / 5) * Math.PI * 2;
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.17, 5), cMat);
+            tip.position.set(Math.cos(ang) * 0.18, 0.13, Math.sin(ang) * 0.18);
+            crownGroup.add(tip);
+            const gemMat = new THREE.MeshStandardMaterial({
+              color: isRgb ? 0x38f2ff : 0xf43f5e,
+              emissive: isRgb ? 0x38f2ff : 0xf43f5e,
+              emissiveIntensity: 1.4,
+            });
+            if (isRgb) rgbMats.push(gemMat);
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042), gemMat);
+            gem.position.set(Math.cos(ang) * 0.18, 0.22, Math.sin(ang) * 0.18);
+            crownGroup.add(gem);
+          }
+          root.add(crownGroup);
+        }
+
+        // Base / piedistallo che cresce di prestigio
+        const baseW = lv >= 4 ? 2.0 : 1.78;
+        const baseH = 0.96;
+        const baseD = lv >= 4 ? 0.72 : 0.64;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(baseW, baseH, baseD), baseMat);
+        base.position.set(0, baseH / 2, 0.22);
+        const baseTrim = new THREE.Mesh(new THREE.BoxGeometry(baseW + 0.06, 0.07, baseD + 0.06), trimMat);
+        baseTrim.position.set(0, baseH + 0.02, 0.22);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.2), trimMat);
+        post.position.set(0, 1.15, 0.12);
+        root.add(base, baseTrim, post);
+
+        // Pedana & strisce LED luminose (P3+)
+        if (lv >= 3) {
+          const stepMat = new THREE.MeshStandardMaterial({ color: 0x0b0a14, roughness: 0.28, metalness: 0.55 });
+          const podium = new THREE.Mesh(new THREE.BoxGeometry(baseW + 0.42, 0.1, baseD + 0.34), stepMat);
+          podium.position.set(0, 0.05, 0.24);
+          const stripMat = new THREE.MeshStandardMaterial({
+            color: isRgb ? 0x38f2ff : accentColor,
+            emissive: isRgb ? 0x38f2ff : accentColor,
+            emissiveIntensity: 1.5,
+          });
+          if (isRgb) rgbMats.push(stripMat);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(baseW + 0.44, 0.035, baseD + 0.36), stripMat);
+          strip.position.set(0, 0.105, 0.24);
+          root.add(podium, strip);
+        }
+
+        // Colonnine laterali di lusso (P3 neon, P4 oro, P5 oro + sfere RGB!)
+        if (lv >= 3) {
+          for (const sx of [-1, 1]) {
+            const colX = sx * (baseW / 2 + 0.08);
+            const colH = lv >= 4 ? 1.55 : 1.25;
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, colH, 12), lv >= 4 ? trimMat : baseMat);
+            col.position.set(colX, colH / 2 + 0.08, 0.3);
+            root.add(col);
+            const orbMat = new THREE.MeshStandardMaterial({
+              color: isRgb ? 0xff4081 : accentColor,
+              emissive: isRgb ? 0xff4081 : accentColor,
+              emissiveIntensity: 1.45,
+              roughness: 0.15,
+            });
+            if (isRgb) rgbMats.push(orbMat);
+            const orb = new THREE.Mesh(
+              lv === 5 ? new THREE.OctahedronGeometry(0.11) : new THREE.SphereGeometry(0.09, 12, 10),
+              orbMat
+            );
+            orb.position.set(colX, colH + 0.18, 0.3);
+            root.add(orb);
+            sideOrbs.push(orb);
+          }
+        }
+
+        // Cartello animato sulla base
+        const sign = logo.createMesh(baseW - 0.16);
+        sign.position.set(0, 0.56, 0.22 + baseD / 2 + 0.015);
+        root.add(sign);
+      }
+
+      registerTierInteractable(root);
+      zone.add(root);
+      this._crazyTiers.push({ level: lv, root, mount, wheel, bulbs, rgbMats, rayGroup, crownGroup, sideOrbs, logo });
     }
 
-    this.colliders.push({ minX: -8.5, maxX: -7.7, minZ: 2.65, maxZ: 4.15 });
+    this._crazyPrestige = 0;
+    this._crazyWheel = this._crazyTiers[0].wheel;
+    this.group.add(zone);
+    this.colliders.push({ minX: -8.5, maxX: -7.52, minZ: 2.25, maxZ: 4.55 });
+  }
+
+  /** Aggiorna lo stile della Ruota Crazy Time 3D in base al Prestigio (0–5). */
+  setCrazyWheelPrestige(level = 0) {
+    const lv = Math.max(0, Math.min(5, Math.floor(Number(level) || 0)));
+    if (lv === this._crazyPrestige && this._crazyTiers[lv]?.root?.visible) return;
+    this._crazyPrestige = lv;
+    for (const t of this._crazyTiers) {
+      t.root.visible = t.level === lv;
+    }
+    this._crazyWheel = this._crazyTiers[lv]?.wheel || null;
   }
 
   _buildSocialBoard() {
@@ -910,14 +1167,50 @@ export class KitchenExtras {
     if (this._rouletteRotor) {
       this._rouletteRotor.rotation.y += dt * 1.6;
     }
-    if (this._crazyWheel) {
-      // Gira piano finché non l'hai girata oggi, poi si ferma.
+    const activeWheelTier = this._crazyTiers?.[this._crazyPrestige];
+    if (activeWheelTier) {
+      // Gira piano finché non l'hai girata oggi, poi rallenta.
       const idle = !gameState?.getCrazyWheelToday?.();
-      this._crazyWheel.rotation.z -= dt * (idle ? 0.45 : 0.06);
-      const phase = Math.floor(this._time * (idle ? 8 : 2));
-      for (let i = 0; i < this._crazyBulbs.length; i += 1) {
-        this._crazyBulbs[i].emissiveIntensity = (i + phase) % 4 === 0 ? 2.2 : 0.5;
+      activeWheelTier.wheel.rotation.z -= dt * (idle ? 0.48 : 0.07);
+      if (activeWheelTier.level === 0) {
+        // P0: leggero traballio comico della ruota che sta in piedi con la fortuna!
+        activeWheelTier.mount.rotation.z = 0.048 + Math.sin(this._time * (idle ? 5.5 : 1.5)) * (idle ? 0.016 : 0.005);
       }
+      if (activeWheelTier.level === 5) {
+        // P5: onde RGB arcobaleno su lampadine, profili, sfere, raggiera e corona fluttuante!
+        const hueBase = (this._time * 0.24) % 1;
+        for (let i = 0; i < activeWheelTier.bulbs.length; i += 1) {
+          this._crazyRgbColor.setHSL((hueBase + i / activeWheelTier.bulbs.length) % 1, 1, 0.58);
+          activeWheelTier.bulbs[i].color.copy(this._crazyRgbColor);
+          activeWheelTier.bulbs[i].emissive.copy(this._crazyRgbColor);
+          activeWheelTier.bulbs[i].emissiveIntensity = 1.6 + Math.sin(this._time * 8 + i * 0.6) * 0.65;
+        }
+        for (let i = 0; i < activeWheelTier.rgbMats.length; i += 1) {
+          this._crazyRgbColor.setHSL((hueBase + i * 0.11) % 1, 1, 0.58);
+          activeWheelTier.rgbMats[i].color.copy(this._crazyRgbColor);
+          activeWheelTier.rgbMats[i].emissive.copy(this._crazyRgbColor);
+        }
+        if (activeWheelTier.rayGroup) {
+          activeWheelTier.rayGroup.rotation.z += dt * 0.32;
+        }
+        if (activeWheelTier.crownGroup) {
+          activeWheelTier.crownGroup.rotation.y += dt * 1.1;
+          activeWheelTier.crownGroup.position.y = 2.34 + 1.28 + 0.44 + Math.sin(this._time * 3.2) * 0.05;
+        }
+        for (let i = 0; i < activeWheelTier.sideOrbs.length; i += 1) {
+          activeWheelTier.sideOrbs[i].rotation.y += dt * (i === 0 ? 1.8 : -1.8);
+        }
+      } else {
+        const phase = Math.floor(this._time * (idle ? 8 : 2));
+        for (let i = 0; i < activeWheelTier.bulbs.length; i += 1) {
+          activeWheelTier.bulbs[i].emissiveIntensity =
+            activeWheelTier.level === 1 ? 0.25 : (i + phase) % 4 === 0 ? 2.2 : 0.48;
+        }
+        if (activeWheelTier.crownGroup) {
+          activeWheelTier.crownGroup.rotation.y += dt * 0.45;
+        }
+      }
+      activeWheelTier.logo?.update(dt, this._time);
     }
     if (this._polpoGroup) {
       this._polpoGroup.position.y = 0.72 + Math.sin(this._time * 2.8) * 0.05;
@@ -947,6 +1240,9 @@ export class KitchenExtras {
     this._socialCanvas = null;
     this._socialCtx = null;
     this._socialBulbs.length = 0;
+    for (const l of this._crazyLogos || []) l.dispose?.();
+    this._crazyLogos = [];
+    this._crazyTiers = [];
     disposeObject3D(this.group);
     this.interactableMeshes.length = 0;
     this.colliders.length = 0;

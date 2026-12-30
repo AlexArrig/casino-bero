@@ -35,6 +35,7 @@ export class RadioModal {
     this.isOpen = false;
     this._isSeeking = false;
     this._isDraggingVol = false;
+    this._extendedOpen = false;
     this._unsubRadio = null;
     this._unsubTime = null;
   }
@@ -156,6 +157,7 @@ export class RadioModal {
               : '⏸️ Pronta';
 
     const tracks = RADIO_STATIONS.filter((s) => s.category === 'tracks');
+    const extendedCapableTracks = tracks.filter((s) => Boolean(s.extendedSrc));
     const onlineStations = RADIO_STATIONS.filter((s) => s.category === 'online');
     const builtinStations = RADIO_STATIONS.filter((s) => s.category === 'builtin');
 
@@ -163,6 +165,7 @@ export class RadioModal {
       const isSelected = activeId === st.id;
       const isTrack = st.category === 'tracks';
       const isBlocked = isTrack && gs.isRadioTrackBlocked?.(st.id);
+      const isExtended = isTrack && Boolean(st.extendedSrc) && gs.isRadioTrackExtended?.(st.id);
       const badge = isSelected
         ? isLoading
           ? '<span class="radio-pill loading">⏳ Carico</span>'
@@ -179,7 +182,7 @@ export class RadioModal {
           <span class="radio-st-icon">${st.icon}</span>
           <span class="radio-st-info">
             <strong>${escapeHtml(st.name)}</strong>
-            <small>${escapeHtml(st.subtitle)}${isBlocked ? ' · 🚫 Saltata in autoplay' : ''}</small>
+            <small>${escapeHtml(st.subtitle)}${isExtended ? ' · 🎬 Extended Cut' : ''}${isBlocked ? ' · 🚫 Saltata in autoplay' : ''}</small>
           </span>
           ${badge}
         </button>
@@ -322,6 +325,38 @@ export class RadioModal {
           <div class="radio-list">
             ${builtinStations.map((st) => renderStationCard(st)).join('')}
           </div>
+
+          ${
+            extendedCapableTracks.length > 0
+              ? `<details class="radio-extended-details" data-ref="extendedDetails" ${this._extendedOpen ? 'open' : ''}>
+                  <summary class="radio-extended-summary">
+                    <span>🎬 Extended Cut</span>
+                    <small>${extendedCapableTracks.filter((t) => gs.isRadioTrackExtended?.(t.id)).length > 0 ? 'Attiva' : 'Normale (di base)'}</small>
+                  </summary>
+                  <div class="radio-extended-body">
+                    <div class="radio-extended-desc">Scegli se ascoltare la versione compatta o la versione integrale Extended Cut (salvato sul tuo account).</div>
+                    ${extendedCapableTracks
+                      .map((st) => {
+                        const trackNum = tracks.findIndex((t) => t.id === st.id) + 1;
+                        const isExt = Boolean(gs.isRadioTrackExtended?.(st.id));
+                        return `
+                          <div class="radio-extended-item">
+                            <div class="radio-extended-meta">
+                              <strong>#${trackNum} ${st.icon} ${escapeHtml(st.name)}</strong>
+                              <small>${isExt ? escapeHtml(st.extendedLabel || 'Extended Cut') : escapeHtml(st.normalLabel || 'Normale')}</small>
+                            </div>
+                            <div class="radio-extended-btns">
+                              <button type="button" class="stake-btn ${!isExt ? 'active' : ''}" data-action="set-extended" data-id="${escapeHtml(st.id)}" data-ext="0">Normale</button>
+                              <button type="button" class="stake-btn ${isExt ? 'active' : ''}" data-action="set-extended" data-id="${escapeHtml(st.id)}" data-ext="1">🎬 Extended</button>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </details>`
+              : ''
+          }
         </div>
       </div>
     `;
@@ -397,6 +432,30 @@ export class RadioModal {
       this.sound.playClick();
       this.sound.toggleRadioBackground();
       this.render(true);
+    });
+
+    this.root.querySelector('[data-ref="extendedDetails"]')?.addEventListener('toggle', (e) => {
+      this._extendedOpen = Boolean(e.currentTarget?.open);
+    });
+
+    this.root.querySelectorAll('[data-action="set-extended"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const ext = btn.dataset.ext === '1';
+        this.sound.playClick();
+        this.gameState.setRadioTrackExtended(id, ext);
+        this.sound.setExtendedRadioTracks(this.gameState.radioExtendedTracks);
+        const st = RADIO_STATIONS.find((x) => x.id === id);
+        if (st) {
+          this.gameState.notify(
+            ext
+              ? `🎬 «${st.name}» impostata su Extended Cut!`
+              : `🎵 «${st.name}» impostata su versione Normale (01:50).`,
+            'info'
+          );
+        }
+        this.render(true);
+      });
     });
 
     this.root.querySelectorAll('[data-action="toggle-block-track"]').forEach((btn) => {
