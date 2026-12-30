@@ -84,4 +84,5 @@ export const LEDGER_CATEGORIES = [
   { id: 'juveClub', icon: '⚫', label: 'Juventus del Berò' },
   { id: 'sim', icon: '🏎️', label: 'Simulatore di Guida' },
   { id: 'shooter', icon: '🎯', label: 'Commando Versilia' },
+  { id: 'tvQuiz', icon: '📺', label: 'Quiz in TV' },
 ];

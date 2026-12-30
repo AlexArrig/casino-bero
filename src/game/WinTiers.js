@@ -30,7 +30,7 @@ export const WIN_TIER_THRESHOLDS = {
 };
 
 // Categorie del registro che non sono giocate d'azzardo: niente feste né serie.
-const NOT_A_GAME = new Set(['friends', 'juveClub', 'sim', 'shooter', 'work', 'polpocoin']);
+const NOT_A_GAME = new Set(['friends', 'juveClub', 'sim', 'shooter', 'work', 'polpocoin', 'tvQuiz']);
 
 export function isCelebratedCategory(category) {
   return Boolean(category) && !NOT_A_GAME.has(category);

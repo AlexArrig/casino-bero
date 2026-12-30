@@ -205,6 +205,7 @@ import {
 import { formatNum } from './utils/MoneyFormat.js';
 import { lifeMethods } from './LifeState.js';
 import { kitchenFaultMethods } from './KitchenFaultState.js';
+import { tvQuizMethods } from './TvQuizState.js';
 import { dailyMethods } from './DailyState.js';
 import { guideMethods, createNewGuide } from './GuideState.js';
 import { SHOWCASE_ITEMS, SHOWCASE_BONUS_PCT, getShowcaseItem } from './ShowcaseCatalog.js';
@@ -9901,6 +9902,7 @@ export class GameState {
 // v5.59.0: eventi del Capo, amici, Letto King, Juventus, Simulatore e Commando Versilia.
 Object.assign(GameState.prototype, lifeMethods);
 Object.assign(GameState.prototype, kitchenFaultMethods);
+Object.assign(GameState.prototype, tvQuizMethods);
 Object.assign(GameState.prototype, dailyMethods);
 Object.assign(GameState.prototype, guideMethods);
 Object.assign(GameState.prototype, cardMethods);

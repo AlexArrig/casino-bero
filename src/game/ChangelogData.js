@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.87.0';
+export const APP_VERSION = '5.88.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.87.0',
+    version: '5.88.0',
     tag: 'ATTUALE',
+    title: '📺 I quiz della sera in TV: Saraberò e Chi vuol essere Berò?',
+    changes: [
+      '📺 Ogni Giovedì alle 19:00 va in onda un quiz sulla TV del Berò, a settimane alterne: una settimana Saraberò, quella dopo Chi vuol essere Berò?. Dalle 19:00 lo trovi nel Da Fare (tasto T). Giocare ti porta via tutta la sera, poi si va a dormire.',
+      '💰 Chi vuol essere Berò?, condotto dal Polpo: 15 domande sempre più difficili sul gioco, sulla serra, sui fiori e sul muletto, con oltre 200 domande che non si ripetono finché non le hai viste tutte. Aiuti 50:50, Pubblico e Telefona a un amico; premi al sicuro dopo la 5ª e la 10ª, e puoi ritirarti quando vuoi.',
+      '🎤 Saraberò, condotto da Diego: indovina le canzoni della Soundtrack del Berò in tre manche: «La indovino con…» (da 1 a 16 secondi, meno note = più punti), «Il Medley» (3 canzoni mischiate) e la finale «7×30» (7 canzoni in 30 secondi, tutte giuste = punti raddoppiati). I punti fanno da moltiplicatore del premio.',
+      '📅 Nuova scheda 🎤 Quiz nella TV con il palinsesto delle prossime settimane.',
+    ],
+  },
+  {
+    version: '5.87.0',
     title: '🛵 Liberty tunabile con Gomme Slick, primo giorno più facile e waypoint a terra',
     changes: [
       '🎨 Garage: il Liberty 150S ha le sue schede Vernici (7 colori) e Tuning (Bauletto, Parabrezza Fumé, Marmitta Racing, Neon RGB sotto la pedana), visibili in 3D e nell’anteprima.',

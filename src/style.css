@@ -8769,3 +8769,75 @@ svg.gta-arrow {
 .gta-waypoint .gta-compass { color: #ff4757; }
 .gta-waypoint.juve-waypoint .gta-compass { color: #fde047; }
 .gta-waypoint.guide-waypoint .gta-compass { color: #38e8ff; }
+
+/* === v5.88.0: Quiz della sera in TV (Saraberò / Chi vuol essere Berò?) === */
+.tvq-sheet { max-width: 860px; }
+.tvq-sheet.tvq-who { background: radial-gradient(circle at 50% 0%, #1e2a78 0%, #0b1033 55%, #05061a 100%); border-color: #6d7cff; }
+.tvq-sheet.tvq-sara { background: radial-gradient(circle at 50% 0%, #7a1f86 0%, #2a0b3a 55%, #12051c 100%); border-color: #ff5ce1; }
+.tvq-body { display: flex; flex-direction: column; gap: 10px; }
+.tvq-stage { text-align: center; padding: 14px 10px 6px; }
+.tvq-logo { font-size: 54px; line-height: 1; filter: drop-shadow(0 0 18px rgba(255, 220, 120, 0.7)); animation: tvqPulse 2.4s ease-in-out infinite; }
+@keyframes tvqPulse { 50% { transform: scale(1.08); } }
+.tvq-host { margin-top: 8px; font-size: 14px; color: #fde68a; }
+.tvq-tag { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.tvq-end-title { font-size: 22px; font-weight: 900; margin-top: 8px; color: #fde68a; }
+.tvq-prize { margin: 12px auto 6px; font-size: 30px; font-weight: 900; color: #cbd5e1; }
+.tvq-prize.win { color: #4ade80; text-shadow: 0 0 18px rgba(74, 222, 128, 0.6); }
+.tvq-rules { margin: 0; padding-left: 4px; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.tvq-rules li { background: rgba(0, 0, 0, 0.28); border-radius: 10px; padding: 7px 10px; }
+.tvq-go { font-size: 16px; padding: 12px; }
+.tvq-info-line { font-size: 13px; text-align: center; color: #e2e8f0; }
+.tvq-who-grid { display: grid; grid-template-columns: 1fr 190px; gap: 12px; align-items: start; }
+.tvq-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tvq-lifelines { display: flex; gap: 8px; justify-content: center; }
+.tvq-life { border-radius: 999px; padding: 7px 14px; font-weight: 800; color: #fff; background: linear-gradient(180deg, #2b3aa8, #141c5c); border: 2px solid #8fa0ff; cursor: pointer; }
+.tvq-life:disabled { opacity: 0.35; cursor: default; text-decoration: line-through; }
+.tvq-question { background: linear-gradient(180deg, #17206a, #0a0f3a); border: 2px solid #8fa0ff; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: 800; text-align: center; box-shadow: 0 0 20px rgba(109, 124, 255, 0.35); }
+.tvq-question small { display: block; font-size: 11px; font-weight: 700; color: #fde68a; margin-bottom: 6px; letter-spacing: 0.06em; }
+.tvq-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tvq-answer { display: flex; align-items: center; gap: 8px; text-align: left; min-height: 48px; padding: 8px 12px; border-radius: 999px; border: 2px solid #8fa0ff; background: linear-gradient(180deg, #1a2470, #0b113f); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+.tvq-answer:hover:not(:disabled) { transform: translateY(-1px); border-color: #fde68a; }
+.tvq-letter { flex: 0 0 auto; color: #fbbf24; font-weight: 900; }
+.tvq-answer.removed { opacity: 0.25; }
+.tvq-answer.locked { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fde68a; color: #111; }
+.tvq-answer.locked .tvq-letter { color: #111; }
+.tvq-answer.right { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #bbf7d0; animation: tvqBlink 0.4s 3; }
+.tvq-answer.wrong { background: linear-gradient(180deg, #ef4444, #991b1b); border-color: #fecaca; }
+.tvq-answer.wait { opacity: 0.55; }
+@keyframes tvqBlink { 50% { filter: brightness(1.5); } }
+.tvq-withdraw { align-self: center; }
+.tvq-ladder { list-style: none; margin: 0; padding: 6px; background: rgba(0, 0, 0, 0.35); border-radius: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.tvq-ladder li { display: flex; justify-content: space-between; gap: 6px; padding: 3px 8px; border-radius: 6px; color: #fbbf24; }
+.tvq-ladder li span { opacity: 0.7; }
+.tvq-ladder li.safe { color: #fff; font-weight: 900; }
+.tvq-ladder li.done { opacity: 0.5; }
+.tvq-ladder li.current { background: #f59e0b; color: #111; font-weight: 900; }
+.tvq-audience { display: flex; justify-content: center; gap: 14px; height: 90px; align-items: flex-end; }
+.tvq-bar { width: 34px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.tvq-bar-fill { width: 100%; background: linear-gradient(0deg, #6d7cff, #c7d2fe); border-radius: 6px 6px 0 0; min-height: 3px; }
+.tvq-bar span { font-weight: 900; color: #fbbf24; }
+.tvq-phone { background: rgba(0, 0, 0, 0.35); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+.tvq-sara-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tvq-rounds { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.tvq-rounds span { padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); opacity: 0.6; }
+.tvq-rounds span.on { opacity: 1; background: #ff5ce1; color: #111; font-weight: 900; }
+.tvq-rounds span.done { opacity: 0.9; }
+.tvq-points { font-size: 20px; font-weight: 900; color: #fde68a; text-shadow: 0 0 12px rgba(255, 92, 225, 0.7); }
+.tvq-sara .tvq-answer, .tvq-sheet.tvq-sara .tvq-answer { border-color: #ff9bf0; background: linear-gradient(180deg, #5b1670, #2a0838); }
+.tvq-sheet.tvq-sara .tvq-answer.locked { background: linear-gradient(180deg, #ff5ce1, #a21caf); color: #111; }
+.tvq-notes { display: flex; justify-content: center; gap: 6px; }
+.tvq-notes span { min-width: 38px; text-align: center; padding: 4px 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-size: 12px; font-weight: 800; opacity: 0.6; }
+.tvq-notes span.on { background: #ff5ce1; color: #111; opacity: 1; }
+.tvq-notes span.done { opacity: 0.9; }
+.tvq-listen-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.tvq-play { min-width: 200px; }
+.tvq-grid8 { grid-template-columns: 1fr 1fr; }
+.tvq-timer { position: relative; height: 26px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 2px solid #ff9bf0; }
+.tvq-timer div { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); transition: width 0.1s linear; }
+.tvq-timer span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; }
+@media (max-width: 640px) {
+  .tvq-who-grid { grid-template-columns: 1fr; }
+  .tvq-ladder { display: none; }
+  .tvq-answers { grid-template-columns: 1fr; }
+  .tvq-question { font-size: 15px; }
+}

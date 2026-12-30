@@ -4,6 +4,7 @@ import { CARD_SETS, CARD_RARITIES } from './CardCatalog.js';
 import { AVATAR_ITEMS, avatarKey } from './AvatarCatalog.js';
 import { POWERUPS, KONG_STRONG, CONSOLES } from './ShopCatalog.js';
 import { createDefaultKitchen, sanitizeKitchen, sanitizePhone } from './KitchenFaultState.js';
+import { createDefaultTvQuiz, sanitizeTvQuiz } from './TvQuizState.js';
 import {
   CAPO_SLIP,
   ELEVATOR_PUNCH,
@@ -39,6 +40,7 @@ export function createDefaultLife() {
     statue: 0,
     kitchen: createDefaultKitchen(), // v5.85.0: cucina rotta e Sandro
     phone: { calls: {} }, // v5.85.0: Rubrica (ultima chiamata agli amici)
+    tvQuiz: createDefaultTvQuiz(), // v5.88.0: quiz della sera in TV
     juve: {
       started: false,
       stake: 0,
@@ -95,7 +97,7 @@ export const lifeMethods = {
     friends.tommasoSofaDays = Math.max(0, Math.round(num(friends.tommasoSofaDays)));
     friends.tommasoInteractedDay = Math.max(0, Math.round(num(friends.tommasoInteractedDay)));
     friends.flankerNextPec = Boolean(friends.flankerNextPec);
-    return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), kitchen: sanitizeKitchen(raw.kitchen), phone: sanitizePhone(raw.phone), juve, sim, shooter };
+    return { ...def, rl2, kingBed: Boolean(raw.kingBed), friends, statue: num(raw.statue), kitchen: sanitizeKitchen(raw.kitchen), phone: sanitizePhone(raw.phone), tvQuiz: sanitizeTvQuiz(raw.tvQuiz), juve, sim, shooter };
   },
 
   /** Ogni nuovo giorno: azzera gli spawn amici (ora avvengono ogni 15m tra 12:00 e 20:00), decrementa Tommaso sul divano, scambi e dividendi Juve. */

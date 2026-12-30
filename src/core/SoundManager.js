@@ -1513,6 +1513,86 @@ export class SoundManager {
     }
   }
 
+  // ===== v5.88.0: spezzoni delle canzoni per Saraberò =====
+  /** Abbassa musica e Radio mentre il quiz è aperto (on) e le rimette (off). */
+  setQuizDuck(on) {
+    this._quizDuck = Boolean(on);
+    if (this._bgmMasterGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      const target = on ? 0.0001 : this.musicEnabled ? BGM_MAX_GAIN * this.musicVolume : 0.0001;
+      this._bgmMasterGain.gain.cancelScheduledValues(now);
+      this._bgmMasterGain.gain.setValueAtTime(this._bgmMasterGain.gain.value, now);
+      this._bgmMasterGain.gain.linearRampToValueAtTime(target, now + 0.3);
+    }
+    this._radioDuckScale = on ? 0 : 1;
+    this._syncRadioVolume();
+    if (!on) this.stopQuizClip();
+  }
+
+  isAudioMuted() {
+    return Boolean(this.muted);
+  }
+
+  /** Scarica (in cache) la canzone: serve per partire da un punto a metà. */
+  prepareQuizTrack(src) {
+    return this._resolveTrackBlobUrl(src).catch(() => src);
+  }
+
+  /**
+   * Suona un pezzo di canzone: start = frazione (0–1) della durata, seconds = quanto dura (0 = finché non lo fermi).
+   * Restituisce una Promise che si risolve quando il pezzo parte (true) o non può partire (false).
+   */
+  async playQuizClip(src, { start = 0, seconds = 0 } = {}) {
+    this.stopQuizClip();
+    const token = (this._quizToken = (this._quizToken || 0) + 1);
+    if (this.muted || typeof Audio === 'undefined') return false;
+    const url = start > 0 ? await this.prepareQuizTrack(src) : this._trackBlobCache.get(src) || src;
+    if (token !== this._quizToken) return false;
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    audio.volume = Math.max(0, Math.min(1, Math.max(0.3, this.musicVolume) * RADIO_MAX_VOLUME));
+    this._quizAudio = audio;
+    if (start > 0) {
+      await new Promise((res) => {
+        if (audio.readyState >= 1) return res();
+        audio.addEventListener('loadedmetadata', res, { once: true });
+        audio.addEventListener('error', res, { once: true });
+        setTimeout(res, 4000);
+      });
+      if (token !== this._quizToken) return false;
+      const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
+      if (dur > 0) audio.currentTime = Math.max(0, Math.min(dur - 2, dur * start));
+    }
+    try {
+      await audio.play();
+    } catch {
+      return false;
+    }
+    if (token !== this._quizToken) {
+      audio.pause();
+      return false;
+    }
+    if (seconds > 0) {
+      this._quizTimer = setTimeout(() => {
+        if (this._quizAudio === audio) this.stopQuizClip();
+      }, seconds * 1000);
+    }
+    return true;
+  }
+
+  stopQuizClip() {
+    this._quizToken = (this._quizToken || 0) + 1;
+    clearTimeout(this._quizTimer);
+    if (this._quizAudio) {
+      try {
+        this._quizAudio.pause();
+      } catch {
+        /* niente */
+      }
+      this._quizAudio = null;
+    }
+  }
+
   /** Il Berò e il suo abbonamento all'INPS: all'inizio di malattia e infortunio. */
   playInpsVoice() {
     this.playVoiceClip(VOICE_CLIPS.inps.url, { rmsDb: VOICE_CLIPS.inps.rmsDb });

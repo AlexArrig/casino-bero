@@ -51,6 +51,35 @@ export class TvHubModal {
     this.callbacks.onClose?.();
   }
 
+  /** v5.88.0: palinsesto dei quiz della sera (Giovedì alle 19:00, a settimane alterne). */
+  _quizScheduleHtml(gs) {
+    const status = gs.getTvQuizStatus?.();
+    const list = gs.getTvQuizSchedule?.(29) || [];
+    const when = (m) => (m.inDays === 0 ? 'Stasera' : m.inDays === 1 ? 'Domani' : `${m.weekday} · tra ${m.inDays} giorni`);
+    const rows = list
+      .map(
+        (m) => `
+        <div class="juve-cal-row ${m.played ? 'played' : ''} ${m.inDays === 0 && status?.onAir ? 'live' : ''}">
+          <div class="juve-cal-when"><strong>${when(m)}</strong><span>G${m.day} · ⏰ 19:00</span></div>
+          <div class="juve-cal-match">${m.show.icon} <strong>${m.show.name}</strong><em>${m.show.tagline}</em></div>
+          <div class="juve-cal-tag">${m.played ? '✅ Giocato' : m.inDays === 0 && status?.onAir ? '🔴 IN ONDA' : '📺'}</div>
+        </div>`
+      )
+      .join('');
+    const live = status
+      ? status.onAir
+        ? `<div class="result-banner win"><div class="result-title">🔴 In onda: ${status.show.icon} ${status.show.name}</div><div class="result-quote">Conduce ${status.show.host}. Giocare ti porta via tutta la sera: finita la puntata si va a dormire.</div></div>
+           <button type="button" class="btn-primary" data-action="open-quiz">🎬 Entra in studio e gioca</button>`
+        : `<div class="morning-subcard">${status.show.icon} <strong>${status.show.name}</strong> stasera · ${status.reason}</div>`
+      : '';
+    return `
+      ${live}
+      <div class="morning-subcard">🎤 Ogni <strong>Giovedì alle 19:00</strong> c’è un quiz in TV, a settimane alterne: <strong>Saraberò</strong> (indovina le canzoni della Soundtrack del Berò) e <strong>Chi vuol essere Berò?</strong> (15 domande sul gioco, sulla serra, sui fiori e sul muletto). Si gioca una volta a puntata, i premi sono alti.</div>
+      <div class="shop-section-title">📅 Palinsesto delle prossime settimane</div>
+      ${rows ? `<div class="juve-cal-list">${rows}</div>` : ''}
+    `;
+  }
+
   /** v5.86.0: calendario delle partite della Juventus (prossime 2 settimane). */
   _juveScheduleHtml(gs) {
     const list = gs.getJuveSchedule(14);
@@ -218,6 +247,8 @@ export class TvHubModal {
             : ''
         }
       `;
+    } else if (this.tab === 'quiz') {
+      bodyHtml = this._quizScheduleHtml(gs);
     } else if (this.tab === 'juve') {
       bodyHtml = this._juveScheduleHtml(gs);
     } else {
@@ -239,6 +270,7 @@ export class TvHubModal {
           <button type="button" class="meal-tab ${this.tab === 'tg' ? 'active' : ''}" data-action="tab" data-tab="tg"><span>📡 TG Versilia</span></button>
           <button type="button" class="meal-tab ${this.tab === 'schedina' ? 'active' : ''}" data-action="tab" data-tab="schedina"><span>⚽ Schedina${sched.canResolveNow ? '!' : ''}</span></button>
           <button type="button" class="meal-tab ${this.tab === 'juve' ? 'active' : ''}" data-action="tab" data-tab="juve"><span>⚫⚪ Juve</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'quiz' ? 'active' : ''}" data-action="tab" data-tab="quiz"><span>🎤 Quiz${gs.getTvQuizStatus?.()?.onAir ? '!' : ''}</span></button>
         </div>
 
         <div class="modal-body">
@@ -264,6 +296,12 @@ export class TvHubModal {
           if (res.ok) this._tgResult = res;
           else this.gameState.notify(res.message, 'error');
           this.render();
+          return;
+        }
+        if (action === 'open-quiz') {
+          this.isOpen = false;
+          this.root.classList.add('hidden');
+          this.callbacks.onOpenQuiz?.();
           return;
         }
         if (action === 'open-polpo') {

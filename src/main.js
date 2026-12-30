@@ -44,6 +44,7 @@ import { DaySummaryModal } from './ui/DaySummaryModal.js';
 import { ChangelogModal } from './ui/ChangelogModal.js';
 import { VersiliaModal } from './ui/VersiliaModal.js';
 import { TvHubModal } from './ui/TvHubModal.js';
+import { TvQuizModal } from './ui/TvQuizModal.js';
 import { ProgressionModal } from './ui/ProgressionModal.js';
 import { BirthdayModal } from './ui/BirthdayModal.js';
 import { SlotModal } from './ui/SlotModal.js';
@@ -159,6 +160,7 @@ async function bootstrap() {
   let changelogModal = null;
   let versiliaModal = null;
   let tvHubModal = null;
+  let tvQuizModal = null;
   let progressionModal = null;
   let birthdayModal = null;
   let maffucciModal = null;
@@ -226,6 +228,7 @@ async function bootstrap() {
       changelogModal,
       versiliaModal,
       tvHubModal,
+      tvQuizModal,
       progressionModal,
       birthdayModal,
       slotModal,
@@ -494,6 +497,16 @@ async function bootstrap() {
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
     versiliaModal?.open(tab);
+  };
+
+  // v5.88.0: quiz della sera in TV (Saraberò / Chi vuol essere Berò?)
+  const openTvQuiz = () => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    tvQuizModal?.open();
   };
 
   const openTvHub = (tab = 'tg') => {
@@ -895,7 +908,7 @@ async function bootstrap() {
         return;
       }
       const sched = gameState.getWeekendSchedinaData();
-      openTvHub(sched.canResolveNow ? 'schedina' : 'tg');
+      openTvHub(gameState.getTvQuizStatus?.()?.onAir ? 'quiz' : sched.canResolveNow ? 'schedina' : 'tg');
       gameState.trackStory('tv');
     },
     onTalkMom: () => {
@@ -1393,8 +1406,14 @@ async function bootstrap() {
   tvHubModal = new TvHubModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onOpenPolpo: () => openLifestyle('polpo'),
+    onOpenQuiz: () => openTvQuiz(),
   });
   tvHubModal.init();
+
+  tvQuizModal = new TvQuizModal(modalContainer, gameState, sound, {
+    onClose: () => resumeExploration(),
+  });
+  tvQuizModal.init();
 
   progressionModal = new ProgressionModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
@@ -1659,6 +1678,7 @@ async function bootstrap() {
         else if (action === 'claim-all') gameState.claimAllRewards();
         else if (action === 'progression') openProgression('chapters');
         else if (action === 'recipes') openProgression('recipes');
+        else if (action === 'tv-quiz') openTvQuiz();
         else if (action === 'tv-tg') openTvHub('tg');
         else if (action === 'tv-schedina') openTvHub('schedina');
         else if (action === 'versilia-vip') openVersilia('vip');
@@ -1884,6 +1904,7 @@ async function bootstrap() {
     if (consoleGameModal.isOpen) return consoleGameModal.consoleId === 'aviator' ? '✈️ Ad Aviator' : '🎮 Alla Console';
     if (juveModal.isOpen) return '⚽ Guarda la Juve';
     if (tvHubModal.isOpen) return '📺 Alla TV';
+    if (tvQuizModal?.isOpen) return '🎤 Al Quiz in TV';
     if (garageModal.isOpen) return '🚙 Nel Garage';
     if (versiliaModal.isOpen) return '⛽ In Versilia';
     if (phoneModal.isOpen) return '📱 Al Telefono';
@@ -2188,6 +2209,7 @@ async function bootstrap() {
     else if (changelogModal.isOpen) changelogModal.close();
     else if (versiliaModal.isOpen) versiliaModal.close();
     else if (tvHubModal.isOpen) tvHubModal.close();
+    else if (tvQuizModal?.isOpen) tvQuizModal.close();
     else if (progressionModal.isOpen) progressionModal.close();
     else if (slotModal.isOpen) slotModal.close();
     else if (barGamesModal.isOpen) barGamesModal.close();
@@ -2331,7 +2353,8 @@ async function bootstrap() {
         }
       }
       else if (event.code === 'KeyT') {
-        openTvHub(gameState.getWeekendSchedinaData?.()?.canResolveNow ? 'schedina' : 'tg');
+        if (gameState.getTvQuizStatus?.()?.onAir) openTvQuiz();
+        else openTvHub(gameState.getWeekendSchedinaData?.()?.canResolveNow ? 'schedina' : 'tg');
       }
       else if (event.code === 'Digit1') triggerLocalEmote('wave');
       else if (event.code === 'Digit2') triggerLocalEmote('cheer');
@@ -2680,6 +2703,7 @@ async function bootstrap() {
     changelogModal.dispose();
     versiliaModal.dispose();
     tvHubModal.dispose();
+    tvQuizModal?.dispose();
     progressionModal.dispose();
     birthdayModal.dispose();
     slotModal.dispose();

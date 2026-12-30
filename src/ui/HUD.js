@@ -871,6 +871,11 @@ export class HUD {
         const isNew = (gameState.getFriendLevel?.(friendVisit.friend.id) || 0) === 0;
         items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'}`, tone: 'win', note: true });
       }
+      // v5.88.0: quiz della sera in TV, dalle 19:00
+      const tvQuiz = gameState.getTvQuizStatus?.();
+      if (tvQuiz?.onAir) {
+        items.push({ action: 'tv-quiz', label: `${tvQuiz.show.icon} In TV: ${tvQuiz.show.name} · ti porta via la sera`, tone: 'gold', key: 'T' });
+      }
       // v5.85.0: cucina della Friggitora rotta
       const fault = gameState.getKitchenFaultStatus?.();
       if (fault?.broken) {
@@ -951,7 +956,7 @@ export class HUD {
           action: 'tv-tg',
           label: '📡 TG PolpoCoin alla TV',
           tone: 'normal',
-          key: 'T',
+          key: tvQuiz?.onAir ? '' : 'T',
         });
       }
       if (
