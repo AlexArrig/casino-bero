@@ -24,7 +24,7 @@ export const FRIEND_AVATARS = {
   giordano: { h: 'chef_hat' },
   michele: {},
   walter: {},
-  lelito: {},
+  lelito: { hr: 'bald' },
   valerio: {},
 };
 

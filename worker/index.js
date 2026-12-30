@@ -473,8 +473,29 @@ export class LobbyRoom extends DurableObject {
     }
   }
 
+  _pruneStaleSockets(excludeWs = null) {
+    const now = Date.now();
+    const STALE_MS = 75_000;
+    for (const sock of this.ctx.getWebSockets()) {
+      if (sock === excludeWs) continue;
+      const att = this._getAttachment(sock);
+      if (!att) continue;
+      if (att.lastSeen && now - att.lastSeen > STALE_MS) {
+        try {
+          sock.close(1000, 'Heartbeat timeout');
+        } catch {
+          // ignora
+        }
+        if (att.id) {
+          this._broadcast({ type: 'leave', id: att.id }, sock);
+        }
+      }
+    }
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    this._pruneStaleSockets();
 
     if (url.pathname === '/status') {
       const list = [];
@@ -587,6 +608,7 @@ export class LobbyRoom extends DurableObject {
     if (data.type === 'ping') {
       att.lastSeen = Date.now();
       this._setAttachment(ws, att);
+      this._pruneStaleSockets(ws);
       try {
         ws.send(JSON.stringify({ type: 'pong', t: Date.now() }));
       } catch {

@@ -117,6 +117,7 @@ async function bootstrap() {
   const cloudSync = new CloudSync();
   const gameState = new GameState();
   sound.setRadioUnlocked(Boolean(gameState.hasRadio));
+  sound.setBlockedRadioTracks(gameState.radioBlockedTracks);
   // ⭐ Missioni: evidenzia app e pulsanti che fanno avanzare il capitolo in corso.
   installQuestHighlighter(modalContainer, gameState);
   installBalanceChips(modalContainer, gameState);
@@ -1016,6 +1017,7 @@ async function bootstrap() {
     onOpenSim: () => openDrivingSim(),
     onRadioBought: () => {
       sound.setRadioUnlocked(true);
+      sound.setMusicVolume(0.2);
       sound.selectRadioStation('bero_campione');
     },
   });
@@ -1394,6 +1396,7 @@ async function bootstrap() {
   slotModal = new SlotModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
     onSleep: handleBedInteraction,
+    onBalanceHold: (val) => (val == null ? hud.releaseChipsHold() : hud.setChipsHold(val)),
   });
   slotModal.init();
 
@@ -1971,18 +1974,31 @@ async function bootstrap() {
   const guideWaypoint = () => {
     const step = gameState.getGuideStep?.();
     if (!step?.target || gameState.mode !== GameMode.PLAYING || gameState.atMaffucci || world.isDriving?.()) return null;
-    if (step.target === 'kitchen') return { x: -5.0, z: -6.4, label: '👩‍🍳 FRIGGITORA' };
-    if (step.target === 'meal') {
+    let raw = null;
+    if (step.target === 'kitchen') raw = { x: -5.0, z: -6.4, label: '👩‍🍳 FRIGGITORA' };
+    else if (step.target === 'meal') {
       const id = gameState.getGuideMealId?.();
       const p = id ? world.getMealStationPosition?.(id) : null;
-      return p ? { x: p.x, z: p.z, label: `🍝 ${id.toUpperCase()}` } : null;
+      if (p) raw = { x: p.x, z: p.z, label: `🍝 ${id.toUpperCase()}` };
+    } else if (step.target === 'slot') {
+      raw = { x: -23.3, z: -4.0, label: '🎰 SLOT' };
+    } else if (step.target === 'shop') {
+      raw = { x: 10.65, z: 3.0, label: '🛋️ NEGOZIO (o 📱)' };
+    } else if (step.target === 'bed') {
+      const allMealsDone = !gameState.getGuideMealId?.();
+      if (!allMealsDone && (gameState.currentMinutes || 0) < (step.targetFromMinutes || 0) && !gameState.isSleepyTime?.()) {
+        return null;
+      }
+      raw = { x: bedWaypointTarget.x, z: bedWaypointTarget.z, label: '🛏️ LETTO' };
     }
-    if (step.target === 'slot') return { x: -23.3, z: -4.0, label: '🎰 SLOT' };
-    if (step.target === 'bed') {
-      if ((gameState.currentMinutes || 0) < (step.targetFromMinutes || 0) && !gameState.isSleepyTime?.()) return null;
-      return { x: bedWaypointTarget.x, z: bedWaypointTarget.z, label: '🛏️ LETTO' };
+    if (!raw) return null;
+    // Se il target è nell'altra stanza rispetto alla Camera, guida attraverso la porta (0, 6.5) per non puntare contro il muro.
+    const inBedroom = player.position.z > 6.75;
+    const targetInBedroom = raw.z > 6.75;
+    if (inBedroom !== targetInBedroom && Math.abs(player.position.x) > 1.35) {
+      return { x: 0, z: inBedroom ? 6.2 : 6.9, label: raw.label };
     }
-    return null;
+    return raw;
   };
   const tvWaypointTarget = new THREE.Vector3(-3.55, 0, 8.15);
   const deskWaypointTarget = new THREE.Vector3(ALIBI_DESK.x, 0, ALIBI_DESK.z);
@@ -2070,6 +2086,7 @@ async function bootstrap() {
   gameState.on('unlocksChanged', () => {
     world.syncUnlocks(gameState);
     sound.setRadioUnlocked(Boolean(gameState.hasRadio));
+    sound.setBlockedRadioTracks(gameState.radioBlockedTracks);
   });
 
   gameState.on('notification', ({ message, tone }) => {
@@ -2399,12 +2416,17 @@ async function bootstrap() {
     if (isPlaying) {
       engine.camera.getWorldDirection(waypointForward);
       hud.setStamina(player.stamina, player.staminaExhausted);
+      const radarGuideTarget =
+        !gameState.dadAlert.active && !gameState.inpsAlert.active && !gameState.capoInspectorAlert?.active && !gameState.isJuventusMatchActive()
+          ? guideWaypoint()
+          : null;
       hud.updateRadar(
         player.position,
         waypointForward,
         gameState,
         world.getDadPosition(),
-        remotePlayers.getRadarPlayers()
+        remotePlayers.getRadarPlayers(),
+        radarGuideTarget
       );
       const juveLive = gameState.isJuventusMatchActive();
       if (

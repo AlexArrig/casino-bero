@@ -182,6 +182,18 @@ export class BettingModal {
         `
         : '';
 
+      const guideDishBannerHtml =
+        !progress.resolved && !momAway && !menu.isSoniaVegan && this.gameState.isGuideStep?.('dish')
+          ? `
+            <div class="result-banner info guide-dish-banner">
+              <div class="result-title">🧭 Indovina cosa cucinerà la Friggitora!</div>
+              <div class="result-quote">
+                Non stai ordinando: devi <strong>indovinare cosa ci sarà da mangiare</strong> oggi a ${slotMeta.shortLabel}! Scegli il piatto che secondo te ha preparato la Friggitora e piazza la puntata: se ci prendi moltiplichi i soldi! Oggi grazie all’indizio restano solo 2 scelte.
+              </div>
+            </div>
+          `
+          : '';
+
       const soniaBannerHtml = menu.isSoniaVegan
         ? `
           <div class="result-banner info sonia-vegan-banner">
@@ -539,6 +551,7 @@ export class BettingModal {
         `;
       } else {
         bodyContentHtml = `
+          ${guideDishBannerHtml}
           ${momAwayBannerHtml}
           ${soniaBannerHtml}
           ${discordHintHtml}
@@ -559,7 +572,15 @@ export class BettingModal {
             </div>
             <h2 class="modal-title">${slotMeta.icon} ${slotMeta.label} in Cucina</h2>
             <div class="modal-sub">
-              ${[passivePct > 0 ? `Bonus +${passivePct}%` : '', this.gameState.hasGroupRoundToday?.() ? '<strong>🍻 Giro: vincite ×2</strong>' : ''].filter(Boolean).join(' · ')}
+              ${[
+                !progress.resolved && !momAway && !menu.isSoniaVegan
+                  ? 'Indovina cosa cucinerà oggi la Friggitora per questo pasto!'
+                  : '',
+                passivePct > 0 ? `Bonus +${passivePct}%` : '',
+                this.gameState.hasGroupRoundToday?.() ? '<strong>🍻 Giro: vincite ×2</strong>' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>

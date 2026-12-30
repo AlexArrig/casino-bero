@@ -40,8 +40,8 @@ export const GUIDE_STEPS = [
   {
     id: 'dish',
     icon: '🍝',
-    title: 'Indovina il piatto',
-    text: 'Avvicinati al tavolo del pasto e scommetti. Oggi un indizio ti lascia solo 2 piatti.',
+    title: 'Indovina cosa c’è da mangiare',
+    text: 'Avvicinati al tavolo del pasto: devi indovinare quale piatto cucinerà la Friggitora! Oggi un indizio ti lascia solo 2 opzioni.',
     target: 'meal',
   },
   {
@@ -61,7 +61,8 @@ export const GUIDE_STEPS = [
     id: 'shop',
     icon: '🛋️',
     title: 'Primo acquisto',
-    text: 'Nel telefono apri Negozio e prendi un potenziamento: il primo è offerto.',
+    text: 'Vai al Divano del Negozio in Cucina (o aprilo dal Telefono) e prendi un potenziamento: il primo è offerto.',
+    target: 'shop',
   },
   {
     id: 'sleep',
@@ -69,8 +70,8 @@ export const GUIDE_STEPS = [
     title: 'Goditi la giornata',
     text: 'Scommetti su Merenda e Cena e gioca quanto vuoi. Quando hai finito vai a letto in Camera: domani arrivano il Calendario e giochi nuovi.',
     target: 'bed',
-    /** La freccia verso il letto compare solo da quest'ora (minuti dalla mezzanotte). */
-    targetFromMinutes: 20 * 60,
+    /** La freccia verso il letto compare da quest'ora (o appena finiti tutti i pasti del giorno). */
+    targetFromMinutes: 18 * 60,
   },
 ];
 

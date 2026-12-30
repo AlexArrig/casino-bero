@@ -351,6 +351,7 @@ export class SoundManager {
     this._radioDuckScale = 1;
     this._radioDuckTimer = null;
     this._radioHistory = [];
+    this.blockedRadioTracks = new Set();
     this._radioListeners = new Set();
     this._radioTimeListeners = new Set();
   }
@@ -466,6 +467,7 @@ export class SoundManager {
       shuffle: this.radioShuffle,
       repeatMode: this.radioRepeatMode,
       radioBackground: this.radioBackground,
+      blockedTracks: [...this.blockedRadioTracks],
       canSeek: isSeekableType,
       currentTime,
       duration,
@@ -789,6 +791,19 @@ export class SoundManager {
     return { ok: true };
   }
 
+  setBlockedRadioTracks(ids = []) {
+    const next = new Set(Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : []);
+    if (next.size === this.blockedRadioTracks.size && [...next].every((x) => this.blockedRadioTracks.has(x))) {
+      return;
+    }
+    this.blockedRadioTracks = next;
+    this._emitRadioChange();
+  }
+
+  isRadioTrackBlocked(id) {
+    return Boolean(id && this.blockedRadioTracks.has(id));
+  }
+
   nextRadioTrack(fromAutoEnd = false) {
     if (!this.radioUnlocked) return { ok: false };
     const list = this._getCurrentCycleList(fromAutoEnd);
@@ -796,13 +811,28 @@ export class SoundManager {
     const curId = this._getEffectiveStationId();
     const curIdx = list.findIndex((s) => s.id === curId);
 
-    let nextItem;
-    if (this.radioShuffle && list.length > 1) {
-      const pool = list.filter((s) => s.id !== curId);
-      nextItem = pool[Math.floor(Math.random() * pool.length)];
+    const isAllowed = (s) => s.category !== 'tracks' || !this.blockedRadioTracks.has(s.id);
+    const allowed = list.filter(isAllowed);
+    if (allowed.length === 0) {
+      if (fromAutoEnd && this.musicEnabled) {
+        this.toggleMusic();
+      }
+      return { ok: false, allBlocked: true };
+    }
+
+    let nextItem = null;
+    if (this.radioShuffle) {
+      const pool = allowed.filter((s) => s.id !== curId);
+      nextItem = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : allowed[0];
     } else {
-      const nextIdx = curIdx >= 0 ? (curIdx + 1) % list.length : 0;
-      nextItem = list[nextIdx];
+      for (let step = 1; step <= list.length; step += 1) {
+        const candidate = list[(Math.max(0, curIdx) + step) % list.length];
+        if (isAllowed(candidate)) {
+          nextItem = candidate;
+          break;
+        }
+      }
+      if (!nextItem) nextItem = allowed[0];
     }
     return this.selectRadioStation(nextItem.id, { pushHistory: true });
   }
@@ -822,19 +852,29 @@ export class SoundManager {
       return this.replayRadioTrack();
     }
 
-    // Se in modalità Shuffle c'è cronologia, torna al brano precedente ascoltato
+    const isAllowed = (s) => s.category !== 'tracks' || !this.blockedRadioTracks.has(s.id);
+
+    // Se in modalità Shuffle c'è cronologia, torna al brano precedente ascoltato (saltando quelli bloccati)
     if (this.radioShuffle && this._radioHistory.length > 0) {
-      const prevId = this._radioHistory.pop();
-      if (prevId && prevId !== curId) {
-        return this.selectRadioStation(prevId, { pushHistory: false });
+      while (this._radioHistory.length > 0) {
+        const prevId = this._radioHistory.pop();
+        const prevSt = getRadioStationById(prevId);
+        if (prevId && prevId !== curId && prevSt && isAllowed(prevSt)) {
+          return this.selectRadioStation(prevId, { pushHistory: false });
+        }
       }
     }
 
     const list = this._getCurrentCycleList(false);
     if (list.length === 0) return { ok: false };
     const curIdx = list.findIndex((s) => s.id === curId);
-    const prevIdx = curIdx >= 0 ? (curIdx - 1 + list.length) % list.length : list.length - 1;
-    return this.selectRadioStation(list[prevIdx].id, { pushHistory: false });
+    for (let step = 1; step <= list.length; step += 1) {
+      const candidate = list[(Math.max(0, curIdx) - step + list.length) % list.length];
+      if (isAllowed(candidate)) {
+        return this.selectRadioStation(candidate.id, { pushHistory: false });
+      }
+    }
+    return { ok: false, allBlocked: true };
   }
 
   toggleRadioShuffle() {

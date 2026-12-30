@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.82.0';
+export const APP_VERSION = '5.83.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.82.0',
+    version: '5.83.0',
     tag: 'ATTUALE',
+    title: '🧭 Waypoint tutorial, blocco canzoni Radio per account, fix saldo Slot, Online & Lelito pelato',
+    changes: [
+      '🧭 Tutorial potenziato col sistema Waypoint stile Babbo: freccia direzionale pulsante con metri, instradamento attraverso la porta Camera/Cucina, pallino lampeggiante sul Radar 2D e waypoint anche verso il Negozio.',
+      '🍝 Scelta piatto più chiara: nel menù del pasto (e nel banner del tutorial) ora è spiegato chiaramente che devi indovinare cosa cucinerà oggi la Friggitora.',
+      '🎰 Fix Slot senza spoiler: il saldo (sia nella scheda che nell’HUD) e il Big Jackpot non si aggiornano più prima della fine del giro, ma solo quando i rulli si fermano e appare il risultato a schermo.',
+      '📻 Radio: acquistando la Radio il volume parte comodamente al 20% (invece del 70%). Aggiunto il pulsante 🚫/🔓 su ogni brano della Soundtrack per escluderlo dall’autoplay/shuffle (salvato nel tuo account Cloud).',
+      '👥 Fix contatore gente online: risolto il bug dell’HUD che lasciava il badge bloccato su «1 online» se qualcuno entrava/usciva durante menu o modali, aggiunta pulizia automatica delle connessioni fantasma nel server Lobby.',
+      '🧑‍🦲 Lelito ora è ufficialmente pelato in 3D (con testolina lucida, occhi rossi e relax del cugino).',
+    ],
+  },
+  {
+    version: '5.82.0',
     title: '⛶ Schermo Intero (PC & Mobile) e switch istantaneo Verticale ↔ Orizzontale su telefono',
     changes: [
       '⛶ Nuovo pulsante Schermo Intero (Full Screen) su PC e smartphone: disponibile direttamente nell’HUD in alto a destra, nel menù iniziale/pausa e in Telefono → Impostazioni. Su Android nasconde sia la barra indirizzi in alto che la barra di navigazione in basso.',

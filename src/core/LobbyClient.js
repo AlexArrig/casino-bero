@@ -41,8 +41,14 @@ export class LobbyClient {
     this._lastSentAt = 0;
     this._lastStateSig = '';
     this._lastSentState = null;
+    this._lastInboundAt = 0;
 
     this._listeners = new Map();
+    this._onUnload = () => this._disconnect(false);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', this._onUnload);
+      window.addEventListener('beforeunload', this._onUnload);
+    }
   }
 
   on(event, handler) {
@@ -125,6 +131,7 @@ export class LobbyClient {
       this.connected = true;
       this._backoffMs = 1500;
       this._lastStateSig = '';
+      this._lastInboundAt = Date.now();
       this._startPingLoop();
       this._emit('connectionChange', { connected: true, count: this.getOnlineCount() });
       if (this._lastSentState) {
@@ -134,6 +141,7 @@ export class LobbyClient {
 
     ws.addEventListener('message', (event) => {
       if (this._ws !== ws) return;
+      this._lastInboundAt = Date.now();
       this._handleMessage(event.data);
     });
 
@@ -210,8 +218,12 @@ export class LobbyClient {
     }
 
     if (msg.type === 'u' && msg.player?.id && msg.player.id !== this.selfId) {
+      const isNew = !this.remotePlayers.has(msg.player.id);
       this.remotePlayers.set(msg.player.id, msg.player);
       this._emit('playerUpdate', msg.player);
+      if (isNew) {
+        this._emit('playersChange', { players: this.remotePlayers, count: this.getOnlineCount() });
+      }
       return;
     }
 
@@ -413,6 +425,12 @@ export class LobbyClient {
     this._stopPingLoop();
     this._pingTimer = setInterval(() => {
       if (this._ws && this._ws.readyState === WebSocket.OPEN) {
+        if (this._lastInboundAt && Date.now() - this._lastInboundAt > 65000) {
+          // Connessione zombie senza risposte dal server: forza riconnessione pulita
+          this._disconnect(true);
+          if (this.enabled && !this._disposed) this._scheduleReconnect();
+          return;
+        }
         try {
           this._ws.send('{"type":"ping"}');
         } catch {
@@ -472,6 +490,10 @@ export class LobbyClient {
   dispose() {
     this._disposed = true;
     this.enabled = false;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pagehide', this._onUnload);
+      window.removeEventListener('beforeunload', this._onUnload);
+    }
     this._disconnect(true);
     this._listeners.clear();
   }

@@ -161,24 +161,43 @@ export class RadioModal {
 
     const renderStationCard = (st, idx = null) => {
       const isSelected = activeId === st.id;
+      const isTrack = st.category === 'tracks';
+      const isBlocked = isTrack && gs.isRadioTrackBlocked?.(st.id);
       const badge = isSelected
         ? isLoading
           ? '<span class="radio-pill loading">⏳ Carico</span>'
           : isPlaying
             ? '<span class="radio-pill live">▶ IN ONDA</span>'
             : '<span class="radio-pill paused">Selezionata</span>'
-        : '<span class="radio-pill idle">Riproduci</span>';
+        : isBlocked
+          ? '<span class="radio-pill blocked">Saltata</span>'
+          : '<span class="radio-pill idle">Riproduci</span>';
 
-      return `
-        <button type="button" class="radio-station-row ${isSelected ? 'active' : ''}" data-action="pick-station" data-id="${escapeHtml(st.id)}">
+      const rowBtn = `
+        <button type="button" class="radio-station-row ${isSelected ? 'active' : ''} ${isBlocked ? 'is-blocked' : ''}" data-action="pick-station" data-id="${escapeHtml(st.id)}">
           ${idx !== null ? `<span class="radio-track-num">${idx + 1}</span>` : ''}
           <span class="radio-st-icon">${st.icon}</span>
           <span class="radio-st-info">
             <strong>${escapeHtml(st.name)}</strong>
-            <small>${escapeHtml(st.subtitle)}</small>
+            <small>${escapeHtml(st.subtitle)}${isBlocked ? ' · 🚫 Saltata in autoplay' : ''}</small>
           </span>
           ${badge}
         </button>
+      `;
+
+      if (!isTrack) return rowBtn;
+      return `
+        <div class="radio-track-wrap">
+          ${rowBtn}
+          <button
+            type="button"
+            class="radio-block-btn ${isBlocked ? 'blocked' : ''}"
+            data-action="toggle-block-track"
+            data-id="${escapeHtml(st.id)}"
+            title="${isBlocked ? 'Bloccata in autoplay: clicca per riabilitare' : 'Escludi questa canzone dall’autoplay'}"
+            aria-label="${isBlocked ? 'Riabilita brano in autoplay' : 'Blocca brano in autoplay'}"
+          >${isBlocked ? '🚫' : '🔓'}</button>
+        </div>
       `;
     };
 
@@ -289,7 +308,7 @@ export class RadioModal {
             </div>
           </div>
 
-          <div class="shop-section-title">🎵 Soundtrack Casinò Berò (${tracks.length} brani)</div>
+          <div class="shop-section-title">🎵 Soundtrack Casinò Berò (${tracks.length} brani${(gs.radioBlockedTracks?.length || 0) > 0 ? ` · ${gs.radioBlockedTracks.length} bloccati` : ''})</div>
           <div class="radio-list">
             ${tracks.map((st, idx) => renderStationCard(st, idx)).join('')}
           </div>
@@ -322,6 +341,7 @@ export class RadioModal {
       const res = this.gameState.buyRadio();
       if (res.ok) {
         this.sound.setRadioUnlocked(true);
+        this.sound.setMusicVolume(0.2);
         this.sound.selectRadioStation('bero_campione');
         this.render(false);
       }
@@ -377,6 +397,26 @@ export class RadioModal {
       this.sound.playClick();
       this.sound.toggleRadioBackground();
       this.render(true);
+    });
+
+    this.root.querySelectorAll('[data-action="toggle-block-track"]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        this.sound.playClick();
+        const blocked = this.gameState.toggleRadioTrackBlocked(id);
+        this.sound.setBlockedRadioTracks(this.gameState.radioBlockedTracks);
+        const st = RADIO_STATIONS.find((x) => x.id === id);
+        if (st) {
+          this.gameState.notify(
+            blocked
+              ? `🚫 «${st.name}» esclusa dall’autoplay (salvato sul tuo account).`
+              : `🔓 «${st.name}» riabilitata nell’autoplay.`,
+            'info'
+          );
+        }
+        this.render(true);
+      });
     });
 
     this.root.querySelectorAll('[data-action="pick-station"]').forEach((btn) => {

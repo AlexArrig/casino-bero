@@ -901,6 +901,10 @@ export class GameState {
     this.guide = saved ? this._sanitizeGuide(saved.guide) : createNewGuide();
     // ✉️ Posta del PC (v5.66.0): id delle mail già lette (conservati tra Prestigio e Ascensione).
     this.mailRead = Array.isArray(saved?.mailRead) ? saved.mailRead.filter((x) => typeof x === 'string').slice(-300) : [];
+    // 📻 Brani della Soundtrack bloccati in autoplay (salvati per account nel Cloud Save — v5.83.0).
+    this.radioBlockedTracks = Array.isArray(saved?.radioBlockedTracks)
+      ? [...new Set(saved.radioBlockedTracks.filter((x) => typeof x === 'string'))].slice(0, 200)
+      : [];
     this.lastMealStake =
       Number.isFinite(Number(saved?.lastMealStake)) && Number(saved?.lastMealStake) > 0
         ? Math.round(Number(saved.lastMealStake))
@@ -1203,6 +1207,7 @@ export class GameState {
       daily: this.daily,
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
+      radioBlockedTracks: [...(this.radioBlockedTracks || [])],
       lastMealStake: this.lastMealStake,
       maffucciCardLastUsedDay: this.maffucciCardLastUsedDay,
       familyFuelLastDay: this.familyFuelLastDay || 0,
@@ -2737,6 +2742,7 @@ export class GameState {
       daily: this.daily,
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
+      radioBlockedTracks: [...(this.radioBlockedTracks || [])],
       ascStats: {},
       prestigeStars: 0,
       money: startCash,
@@ -5197,6 +5203,7 @@ export class GameState {
       daily: this.daily,
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
+      radioBlockedTracks: [...(this.radioBlockedTracks || [])],
       patronTalents: [...(this.patronTalents || [])],
       patronBlessings: this.patronBlessings || 0,
       activePacts: [...(this.activePacts || [])],
@@ -6261,6 +6268,27 @@ export class GameState {
       'win'
     );
     return { ok: true };
+  }
+
+  isRadioTrackBlocked(trackId) {
+    return Boolean(trackId && Array.isArray(this.radioBlockedTracks) && this.radioBlockedTracks.includes(trackId));
+  }
+
+  toggleRadioTrackBlocked(trackId) {
+    if (!trackId || typeof trackId !== 'string') return false;
+    if (!Array.isArray(this.radioBlockedTracks)) this.radioBlockedTracks = [];
+    const idx = this.radioBlockedTracks.indexOf(trackId);
+    let blocked;
+    if (idx >= 0) {
+      this.radioBlockedTracks.splice(idx, 1);
+      blocked = false;
+    } else {
+      this.radioBlockedTracks.push(trackId);
+      blocked = true;
+    }
+    this._saveLocal();
+    this._emit('stateChange');
+    return blocked;
   }
 
   isAcHeaterActive() {

@@ -10,6 +10,7 @@ import {
 import { mountGameRecordsCard } from './GameRecordsHelper.js';
 import { rankBadgeHtml } from './GameRankBadge.js';
 import { fitGameSheet, registerGameSheet, recordsHeaderButton, royalSwitchButton } from './GameSheetFit.js';
+import { setBalanceDisplayHold, releaseBalanceDisplayHold } from './BalanceChip.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const SLOT_STAKE_KEY = 'casino_bero_slot_stake_v2';
@@ -40,6 +41,7 @@ export class SlotModal {
     this._spinTimeout = null;
     this._pendingRes = null;
     this._lastResult = null;
+    this._heldBigJp = null;
     this._viewMode = 'play';
   }
 
@@ -127,11 +129,18 @@ export class SlotModal {
     if (this._spinning && (this._pendingRes || this._pendingBatch)) {
       this._finishSpinNow(false);
     }
+    this._releaseBalanceHold();
     this._clearTimers();
     if (!this.isOpen) return;
     this.isOpen = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
+  }
+
+  _releaseBalanceHold() {
+    this._heldBigJp = null;
+    releaseBalanceDisplayHold();
+    this.callbacks.onBalanceHold?.(null);
   }
 
   _clearTimers() {
@@ -162,6 +171,7 @@ export class SlotModal {
       this._pendingBatch = null;
       this._spinning = false;
       this._batch = batch;
+      this._releaseBalanceHold();
       const anyTris = batch.results.some((r) => r.outcome === 'tris' || r.outcome === 'bigjackpot' || r.bigJackpot);
       const net = batch.totalPayout - batch.totalBet;
       if (anyTris) {
@@ -182,6 +192,7 @@ export class SlotModal {
     const res = this._pendingRes;
     this._pendingRes = null;
     this._spinning = false;
+    this._releaseBalanceHold();
     if (!res) return;
 
     this._reels = res.symbols.map((s) => s.label);
@@ -442,10 +453,11 @@ export class SlotModal {
   _bigJackpotHtml() {
     const gs = this.gameState;
     const jp = gs.getSlotBigJackpot();
+    const shownAmount = this._spinning && this._heldBigJp != null ? this._heldBigJp : jp.amount;
     const sub = jp.unlocked
       ? `💰💰💰 per vincerlo · intero con la puntata massima${jp.maxed ? ' · al massimo' : ''}`
       : `🔒 Si vince dal Rank ${MASTER_RANK} delle Slot · cresce con ogni giro a vuoto`;
-    return `<div class="slot-bigjp ${jp.unlocked ? '' : 'locked'}"><span>💰 BIG JACKPOT DELLA FRIGGITORA</span><strong data-ref="bigJpAmount">${formatNum(jp.amount)} €</strong><small>${sub}</small></div>`;
+    return `<div class="slot-bigjp ${jp.unlocked ? '' : 'locked'}"><span>💰 BIG JACKPOT DELLA FRIGGITORA</span><strong data-ref="bigJpAmount">${formatNum(shownAmount)} €</strong><small>${sub}</small></div>`;
   }
 
   _batchResultHtml() {
@@ -474,8 +486,16 @@ export class SlotModal {
     if (this._spinning) return;
     const bet = this._validStake();
     const n = this._machineCount(bet);
+    // Congela il saldo mostrato (solo puntata scalata, senza vincita) finché i rulli non si fermano!
+    const isGuideFree = this.gameState.isGuideStep?.('slot') && (this.gameState.guide?.freeSpins || 0) > 0;
+    const displayAfterBet = isGuideFree ? this.gameState.money : Math.max(0, this.gameState.money - bet * n);
+    this._heldBigJp = this.gameState.getSlotBigJackpot().amount;
+    setBalanceDisplayHold(displayAfterBet);
+    this.callbacks.onBalanceHold?.(displayAfterBet);
+
     const res = this.gameState.spinSlotBatch(bet, n, { advanced: this._advanced });
     if (!res.ok) {
+      this._releaseBalanceHold();
       if (res.message) this.gameState.notify(res.message, 'error');
       this.render();
       return;
@@ -505,6 +525,7 @@ export class SlotModal {
   }
 
   dispose() {
+    this._releaseBalanceHold();
     this._clearTimers();
     if (this.root && this.root.parentElement) {
       this.root.parentElement.removeChild(this.root);

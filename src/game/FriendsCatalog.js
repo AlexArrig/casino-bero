@@ -325,9 +325,9 @@ export const FRIENDS = [
     realName: 'Lelito',
     name: 'Lelito',
     icon: '🌿',
-    role: 'Cugino del Berò, occhi rossi e relax',
+    role: 'Cugino del Berò, pelato, occhi rossi e relax',
     trait: 'Rallentatore del Cugino: le azioni consumano il 25% di minuti in meno oggi (e con la fame chimica indizio gratis sui piatti!).',
-    look: { shirt: 0x15803d, pants: 0x1f2937, hair: 0x292524 },
+    look: { shirt: 0x15803d, pants: 0x1f2937, bald: true },
     trade: 'Oh cugi, questa mi è rimasta sul tavolino: facciamo cambio?',
     cards: { rare: ['🌿', 'Lelito sul Divano', 'Occhi rossi, pensieri lenti.'], legend: ['💨', 'Lelito, Cugino del Relax', 'Calma cugi, c’è sempre tempo.'] },
     scenes: [

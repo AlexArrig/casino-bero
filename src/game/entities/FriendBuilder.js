@@ -168,7 +168,7 @@ export function buildFriend(look = {}, seed = '') {
   headPivot.add(mouth);
 
   // Capelli: calotta + ciuffo, lunghi dietro e ai lati
-  if (!cap) {
+  if (!cap && !look.bald) {
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.158, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), hairM);
     top.scale.set(0.95, 1.05, 1.02);
     top.position.set(0, 0.16, -0.005);

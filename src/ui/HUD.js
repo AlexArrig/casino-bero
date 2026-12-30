@@ -25,6 +25,7 @@ export class HUD {
     this._mobileQuestMeta = { label: '', ready: false };
     this._radarCtx = null;
     this._pulseTimeout = null;
+    this._chipsHold = null;
     this._elements = {};
     this._lastGameState = null;
     this._achQueue = [];
@@ -315,6 +316,7 @@ export class HUD {
     if (!this._elements.gtaWaypoint) return;
     this._elements.gtaWaypoint.classList.toggle('hidden', !visible);
     this._elements.gtaWaypoint.classList.toggle('juve-waypoint', mode === 'tv');
+    this._elements.gtaWaypoint.classList.toggle('guide-waypoint', mode === 'guide');
     if (visible) {
       if (this._elements.gtaArrow) {
         this._elements.gtaArrow.style.transform = `rotate(${Math.round(angleDeg)}deg)`;
@@ -357,19 +359,23 @@ export class HUD {
     this._elements.staminaFill.classList.toggle('exhausted', Boolean(exhausted));
   }
 
+  _formatOnlineLabel(count) {
+    return count === 1 ? '🟢 Online (1)' : `👥 ${count} in Casa`;
+  }
+
   setOnlineCount(count, enabled = true) {
     const el = this._elements.onlineBadge;
     if (!el) return;
     this._onlineCount = count;
     this._onlineEnabled = Boolean(enabled);
+    if (count > 0) {
+      el.textContent = this._formatOnlineLabel(count);
+    }
     const show =
       this._onlineEnabled &&
       count > 0 &&
       this._lastGameState?.mode === GameMode.PLAYING;
     el.classList.toggle('hidden', !show);
-    if (show) {
-      el.textContent = count === 1 ? '🟢 Online (1)' : `👥 ${count} in Casa`;
-    }
     if (this._elements.emoteToggleBtn) {
       const showEmote = this._onlineEnabled && this._lastGameState?.mode === GameMode.PLAYING;
       this._elements.emoteToggleBtn.classList.toggle('hidden', !showEmote);
@@ -377,7 +383,7 @@ export class HUD {
     }
   }
 
-  updateRadar(playerPos, camForward, gameState, dadPos = null, remotePlayers = []) {
+  updateRadar(playerPos, camForward, gameState, dadPos = null, remotePlayers = [], guideTarget = null) {
     if (!this._radarEnabled || !this._radarCtx || gameState.mode !== GameMode.PLAYING) return;
     const ctx = this._radarCtx;
     const size = 128;
@@ -485,6 +491,13 @@ export class HUD {
       for (const rp of remotePlayers) {
         drawDot(rp.x, rp.z, rp.ascension > 0 ? '#38e8ff' : '#2ed573', 4.0);
       }
+    }
+
+    // Waypoint del tutorial (pallino pulsante oro/ciano come quello del Babbo/Juve!)
+    if (guideTarget && Number.isFinite(guideTarget.x) && Number.isFinite(guideTarget.z)) {
+      const pulse = 5.0 + Math.sin(performance.now() * 0.014) * 2.0;
+      drawDot(guideTarget.x, guideTarget.z, '#38e8ff', pulse);
+      drawDot(guideTarget.x, guideTarget.z, '#fde047', Math.max(2.2, pulse * 0.5));
     }
 
     // Freccia centrale del giocatore (punta sempre verso l'alto)
@@ -1102,7 +1115,9 @@ export class HUD {
     }
 
     if (this._elements.onlineBadge) {
-      const showOnline = isPlaying && Boolean(this._onlineEnabled) && (this._onlineCount || 0) > 0;
+      const cnt = this._onlineCount || 0;
+      if (cnt > 0) this._elements.onlineBadge.textContent = this._formatOnlineLabel(cnt);
+      const showOnline = isPlaying && Boolean(this._onlineEnabled) && cnt > 0;
       this._elements.onlineBadge.classList.toggle('hidden', !showOnline);
     }
     if (this._elements.emoteToggleBtn) {
@@ -1144,9 +1159,28 @@ export class HUD {
     }
   }
 
+  setChipsHold(amount) {
+    this._chipsHold = Number.isFinite(Number(amount)) ? Math.max(0, Math.round(Number(amount))) : null;
+    if (this._chipsHold !== null && this._elements.chips) {
+      this._elements.chips.textContent = `${formatNum(this._chipsHold)} €`;
+    }
+  }
+
+  releaseChipsHold() {
+    if (this._chipsHold === null) return;
+    this._chipsHold = null;
+    if (this._lastGameState) {
+      this.setChips(this._lastGameState.money);
+    }
+  }
+
   setChips(amount) {
     const el = this._elements.chips;
     if (!el) return;
+    if (this._chipsHold !== null) {
+      el.textContent = `${formatNum(this._chipsHold)} €`;
+      return;
+    }
     el.textContent = `${formatNum(amount)} €`;
     el.classList.remove('pulse');
     void el.offsetWidth;

@@ -13,6 +13,26 @@ import { formatNum } from '../game/utils/MoneyFormat.js';
 const SHEET_SELECTOR = '.modal-sheet.game-sheet, .modal-sheet[data-balance]';
 let getMoney = () => 0;
 let lastShown = null;
+let heldMoney = null;
+
+function displayedMoney() {
+  return heldMoney !== null ? heldMoney : getMoney();
+}
+
+/** Congela il saldo mostrato durante animazioni (es. rulli della Slot) per non spoilerare il risultato. */
+export function setBalanceDisplayHold(amount) {
+  heldMoney = Number.isFinite(Number(amount)) ? Math.max(0, Math.round(Number(amount))) : null;
+  anim = null;
+  const val = displayedMoney();
+  lastShown = val;
+  setValues(`${formatNum(val)} €`);
+}
+
+export function releaseBalanceDisplayHold() {
+  if (heldMoney === null) return;
+  heldMoney = null;
+  refreshBalanceChips();
+}
 
 function chipHtml(money) {
   return `<span class="gb-label">💶 Saldo</span><span class="gb-value">${formatNum(money)} €</span>`;
@@ -25,7 +45,7 @@ function attach(sheet) {
   const chip = document.createElement('div');
   chip.className = 'game-balance-chip';
   chip.title = 'Saldo attuale';
-  chip.innerHTML = chipHtml(getMoney());
+  chip.innerHTML = chipHtml(displayedMoney());
   const actions = header.querySelector('.modal-header-actions');
   if (actions) {
     actions.prepend(chip);
@@ -77,7 +97,7 @@ function runCount() {
 
 /** Riscrive tutti i riquadri del saldo aperti. */
 export function refreshBalanceChips() {
-  const money = getMoney();
+  const money = displayedMoney();
   const values = document.querySelectorAll('.game-balance-chip .gb-value');
   if (!values.length) {
     lastShown = money;
