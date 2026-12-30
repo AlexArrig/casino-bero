@@ -8868,3 +8868,10 @@ svg.gta-arrow {
 .epoch-rule { line-height: 1.4; }
 .epoch-rewards { color: #a7f3d0; font-size: 0.92em; }
 .epoch-next { opacity: 0.85; font-size: 0.92em; border-top: 1px dashed rgba(255,255,255,0.18); padding-top: 6px; line-height: 1.4; }
+
+/* Costellazione del Patron (v5.98.0) */
+.constellation-pair { display: flex; align-items: stretch; gap: 6px; }
+.constellation-star { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); }
+.constellation-star.on { border-color: #facc15; box-shadow: 0 0 10px rgba(250,204,21,0.35); }
+.constellation-star.off { opacity: 0.55; }
+.constellation-or { align-self: center; font-weight: 700; opacity: 0.7; }

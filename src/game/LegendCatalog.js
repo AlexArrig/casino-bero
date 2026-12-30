@@ -23,6 +23,16 @@ export const LEGEND_MIN_ASCENSION = 2; // v5.81.0: sbloccata già dal grado 🔱
 export const RELIC_MAX_LEVEL = 5;
 export const RELIC_REROLL_COST = 1;
 export const RELIC_UPGRADE_COST = 2;
+// v5.98.0 (Fase 4): dal grado VI le Reliquie comuni salgono fino al Lv.10 (i livelli oltre il 5 valgono metà e costano 3 🪙).
+export const RELIC_LATE_MIN_ASCENSION = 6;
+export const RELIC_LATE_MAX_LEVEL = 10;
+export const RELIC_LATE_UPGRADE_COST = 3;
+export function relicMaxLevel(ascensionLevel = 0) {
+  return (ascensionLevel || 0) >= RELIC_LATE_MIN_ASCENSION ? RELIC_LATE_MAX_LEVEL : RELIC_MAX_LEVEL;
+}
+export function relicUpgradeCost(level = 1) {
+  return level >= RELIC_MAX_LEVEL ? RELIC_LATE_UPGRADE_COST : RELIC_UPGRADE_COST;
+}
 
 export const LEGEND_EFFECT_LABELS = {
   dish: (v) => `${v > 0 ? '+' : ''}${v}% vincite sui piatti`,
@@ -38,6 +48,7 @@ export const LEGEND_EFFECT_LABELS = {
   morale: (v) => `${v > 0 ? '+' : ''}${v}% morale ogni mattina`,
   ascPts: (v) => `${v > 0 ? '+' : ''}${v} 🪙 a ogni Ascensione`,
   actPts: (v) => `${v > 0 ? '+' : ''}${v} 🪙 a fine Atto`,
+  dudu: (v) => `${v > 0 ? '+' : ''}${v}% piante dei Dudu`,
 };
 
 /** Effetti per livello delle Reliquie comuni. */
@@ -75,12 +86,29 @@ export const EDICTS = [
   { id: 'edict_challenge', icon: '💀', name: 'Editto della Sfida', effects: { actPts: 3, dish: -20, rankXp: -20 } },
 ];
 
+/**
+ * Reliquie Mitiche (v5.98.0): una per Epoca, arrivano da sole quando chiudi il grado di quell'Epoca
+ * (VI Mare, VII Dudu, VIII Friggitora, IX Polpo, X Re). Livello unico, come le Leggendarie.
+ */
+export const MYTHIC_RELICS = [
+  { id: 'myth_shell', icon: '🐚', name: 'Conchiglia della Darsena', epoch: 6, effects: { storyDays: -10, morale: 10 } },
+  { id: 'myth_seed', icon: '🌱', name: 'Seme del Primo Dudu', epoch: 7, effects: { dudu: 20, bossCalm: 15 } },
+  { id: 'myth_flame', icon: '🔥', name: 'Fiamma della Friggitora', epoch: 8, effects: { dish: 40 } },
+  { id: 'myth_tentacle', icon: '🐙', name: 'Tentacolo d’Oro', epoch: 9, effects: { ascPts: 2, crazy: 1 } },
+  { id: 'myth_sceptre', icon: '🔱', name: 'Scettro del Re della Serra', epoch: 10, effects: { chapter: 80, passiveCap: 30 } },
+];
+
 export function getRelicById(id) {
-  return RELICS.find((r) => r.id === id) || LEGENDARY_RELICS.find((r) => r.id === id) || null;
+  return RELICS.find((r) => r.id === id) || LEGENDARY_RELICS.find((r) => r.id === id) || MYTHIC_RELICS.find((r) => r.id === id) || null;
 }
 
+export function isMythicRelic(id) {
+  return MYTHIC_RELICS.some((r) => r.id === id);
+}
+
+/** Reliquie a livello unico (Leggendarie e Mitiche): non si potenziano. */
 export function isLegendaryRelic(id) {
-  return LEGENDARY_RELICS.some((r) => r.id === id);
+  return LEGENDARY_RELICS.some((r) => r.id === id) || isMythicRelic(id);
 }
 
 export function getEdictById(id) {
@@ -93,7 +121,10 @@ export function relicEffects(id, level = 1) {
   if (!r) return {};
   if (r.effects) return { ...r.effects };
   const out = {};
-  for (const [k, v] of Object.entries(r.perLevel)) out[k] = v * Math.max(1, level);
+  // v5.98.0: i livelli oltre il 5 valgono metà.
+  const lv = Math.max(1, level);
+  const eff = Math.min(lv, RELIC_MAX_LEVEL) + Math.max(0, lv - RELIC_MAX_LEVEL) * 0.5;
+  for (const [k, v] of Object.entries(r.perLevel)) out[k] = Math.round(v * eff);
   return out;
 }
 
@@ -126,12 +157,12 @@ function shuffle(list, random) {
  * Le 3 Reliquie da proporre. Le comuni al livello massimo non escono; le Leggendarie
  * (legendary = true) escono solo una volta ciascuna, poi si torna alle comuni.
  */
-export function rollRelicOptions(owned = {}, { legendary = false, count = 3, random = Math.random } = {}) {
+export function rollRelicOptions(owned = {}, { legendary = false, count = 3, random = Math.random, maxLevel = RELIC_MAX_LEVEL } = {}) {
   if (legendary) {
     const free = LEGENDARY_RELICS.filter((r) => !owned[r.id]);
     if (free.length) return shuffle(free, random).slice(0, count).map((r) => r.id);
   }
-  let pool = RELICS.filter((r) => (owned[r.id] || 0) < RELIC_MAX_LEVEL);
+  let pool = RELICS.filter((r) => (owned[r.id] || 0) < maxLevel);
   if (!pool.length) pool = RELICS;
   return shuffle(pool, random).slice(0, count).map((r) => r.id);
 }

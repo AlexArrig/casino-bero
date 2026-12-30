@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.97.0';
+export const APP_VERSION = '5.98.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.97.0',
+    version: '5.98.0',
     tag: 'ATTUALE',
+    title: '✨ Costellazione, Reliquie Mitiche e Gran Maestro',
+    changes: [
+      '✨ Costellazione del Patron dal grado 🔱 VI: 4 coppie di stelle (Tavola o Sala Giochi, Serra o Amici, Storia o Fortuna, Tempo o Tesoro). Ne accendi una per coppia con i 🪙 e puoi girarla sull’altra gratis una volta a grado.',
+      '🌌 Dal grado VI le Reliquie comuni salgono fino al Lv.10: i livelli oltre il 5 valgono metà e costano 3 🪙.',
+      '🐚 Reliquie Mitiche: una per Epoca (Conchiglia della Darsena, Seme del Primo Dudu, Fiamma della Friggitora, Tentacolo d’Oro, Scettro del Re della Serra), arrivano da sole quando chiudi il grado. Chi è già oltre le riceve subito.',
+      '🎖️ Gran Maestro: ai rank 15, 20, 25 e 30 di ogni gioco un premio (titolo, +1% bonus permanente, Gioco automatico fino a 100 partite, +2 🪙 e corona d’oro). Le quote non cambiano; i rank già raggiunti danno subito i loro premi.',
+      '🌿 Nuovo effetto “piante dei Dudu” per la Mitica dei Dudu e la Stella della Serra (non alza la quota della settimana).',
+    ],
+  },
+  {
+    version: '5.97.0',
     title: '🎲 Prove a rotazione e Mega-Acquisti nuovi',
     changes: [
       '🎲 Dal grado 🔱 VI le Prove del Patron cambiano a ogni Ascensione: la Cucina e la Versilia restano, le altre due vengono pescate da un elenco di 16 (Amici, Carte, Quiz, Schedina, Curva, Ranked, Gran Maestro, Serie 🔥, Crazy Time, IP, Polpo, Casa, Consiglio, Console, Bella Vita, Record).',

@@ -6,6 +6,8 @@ import {
   HOUSE_THEMES,
   legacyAscension,
   PATRON_BLESSING,
+  CONSTELLATION,
+  CONSTELLATION_MIN_ASCENSION,
   PATRON_MEGA_ITEMS,
   PATRON_TALENT_BRANCHES,
   PATRON_TALENTS,
@@ -14,6 +16,7 @@ import {
 } from '../game/AscensionCatalog.js';
 import { DISH_CATALOG } from '../game/data/menuCatalog.js';
 import { legendChoiceHtml, legendCollectionHtml } from './LegendPanel.js';
+import { describeEffects } from '../game/LegendCatalog.js';
 import { STORY_ACTS } from '../game/StoryCatalog.js';
 import {
   getNextCalendarHighlight,
@@ -699,6 +702,31 @@ export class ProgressionModal {
         </div>
       `;
 
+      // v5.98.0: Costellazione del Patron (dal VI), 4 coppie di stelle che si escludono.
+      const cst = gs.constellation || { lit: {} };
+      const canSwap = gs.canSwapConstellation?.();
+      const constellationHtml = `
+        <div class="shop-section-title" style="margin-top:10px">✨ Costellazione del Patron ${curAsc >= CONSTELLATION_MIN_ASCENSION ? `<span class="shop-bonus">${Object.keys(cst.lit).length}/${CONSTELLATION.length}</span>` : ''}</div>
+        ${
+          curAsc < CONSTELLATION_MIN_ASCENSION
+            ? `<div class="morning-subcard">🔒 Si apre al grado 🔱 ${toRoman(CONSTELLATION_MIN_ASCENSION)}: coppie di stelle in cui ne scegli una sola.</div>`
+            : `<div class="morning-subcard"><small>Per ogni coppia accendi una stella sola pagando i suoi 🪙 una volta. Puoi girare una coppia sull’altra stella gratis una volta a grado${canSwap ? ' (ce l’hai ancora in questo grado)' : ' (già usato in questo grado)'}.</small></div>
+               <div class="shop-list">${CONSTELLATION.map((p) => {
+                 const lit = cst.lit[p.id];
+                 return `<div class="shop-card constellation-pair">${p.sides
+                   .map((s) => {
+                     const on = lit === s.id;
+                     const btn = on
+                       ? '<span class="shop-bonus">✨ Accesa</span>'
+                       : lit
+                         ? `<button type="button" class="btn-secondary" data-action="constellation" data-pair="${p.id}" data-side="${s.id}" ${canSwap ? '' : 'disabled'}>🔄 Gira</button>`
+                         : `<button type="button" class="shop-buy-btn trophy" data-action="constellation" data-pair="${p.id}" data-side="${s.id}" ${(gs.patronPoints || 0) >= p.cost ? '' : 'disabled'}>${p.cost} 🪙</button>`;
+                     return `<div class="constellation-star ${on ? 'on' : lit ? 'off' : ''}"><div class="shop-card-title">${s.icon} ${s.name}</div><div class="shop-card-desc">${describeEffects(s.effects).join(' · ')}</div>${btn}</div>`;
+                   })
+                   .join('<span class="constellation-or">o</span>')}</div>`;
+               }).join('')}</div>`
+        }`;
+
       // v5.74.0: Ascensione in tre schede (🌳 Talenti, ⚔️ Prove, 🏛️ Temi) sotto lo stato del Grado.
       const aSub = this._ascSub || 'talents';
       const ascTabs = `
@@ -715,7 +743,7 @@ export class ProgressionModal {
             : `<div class="shop-list">${megaHtml}</div>`
           : aSub === 'themes'
             ? `<div class="shop-list">${themesHtml}</div>`
-            : `${talentsByBranchHtml}${blessingHtml}${legendCollectionHtml(gs)}`;
+            : `${talentsByBranchHtml}${constellationHtml}${blessingHtml}${legendCollectionHtml(gs)}`;
       // Epoche (v5.96.0): regola e premi del grado, e il grado dopo.
       const epochLine = (e) => e.rules.map((id) => `${EPOCH_RULES[id].icon} <strong>${EPOCH_RULES[id].name}:</strong> ${EPOCH_RULES[id].text}`).join('<br/>');
       const curEpoch = getEpochFor(curAsc);
@@ -928,6 +956,11 @@ export class ProgressionModal {
         }
         if (action === 'buy-talent') {
           this.gameState.buyPatronTalent(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'constellation') {
+          this.gameState.setConstellationStar(btn.dataset.pair, btn.dataset.side);
           this.render();
           return;
         }

@@ -150,7 +150,7 @@ export class AutoPlay {
           : 'Il gioco riparte da solo con la puntata scelta.'
       } Ogni partita costa i suoi minuti come sempre.</div>
       <div class="ap-label">Quante partite</div>
-      <div class="stake-row">${ROUNDS.map((n) => chip('rounds', n, n, p.rounds === n)).join('')}</div>
+      <div class="stake-row">${(this.gameState.getGrandMasterTier?.(game.id) >= 3 ? [...ROUNDS, 100] : ROUNDS).map((n) => chip('rounds', n, n === 100 ? '100 🎖️' : n, p.rounds === n)).join('')}</div>
       <div class="ap-label">Fermati se perdo</div>
       <div class="stake-row">${LOSS.map((n) => chip('loss', n, n ? `${n}× puntata` : 'Mai', p.loss === n)).join('')}</div>
       ${

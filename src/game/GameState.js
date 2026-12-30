@@ -7,6 +7,10 @@ import { playKingBankRound as playKingBankRoundEngine, kingBankPayout, dealGuest
 import {
   LEGEND_MIN_ASCENSION,
   RELIC_MAX_LEVEL,
+  RELIC_LATE_MAX_LEVEL,
+  MYTHIC_RELICS,
+  relicMaxLevel,
+  relicUpgradeCost,
   RELIC_REROLL_COST,
   RELIC_UPGRADE_COST,
   getRelicById,
@@ -38,6 +42,7 @@ import {
   RANKED_GAMES,
   RANK_XP_BOOST,
   maxGameRank,
+  GRAND_MASTER,
   minigameWinMultiplier,
   ROYAL_STAKE_MULT,
   PALLET_TOWER,
@@ -134,6 +139,9 @@ import {
   getPatronTalentById,
   PATRON_BLESSING,
   PATRON_TALENTS,
+  CONSTELLATION,
+  CONSTELLATION_MIN_ASCENSION,
+  getConstellationPair,
   getPolpoPactById,
   toRoman,
 } from './AscensionCatalog.js';
@@ -1023,6 +1031,13 @@ export class GameState {
     this.patronPoints = Math.max(0, Math.round(Number(saved?.patronPoints) || 0));
     this.patronTalents = Array.isArray(saved?.patronTalents) ? [...new Set(saved.patronTalents)] : [];
     this.patronBlessings = Math.max(0, Math.round(Number(saved?.patronBlessings) || 0));
+    // v5.98.0: Costellazione del Patron { lit: {coppia: lato}, changedAsc } e Gran Maestro { gioco: premi presi }.
+    this.constellation = this._sanitizeConstellation(saved?.constellation);
+    this.grandMaster = {};
+    for (const [k, v] of Object.entries(saved?.grandMaster || {})) {
+      const n = Math.max(0, Math.min(GRAND_MASTER.ranks.length, Math.floor(Number(v) || 0)));
+      if (n && RANKED_GAMES.some((g) => g.key === k)) this.grandMaster[k] = n;
+    }
     this.activePacts = Array.isArray(saved?.activePacts)
       ? [...new Set(saved.activePacts.filter((id) => Boolean(getPolpoPactById(id))))]
       : [];
@@ -1244,6 +1259,8 @@ export class GameState {
     if (!this.jeep?.owned && (this.bills?.jeepDue || 0) > 0) this.bills.jeepDue = 0;
     this._migrateEconomy(saved);
     this._ensureLegendWelcome();
+    this._ensureMythicRelics();
+    this._syncGrandMaster();
     this._syncFriendCards?.(); // v5.72.0: carte degli amici già al Lv.3/5
     this.dailyQuestSweep?.();
     // Controllo missione bolletta anche all'avvio e dopo un salvataggio dal cloud.
@@ -1354,6 +1371,8 @@ export class GameState {
       patronPoints: this.patronPoints,
       patronTalents: this.patronTalents,
       patronBlessings: this.patronBlessings,
+      constellation: this.constellation,
+      grandMaster: this.grandMaster,
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -2223,7 +2242,8 @@ export class GameState {
       (this.hasKingBed?.() ? KING_BED.bonusPct : 0) +
       (this.getFriendsPassiveBonus?.() || 0) +
       this.getCardBonus('passive') +
-      this.getPatronBlessingBonus().passivePct
+      this.getPatronBlessingBonus().passivePct +
+      this.getGrandMasterPassivePct()
     ); // Carte complete (v5.70.0) · Letto King +5% (v5.59.0) · Benedizione del Patron (v5.81.0) fuori dal tetto
   }
 
@@ -2409,6 +2429,7 @@ export class GameState {
         'win'
       );
       this._emit('confetti');
+      this._syncGrandMaster();
     }
   }
 
@@ -2507,7 +2528,7 @@ export class GameState {
     if (!raw || typeof raw !== 'object') return out;
     for (const [id, lv] of Object.entries(raw.relics || {})) {
       if (!getRelicById(id)) continue;
-      const max = isLegendaryRelic(id) ? 1 : RELIC_MAX_LEVEL;
+      const max = isLegendaryRelic(id) ? 1 : RELIC_LATE_MAX_LEVEL;
       out.relics[id] = Math.max(1, Math.min(max, Math.round(Number(lv) || 1)));
     }
     out.edict = getEdictById(raw.edict) ? raw.edict : null;
@@ -2543,13 +2564,14 @@ export class GameState {
     for (const [id, lv] of Object.entries(L.relics)) sum += relicEffects(id, lv)[type] || 0;
     const ed = L.edict ? getEdictById(L.edict) : null;
     if (ed) sum += ed.effects[type] || 0;
+    sum += this.getConstellationEffects()[type] || 0; // Costellazione del Patron (v5.98.0)
     return sum;
   }
 
   /** Tutti gli effetti attivi della Leggenda, per la UI. */
   getLegendTotals() {
     const out = {};
-    for (const k of ['dish', 'chapter', 'storyDays', 'rankXp', 'npcXp', 'bossCalm', 'startCash', 'crazy', 'juve', 'passiveCap', 'morale', 'ascPts', 'actPts']) {
+    for (const k of ['dish', 'chapter', 'storyDays', 'rankXp', 'npcXp', 'bossCalm', 'startCash', 'crazy', 'juve', 'passiveCap', 'morale', 'ascPts', 'actPts', 'dudu']) {
       const v = this.getLegendBonus(k);
       if (v) out[k] = v;
     }
@@ -2566,7 +2588,7 @@ export class GameState {
     const carried = L.pending?.relicLeft || 0;
     const legendaryLeft = (L.pending?.legendaryLeft || 0) + (legendary ? 1 : 0);
     next.pending = {
-      relicOptions: rollRelicOptions(next.relics, { legendary: legendaryLeft > 0 }),
+      relicOptions: rollRelicOptions(next.relics, { legendary: legendaryLeft > 0, maxLevel: relicMaxLevel(forAscension || this.ascensionLevel || 0) }),
       // 5 Prestigi per grado: 2 Reliquie a Prestigio (prima 1 su 10 Prestigi).
       relicLeft: 2 + carried,
       legendaryLeft,
@@ -2600,7 +2622,7 @@ export class GameState {
     const retro = this.getLegendRetroactiveRelics();
     const legendaryLeft = retro.legendary + (L.pending?.legendaryLeft || 0);
     L.pending = {
-      relicOptions: rollRelicOptions(L.relics, { legendary: legendaryLeft > 0 }),
+      relicOptions: rollRelicOptions(L.relics, { legendary: legendaryLeft > 0, maxLevel: this.getRelicMaxLevel() }),
       relicLeft: retro.total + (L.pending?.relicLeft || 0),
       legendaryLeft,
       legendary: legendaryLeft > 0,
@@ -2636,7 +2658,9 @@ export class GameState {
       level,
       legendary: isLegendaryRelic(id),
       effects: relicEffects(id, level),
-      canUpgrade: !isLegendaryRelic(id) && level < RELIC_MAX_LEVEL,
+      canUpgrade: !isLegendaryRelic(id) && level < this.getRelicMaxLevel(),
+      upgradeCost: relicUpgradeCost(level),
+      maxLevel: isLegendaryRelic(id) ? 1 : this.getRelicMaxLevel(),
     }));
     return {
       unlocked: this.isLegendUnlocked(),
@@ -2659,7 +2683,7 @@ export class GameState {
     }
     const relic = getRelicById(id);
     const before = L.relics[id] || 0;
-    const max = isLegendaryRelic(id) ? 1 : RELIC_MAX_LEVEL;
+    const max = isLegendaryRelic(id) ? 1 : this.getRelicMaxLevel();
     // v5.94.0: una Reliquia già al massimo non va persa, diventa un Punto Patron
     const overflow = before >= max;
     if (overflow) this.patronPoints = (this.patronPoints || 0) + 1;
@@ -2668,7 +2692,7 @@ export class GameState {
     if ((p.legendaryLeft || 0) > 0) p.legendaryLeft -= 1;
     p.legendaryLeft = Math.min(p.legendaryLeft || 0, p.relicLeft);
     p.legendary = p.legendaryLeft > 0;
-    p.relicOptions = p.relicLeft > 0 ? rollRelicOptions(L.relics, { legendary: p.legendary }) : [];
+    p.relicOptions = p.relicLeft > 0 ? rollRelicOptions(L.relics, { legendary: p.legendary, maxLevel: this.getRelicMaxLevel() }) : [];
     this._closeLegendPendingIfDone();
     this._saveLocal();
     this._emit('sound', 'jackpot');
@@ -2737,7 +2761,7 @@ export class GameState {
       return { ok: false, message: 'Punti Patron insufficienti.' };
     }
     this.patronPoints -= RELIC_REROLL_COST;
-    p.relicOptions = rollRelicOptions(L.relics, { legendary: p.legendary });
+    p.relicOptions = rollRelicOptions(L.relics, { legendary: p.legendary, maxLevel: this.getRelicMaxLevel() });
     this._saveLocal();
     this._emit('sound', 'click');
     this._emit('stateChange');
@@ -2748,14 +2772,15 @@ export class GameState {
     const L = this._legendState();
     const lv = L.relics[id] || 0;
     const relic = getRelicById(id);
-    if (!this.isLegendUnlocked() || !relic || !lv || isLegendaryRelic(id) || lv >= RELIC_MAX_LEVEL) {
+    if (!this.isLegendUnlocked() || !relic || !lv || isLegendaryRelic(id) || lv >= this.getRelicMaxLevel()) {
       return { ok: false, message: 'Reliquia non potenziabile.' };
     }
-    if ((this.patronPoints || 0) < RELIC_UPGRADE_COST) {
-      this.notify(`Servono ${RELIC_UPGRADE_COST} 🪙 Punti Patron per potenziare ${relic.name}!`, 'error');
+    const cost = relicUpgradeCost(lv);
+    if ((this.patronPoints || 0) < cost) {
+      this.notify(`Servono ${cost} 🪙 Punti Patron per potenziare ${relic.name}!`, 'error');
       return { ok: false, message: 'Punti Patron insufficienti.' };
     }
-    this.patronPoints -= RELIC_UPGRADE_COST;
+    this.patronPoints -= cost;
     L.relics[id] = lv + 1;
     this._saveLocal();
     this._emit('sound', 'jackpot');
@@ -2763,6 +2788,129 @@ export class GameState {
     this.notify(`${relic.icon} ${relic.name} potenziata al livello ${lv + 1}!`, 'win');
     this._checkAchievements();
     return { ok: true };
+  }
+
+  /** Livello massimo delle Reliquie comuni: 5, dal grado VI 10 (v5.98.0). */
+  getRelicMaxLevel() {
+    return relicMaxLevel(this.ascensionLevel || 0);
+  }
+
+  /** Reliquie Mitiche (v5.98.0): una per Epoca, data quando ne chiudi il grado. */
+  _ensureMythicRelics() {
+    if (!this.isLegendUnlocked()) return;
+    const L = this._legendState();
+    const got = [];
+    for (const m of MYTHIC_RELICS) {
+      if ((this.ascensionLevel || 0) > m.epoch && !L.relics[m.id]) {
+        L.relics[m.id] = 1;
+        got.push(m);
+      }
+    }
+    if (!got.length) return;
+    this._saveLocal?.();
+    this._emit('stateChange');
+    this.notify(`🌌 Reliquia Mitica: ${got.map((m) => `${m.icon} ${m.name}`).join(', ')}! La trovi nella Leggenda del Patron.`, 'win');
+  }
+
+  // --- Costellazione del Patron (v5.98.0) ---------------------------------------
+  _sanitizeConstellation(raw) {
+    const out = { lit: {}, changedAsc: -1 };
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [pid, side] of Object.entries(raw.lit || {})) {
+      const p = getConstellationPair(pid);
+      if (p && p.sides.some((s) => s.id === side)) out.lit[pid] = side;
+    }
+    out.changedAsc = Math.floor(Number(raw.changedAsc ?? -1));
+    return out;
+  }
+
+  isConstellationOpen() {
+    return (this.ascensionLevel || 0) >= CONSTELLATION_MIN_ASCENSION;
+  }
+
+  getConstellationEffects() {
+    const out = {};
+    if (!this.isConstellationOpen() || !this.constellation) return out;
+    for (const [pid, sideId] of Object.entries(this.constellation.lit || {})) {
+      const side = getConstellationPair(pid)?.sides.find((s) => s.id === sideId);
+      for (const [k, v] of Object.entries(side?.effects || {})) out[k] = (out[k] || 0) + v;
+    }
+    return out;
+  }
+
+  /** Cambio di lato gratis una volta a grado. */
+  canSwapConstellation() {
+    return this.isConstellationOpen() && this.constellation.changedAsc !== (this.ascensionLevel || 0);
+  }
+
+  /** Accende una coppia (paga i 🪙) o, se è già accesa, cambia lato (una volta a grado). */
+  setConstellationStar(pairId, sideId) {
+    const p = getConstellationPair(pairId);
+    const side = p?.sides.find((s) => s.id === sideId);
+    if (!this.isConstellationOpen() || !side) return { ok: false };
+    const c = this.constellation;
+    const cur = c.lit[pairId];
+    if (cur === sideId) return { ok: false };
+    if (!cur) {
+      if ((this.patronPoints || 0) < p.cost) {
+        this.notify(`Servono ${p.cost} 🪙 Punti Patron per accendere questa coppia di stelle.`, 'error');
+        return { ok: false };
+      }
+      this.patronPoints -= p.cost;
+    } else {
+      if (!this.canSwapConstellation()) {
+        this.notify('Le stelle si possono girare una volta a grado: riprova dopo la prossima Ascensione.', 'error');
+        return { ok: false };
+      }
+      c.changedAsc = this.ascensionLevel || 0;
+    }
+    c.lit[pairId] = sideId;
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('stateChange');
+    this.notify(`✨ ${side.icon} ${side.name} accesa nella Costellazione del Patron!`, 'win');
+    return { ok: true };
+  }
+
+  // --- Gran Maestro (v5.98.0) ---------------------------------------------------
+  /** Quanti premi Gran Maestro ha preso un gioco (0–4). */
+  getGrandMasterTier(key) {
+    return this.grandMaster?.[key] || 0;
+  }
+
+  getGrandMasterPassivePct() {
+    const n = Object.values(this.grandMaster || {}).filter((t) => t >= 2).length;
+    return n * GRAND_MASTER.passivePct;
+  }
+
+  /** Il prossimo premio Gran Maestro di un gioco, per il riquadro del Rank. */
+  getGrandMasterNext(key) {
+    const t = this.getGrandMasterTier(key);
+    const rank = GRAND_MASTER.ranks[t];
+    if (rank == null) return null;
+    const text = [`titolo «Gran Maestro»`, `+${GRAND_MASTER.passivePct}% bonus permanente`, `Gioco automatico fino a ${GRAND_MASTER.autoRounds} partite`, `+${GRAND_MASTER.points} 🪙 e corona d'oro`][t];
+    return { rank, text };
+  }
+
+  /** Dà i premi Gran Maestro dei rank raggiunti (anche quelli arretrati). */
+  _syncGrandMaster() {
+    if (!this.grandMaster || typeof this.grandMaster !== 'object') this.grandMaster = {};
+    const got = [];
+    for (const g of RANKED_GAMES) {
+      const rank = this.getGameRank(g.key);
+      let t = this.grandMaster[g.key] || 0;
+      while (t < GRAND_MASTER.ranks.length && rank >= GRAND_MASTER.ranks[t]) {
+        if (t === 0 && !this.vipTitles.includes(`gm_${g.key}`)) this.vipTitles.push(`gm_${g.key}`);
+        if (t === 3) this.patronPoints = (this.patronPoints || 0) + GRAND_MASTER.points;
+        t += 1;
+        got.push(`${g.icon} ${g.name} (rank ${GRAND_MASTER.ranks[t - 1]})`);
+      }
+      if (t) this.grandMaster[g.key] = t;
+    }
+    if (!got.length) return;
+    this._saveLocal?.();
+    this._emit('stateChange');
+    this.notify(`🎖️ Gran Maestro: ${got.join(', ')}! Premi nel riquadro del Rank.`, 'win');
   }
 
   hasPatronTalent(id) {
@@ -2824,11 +2972,13 @@ export class GameState {
     if (PATRON_TALENTS.some((t) => !this.hasPatronTalent(t.id) && t.cost <= pts)) return true;
     if (this.isLegendUnlocked?.() && pts >= RELIC_UPGRADE_COST) {
       const relics = this._legendState().relics || {};
-      if (Object.entries(relics).some(([id, lv]) => lv > 0 && lv < RELIC_MAX_LEVEL && !isLegendaryRelic(id))) {
+      const maxLv = this.getRelicMaxLevel();
+      if (Object.entries(relics).some(([id, lv]) => lv > 0 && lv < maxLv && !isLegendaryRelic(id) && pts >= relicUpgradeCost(lv))) {
         return true;
       }
     }
     if (this.hasAscension(1) && pts >= this.getPatronBlessingCost()) return true;
+    if (this.isConstellationOpen() && CONSTELLATION.some((p) => !this.constellation.lit[p.id] && pts >= p.cost)) return true;
     return false;
   }
 
@@ -2977,6 +3127,8 @@ export class GameState {
       patronPoints: (this.patronPoints || 0) + earnedPoints,
       patronTalents: [...(this.patronTalents || [])],
       patronBlessings: this.patronBlessings || 0,
+      constellation: this.constellation,
+      grandMaster: this.grandMaster,
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -3031,6 +3183,7 @@ export class GameState {
     this._checkAchievements();
     this._notifyLegendPending();
     this._announceNewCardSets(cardTotalBefore);
+    this._ensureMythicRelics(); // v5.98.0: la Mitica dell'Epoca appena chiusa
     const epoch = getEpochFor(nextAsc);
     if (epoch && typeof setTimeout === 'function') {
       const rules = epoch.rules.map((id) => `${EPOCH_RULES[id].icon} ${EPOCH_RULES[id].text}`).join(' ');
@@ -3975,6 +4128,7 @@ export class GameState {
     if (levels && this.getCardBonus('serra') > 0) total *= 1.05; // Espansione della Serra completa (v5.70.0): fuori dalla quota
     const duduEpoch = this._epochRule('dudu'); // Epoca dei Dudu (v5.96.0): fuori dalla quota
     if (levels && duduEpoch) total *= duduEpoch.duduProdMult;
+    if (levels) total *= Math.max(0.5, 1 + this.getLegendBonus('dudu') / 100); // Reliquia Mitica e Costellazione (v5.98.0): fuori dalla quota
     return Math.round(total);
   }
 
@@ -5535,6 +5689,8 @@ export class GameState {
       radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       patronTalents: [...(this.patronTalents || [])],
       patronBlessings: this.patronBlessings || 0,
+      constellation: this.constellation,
+      grandMaster: this.grandMaster,
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],

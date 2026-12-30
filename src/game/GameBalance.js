@@ -1041,6 +1041,13 @@ export function rollCrazyWheel(excludeGame = '', random = Math.random) {
 // Piccoli per costruzione: ognuno vale pochi punti di ritorno in più (vedi balance-sim).
 // -----------------------------------------------------------------------------
 export const MASTER_RANK = 10;
+
+/**
+ * Gran Maestro (v5.98.0, Fase 4): premi per gioco ai rank 15, 20, 25, 30. Non toccano le quote.
+ * 15 = titolo, 20 = +1% bonus permanente fuori dal tetto, 25 = Gioco automatico fino a 100 partite,
+ * 30 = +2 🪙 una volta e la corona d'oro nel riquadro del Rank.
+ */
+export const GRAND_MASTER = { ranks: [15, 20, 25, 30], passivePct: 1, autoRounds: 100, points: 2 };
 export const MASTER_PERKS = {
   mines: { icon: '👃', name: 'Naso da Friggitora', desc: 'sulle prime 3 padelle scoperte rischiando vedi quante patate bollenti hai accanto' },
   slots: { icon: '🍳', name: 'Big Jackpot', desc: '💰💰💰 vince il Big Jackpot, che cresce con ogni giro perso alla slot' },

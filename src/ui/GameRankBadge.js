@@ -41,6 +41,13 @@ export function rankBadgeHtml(gameState, key, mode) {
       ? `<div class="master-perk on">🏅 Perk Maestro: <b>${mp.icon} ${mp.name}</b> · ${mp.desc}</div>`
       : `<div class="master-perk">🔒 Rank ${MASTER_RANK}: <b>${mp.icon} ${mp.name}</b> · ${mp.desc}</div>`
     : '';
+  // Gran Maestro (v5.98.0): premi ai rank 15, 20, 25, 30 (dopo il Perk Maestro).
+  const gmTier = gameState.getGrandMasterTier?.(key) || 0;
+  const gmNext = gameState.getGrandMasterNext?.(key);
+  const gm =
+    info.rank >= MASTER_RANK && (gmTier || (gmNext && info.max >= gmNext.rank))
+      ? `<div class="master-perk ${gmTier ? 'on' : ''}">${gmTier >= 4 ? '👑' : '🎖️'} Gran Maestro ${gmTier}/4${gmNext ? ` · 🔒 Rank ${gmNext.rank}: <b>${gmNext.text}</b>` : ' · tutti i premi presi'}</div>`
+      : '';
   // Ruota Pazza di oggi su questo gioco: quante vincite potenziate restano.
   const cw = gameState.getCrazyWheelToday?.();
   const crazy =
@@ -57,6 +64,7 @@ export function rankBadgeHtml(gameState, key, mode) {
       </div>
       <div class="game-rank-next">${next}${perk ? ` · <b>🎁 ${perk.now}</b>${perk.next && info.rank < info.max ? ` <span>(${perk.next})</span>` : ''}` : ''}</div>
       ${master}
+      ${gm}
       ${crazy}
     </div>
   `;

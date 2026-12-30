@@ -1,4 +1,5 @@
 import { CALENDAR_TITLES } from './CalendarCatalog.js';
+import { RANKED_GAMES } from './GameBalance.js';
 export const JEEP_PREMIUM_PAINTS = [
   { id: 'gold24k', name: 'Oro 24K', hex: '#f5b82e', price: 2500, metalness: 0.9, roughness: 0.16 },
   { id: 'chrome', name: 'Cromata Specchio', hex: '#d8e4f0', price: 3500, metalness: 0.96, roughness: 0.08 },
@@ -329,6 +330,11 @@ export function getVacationById(id) {
 }
 
 export function getVipTitleById(id) {
+  // v5.98.0: titoli Gran Maestro (gm_<gioco>), dati dal rank 15 del gioco.
+  if (typeof id === 'string' && id.startsWith('gm_')) {
+    const g = RANKED_GAMES.find((x) => x.key === id.slice(3));
+    return g ? { id, label: `🎖️ Gran Maestro ${g.icon} ${g.name}`, price: 0 } : null;
+  }
   return VIP_TITLES.find((t) => t.id === id) || CALENDAR_TITLES.find((t) => t.id === id) || null;
 }
 

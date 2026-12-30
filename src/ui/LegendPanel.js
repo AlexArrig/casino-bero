@@ -3,9 +3,10 @@ import {
   EDICTS,
   LEGEND_MIN_ASCENSION,
   LEGENDARY_RELICS,
-  RELIC_MAX_LEVEL,
+  MYTHIC_RELICS,
+  relicUpgradeCost,
   RELIC_REROLL_COST,
-  RELIC_UPGRADE_COST,
+
   RELICS,
   describeEffects,
   describeEffectsTone,
@@ -87,24 +88,27 @@ export function legendCollectionHtml(gs) {
   }
   const owned = info.relics;
   const total = gs.getLegendTotals?.() || {};
-  const all = [...RELICS, ...LEGENDARY_RELICS];
+  const all = [...RELICS, ...LEGENDARY_RELICS, ...MYTHIC_RELICS];
   const rows = all
     .map((r) => {
       const lv = gs.legend?.relics?.[r.id] || 0;
-      const legendary = LEGENDARY_RELICS.includes(r);
+      const mythic = MYTHIC_RELICS.includes(r);
+      const legendary = LEGENDARY_RELICS.includes(r) || mythic;
       if (!lv) {
+        if (mythic) return `<div class="legend-relic locked"><span class="legend-card-icon">✨</span><div><strong>Reliquia Mitica</strong><small>Arriva chiudendo il grado 🔱 ${toRoman(r.epoch)}</small></div></div>`;
         return `<div class="legend-relic locked"><span class="legend-card-icon">${legendary ? '❔' : r.icon}</span><div><strong>${legendary ? 'Reliquia Leggendaria' : r.name}</strong><small>${legendary ? 'Si sceglie arrivando al Prestigio 5' : 'Non ancora trovata'}</small></div></div>`;
       }
-      const max = legendary ? 1 : RELIC_MAX_LEVEL;
+      const max = legendary ? 1 : gs.getRelicMaxLevel();
+      const upCost = relicUpgradeCost(lv);
       const canUp = !legendary && lv < max;
       return `
         <div class="legend-relic ${legendary ? 'legendary' : ''}">
           <span class="legend-card-icon">${r.icon}</span>
           <div>
-            <strong>${r.name}</strong> <span class="shop-bonus">${legendary ? '👑' : `Lv.${lv}/${max}`}</span>
+            <strong>${r.name}</strong> <span class="shop-bonus">${mythic ? '✨ Mitica' : legendary ? '👑' : `Lv.${lv}/${max}`}</span>
             <span class="legend-effs">${effLines(relicEffects(r.id, lv))}</span>
           </div>
-          ${canUp ? `<button type="button" class="btn-secondary" data-action="legend-upgrade" data-id="${r.id}" ${(gs.patronPoints || 0) < RELIC_UPGRADE_COST ? 'disabled' : ''}>⬆️ ${RELIC_UPGRADE_COST} 🪙</button>` : ''}
+          ${canUp ? `<button type="button" class="btn-secondary" data-action="legend-upgrade" data-id="${r.id}" ${(gs.patronPoints || 0) < upCost ? 'disabled' : ''}>⬆️ ${upCost} 🪙</button>` : ''}
         </div>`;
     })
     .join('');

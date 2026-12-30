@@ -186,6 +186,47 @@ export function getPatronTalentById(id) {
 }
 
 /** v5.81.0: Pozzo infinito per i Punti Patron (🪙) — bonus permanente fuori dal tetto + XP Rank. */
+/**
+ * Costellazione del Patron (v5.98.0, dal grado VI): 4 coppie di stelle che si escludono.
+ * Accendere una coppia costa i suoi 🪙 una volta sola; il lato si sceglie e si può cambiare
+ * gratis una volta a grado (a ogni Ascensione). Gli effetti hanno gli stessi tipi della Leggenda.
+ */
+export const CONSTELLATION_MIN_ASCENSION = 6;
+export const CONSTELLATION = [
+  {
+    id: 'c_table', cost: 3,
+    sides: [
+      { id: 'tavola', icon: '🍽️', name: 'Stella della Tavola', effects: { dish: 25 } },
+      { id: 'sala', icon: '🕹️', name: 'Stella della Sala Giochi', effects: { rankXp: 40 } },
+    ],
+  },
+  {
+    id: 'c_serra', cost: 4,
+    sides: [
+      { id: 'serra', icon: '🌿', name: 'Stella della Serra', effects: { dudu: 15, bossCalm: 15 } },
+      { id: 'amici', icon: '🤝', name: 'Stella degli Amici', effects: { npcXp: 40, morale: 8 } },
+    ],
+  },
+  {
+    id: 'c_story', cost: 5,
+    sides: [
+      { id: 'storia', icon: '📖', name: 'Stella della Storia', effects: { chapter: 60 } },
+      { id: 'fortuna', icon: '🎡', name: 'Stella della Fortuna', effects: { crazy: 2, juve: 40 } },
+    ],
+  },
+  {
+    id: 'c_time', cost: 6,
+    sides: [
+      { id: 'tempo', icon: '⏳', name: 'Stella del Tempo', effects: { storyDays: -12 } },
+      { id: 'tesoro', icon: '💰', name: 'Stella del Tesoro', effects: { startCash: 150, passiveCap: 20 } },
+    ],
+  },
+];
+
+export function getConstellationPair(id) {
+  return CONSTELLATION.find((p) => p.id === id) || null;
+}
+
 export const PATRON_BLESSING = {
   icon: '✨',
   name: 'Benedizione del Patron',

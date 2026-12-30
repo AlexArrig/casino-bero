@@ -105,7 +105,7 @@ Più: obiettivi per VI, VIII, X, per Stagioni e Mandati; aura 3D che cambia colo
 - **Difficoltà**: `storyScale` continua a salire piano oltre il IV (per esempio +5% a grado, con tetto alto), così il giro non si accorcia ancora.
 - **Mega-Acquisti di secondo livello** dal VI (Yacht → Flotta, Ristorante → Catena, ecc.): vantaggio nuovo e un oggetto 3D in casa.
 
-### Fase 4 — Cose su cui spendere i 🪙
+### Fase 4 — Cose su cui spendere i 🪙 — fatta in v5.98.0
 - **Costellazione del Patron** (dal VI): secondo albero con nodi che si escludono a coppie (per esempio "Serra o Sala Giochi"), cambiabile a ogni Ascensione. Una scelta vera a ogni giro.
 - **Reliquie Lv.6–10** dal VI e **Reliquie Mitiche** (una per Epoca).
 - **Rank Gran Maestro**: ai rank 15, 20, 25, 30 un premio per gioco (cornice, titolo, effetto, una comodità come la Raffica ×20). Non più quota.
