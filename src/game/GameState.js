@@ -301,6 +301,17 @@ const JUVE_KICKOFF_SLOTS = [
   21 * 60,      // 21:00
 ];
 
+// v5.86.0: avversari delle amichevoli a sorpresa
+const JUVE_FRIENDLY_OPPONENTS = ['Lucchese', 'Carrarese', 'Pisa', 'Spezia', 'Empoli', 'Livorno', 'Viareggio'];
+
+function sanitizeJuveFriendly(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const day = Math.round(Number(raw.day));
+  const startMinutes = Math.round(Number(raw.startMinutes));
+  if (!Number.isFinite(day) || !Number.isFinite(startMinutes)) return null;
+  return { day, startMinutes, opponent: String(raw.opponent || 'Lucchese').slice(0, 40) };
+}
+
 function computeWeekendJuveMatch(dayNumber, runSeed) {
   const weekday = getWeekdayIndex(dayNumber);
   if (weekday !== 5 && weekday !== 6) return null; // Solo Sabato (5) o Domenica (6)
@@ -817,6 +828,8 @@ export class GameState {
     this.lastDonnineWeek = saved?.lastDonnineWeek ?? 0;
     this.donnineCount = saved?.donnineCount ?? 0;
     this.juveMatchesWatched = saved?.juveMatchesWatched ?? 0;
+    // v5.86.0: amichevole a sorpresa messa in calendario quando la missione chiede la Juve
+    this.juveFriendly = sanitizeJuveFriendly(saved?.juveFriendly);
     this.momAwayDaysLeft = Math.max(0, Math.round(Number(saved?.momAwayDaysLeft) || 0));
     this.momAwayReason = typeof saved?.momAwayReason === 'string' ? saved.momAwayReason : '';
     this.daysUntilNextMomAway = Number.isFinite(saved?.daysUntilNextMomAway)
@@ -1075,7 +1088,7 @@ export class GameState {
     this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
-    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.juveMatch = this._juveMatchForDay(this.dayNumber);
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
     this._ensurePrestige4DailyHint();
     if (!this.polpo.nextTrend) {
@@ -1102,11 +1115,13 @@ export class GameState {
     if (emitEvents) {
       this._ensureQuestBill();
       this._ensureFamilyFuel();
+    this._ensureJuveFriendly();
     this._ensureCapoStarted();
     } else if (typeof setTimeout === 'function') {
       setTimeout(() => {
         this._ensureQuestBill();
         this._ensureFamilyFuel();
+    this._ensureJuveFriendly();
     this._ensureCapoStarted();
         this._ensureSurpriseParty();
       }, 2500);
@@ -1151,6 +1166,7 @@ export class GameState {
       lastDonnineWeek: this.lastDonnineWeek,
       donnineCount: this.donnineCount,
       juveMatchesWatched: this.juveMatchesWatched,
+      juveFriendly: this.juveFriendly,
       momAwayDaysLeft: this.momAwayDaysLeft,
       momAwayReason: this.momAwayReason,
       daysUntilNextMomAway: this.daysUntilNextMomAway,
@@ -1598,6 +1614,58 @@ export class GameState {
   getJuveExactOdds(juveGoals, oppGoals) {
     const base = getJuveExactScoreOdds(juveGoals, oppGoals);
     return Math.max(1.05, Math.round(base * this.getJuveExactOddsScale(juveGoals, oppGoals) * 20) / 20);
+  }
+
+  /** v5.86.0: la partita di un giorno (campionato o amichevole a sorpresa). */
+  _juveMatchForDay(day) {
+    const f = this.juveFriendly;
+    if (f && f.day === day) {
+      return { opponent: f.opponent, startMinutes: f.startMinutes, kickoffLabel: formatMinutesToClock(f.startMinutes), friendly: true };
+    }
+    return computeWeekendJuveMatch(day, this.runSeed);
+  }
+
+  /**
+   * v5.86.0: se la missione chiede di guardare la Juve e nei prossimi giorni non gioca,
+   * mette in calendario un'amichevole bonus a sorpresa (oggi se c'è tempo, sennò domani).
+   */
+  _ensureJuveFriendly() {
+    const today = this.dayNumber || 1;
+    if (this.juveFriendly && this.juveFriendly.day < today) this.juveFriendly = null;
+    if (this.juveFriendly) return false;
+    if (!this.questNeeds('juve')) return false;
+    const watchedToday = Boolean(this.todayFlags?.juveWatched);
+    for (let d = today; d <= today + 2; d++) {
+      if (d === today && watchedToday) continue;
+      if (computeWeekendJuveMatch(d, this.runSeed)) return false;
+    }
+    const canToday = !watchedToday && (this.currentMinutes || 0) < 17 * 60 && !this.isSleepyTime?.();
+    const day = canToday ? today : today + 1;
+    const seed = Math.abs((day * 131 + (this.runSeed || 0) * 17) | 0);
+    this.juveFriendly = {
+      day,
+      startMinutes: [19 * 60, 19 * 60 + 30, 20 * 60, 20 * 60 + 30][seed % 4],
+      opponent: JUVE_FRIENDLY_OPPONENTS[(seed >>> 2) % JUVE_FRIENDLY_OPPONENTS.length],
+    };
+    if (day === today) this.juveMatch = this._juveMatchForDay(today);
+    const f = this.juveFriendly;
+    this.notify(`⚫⚪ Sorpresa! ${day === today ? 'Stasera' : 'Domani'} alle ${formatMinutesToClock(f.startMinutes)} la Juventus gioca un'amichevole bonus contro il ${f.opponent}. Guardala in TV!`, 'win');
+    this._saveLocal();
+    return true;
+  }
+
+  /** v5.86.0: calendario delle partite della Juve per i prossimi giorni. */
+  getJuveSchedule(days = 14) {
+    this._ensureJuveFriendly();
+    const today = this.dayNumber || 1;
+    const out = [];
+    for (let d = today; d < today + days; d++) {
+      const m = this._juveMatchForDay(d);
+      if (!m) continue;
+      const played = d === today && Boolean(this.todayFlags?.juveWatched);
+      out.push({ day: d, inDays: d - today, weekday: getWeekdayName(d), ...m, played, live: d === today && this.isJuventusMatchActive() });
+    }
+    return out;
   }
 
   isJuventusMatchActive() {
@@ -5136,6 +5204,7 @@ export class GameState {
     this.notify(`🏆 Capitolo ${st.num} Sbloccato: ${st.icon} ${st.name} (+${formatNum(st.rewardEuro)} €)!`, 'win');
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureJuveFriendly();
     this._ensureCapoStarted();
     return { ok: true, chapter: st };
   }
@@ -6143,7 +6212,7 @@ export class GameState {
     this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
-    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.juveMatch = this._juveMatchForDay(this.dayNumber);
     this._saveLocal();
     this._emit('stateChange');
     this.notify(`📅 Seme Comune "${curIso}" attivato! Ora giochi lo stesso menù e gli stessi eventi degli amici!`, 'win');
@@ -7103,7 +7172,7 @@ export class GameState {
     this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
-    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.juveMatch = this._juveMatchForDay(this.dayNumber);
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
 
     this._saveLocal();
@@ -7121,6 +7190,7 @@ export class GameState {
     );
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureJuveFriendly();
     this._ensureCapoStarted();
     this._checkAchievements();
     return { ok: true, vacation: vac, isNew };
@@ -8933,7 +9003,7 @@ export class GameState {
     this.dayMenu = this._buildCurrentDayMenu();
     this.dailyEvent = computeDailyEvent(this.dayNumber, this.runSeed);
     this.calendarEvent = getMonthlyCalendarEvent(this.dayNumber);
-    this.juveMatch = computeWeekendJuveMatch(this.dayNumber, this.runSeed);
+    this.juveMatch = this._juveMatchForDay(this.dayNumber);
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
     this._lifeNewDay(); // v5.59.0: amici che passano, dividendi della Juve
 
@@ -8996,6 +9066,7 @@ export class GameState {
     this._emit('stateChange');
     this._ensureQuestBill();
     this._ensureFamilyFuel();
+    this._ensureJuveFriendly();
     this._ensureCapoStarted();
     this._ensureSurpriseParty();
     // Ci si risveglia sempre a casa.

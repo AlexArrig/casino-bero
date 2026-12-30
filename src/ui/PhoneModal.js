@@ -678,7 +678,12 @@ export class PhoneModal {
       events: { id: 'events', icon: '📅', label: 'Eventi', sub: `Giorno ${((Math.max(1, gs.dayNumber) - 1) % 28) + 1} di 28`, badge: gs.calendarEvent ? 'OGGI' : '', soft: true },
       social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },
       ledger: { id: 'ledger', icon: '📊', label: 'Estratto', sub: 'Grafico & P/L' },
-      tv: { id: 'tv', icon: '📺', label: 'TV & TG', sub: 'PolpoCoin & Schedina' },
+      tv: (() => {
+        // v5.86.0: prossima partita della Juve sotto l'icona della TV
+        const next = gs.getJuveSchedule?.(7)?.find((m) => !m.played);
+        const sub = next ? `Juve ${next.inDays === 0 ? 'oggi' : next.inDays === 1 ? 'domani' : next.weekday.slice(0, 3)} ${next.kickoffLabel}` : 'PolpoCoin & Schedina';
+        return { id: 'tv', icon: '📺', label: 'TV & TG', sub, badge: next?.friendly ? '🎁' : '', soft: true };
+      })(),
       radio: { id: 'radio', icon: '📻', label: 'Radio', sub: escapeHtml(radioName), badge: gs.hasRadio ? '' : 'NEW', soft: true },
       auth: { id: 'auth', icon: '☁️', label: 'Cloud', sub: username ? escapeHtml(username) : 'Accedi' },
       rename: { id: 'rename', icon: '✏️', label: 'Nome', sub: username ? 'Cambia nome' : 'Serve l’account' },

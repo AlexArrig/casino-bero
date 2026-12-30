@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.85.0';
+export const APP_VERSION = '5.86.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.85.0',
+    version: '5.86.0',
     tag: 'ATTUALE',
+    title: '⚫⚪ Calendario della Juve, amichevoli a sorpresa e comandi mobile più comodi',
+    changes: [
+      '📅 Nuova scheda «⚫⚪ Juve» nella TV del Berò (anche dal telefono): calendario delle partite delle prossime 2 settimane con giorno e orario. L’icona della TV nel telefono mostra la prossima partita.',
+      '🎁 Se una missione chiede di guardare la Juventus e nei prossimi giorni non gioca, arriva un’amichevole bonus a sorpresa (stasera se c’è tempo, sennò domani), segnata nel calendario.',
+      '📱 Mobile: il pulsante grande in basso a destra (Gioca, Dormi, ecc.) ora risponde a un tocco normale. Prima apriva la schermata e la richiudeva subito, a meno di tenerlo premuto.',
+      '🕹️ Mobile: pad di movimento più grande, che cresce con la Dimensione UI.',
+      '⛶ A schermo intero tutta l’interfaccia ha un piccolo margine dai bordi, così i pulsanti non finiscono sui bordi curvi dei telefoni.',
+    ],
+  },
+  {
+    version: '5.85.0',
     title: '🔧 Cucina rotta, il Sandro e la Rubrica del telefono',
     changes: [
       '🔧 Ogni tanto si rompe la cucina della Friggitora: finché non è riparata non si indovina cosa si mangia, ai tavoli si può solo ordinare da Asporto.',

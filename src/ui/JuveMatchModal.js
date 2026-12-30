@@ -309,7 +309,7 @@ export class JuveMatchModal {
       <div class="modal-sheet juve-sheet" data-balance>
         <div class="modal-header">
           <div>
-            <div class="modal-kicker">⚫⚪ Juventus 2026-27 (${JUVE_COACH}) · Diretta TV</div>
+            <div class="modal-kicker">⚫⚪ Juventus 2026-27 (${JUVE_COACH}) · ${match?.friendly ? '🎁 Amichevole a sorpresa' : 'Diretta TV'}</div>
             <h2 class="modal-title">⚽ Juventus vs ${opp}</h2>
             <div class="modal-sub">Giorno ${gs.dayNumber} · ${gs.weekdayName} · ${gs.clockText}</div>
           </div>

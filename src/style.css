@@ -8684,3 +8684,51 @@ body.mobile-ui.is-landscape .modal-sheet {
 .phone-call-who { display: block; font-weight: 800; font-size: 0.78rem; color: #93c5fd; margin-bottom: 2px; }
 .shop-item.phone-contact-urgent { border-color: rgba(250, 204, 21, 0.6); box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25) inset; }
 .kitchen-fault-banner .result-quote + .result-quote { margin-top: 4px; }
+
+/* v5.86.0: calendario della Juventus (TV del Berò) */
+.juve-cal-list { display: flex; flex-direction: column; gap: 6px; }
+.juve-cal-row { display: grid; grid-template-columns: minmax(96px, 1fr) 2fr auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+.juve-cal-when { display: flex; flex-direction: column; font-size: 0.82rem; line-height: 1.2; }
+.juve-cal-when span { opacity: 0.7; font-size: 0.74rem; }
+.juve-cal-match { font-size: 0.9rem; }
+.juve-cal-match span { opacity: 0.6; font-size: 0.78rem; }
+.juve-cal-match em { display: block; font-style: normal; font-size: 0.74rem; color: #facc15; font-weight: 700; }
+.juve-cal-tag { font-size: 0.85rem; white-space: nowrap; }
+.juve-cal-row.friendly { border-color: rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.08); }
+.juve-cal-row.live { border-color: rgba(239, 68, 68, 0.7); }
+.juve-cal-row.played { opacity: 0.55; }
+
+/* v5.86.0: pad di movimento più grande, cresce con la dimensione dell'interfaccia */
+body.mobile-ui .touch-joystick-zone {
+  width: calc(174px * var(--ui-scale));
+  height: calc(174px * var(--ui-scale));
+}
+body.mobile-ui .touch-joystick-ring {
+  width: calc(156px * var(--ui-scale));
+  height: calc(156px * var(--ui-scale));
+}
+body.mobile-ui .touch-joystick-knob {
+  width: calc(64px * var(--ui-scale));
+  height: calc(64px * var(--ui-scale));
+}
+body.mobile-ui.is-landscape .touch-joystick-zone {
+  width: calc(158px * var(--ui-scale));
+  height: calc(158px * var(--ui-scale));
+}
+body.mobile-ui.is-landscape .touch-joystick-ring {
+  width: calc(140px * var(--ui-scale));
+  height: calc(140px * var(--ui-scale));
+}
+body.mobile-ui.is-landscape .touch-joystick-knob {
+  width: calc(58px * var(--ui-scale));
+  height: calc(58px * var(--ui-scale));
+}
+.touch-btn.pressed { transform: scale(0.94); filter: brightness(1.15); }
+
+/* v5.86.0: a schermo intero un piccolo margine ovunque (bordi curvi dei telefoni) */
+body.is-fullscreen {
+  --safe-top: max(env(safe-area-inset-top, 0px), 10px);
+  --safe-right: max(env(safe-area-inset-right, 0px), 10px);
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 10px);
+  --safe-left: max(env(safe-area-inset-left, 0px), 10px);
+}

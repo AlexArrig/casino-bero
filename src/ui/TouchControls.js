@@ -84,17 +84,24 @@ export class TouchControls {
     this._bind(this._lookLayer, 'pointercancel', (e) => this._onLookCancel(e));
     this._bind(this._lookLayer, 'lostpointercapture', () => this._resetLook());
 
-    this._bind(this._interactBtn, 'pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.input.triggerAction('interact');
-    });
-
-    this._bind(this._refillBtn, 'pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      this.input.triggerAction('reloadChips');
-    });
+    // v5.86.0: si aprono al rilascio (click), non alla pressione: aprendo la finestra alla pressione
+    // il "click" che il telefono manda al rilascio finiva sullo sfondo della finestra e la richiudeva.
+    for (const [btn, action] of [[this._interactBtn, 'interact'], [this._refillBtn, 'reloadChips']]) {
+      this._bind(btn, 'pointerdown', (e) => {
+        e.stopPropagation();
+        btn.classList.add('pressed');
+      });
+      const release = () => btn.classList.remove('pressed');
+      this._bind(btn, 'pointerup', release);
+      this._bind(btn, 'pointercancel', release);
+      this._bind(btn, 'pointerleave', release);
+      this._bind(btn, 'click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        release();
+        this.input.triggerAction(action);
+      });
+    }
 
     this._bind(this._jumpBtn, 'pointerdown', (e) => {
       e.preventDefault();
@@ -164,7 +171,7 @@ export class TouchControls {
     const rect = this._joystickBase.getBoundingClientRect();
     this._joystickCenter.x = rect.left + rect.width / 2;
     this._joystickCenter.y = rect.top + rect.height / 2;
-    this._joystickMaxRadius = Math.max(36, Math.min(54, rect.width * 0.36));
+    this._joystickMaxRadius = Math.max(36, Math.min(84, rect.width * 0.36));
 
     this._joystickBase.classList.add('active');
     this._updateJoystickFromPoint(event.clientX, event.clientY);

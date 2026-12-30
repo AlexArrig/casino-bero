@@ -15,7 +15,7 @@ export class TvHubModal {
 
     this.root = null;
     this.isOpen = false;
-    this.tab = 'tg'; // 'tg' | 'schedina'
+    this.tab = 'tg'; // 'tg' | 'schedina' | 'juve'
     this._tgResult = null;
     this._picks = {};
     this._stake = 50;
@@ -49,6 +49,27 @@ export class TvHubModal {
     this.isOpen = false;
     this.root.classList.add('hidden');
     this.callbacks.onClose?.();
+  }
+
+  /** v5.86.0: calendario delle partite della Juventus (prossime 2 settimane). */
+  _juveScheduleHtml(gs) {
+    const list = gs.getJuveSchedule(14);
+    const when = (m) => (m.inDays === 0 ? 'Oggi' : m.inDays === 1 ? 'Domani' : `${m.weekday} · tra ${m.inDays} giorni`);
+    const rows = list
+      .map(
+        (m) => `
+        <div class="juve-cal-row ${m.friendly ? 'friendly' : ''} ${m.played ? 'played' : ''} ${m.live ? 'live' : ''}">
+          <div class="juve-cal-when"><strong>${when(m)}</strong><span>G${m.day} · ⏰ ${m.kickoffLabel}</span></div>
+          <div class="juve-cal-match">Juventus <span>vs</span> <strong>${m.opponent}</strong>${m.friendly ? '<em>🎁 Amichevole a sorpresa</em>' : ''}</div>
+          <div class="juve-cal-tag">${m.played ? '✅ Vista' : m.live ? '🔴 LIVE' : m.friendly ? '🎁' : '📺'}</div>
+        </div>`
+      )
+      .join('');
+    return `
+      <div class="morning-subcard">⚫⚪ Le partite della <strong>Juventus</strong> si guardano dalla TV del Berò in Camera dal calcio d’inizio. In campionato gioca quasi ogni weekend, di Sabato o di Domenica sera.</div>
+      <div class="shop-section-title">📅 Calendario delle prossime 2 settimane</div>
+      ${rows ? `<div class="juve-cal-list">${rows}</div>` : '<div class="morning-subcard">Nessuna partita nelle prossime 2 settimane: pausa per le nazionali!</div>'}
+    `;
   }
 
   /** v5.69.0: Schedina della Serie A: giornata da 10, risultati e classifica. */
@@ -197,6 +218,8 @@ export class TvHubModal {
             : ''
         }
       `;
+    } else if (this.tab === 'juve') {
+      bodyHtml = this._juveScheduleHtml(gs);
     } else {
       bodyHtml = this._schedinaHtml(gs, sched);
     }
@@ -212,9 +235,10 @@ export class TvHubModal {
           <button type="button" class="modal-close" data-action="close">✕</button>
         </div>
 
-        <div class="meal-tabs auth-tabs">
+        <div class="meal-tabs">
           <button type="button" class="meal-tab ${this.tab === 'tg' ? 'active' : ''}" data-action="tab" data-tab="tg"><span>📡 TG Versilia</span></button>
           <button type="button" class="meal-tab ${this.tab === 'schedina' ? 'active' : ''}" data-action="tab" data-tab="schedina"><span>⚽ Schedina${sched.canResolveNow ? '!' : ''}</span></button>
+          <button type="button" class="meal-tab ${this.tab === 'juve' ? 'active' : ''}" data-action="tab" data-tab="juve"><span>⚫⚪ Juve</span></button>
         </div>
 
         <div class="modal-body">
