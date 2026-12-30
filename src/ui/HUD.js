@@ -1,8 +1,8 @@
 import { GameMode } from '../game/GameState.js';
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
-import { APP_VERSION } from '../game/ChangelogData.js';
+import { version as APP_VERSION } from '../../package.json'; // v5.91.0: non tira dentro tutto il Changelog
 import { EMOTE_LIST } from '../game/AvatarCatalog.js';
-import { hasUnseenVersion } from './ChangelogModal.js';
+import { hasUnseenVersion } from './ChangelogSeen.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { INPS_DIRECTOR } from '../game/CapoCatalog.js';
 

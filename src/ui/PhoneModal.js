@@ -1,6 +1,6 @@
 import { BERO_CARDS } from '../game/CardCatalog.js';
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
-import { APP_VERSION } from '../game/ChangelogData.js';
+import { version as APP_VERSION } from '../../package.json'; // v5.91.0: non tira dentro tutto il Changelog
 import { LEDGER_CATEGORIES } from '../game/RecordsCatalog.js';
 import { UI_SCALE_BOUNDS } from '../core/SettingsManager.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';

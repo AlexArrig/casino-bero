@@ -1,4 +1,4 @@
-import { APP_VERSION } from '../game/ChangelogData.js';
+import { version as APP_VERSION } from '../../package.json'; // v5.91.0: non tira dentro tutto il Changelog
 
 const INITIAL_CHECK_MS = 10_000;
 const POLL_INTERVAL_MS = 45_000;

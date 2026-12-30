@@ -2,7 +2,7 @@
 // Stato in life.tvQuiz (salvato con la Vita, conservato tra Prestigio e Ascensione).
 import { formatNum } from './utils/MoneyFormat.js';
 import { getWeekdayName } from './DailyMenuSystem.js';
-import { TV_QUIZ, TV_QUIZ_SHOWS, WHO_QUIZ, SARA_QUIZ, QUIZ_QUESTIONS, tvQuizKindForDay } from './TvQuizCatalog.js';
+import { TV_QUIZ, TV_QUIZ_SHOWS, WHO_QUIZ, SARA_QUIZ, tvQuizKindForDay } from './TvQuizCatalog.js';
 import { FRIENDS, friendDisplayName } from './FriendsCatalog.js';
 import SOUNDTRACK from './data/soundtrack.json';
 
@@ -14,10 +14,9 @@ export function sanitizeTvQuiz(raw) {
   const def = createDefaultTvQuiz();
   if (!raw || typeof raw !== 'object') return def;
   const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0);
-  const ids = new Set(QUIZ_QUESTIONS.map((q) => q.id));
   return {
     played: num(raw.played),
-    seen: Array.isArray(raw.seen) ? raw.seen.filter((id) => ids.has(id)).slice(-TV_QUIZ.seenKeep) : [],
+    seen: Array.isArray(raw.seen) ? raw.seen.filter((id) => typeof id === 'string' && /^[a-z]\d{3}$/.test(id)).slice(-TV_QUIZ.seenKeep) : [],
     bestWho: num(raw.bestWho),
     bestSara: num(raw.bestSara),
     shows: num(raw.shows),
@@ -99,7 +98,8 @@ export const tvQuizMethods = {
   },
 
   /** Comincia la puntata: segna la serata come usata (anche ricaricando la pagina). */
-  startTvQuiz() {
+  /** @param {Array} questions le domande (TvQuizQuestions.js, caricate dallo Studio dei quiz) */
+  startTvQuiz(questions = []) {
     const status = this.getTvQuizStatus();
     if (!status) return { ok: false, reason: 'Stasera in TV non c’è nessun quiz.' };
     if (!status.onAir) return { ok: false, reason: status.reason };
@@ -108,6 +108,7 @@ export const tvQuizMethods = {
     st.shows += 1;
     this._saveLocal();
     this._emit('stateChange');
+    this._tvQuizPool = Array.isArray(questions) ? questions : [];
     const session = status.kind === 'who' ? this._buildWhoShow() : this._buildSaraShow();
     return { ok: true, kind: status.kind, show: status.show, session };
   },
@@ -115,7 +116,7 @@ export const tvQuizMethods = {
   _pickQuestions(tier, count) {
     const st = this._tvQuizState();
     const seen = new Set(st.seen);
-    const pool = QUIZ_QUESTIONS.filter((q) => q.tier === tier);
+    const pool = (this._tvQuizPool || []).filter((q) => q.tier === tier);
     let fresh = shuffle(pool.filter((q) => !seen.has(q.id)));
     if (fresh.length < count) {
       // viste tutte le domande di questo livello: il giro ricomincia

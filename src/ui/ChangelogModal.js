@@ -1,14 +1,7 @@
 import { APP_VERSION, CHANGELOG_ENTRIES } from '../game/ChangelogData.js';
+import { SEEN_VERSION_KEY, hasUnseenVersion } from './ChangelogSeen.js';
 
-const SEEN_VERSION_KEY = 'casino_bero_seen_version_v1';
-
-export function hasUnseenVersion() {
-  try {
-    return window.localStorage.getItem(SEEN_VERSION_KEY) !== APP_VERSION;
-  } catch {
-    return false;
-  }
-}
+export { hasUnseenVersion };
 
 export class ChangelogModal {
   /**

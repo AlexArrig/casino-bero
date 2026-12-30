@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.90.1';
+export const APP_VERSION = '5.91.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.90.1',
+    version: '5.91.0',
     tag: 'ATTUALE',
+    title: '⚡ Avvio più veloce: le schermate si caricano quando servono',
+    changes: [
+      '📦 Il codice da scaricare all’avvio scende da 633 a 401 KB (−37%): 30 schermate (giochi del bar e del casinò, Poker, Slot, Negozio, Garage, Armadio, Radio, TV, Carriera, Capo, Novità…) ora sono file a parte.',
+      '⏬ Dopo l’avvio il gioco le scarica da solo in sottofondo, così al primo tocco si aprono subito.',
+      '📜 Il Changelog e le 344 domande dei quiz si caricano solo quando li apri.',
+    ],
+  },
+  {
+    version: '5.90.1',
     title: '🎵 Canzoni più leggere',
     changes: [
       '🎵 Le 17 canzoni della Radio e di Saraberò ora sono a 160 kbps: da 85 a 68 MB in tutto, si scaricano prima e consumano meno dati sul telefono. Volume e voci restano uguali.',

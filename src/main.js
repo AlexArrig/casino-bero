@@ -21,36 +21,14 @@ import { RemotePlayersManager, buildHoverboardMesh, HOVER_LIFT } from './game/en
 import { HUD } from './ui/HUD.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { BettingModal } from './ui/BettingModal.js';
-import { ShopModal } from './ui/ShopModal.js';
 import { MorningModal } from './ui/MorningModal.js';
-import { PcModal } from './ui/PcModal.js';
 import { AuthModal } from './ui/AuthModal.js';
-import { ConsoleGameModal } from './ui/ConsoleGameModal.js';
-import { SocialModal } from './ui/SocialModal.js';
-import { CasinoGamesModal } from './ui/CasinoGamesModal.js';
 import { WorkMiniGameModal } from './ui/WorkMiniGameModal.js';
-import { GarageModal } from './ui/GarageModal.js';
 import { ScratchCardModal } from './ui/ScratchCardModal.js';
-import { DailyModal } from './ui/DailyModal.js';
 import { GuideModal } from './ui/GuideModal.js';
-import { ConsoleDeskModal } from './ui/ConsoleDeskModal.js';
-import { CrazyWheelModal } from './ui/CrazyWheelModal.js';
 import { PhoneModal } from './ui/PhoneModal.js';
-import { PokerModal } from './ui/PokerModal.js';
-import { CardsModal } from './ui/CardsModal.js';
-import { LifestyleModal } from './ui/LifestyleModal.js';
-import { JuveMatchModal } from './ui/JuveMatchModal.js';
 import { DaySummaryModal } from './ui/DaySummaryModal.js';
-import { ChangelogModal } from './ui/ChangelogModal.js';
-import { VersiliaModal } from './ui/VersiliaModal.js';
-import { TvHubModal } from './ui/TvHubModal.js';
-import { TvQuizModal } from './ui/TvQuizModal.js';
-import { ProgressionModal } from './ui/ProgressionModal.js';
 import { BirthdayModal } from './ui/BirthdayModal.js';
-import { SlotModal } from './ui/SlotModal.js';
-import { BarGamesModal } from './ui/BarGamesModal.js';
-import { RadioModal } from './ui/RadioModal.js';
-import { WardrobeModal } from './ui/WardrobeModal.js';
 import { PlayerInspectModal } from './ui/PlayerInspectModal.js';
 import { getEmoteById } from './game/AvatarCatalog.js';
 import { bindRecordsCloudSync } from './ui/GameRecordsHelper.js';
@@ -61,20 +39,13 @@ import { AutoPlay } from './ui/AutoPlay.js';
 import { installWinFx } from './ui/WinFx.js';
 import { AUTO_BOT } from './game/AutoBots.js';
 import { AVIATOR_RULES } from './game/GameBalance.js';
-import { MaffucciModal } from './ui/MaffucciModal.js';
-import { CapoStakeModal } from './ui/CapoStakeModal.js';
 import { getRoyalPref, setRoyalPref } from './ui/GameSheetFit.js';
-import { RoyalGamesModal } from './ui/RoyalGamesModal.js';
-import { WinterGamesModal } from './ui/WinterGamesModal.js';
 import { StoryEventModal } from './ui/StoryEventModal.js';
-import { JuveClubModal } from './ui/JuveClubModal.js';
-import { RacingModal } from './ui/RacingModal.js';
-import { ShooterModal } from './ui/ShooterModal.js';
 import { UPSTAIRS } from './game/entities/MaffucciLife.js';
 import { MAFFUCCI_ORIGIN } from './game/entities/MaffucciZone.js';
 import { formatNum } from './game/utils/MoneyFormat.js';
-import { ScuseModal } from './ui/ScuseModal.js';
 import { LIFE_GAMES_OPEN } from './game/LifeCatalog.js';
+import { lazyModal, prefetchLazyModals } from './ui/LazyModal.js';
 import { installNpcXpToast } from './ui/NpcXpToast.js';
 
 const MOM_QUOTES = [
@@ -1012,26 +983,38 @@ async function bootstrap() {
   });
   morningModal.init();
 
-  pcModal = new PcModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onGoToKitchen: () => {
-      player.teleportToKitchen();
-      resumeExploration();
-    },
-    onOpenShop: () => openStation('shop'),
-    onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
-    onSleep: handleBedInteraction,
-    onOpenShooter: () => openShooter(),
-  });
-  pcModal.init();
+  pcModal = lazyModal(
+    () => import('./ui/PcModal.js').then((mod) => mod.PcModal),
+    (PcModal) => {
+      const m = new PcModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onGoToKitchen: () => {
+        player.teleportToKitchen();
+        resumeExploration();
+      },
+      onOpenShop: () => openStation('shop'),
+      onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+      onSleep: handleBedInteraction,
+      onOpenShooter: () => openShooter(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
   // 🎮 Angolo Console (v5.66.0): le console hanno la loro scrivania in Camera.
-  consoleDeskModal = new ConsoleDeskModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenShop: () => openStation('shop'),
-    onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
-  });
-  consoleDeskModal.init();
+  consoleDeskModal = lazyModal(
+    () => import('./ui/ConsoleDeskModal.js').then((mod) => mod.ConsoleDeskModal),
+    (ConsoleDeskModal) => {
+      const m = new ConsoleDeskModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenShop: () => openStation('shop'),
+      onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+    });
+      m.init();
+      return m;
+    }
+  );
 
   bettingModal = new BettingModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
@@ -1040,39 +1023,63 @@ async function bootstrap() {
   });
   bettingModal.init();
 
-  shopModal = new ShopModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenMenu: () => openStation('pranzo'),
-    onOpenWardrobe: () => openWardrobe('shirt'),
-    onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
-    onOpenSim: () => openDrivingSim(),
-    onRadioBought: () => {
-      sound.setRadioUnlocked(true);
-      sound.setMusicVolume(0.2);
-      sound.selectRadioStation('bero_campione');
-    },
-  });
-  shopModal.init();
+  shopModal = lazyModal(
+    () => import('./ui/ShopModal.js').then((mod) => mod.ShopModal),
+    (ShopModal) => {
+      const m = new ShopModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenMenu: () => openStation('pranzo'),
+      onOpenWardrobe: () => openWardrobe('shirt'),
+      onPlayConsole: (consoleId) => openConsoleMiniGame(consoleId, false),
+      onOpenSim: () => openDrivingSim(),
+      onRadioBought: () => {
+        sound.setRadioUnlocked(true);
+        sound.setMusicVolume(0.2);
+        sound.selectRadioStation('bero_campione');
+      },
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  socialModal = new SocialModal(modalContainer, cloudSync, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenAuth: openAuth,
-  });
-  socialModal.init();
+  socialModal = lazyModal(
+    () => import('./ui/SocialModal.js').then((mod) => mod.SocialModal),
+    (SocialModal) => {
+      const m = new SocialModal(modalContainer, cloudSync, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenAuth: openAuth,
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  casinoGamesModal = new CasinoGamesModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onSleep: handleBedInteraction,
-  });
-  casinoGamesModal.init();
+  casinoGamesModal = lazyModal(
+    () => import('./ui/CasinoGamesModal.js').then((mod) => mod.CasinoGamesModal),
+    (CasinoGamesModal) => {
+      const m = new CasinoGamesModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onSleep: handleBedInteraction,
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  garageModal = new GarageModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenShop: () => openStation('shop'),
-    onOpenVersilia: (tab) => openVersilia(tab),
-    onOpenMaffucci: () => openMaffucci({ type: 'travel' }),
-  });
-  garageModal.init();
+  garageModal = lazyModal(
+    () => import('./ui/GarageModal.js').then((mod) => mod.GarageModal),
+    (GarageModal) => {
+      const m = new GarageModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenShop: () => openStation('shop'),
+      onOpenVersilia: (tab) => openVersilia(tab),
+      onOpenMaffucci: () => openMaffucci({ type: 'travel' }),
+    });
+      m.init();
+      return m;
+    }
+  );
 
   scratchModal = new ScratchCardModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
@@ -1080,11 +1087,17 @@ async function bootstrap() {
   scratchModal.init();
 
   // 📅 Oggi (v5.64.0): Calendario, sfide del giorno, Banco dei Gettoni, Stile.
-  dailyModal = new DailyModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenWardrobe: () => openWardrobe('shirt'),
-  });
-  dailyModal.init();
+  dailyModal = lazyModal(
+    () => import('./ui/DailyModal.js').then((mod) => mod.DailyModal),
+    (DailyModal) => {
+      const m = new DailyModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenWardrobe: () => openWardrobe('shirt'),
+    });
+      m.init();
+      return m;
+    }
+  );
 
   // 🧭 Primo giorno guidato (v5.65.0)
   guideModal = new GuideModal(modalContainer, gameState, { onClose: () => resumeExploration() });
@@ -1093,74 +1106,134 @@ async function bootstrap() {
     guidePendingDone = true;
   });
 
-  crazyWheelModal = new CrazyWheelModal(modalContainer, gameState, { onClose: () => resumeExploration() });
-  crazyWheelModal.init();
+  crazyWheelModal = lazyModal(
+    () => import('./ui/CrazyWheelModal.js').then((mod) => mod.CrazyWheelModal),
+    (CrazyWheelModal) => {
+      const m = new CrazyWheelModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+      m.init();
+      return m;
+    }
+  );
 
-  pokerModal = new PokerModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-  });
-  pokerModal.init();
+  pokerModal = lazyModal(
+    () => import('./ui/PokerModal.js').then((mod) => mod.PokerModal),
+    (PokerModal) => {
+      const m = new PokerModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  cardsModal = new CardsModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-  });
-  cardsModal.init();
+  cardsModal = lazyModal(
+    () => import('./ui/CardsModal.js').then((mod) => mod.CardsModal),
+    (CardsModal) => {
+      const m = new CardsModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  lifestyleModal = new LifestyleModal(modalContainer, gameState, cloudSync, {
-    onClose: () => resumeExploration(),
-    // Sala VIP: il Giro al gruppo arriva a chi è in Casa (true se inviato).
-    onGroupRound: () => Boolean(lobbyClient?.isConnected?.() && lobbyClient.sendGroupRound()),
-    onVacationBooked: () => {
-      world.syncUnlocks(gameState);
-      player.teleportToBedroom();
-      openMorningRoutine();
-    },
-  });
-  lifestyleModal.init();
+  lifestyleModal = lazyModal(
+    () => import('./ui/LifestyleModal.js').then((mod) => mod.LifestyleModal),
+    (LifestyleModal) => {
+      const m = new LifestyleModal(modalContainer, gameState, cloudSync, {
+      onClose: () => resumeExploration(),
+      // Sala VIP: il Giro al gruppo arriva a chi è in Casa (true se inviato).
+      onGroupRound: () => Boolean(lobbyClient?.isConnected?.() && lobbyClient.sendGroupRound()),
+      onVacationBooked: () => {
+        world.syncUnlocks(gameState);
+        player.teleportToBedroom();
+        openMorningRoutine();
+      },
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  juveModal = new JuveMatchModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-  });
-  juveModal.init();
+  juveModal = lazyModal(
+    () => import('./ui/JuveMatchModal.js').then((mod) => mod.JuveMatchModal),
+    (JuveMatchModal) => {
+      const m = new JuveMatchModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  maffucciModal = new MaffucciModal(modalContainer, gameState, {
-    onClose: () => {
-      if (maffucciQueue.length) {
-        setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
-        return;
-      }
-      resumeExploration();
-    },
-    onTravel: (vehicle) => driveToMaffucci(vehicle),
-    onKitchenPreview: () => world.syncUnlocks(gameState),
-    onCapoChanged: () => world.syncUnlocks(gameState),
-    onOpenScuse: (view) => openScuse(view),
-  });
-  maffucciModal.init();
+  maffucciModal = lazyModal(
+    () => import('./ui/MaffucciModal.js').then((mod) => mod.MaffucciModal),
+    (MaffucciModal) => {
+      const m = new MaffucciModal(modalContainer, gameState, {
+      onClose: () => {
+        if (maffucciQueue.length) {
+          setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
+          return;
+        }
+        resumeExploration();
+      },
+      onTravel: (vehicle) => driveToMaffucci(vehicle),
+      onKitchenPreview: () => world.syncUnlocks(gameState),
+      onCapoChanged: () => world.syncUnlocks(gameState),
+      onOpenScuse: (view) => openScuse(view),
+    });
+      m.init();
+      return m;
+    }
+  );
   // Capo della Serra · Fase 2 (v5.47.0): Consiglio con il Mazzo delle Scuse.
-  scuseModal = new ScuseModal(modalContainer, gameState, {
-    onClose: () => {
-      if (maffucciQueue.length) {
-        setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
-        return;
-      }
-      resumeExploration();
-    },
-    onOpenSerra: () => setTimeout(() => openMaffucci({ type: 'serra' }), 30),
-  });
-  scuseModal.init();
+  scuseModal = lazyModal(
+    () => import('./ui/ScuseModal.js').then((mod) => mod.ScuseModal),
+    (ScuseModal) => {
+      const m = new ScuseModal(modalContainer, gameState, {
+      onClose: () => {
+        if (maffucciQueue.length) {
+          setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
+          return;
+        }
+        resumeExploration();
+      },
+      onOpenSerra: () => setTimeout(() => openMaffucci({ type: 'serra' }), 30),
+    });
+      m.init();
+      return m;
+    }
+  );
   // Capo della Serra: versioni Reali (v5.48.0, dalla v5.51.0 sulle macchine di sempre) e Banco del Re;
   // Dice, Limbo e Keno del Capo (v5.51.0) nei cabinati d'oro della Sala dei Banchetti.
-  capoStakeModal = new CapoStakeModal(modalContainer, gameState, { onClose: () => resumeExploration() });
-  capoStakeModal.init();
-  royalGamesModal = new RoyalGamesModal(modalContainer, gameState, { onClose: () => resumeExploration() });
-  royalGamesModal.init();
+  capoStakeModal = lazyModal(
+    () => import('./ui/CapoStakeModal.js').then((mod) => mod.CapoStakeModal),
+    (CapoStakeModal) => {
+      const m = new CapoStakeModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+      m.init();
+      return m;
+    }
+  );
+  royalGamesModal = lazyModal(
+    () => import('./ui/RoyalGamesModal.js').then((mod) => mod.RoyalGamesModal),
+    (RoyalGamesModal) => {
+      const m = new RoyalGamesModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+      m.init();
+      return m;
+    }
+  );
   // Capo della Serra · Inverno (v5.49.0): Torre di Bancali e Banco del Re da ospite.
-  winterGamesModal = new WinterGamesModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onGuestHand: (text) => lobbyClient?.sendBankHand(gameState.getCourtHost()?.id, text),
-  });
-  winterGamesModal.init();
+  winterGamesModal = lazyModal(
+    () => import('./ui/WinterGamesModal.js').then((mod) => mod.WinterGamesModal),
+    (WinterGamesModal) => {
+      const m = new WinterGamesModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onGuestHand: (text) => lobbyClient?.sendBankHand(gameState.getCourtHost()?.id, text),
+    });
+      m.init();
+      return m;
+    }
+  );
   installNpcXpToast(gameState);
   /** Il gioco aperto adesso, descritto per l'autoplay (AutoPlay.js), o null. */
   function resolveAutoGame() {
@@ -1287,12 +1360,30 @@ async function bootstrap() {
       openDaily('calendar');
     }
   }, 1500);
-  juveClubModal = new JuveClubModal(modalContainer, gameState, { onClose: () => resumeExploration() });
-  juveClubModal.init();
-  racingModal = new RacingModal(modalContainer, gameState, cloudSync, { onClose: () => resumeExploration() });
-  racingModal.init();
-  shooterModal = new ShooterModal(modalContainer, gameState, cloudSync, { onClose: () => resumeExploration() });
-  shooterModal.init();
+  juveClubModal = lazyModal(
+    () => import('./ui/JuveClubModal.js').then((mod) => mod.JuveClubModal),
+    (JuveClubModal) => {
+      const m = new JuveClubModal(modalContainer, gameState, { onClose: () => resumeExploration() });
+      m.init();
+      return m;
+    }
+  );
+  racingModal = lazyModal(
+    () => import('./ui/RacingModal.js').then((mod) => mod.RacingModal),
+    (RacingModal) => {
+      const m = new RacingModal(modalContainer, gameState, cloudSync, { onClose: () => resumeExploration() });
+      m.init();
+      return m;
+    }
+  );
+  shooterModal = lazyModal(
+    () => import('./ui/ShooterModal.js').then((mod) => mod.ShooterModal),
+    (ShooterModal) => {
+      const m = new ShooterModal(modalContainer, gameState, cloudSync, { onClose: () => resumeExploration() });
+      m.init();
+      return m;
+    }
+  );
   const openLifeModal = (modal) => {
     if (blockIfJuveLive()) return;
     input.exitPointerLock();
@@ -1385,75 +1476,129 @@ async function bootstrap() {
   });
   daySummaryModal.init();
 
-  changelogModal = new ChangelogModal(modalContainer, {
-    onClose: () => {
-      hud?.refreshVersionBadge();
-      if (modeBeforeChangelog === GameMode.PLAYING) {
-        resumeExploration();
-      } else {
-        gameState.setMode(modeBeforeChangelog);
-      }
-    },
-  });
-  changelogModal.init();
+  changelogModal = lazyModal(
+    () => import('./ui/ChangelogModal.js').then((mod) => mod.ChangelogModal),
+    (ChangelogModal) => {
+      const m = new ChangelogModal(modalContainer, {
+      onClose: () => {
+        hud?.refreshVersionBadge();
+        if (modeBeforeChangelog === GameMode.PLAYING) {
+          resumeExploration();
+        } else {
+          gameState.setMode(modeBeforeChangelog);
+        }
+      },
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  versiliaModal = new VersiliaModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenGarage: openGarage,
-  });
-  versiliaModal.init();
+  versiliaModal = lazyModal(
+    () => import('./ui/VersiliaModal.js').then((mod) => mod.VersiliaModal),
+    (VersiliaModal) => {
+      const m = new VersiliaModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenGarage: openGarage,
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  tvHubModal = new TvHubModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onOpenPolpo: () => openLifestyle('polpo'),
-    onOpenQuiz: () => openTvQuiz(),
-  });
-  tvHubModal.init();
+  tvHubModal = lazyModal(
+    () => import('./ui/TvHubModal.js').then((mod) => mod.TvHubModal),
+    (TvHubModal) => {
+      const m = new TvHubModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onOpenPolpo: () => openLifestyle('polpo'),
+      onOpenQuiz: () => openTvQuiz(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  tvQuizModal = new TvQuizModal(modalContainer, gameState, sound, {
-    onClose: () => resumeExploration(),
-  });
-  tvQuizModal.init();
+  tvQuizModal = lazyModal(
+    () => import('./ui/TvQuizModal.js').then((mod) => mod.TvQuizModal),
+    (TvQuizModal) => {
+      const m = new TvQuizModal(modalContainer, gameState, sound, {
+      onClose: () => resumeExploration(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  progressionModal = new ProgressionModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onPrestiged: () => {
-      world.syncUnlocks(gameState);
-      player.teleportToBedroom();
-      openMorningRoutine();
-    },
-  });
-  progressionModal.init();
+  progressionModal = lazyModal(
+    () => import('./ui/ProgressionModal.js').then((mod) => mod.ProgressionModal),
+    (ProgressionModal) => {
+      const m = new ProgressionModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onPrestiged: () => {
+        world.syncUnlocks(gameState);
+        player.teleportToBedroom();
+        openMorningRoutine();
+      },
+    });
+      m.init();
+      return m;
+    }
+  );
 
   birthdayModal = new BirthdayModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
   });
   birthdayModal.init();
 
-  slotModal = new SlotModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onSleep: handleBedInteraction,
-    onBalanceHold: (val) => (val == null ? hud.releaseChipsHold() : hud.setChipsHold(val)),
-  });
-  slotModal.init();
+  slotModal = lazyModal(
+    () => import('./ui/SlotModal.js').then((mod) => mod.SlotModal),
+    (SlotModal) => {
+      const m = new SlotModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onSleep: handleBedInteraction,
+      onBalanceHold: (val) => (val == null ? hud.releaseChipsHold() : hud.setChipsHold(val)),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  barGamesModal = new BarGamesModal(modalContainer, gameState, {
-    onClose: () => resumeExploration(),
-    onSleep: handleBedInteraction,
-  });
-  barGamesModal.init();
+  barGamesModal = lazyModal(
+    () => import('./ui/BarGamesModal.js').then((mod) => mod.BarGamesModal),
+    (BarGamesModal) => {
+      const m = new BarGamesModal(modalContainer, gameState, {
+      onClose: () => resumeExploration(),
+      onSleep: handleBedInteraction,
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  radioModal = new RadioModal(modalContainer, gameState, sound, {
-    isMobile: isMobileUi,
-    onClose: () => resumeExploration(),
-    onOpenShop: () => openStation('shop'),
-  });
-  radioModal.init();
+  radioModal = lazyModal(
+    () => import('./ui/RadioModal.js').then((mod) => mod.RadioModal),
+    (RadioModal) => {
+      const m = new RadioModal(modalContainer, gameState, sound, {
+      isMobile: isMobileUi,
+      onClose: () => resumeExploration(),
+      onOpenShop: () => openStation('shop'),
+    });
+      m.init();
+      return m;
+    }
+  );
 
-  wardrobeModal = new WardrobeModal(modalContainer, gameState, cloudSync, {
-    onClose: () => resumeExploration(),
-  });
-  wardrobeModal.init();
+  wardrobeModal = lazyModal(
+    () => import('./ui/WardrobeModal.js').then((mod) => mod.WardrobeModal),
+    (WardrobeModal) => {
+      const m = new WardrobeModal(modalContainer, gameState, cloudSync, {
+      onClose: () => resumeExploration(),
+    });
+      m.init();
+      return m;
+    }
+  );
 
   playerInspectModal = new PlayerInspectModal(modalContainer, gameState, {
     onClose: () => resumeExploration(),
@@ -1591,17 +1736,23 @@ async function bootstrap() {
   });
   authModal.init();
 
-  consoleGameModal = new ConsoleGameModal(modalContainer, gameState, {
-    onClose: () => {
-      if (returnToMorningAfterMiniGame) {
-        returnToMorningAfterMiniGame = false;
-        openMorningRoutine();
-      } else {
-        resumeExploration();
-      }
-    },
-  });
-  consoleGameModal.init();
+  consoleGameModal = lazyModal(
+    () => import('./ui/ConsoleGameModal.js').then((mod) => mod.ConsoleGameModal),
+    (ConsoleGameModal) => {
+      const m = new ConsoleGameModal(modalContainer, gameState, {
+      onClose: () => {
+        if (returnToMorningAfterMiniGame) {
+          returnToMorningAfterMiniGame = false;
+          openMorningRoutine();
+        } else {
+          resumeExploration();
+        }
+      },
+    });
+      m.init();
+      return m;
+    }
+  );
 
   const hud = new HUD(
     hudContainer,
@@ -2620,6 +2771,7 @@ async function bootstrap() {
   });
 
   engine.start();
+  prefetchLazyModals(); // v5.91.0: le schermate a richiesta si scaricano in sottofondo dopo l’avvio
 
   // Rilevamento live di nuove versioni pubblicate: non interrompe mai minigiochi/menu/modali
   let pendingUpdateVersion = null;

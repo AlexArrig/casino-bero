@@ -1,6 +1,7 @@
 // 📺 Quiz della sera in TV (v5.88.0): "Chi vuol essere Berò?" e "Saraberò".
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { WHO_QUIZ, SARA_QUIZ, TV_QUIZ_SHOWS } from '../game/TvQuizCatalog.js';
+import { QUIZ_QUESTIONS } from '../game/TvQuizQuestions.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const esc = (s) =>
@@ -66,7 +67,7 @@ export class TvQuizModal {
 
   // ===== avvio e fine =====
   _start() {
-    const res = this.gameState.startTvQuiz();
+    const res = this.gameState.startTvQuiz(QUIZ_QUESTIONS);
     if (!res.ok) {
       this.gameState.notify(res.reason, 'error');
       this.render();
