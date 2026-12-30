@@ -810,6 +810,7 @@ export const lifeMethods = {
     const before = this.getFriendProgress(id);
     if (!(id in f.met)) f.met[id] = 0;
     f.xp[id] = Math.min(FRIEND_LEVELS.xpPerLevel * (FRIEND_LEVELS.max - 1), (f.xp[id] || 0) + gained);
+    this.trackStory?.('friendXp', gained); // Prova degli Amici (v5.97.0)
     const after = this.getFriendProgress(id);
     if (before.level < FRIEND_LEVELS.max) {
       const b = before.level > 0 ? before : { ...before, level: 1, pct: 0, intoLevel: 0 };

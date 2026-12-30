@@ -242,6 +242,8 @@ export const tvQuizMethods = {
         : `${show.icon} ${show.name}: stavolta niente premio, ma che serata! È ora di dormire.`,
       prize > 0 ? 'win' : 'info'
     );
+    this.trackStory?.('tvQuiz');
+    if (correct > 0) this.trackStory?.('quizCorrect', correct);
     return { ok: true, prize };
   },
 };

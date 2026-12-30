@@ -1,5 +1,5 @@
 import { isCelebratedCategory, winTierFor } from './WinTiers.js';
-import { PATRON_TRIALS, getPatronTrialByItem } from './PatronTrialsCatalog.js';
+import { PATRON_TRIALS, PATRON_MEGA_UPGRADES, ROTATING_TRIALS, TRIAL_ROTATION_MIN, VARIETY_GAMES, patronTrialsFor, getPatronTrialForItem } from './PatronTrialsCatalog.js';
 import { getRecordGameMeta } from './RecordsCatalog.js';
 import { EPOCH_RULES, getEpochFor } from './EpochCatalog.js';
 import { formatMoney } from './utils/MoneyFormat.js';
@@ -701,6 +701,9 @@ export class GameState {
   _installStoryHooks() {
     const hooks = {
       useMaffucciCardForFuel: 'maffucci',
+      drinkWithFriend: 'drink',
+      spinCrazyWheel: 'crazySpin',
+      recordConsoleMiniGame: 'consoleGame',
       useMaffucciCardForJeepRate: 'maffucci',
       payFamilyFuel: 'maffucci',
       payBill: 'bill',
@@ -795,13 +798,39 @@ export class GameState {
     return c;
   }
 
+  /** Contatore su tutta l'Ascensione che tiene il massimo (es. la serie 🔥). */
+  _ascMax(key, value) {
+    if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
+    const v = Number(value) || 0;
+    if (v > (Number(this.ascStats[key]) || 0)) this.ascStats[key] = v;
+  }
+
+  /**
+   * Prove pescate del grado (v5.97.0, dal VI): una è sempre la Varietà (i 3 giochi meno giocati),
+   * l'altra a caso tra quelle che puoi fare, diversa da quelle del grado prima. Fissate per tutto il grado.
+   */
+  getTrialDraw() {
+    const lv = this.ascensionLevel || 0;
+    if (this.trialDraw && this.trialDraw.asc === lv && this.trialDraw.games.length === 3) return this.trialDraw;
+    const prev = this.trialDraw?.prev || [];
+    const games = VARIETY_GAMES.filter((k) => RANKED_GAMES.some((g) => g.key === k))
+      .sort((x, y) => (this.gameRankXp?.[x] || 0) - (this.gameRankXp?.[y] || 0))
+      .slice(0, 3);
+    const pool = ROTATING_TRIALS.filter((t) => (!t.available || t.available(this)) && !prev.includes(t.id));
+    const pick = (pool.length ? pool : ROTATING_TRIALS)[Math.floor(Math.random() * (pool.length || ROTATING_TRIALS.length))].id;
+    const varietyFirst = Math.random() < 0.5;
+    this.trialDraw = { asc: lv, a: varietyFirst ? 'rot_variety' : pick, b: varietyFirst ? pick : 'rot_variety', games, prev };
+    if (lv >= TRIAL_ROTATION_MIN) this._saveLocal?.();
+    return this.trialDraw;
+  }
+
   getAscStat(key) {
     return Number(this.ascStats?.[key]) || 0;
   }
 
   /** Prove del Patron del grado in corso (solo da Ascensione I in su). */
   getPatronTrialStatuses() {
-    return PATRON_TRIALS.map((t) => {
+    return patronTrialsFor(this).map((t) => {
       const reqs = t.reqs.map((r) => ({
         key: r.key,
         label: r.label(this),
@@ -850,7 +879,7 @@ export class GameState {
 
   /** Giorni minimi della storia: le Chiavi della Versilia li riducono del 30%. */
   getStoryDaysMultiplier() {
-    const keys = this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
+    const keys = this.hasPatronPurchase('versilia_crown') ? 0.6 : this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
     return keys * Math.max(0.4, 1 + this.getLegendBonus('storyDays') / 100);
   }
 
@@ -1002,6 +1031,11 @@ export class GameState {
     this.patronPurchases = Array.isArray(saved?.patronPurchases)
       ? [...new Set(saved.patronPurchases)]
       : [];
+    // v5.97.0: Prove pescate del grado (dal VI), tenute tra i Prestigi.
+    const td = saved?.trialDraw;
+    this.trialDraw = td && typeof td === 'object' && typeof td.a === 'string' && typeof td.b === 'string'
+      ? { asc: Math.floor(Number(td.asc) || 0), a: td.a, b: td.b, games: Array.isArray(td.games) ? td.games.filter((g) => VARIETY_GAMES.includes(g)).slice(0, 3) : [], prev: Array.isArray(td.prev) ? td.prev.slice(0, 2) : [] }
+      : null;
     this.legend = this._sanitizeLegend(saved?.legend);
     this.maffucci = this._sanitizeMaffucci(saved?.maffucci);
     this.capo = this._sanitizeCapo(saved?.capo);
@@ -1323,6 +1357,7 @@ export class GameState {
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
+      trialDraw: this.trialDraw,
       legend: this.legend,
       maffucci: this.maffucci,
       capo: this.capo,
@@ -1948,6 +1983,7 @@ export class GameState {
     let moraleDelta = 0;
 
     if (outcome === 'win') {
+      this.trackStory('juveWin');
       moraleDelta = 15;
       this.todayFlags.dailyBonusPct += 15;
     } else if (outcome === 'loss') {
@@ -1965,7 +2001,7 @@ export class GameState {
     const effortMult = this.getEffortMultiplier();
     const acMult = this.getBedroomAcMultiplier();
     const juveShareMult =
-      (this.hasPatronPurchase('juve_shares') ? 2 : 1) * Math.max(0.1, 1 + (this.getLegendBonus('juve') + this.getCardBonus('juve')) / 100);
+      (this.hasPatronPurchase('juve_curva') ? 2.5 : this.hasPatronPurchase('juve_shares') ? 2 : 1) * Math.max(0.1, 1 + (this.getLegendBonus('juve') + this.getCardBonus('juve')) / 100);
 
     if (mode === '1x2' && betStake > 0) {
       betOdds = this.getJuve1x2Odds(JUVE_1X2_ODDS)[pick1x2] || 2.1;
@@ -2361,8 +2397,11 @@ export class GameState {
     if (!this.storyStats) this.storyStats = { plays: {} };
     if (!this.storyStats.plays) this.storyStats.plays = {};
     this.storyStats.plays[key] = (this.storyStats.plays[key] || 0) + 1;
+    if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
+    this.ascStats[`p_${key}`] = (Number(this.ascStats[`p_${key}`]) || 0) + 1; // Prova della Varietà (v5.97.0)
     const after = this.getGameRank(key);
     if (after > before) {
+      this.trackStory('rankUp', after - before);
       const meta = RANKED_GAMES.find((g) => g.key === key);
       const mult = key === 'poker' ? null : this.getGameWinMultiplier(key);
       this.notify(
@@ -2429,7 +2468,7 @@ export class GameState {
     if ((this.ascensionLevel || 0) < 1) return true;
     const serra = this.getSerraTrialStatus();
     if (serra && !serra.done) return false;
-    return PATRON_TRIALS.every((t) => this.hasPatronPurchase(t.itemId));
+    return patronTrialsFor(this).every((t) => this.hasPatronPurchase(t.itemId));
   }
 
   // === EPOCHE DELL'ASCENSIONE (v5.96.0): dal grado VI una regola obbligatoria per grado ===
@@ -2448,7 +2487,8 @@ export class GameState {
 
   /** Vacanze e gite: prezzo scalato, la metà in più nell'Epoca del Mare. */
   getVacationPrice(base) {
-    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1));
+    const fleet = this.hasPatronPurchase('viareggio_fleet') ? 0.5 : 1; // Flotta di Viareggio (v5.97.0)
+    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1) * fleet);
   }
 
   getAscensionLabel() {
@@ -2734,7 +2774,10 @@ export class GameState {
   }
 
   hasPatronPurchase(id) {
-    return Array.isArray(this.patronPurchases) && this.patronPurchases.includes(id);
+    if (!Array.isArray(this.patronPurchases)) return false;
+    if (this.patronPurchases.includes(id)) return true;
+    // v5.97.0: i Mega-Acquisti di secondo livello valgono anche come il primo.
+    return Object.entries(PATRON_MEGA_UPGRADES).some(([lv2, lv1]) => lv1 === id && this.patronPurchases.includes(lv2));
   }
 
   applyPatronWinBoost(amount, { isCasinoGame = false } = {}) {
@@ -2873,7 +2916,7 @@ export class GameState {
     const item = getPatronMegaItemById(itemId);
     if (!item) return { ok: false, message: 'Oggetto non trovato.' };
     if (this.hasPatronPurchase(itemId)) return { ok: false, message: 'Già acquistato!' };
-    const trial = getPatronTrialByItem(itemId);
+    const trial = getPatronTrialForItem(itemId, this);
     const trialSt = trial && this.getPatronTrialStatuses().find((t) => t.id === trial.id);
     if (trialSt && !trialSt.allMet) {
       this.notify(`${trial.icon} Completa prima ${trial.name}!`, 'error');
@@ -2937,6 +2980,7 @@ export class GameState {
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
+      trialDraw: this.trialDraw ? { ...this.trialDraw, asc: -1, prev: [this.trialDraw.a, this.trialDraw.b] } : null,
       legend: this._nextLegend({ forAscension: nextAsc }),
       maffucci: this.maffucci,
       capo: this._capoForNewRun(),
@@ -3207,7 +3251,7 @@ export class GameState {
         ...ch,
         rewardEuro: Math.round(
           this.getScaledPrice(ch.rewardEuro || 0) *
-            (this.hasPatronPurchase('versilia_keys') ? 2 : 1) *
+            (this.hasPatronPurchase('versilia_crown') ? 2.5 : this.hasPatronPurchase('versilia_keys') ? 2 : 1) *
             Math.max(0.1, 1 + this.getLegendBonus('chapter') / 100)
         ),
         reqs,
@@ -3297,7 +3341,7 @@ export class GameState {
     const quest = this.getNextChapterQuest();
     if (quest.type === 'chapter' && quest.reqs.some((r) => !r.done && want.has(r.key))) return true;
     if ((this.ascensionLevel || 0) >= 1) {
-      for (const t of PATRON_TRIALS) {
+      for (const t of patronTrialsFor(this)) {
         if (this.hasPatronPurchase(t.itemId)) continue;
         if (t.reqs.some((r) => want.has(r.key) && !r.check(this))) return true;
       }
@@ -3318,7 +3362,7 @@ export class GameState {
    * Rank in più giochi, giochi diversi provati).
    */
   getGameQuestLines(game) {
-    const fits = (key) => key === `plays_${game}` || key?.startsWith('ranks_') || key?.startsWith('tried_');
+    const fits = (key) => key === `plays_${game}` || key === `asc_p_${game}` || key?.startsWith('ranks_') || key?.startsWith('tried_');
     const lines = [];
     const quest = this.getNextChapterQuest();
     if (quest.type === 'chapter') {
@@ -4724,6 +4768,7 @@ export class GameState {
     k.used.push(...ids);
     if (win) {
       k.wins += 1;
+      this.trackStory('councilWin');
       c.medals += COUNCIL_RESULT.winMedals;
       c.suspicion = Math.max(0, c.suspicion + COUNCIL_RESULT.winSuspicion);
       this._capoStat('councilWins');
@@ -4766,7 +4811,7 @@ export class GameState {
     if (!this.isCapoActive() || this.atMaffucci || this.capoInspectorAlert?.active) return false;
     if (!this._ensureCapoStarted() || this.capo.today.inspector) return false;
     if (this.inpsAlert?.active || this.dadAlert?.active) return false;
-    const need = this.capoNeeds('inspectorEscapes');
+    const need = this.capoNeeds('inspectorEscapes') || this.questNeeds('asc_inspectorEscape');
     const cut = this._epochRule('dudu')?.inspectorSuspicionCut || 0; // Epoca dei Dudu: l'Ispettore arriva prima
     return this.capo.suspicion >= (need ? CAPO_INSPECTOR.questMinSuspicion : Math.max(CAPO_INSPECTOR.questMinSuspicion, CAPO_INSPECTOR.minSuspicion - cut));
   }
@@ -4792,6 +4837,7 @@ export class GameState {
     const c = this.capo;
     c.suspicion = Math.max(0, c.suspicion + CAPO_INSPECTOR.escapeSuspicion);
     this._capoStat('inspectorEscapes');
+    this.trackStory('inspectorEscape');
     this._emit('sound', 'missionPassed');
     this._emit('confetti');
     this._emit('capoInspectorChange', this.capoInspectorAlert);
@@ -5492,6 +5538,7 @@ export class GameState {
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
+      trialDraw: this.trialDraw ? { ...this.trialDraw } : null,
       ascStats: { ...(this.ascStats || {}) },
       money: Math.round((nextStars >= 2 ? 1500 : INITIAL_MONEY) * ascEcon * startCashMult),
       hasSpeedShoes: nextStars >= 2 || this.hasAscension(1),
@@ -5738,6 +5785,7 @@ export class GameState {
     const allHit = mine.length > 0 && hits === mine.length;
     const tredici = allHit && mine.length === fixtures.length;
     activeTicket.won = allHit;
+    if (allHit) this.trackStory('schedinaWin');
     activeTicket.hits = hits;
     activeTicket.tredici = tredici;
     if (allHit) {
@@ -5747,7 +5795,7 @@ export class GameState {
           (tredici ? SCHEDINA_RULES.tredici : 1) *
           this.getEffortMultiplier() *
           this.getBedroomAcMultiplier() *
-          (this.hasPatronPurchase('juve_shares') ? 2 : 1) *
+          (this.hasPatronPurchase('juve_curva') ? 2.5 : this.hasPatronPurchase('juve_shares') ? 2 : 1) *
           Math.max(0.1, 1 + (this.getLegendBonus('juve') + this.getCardBonus('juve')) / 100)
       );
       activeTicket.payout = payout;
@@ -5820,6 +5868,7 @@ export class GameState {
       this.winStreak = 0;
     }
     if ((this.winStreak || 0) > (this.bestWinStreak || 0)) this.bestWinStreak = this.winStreak;
+    this._ascMax('streak', this.winStreak || 0);
     const tier = winTierFor(b.category, b.spent, b.won);
     this._emit('winTier', {
       tier,
@@ -5978,6 +6027,7 @@ export class GameState {
     if (profit <= 0) return 0;
     const extra = profit * (cw.mult - 1);
     cw.winsLeft -= 1;
+    this.trackStory('crazyWin');
     this.money += extra;
     this.totalWon += extra;
     const meta = RANKED_GAMES.find((g) => g.key === category);
@@ -6003,6 +6053,7 @@ export class GameState {
     const prev = this.personalRecords[gameId];
     const improved = !prev || num > (Number(prev.score) || 0);
     if (improved) {
+      if (prev) this.trackStory('recordUp');
       this.personalRecords[gameId] = {
         score: num,
         detail: String(detail || '').slice(0, 60),
@@ -9934,7 +9985,8 @@ export class GameState {
       if (this.dailyEvent?.id === 'promo_q8_marika' && mealId === 'merenda') {
         rawPayout += this.getScaledReward(50);
       }
-      if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
+      if (this.hasPatronPurchase('friggitora_chain')) rawPayout = Math.round(rawPayout * 1.4);
+      else if (this.hasPatronPurchase('friggitora_michelin')) rawPayout = Math.round(rawPayout * 1.25);
       // Reliquie ed Editto della Leggenda del Patron.
       rawPayout = Math.round(rawPayout * Math.max(0.1, 1 + (this.getLegendBonus('dish') + this.getCardBonus('dish')) / 100));
       // Giro al gruppo della Sala VIP: piatti ×2 per il resto del giorno.

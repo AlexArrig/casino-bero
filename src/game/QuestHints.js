@@ -33,6 +33,22 @@ const GARAGE = '🚙 Garage (a Est della Cucina)';
 const HINTS = {
   // Prova della Serra (v5.94.0)
   asc_capoSeason: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione del Capo', targets: ['app:serra'] },
+  // Prove a rotazione (v5.97.0)
+  asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },
+  asc_drink: { hint: '📱 Carriera › Amici › Bevi qualcosa insieme', targets: ['app:npcs'] },
+  asc_tvQuiz: { hint: '📺 Giovedì dalle 19:00 · TV del Berò › Quiz della sera', targets: ['app:tv', 'tab:quiz'] },
+  asc_quizCorrect: { hint: '📺 Giovedì dalle 19:00 · rispondi giusto nel quiz della sera', targets: ['app:tv', 'tab:quiz'] },
+  asc_schedinaWin: { hint: '📱 Svago › TV & TG › Schedina: indovinale tutte', targets: ['app:tv', 'tab:schedina'] },
+  asc_juveWin: { hint: '📺 Camera del Berò · TV quando gioca la Juve (conta quando vince)' },
+  asc_rankUp: { hint: '🕹️ Sala Giochi · gioca e sali di rank (i giochi meno giocati salgono prima)' },
+  asc_streak: { hint: '🔥 Vinci di fila in qualsiasi gioco: una persa azzera la serie' },
+  asc_crazySpin: { hint: '🎡 Cucina · Crazy Time (una volta al giorno)', targets: ['act:cw-spin'] },
+  asc_crazyWin: { hint: '🎡 Vinci nel gioco che ti ha dato il Crazy Time oggi' },
+  asc_maffucci: { hint: '📱 Bollette › Carta del Maffucci, o la benzina alla famiglia', targets: ['app:bills'] },
+  asc_councilWin: { hint: '📱 🌿 Serra › Consiglio della settimana', targets: ['app:serra'] },
+  asc_inspectorEscape: { hint: '🕵️ Quando arriva l’Ispettore corri alla Scrivania dell’Alibi nella Sala del Trono' },
+  asc_consoleGame: { hint: '🎮 Camera del Berò · Angolo Console (Switch, PS5, Steam Deck)' },
+  asc_recordUp: { hint: '🏆 Batti un tuo Record personale in un gioco (pulsante 🏆 nell’intestazione)' },
   // Azioni contate dalla storia (story_<chiave>)
   story_ipVisit: { hint: '📱 Luoghi › IP da Marika › Caffè da Marika', targets: ['app:ip', 'act:q8-coffee'] },
   story_maffucci: {
@@ -146,6 +162,7 @@ export function questPlaceFor(key) {
   if (!key) return null;
   if (KEY_PLACES[key]) return KEY_PLACES[key];
   if (key.startsWith('plays_') && QUEST_PLACES[key.slice(6)]) return key.slice(6);
+  if (key.startsWith('asc_p_') && QUEST_PLACES[key.slice(6)]) return key.slice(6);
   return null;
 }
 
@@ -153,6 +170,9 @@ export function questHintFor(key) {
   if (!key) return null;
   if (HINTS[key]) return HINTS[key];
   if (key.startsWith('plays_')) return PLAYS[key.slice(6)] || { hint: ARCADE };
+  // v5.97.0: Prova della Varietà (asc_p_<gioco>) e contatori dell'Ascensione con lo stesso indizio della storia.
+  if (key.startsWith('asc_p_')) return PLAYS[key.slice(6)] || { hint: ARCADE };
+  if (key.startsWith('asc_') && HINTS[`story_${key.slice(4)}`]) return HINTS[`story_${key.slice(4)}`];
   if (key.startsWith('won_')) return { hint: '🍝 Piatti e 🕹️ Sala Giochi: ogni vincita conta' };
   if (key.startsWith('ranks_') || key.startsWith('tried_')) return { hint: `${ARCADE} · gioca a più giochi diversi` };
   return null;

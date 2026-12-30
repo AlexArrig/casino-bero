@@ -314,6 +314,42 @@ export const PATRON_MEGA_ITEMS = [
   },
 ];
 
+/** Mega-Acquisti di secondo livello (v5.97.0, dal grado VI): chiudono le Prove a rotazione. */
+export const PATRON_MEGA_ITEMS_LV2 = [
+  {
+    id: 'viareggio_fleet',
+    icon: '🚢',
+    name: 'Flotta di Viareggio',
+    price: 2000000,
+    bonusPct: 30,
+    description: 'Tre panfili al porto: come lo Yacht, e in più Vacanze e gite a metà prezzo.',
+  },
+  {
+    id: 'friggitora_chain',
+    icon: '🍝',
+    name: 'Catena "Da La Friggitora"',
+    price: 5000000,
+    bonusPct: 35,
+    description: 'Trattorie della Friggitora in tutta la Versilia: vincite sui piatti ×1,4.',
+  },
+  {
+    id: 'juve_curva',
+    icon: '🏟️',
+    name: 'Curva Sud del Berò',
+    price: 10000000,
+    bonusPct: 40,
+    description: 'Un settore dello Stadium col tuo nome: Juve e Schedina pagano ×2,5.',
+  },
+  {
+    id: 'versilia_crown',
+    icon: '👑',
+    name: 'Corona della Versilia',
+    price: 20000000,
+    bonusPct: 50,
+    description: 'Più delle Chiavi: Atti con il 40% di giorni in meno e premi dei capitoli ×2,5.',
+  },
+];
+
 export function getPatronMegaItemById(id) {
-  return PATRON_MEGA_ITEMS.find((m) => m.id === id) || null;
+  return PATRON_MEGA_ITEMS.find((m) => m.id === id) || PATRON_MEGA_ITEMS_LV2.find((m) => m.id === id) || null;
 }

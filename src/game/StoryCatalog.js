@@ -15,7 +15,10 @@ export const STORY_VERSION = 2;
 
 /** Quanto crescono le quantità nella versione Patron (Ascensione). */
 export function storyScale(ascensionLevel = 0) {
-  return 1 + 0.25 * Math.min(6, legacyAscension(ascensionLevel));
+  // v5.97.0: oltre il V sale ancora piano (+5% a grado, al massimo +50%), così il giro non si accorcia.
+  const lv = Math.max(0, Math.floor(Number(ascensionLevel) || 0));
+  const late = Math.min(1.5, 1 + 0.05 * Math.max(0, lv - 5));
+  return (1 + 0.25 * Math.min(6, legacyAscension(ascensionLevel))) * late;
 }
 
 // --- Costruttori di requisiti -------------------------------------------------

@@ -616,7 +616,7 @@ export class ProgressionModal {
             <div class="shop-item-left">
               <span class="shop-icon">${t.icon}</span>
               <div>
-                <div class="shop-item-title">${t.name} → ${t.item.icon} ${t.item.name}</div>
+                <div class="shop-item-title">${t.name} → ${t.item.icon} ${t.item.name}${t.drawn ? ' <span class="shop-bonus">🎲 Pescata</span>' : ''}</div>
                 <div class="shop-item-desc story-line">${t.story}</div>
                 <div class="shop-item-desc">🎁 <strong>${t.perk}</strong> · +${t.item.bonusPct}% · +1 🪙</div>
                 <div class="ch-req-list">${reqsHtml}<div class="ch-req ${t.done ? 'done' : ''}">${t.done ? '✅' : '⬜'} Compra ${t.item.name} (${formatNum(t.price)} €)</div></div>
@@ -710,7 +710,7 @@ export class ProgressionModal {
       const ascSubHtml =
         aSub === 'trials'
           ? curAsc >= 1
-            ? `<div class="morning-subcard"><small>Ogni Prova si completa comprando il suo Mega-Acquisto, che resta tuo per tutta l’Ascensione. Servono tutte e 4 per ascendere al grado successivo.</small></div>
+            ? `<div class="morning-subcard"><small>Ogni Prova si completa comprando il suo Mega-Acquisto, che resta tuo per tutta l’Ascensione. Servono tutte per ascendere al grado successivo.${curAsc >= 6 ? ' Dal grado VI due Prove sono fisse e due vengono pescate a ogni Ascensione: una chiede sempre i giochi che hai giocato meno.' : ''}</small></div>
                <div class="shop-list">${trialsHtml}${serraHtml}</div>`
             : `<div class="shop-list">${megaHtml}</div>`
           : aSub === 'themes'

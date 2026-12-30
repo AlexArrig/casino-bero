@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.96.0';
+export const APP_VERSION = '5.97.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.96.0',
+    version: '5.97.0',
     tag: 'ATTUALE',
+    title: '🎲 Prove a rotazione e Mega-Acquisti nuovi',
+    changes: [
+      '🎲 Dal grado 🔱 VI le Prove del Patron cambiano a ogni Ascensione: la Cucina e la Versilia restano, le altre due vengono pescate da un elenco di 16 (Amici, Carte, Quiz, Schedina, Curva, Ranked, Gran Maestro, Serie 🔥, Crazy Time, IP, Polpo, Casa, Consiglio, Console, Bella Vita, Record).',
+      '🕹️ Una delle due Prove pescate è sempre la Prova della Varietà: chiede i 3 giochi della Sala Giochi che hai giocato meno.',
+      '🚢 Mega-Acquisti di secondo livello: Flotta di Viareggio (anche Vacanze e gite a metà prezzo), Catena “Da La Friggitora” (piatti ×1,4), Curva Sud del Berò (Juve e Schedina ×2,5) e Corona della Versilia (Atti più corti e capitoli ×2,5). Valgono anche come quelli di primo livello.',
+      '🔱 I modellini dei Mega-Acquisti nuovi girano intorno alla Stele del Patron in Camera.',
+      '📈 Dopo il grado V le richieste della storia e delle Prove crescono ancora piano (+5% a grado, al massimo +50%).',
+      '🧭 Le Prove pescate hanno gli indizi nel Quest Log, e la riga Missione dentro i giochi della Varietà.',
+      '✅ Chi in questo giro ha già comprato un Mega-Acquisto di primo livello tiene la sua Prova: niente da rifare.',
+    ],
+  },
+  {
+    version: '5.96.0',
     title: '🌊 Le Epoche dell’Ascensione',
     changes: [
       '🔱 Dal grado VI ogni Ascensione è un’Epoca, con nome, titolo e una regola del grado che vale per tutto il giro.',

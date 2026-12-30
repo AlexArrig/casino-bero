@@ -2569,6 +2569,50 @@ export class BeroBedroom {
     stele.add(ring1, ring2);
     this._patronSteleRings = [ring1, ring2];
 
+    // v5.97.0: modellini dei Mega-Acquisti di secondo livello che girano intorno al cristallo (solo emissivi).
+    const orbit = new THREE.Group();
+    orbit.position.y = 1.38;
+    stele.add(orbit);
+    this._patronOrbit = orbit;
+    this._patronEmblems = {};
+    const em = (hex) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.65, metalness: 0.6, roughness: 0.3, flatShading: true });
+    const fleet = new THREE.Group(); // tre scafi
+    for (let i = 0; i < 3; i += 1) {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), em(0xf8fafc));
+      hull.position.set((i - 1) * 0.05, (i % 2) * 0.05, (i - 1) * 0.04);
+      const sail = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 3), em(0x38bdf8));
+      sail.position.set(hull.position.x, hull.position.y + 0.07, hull.position.z);
+      fleet.add(hull, sail);
+    }
+    const chain = new THREE.Group(); // cappello da chef
+    const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), em(0xffffff));
+    const hatTop = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), em(0xfff7ed));
+    hatTop.position.y = 0.07;
+    chain.add(hatBase, hatTop);
+    const curva = new THREE.Group(); // scudo bianconero
+    const shieldW = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 0.02), em(0xf5f5f5));
+    shieldW.position.x = -0.03;
+    const shieldB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 0.02), em(0x111111));
+    shieldB.position.x = 0.03;
+    curva.add(shieldW, shieldB);
+    const crown = new THREE.Group(); // corona
+    const crownBand = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 12, 1, true), em(0xfacc15));
+    crown.add(crownBand);
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * Math.PI * 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4), em(0xfde047));
+      tip.position.set(Math.cos(a) * 0.07, 0.05, Math.sin(a) * 0.07);
+      crown.add(tip);
+    }
+    const emblems = { viareggio_fleet: fleet, friggitora_chain: chain, juve_curva: curva, versilia_crown: crown };
+    Object.values(emblems).forEach((g, i) => {
+      const a = (i / 4) * Math.PI * 2;
+      g.position.set(Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62);
+      g.visible = false;
+      orbit.add(g);
+    });
+    this._patronEmblems = emblems;
+
     const steleLight = new THREE.PointLight(0x38e8ff, 12, 6.0, 1.5);
     steleLight.position.y = 1.45;
     stele.add(steleLight);
@@ -2864,6 +2908,9 @@ export class BeroBedroom {
     if (this._patronSteleGroup) {
       this._patronSteleGroup.visible = Boolean(gameState.hasAscension?.(1));
     }
+    for (const [id, g] of Object.entries(this._patronEmblems || {})) {
+      g.visible = Boolean(gameState.patronPurchases?.includes?.(id));
+    }
     if (this._radioGroup) {
       this._radioGroup.visible = Boolean(gameState.hasRadio);
     }
@@ -2947,6 +2994,7 @@ export class BeroBedroom {
     }
     if (this._patronSteleGroup?.visible && this._patronSteleCrystal) {
       this._patronSteleCrystal.rotation.y += dt * 1.25;
+      if (this._patronOrbit) this._patronOrbit.rotation.y -= dt * 0.55;
       this._patronSteleCrystal.position.y = 1.38 + Math.sin(this._time * 2.2) * 0.08;
       if (this._patronSteleRings[0]) {
         this._patronSteleRings[0].rotation.x += dt * 0.9;

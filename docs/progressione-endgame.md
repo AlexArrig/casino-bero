@@ -98,7 +98,7 @@ Gradi VI–X con nome, icona e una **regola del grado** (un modificatore obbliga
 
 Più: obiettivi per VI, VIII, X, per Stagioni e Mandati; aura 3D che cambia colore a ogni grado (visibile anche agli amici online).
 
-### Fase 3 — Prove a rotazione e Mega-Acquisti nuovi
+### Fase 3 — Prove a rotazione e Mega-Acquisti nuovi — fatta in v5.97.0
 - Dal VI: **2 Prove fisse + 2 pescate** da un elenco di ~16 che usa tutti i sistemi:
   amici a Lv.5, un Set d'Oro di carte, quiz della sera vinto, Tredici alla Schedina, Scudetto della Juventus del Berò, RLCS, Gran Maestro in un gioco, serie 🔥 da 25, Crazy Time senza scarti, Triplete di fila, ecc.
 - **Varietà dei giochi**: una Prova pescata chiede sempre giochi che hai giocato meno (contro il "solo Plinko").
