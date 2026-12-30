@@ -4,6 +4,7 @@ import {
   getAscensionRank,
   HOUSE_THEMES,
   legacyAscension,
+  PATRON_BLESSING,
   PATRON_MEGA_ITEMS,
   PATRON_TALENT_BRANCHES,
   PATRON_TALENTS,
@@ -655,6 +656,30 @@ export class ProgressionModal {
         `;
       }).join('');
 
+      // v5.81.0: Benedizione del Patron — pozzo infinito di Punti Patron (🪙)
+      const bless = gs.getPatronBlessingBonus();
+      const blessCost = gs.getPatronBlessingCost();
+      const canBuyBless = curAsc >= 1 && (gs.patronPoints || 0) >= blessCost;
+      const blessingHtml = `
+        <div class="shop-section-title" style="margin-top:10px">${PATRON_BLESSING.icon} ${PATRON_BLESSING.name} <span class="shop-bonus">Lv.${bless.level} · Infinito</span></div>
+        <div class="shop-list">
+          <div class="shop-card">
+            <div class="shop-card-main">
+              <div class="shop-card-title">${PATRON_BLESSING.icon} Potenzia Benedizione del Patron (Lv.${bless.level} → ${bless.level + 1})</div>
+              <div class="shop-card-desc">
+                Ogni livello aggiunge <strong>+${PATRON_BLESSING.passivePerLevel}% bonus permanente fuori dal tetto</strong> e <strong>+${PATRON_BLESSING.rankXpPerLevel}% partite di rank</strong> per sempre (sopravvive a Prestigio e Ascensione).
+                ${bless.level > 0 ? `<br/>✨ <strong>Attivo ora:</strong> +${bless.passivePct}% bonus permanente fuori cap · +${bless.rankXpPct}% partite di rank` : ''}
+              </div>
+            </div>
+            ${
+              curAsc < 1
+                ? `<span class="ach-locked">🔒 🔱 I</span>`
+                : `<button type="button" class="shop-buy-btn trophy" data-action="buy-blessing" ${canBuyBless ? '' : 'disabled'}>${blessCost} 🪙</button>`
+            }
+          </div>
+        </div>
+      `;
+
       // v5.74.0: Ascensione in tre schede (🌳 Talenti, ⚔️ Prove, 🏛️ Temi) sotto lo stato del Grado.
       const aSub = this._ascSub || 'talents';
       const ascTabs = `
@@ -671,11 +696,11 @@ export class ProgressionModal {
             : `<div class="shop-list">${megaHtml}</div>`
           : aSub === 'themes'
             ? `<div class="shop-list">${themesHtml}</div>`
-            : `${talentsByBranchHtml}${legendCollectionHtml(gs)}`;
+            : `${talentsByBranchHtml}${blessingHtml}${legendCollectionHtml(gs)}`;
       bodyHtml = `
         <div class="morning-subcard">
           🔱 <strong>Grado Ascensione:</strong> ${curAsc > 0 ? `<strong>🔱 ${toRoman(curAsc)} — ${curRank?.title}</strong> (Economia ×${getAscensionEconomyMultiplier(curAsc)} · +${legacyAscension(curAsc) * 50}% bonus permanente & cap!)` : 'Non ancora asceso'}
-          <br/>🪙 <strong>Punti Patron disponibili:</strong> <strong style="color:#fde047">${gs.patronPoints || 0} 🪙</strong> · Talenti sbloccati: <strong>${gs.patronTalents?.length || 0}/${PATRON_TALENTS.length}</strong>
+          <br/>🪙 <strong>Punti Patron disponibili:</strong> <strong style="color:#fde047">${gs.patronPoints || 0} 🪙</strong> · Talenti sbloccati: <strong>${gs.patronTalents?.length || 0}/${PATRON_TALENTS.length}</strong>${bless.level > 0 ? ` · ${PATRON_BLESSING.icon} Benedizione: <strong>Lv.${bless.level}</strong>` : ''}
         </div>
 
         ${
@@ -871,6 +896,11 @@ export class ProgressionModal {
         }
         if (action === 'buy-talent') {
           this.gameState.buyPatronTalent(btn.dataset.id);
+          this.render();
+          return;
+        }
+        if (action === 'buy-blessing') {
+          this.gameState.buyPatronBlessing();
           this.render();
           return;
         }

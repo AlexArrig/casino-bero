@@ -32,8 +32,8 @@ function asc(key, label, base, { weekly = false } = {}) {
   };
 }
 
-function ranks(baseRank, count) {
-  const r = (gs) => Math.min(gs.getMaxGameRank(), baseRank + Math.floor(legacyAscension(gs.ascensionLevel || 0) / 2));
+function ranks(baseRank, count, maxRank = 9) {
+  const r = (gs) => Math.min(gs.getMaxGameRank(), maxRank, baseRank + Math.floor(legacyAscension(gs.ascensionLevel || 0) / 2));
   const read = (gs) => RANKED_GAMES.filter((g) => gs.getGameRank(g.key) >= r(gs)).length;
   return {
     key: `ranks_${baseRank}_${count}`,
@@ -77,7 +77,7 @@ export const PATRON_TRIALS = [
     perk: 'Le vincite sui piatti della Friggitora pagano ×1,25.',
     reqs: [
       prestigeAt(2),
-      asc('mealWin', 'Indovina {n} piatti in questa Ascensione (di fila valgono di più)', 30),
+      asc('mealWin', 'Indovina {n} piatti in questa Ascensione (di fila valgono di più)', 24),
       asc('triplete', 'Fai il Triplete {n} volte in questa Ascensione', 2, { weekly: true }),
     ],
   },
@@ -93,7 +93,7 @@ export const PATRON_TRIALS = [
       prestigeAt(3),
       asc('juve', 'Guarda {n} partite della Juventus in questa Ascensione', 3, { weekly: true }),
       asc('schedina', 'Gioca {n} Schedine del weekend in questa Ascensione', 2, { weekly: true }),
-      ranks(6, 3),
+      ranks(6, 3, 8),
     ],
   },
   {
@@ -107,7 +107,7 @@ export const PATRON_TRIALS = [
     reqs: [
       prestigeAt(4),
       trialsDone(['viareggio_yacht', 'friggitora_michelin', 'juve_shares']),
-      ranks(7, 6),
+      ranks(7, 6, 9),
     ],
   },
 ];

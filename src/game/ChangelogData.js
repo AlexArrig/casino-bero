@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.80.2';
+export const APP_VERSION = '5.81.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.80.2',
+    version: '5.81.0',
     tag: 'ATTUALE',
+    title: '🔱 Ascensione più fluida: Leggenda da 🔱 II, Benedizione del Patron, Reliquie & Prove bilanciate',
+    changes: [
+      '🌌 Leggenda del Patron anticipata all’Ascensione 🔱 II (prima 🔱 III): niente più «zona morta» con Punti Patron fermi nel grado II; chi è già ad Ascensione 🔱 II recupera subito le Reliquie e l’Editto del proprio grado.',
+      '✨ Nuova «Benedizione del Patron» (infinita, in Ascensione → Talenti): spendi i 🪙 Punti Patron in eccesso per potenziare per sempre +5% bonus permanente fuori dal tetto e +5% partite di rank a livello (parte da 2 🪙 e sale di +1 ogni 5 livelli).',
+      '🏺 Reliquie deboli rilanciate: 💼 Valigetta del Maffucci ora dà anche +15% XP con NPC e Amici a livello (oltre a +80% soldi di partenza), e ☕ Caffè della Mamma sale a +6% morale al mattino con −8% Sospetto del Capo della Serra a livello.',
+      '📜 Editti riequilibrati: ☀️ Editto del Buonumore passa a +20% morale e +35% XP con NPC e Amici (−20% premi capitoli); resi più invitanti anche 🪙 Editto del Patron (+20% giorni) e 💀 Editto della Sfida (−20% piatti e rank).',
+      '⚔️ Prove del Patron più snelle ad alte Ascensioni: tetto al Rank richiesto nella Prova dello Stadium (max Rank 8) e della Versilia (max Rank 9), e piatti base della Prova della Cucina portati da 30 a 24.',
+    ],
+  },
+  {
+    version: '5.80.2',
     title: '⚽ Schedina compatta, spawn NPC intelligente, Flanker sulla prossima PEC & Prova del Mare',
     changes: [
       '⚽ Schedina della Serie A rifatta più compatta (partite su una riga e fascia puntata fissa in cima): ora selezionando partite o puntata mantiene la posizione di scorrimento senza risalire in alto.',

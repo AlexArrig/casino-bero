@@ -125,6 +125,7 @@ import {
   getHouseThemeById,
   getPatronMegaItemById,
   getPatronTalentById,
+  PATRON_BLESSING,
   PATRON_TALENTS,
   getPolpoPactById,
   toRoman,
@@ -882,6 +883,7 @@ export class GameState {
     this.progressionVersion = PROGRESSION_VERSION;
     this.patronPoints = Math.max(0, Math.round(Number(saved?.patronPoints) || 0));
     this.patronTalents = Array.isArray(saved?.patronTalents) ? [...new Set(saved.patronTalents)] : [];
+    this.patronBlessings = Math.max(0, Math.round(Number(saved?.patronBlessings) || 0));
     this.activePacts = Array.isArray(saved?.activePacts)
       ? [...new Set(saved.activePacts.filter((id) => Boolean(getPolpoPactById(id))))]
       : [];
@@ -1190,6 +1192,7 @@ export class GameState {
       ascensionLevel: this.ascensionLevel,
       patronPoints: this.patronPoints,
       patronTalents: this.patronTalents,
+      patronBlessings: this.patronBlessings,
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -1996,7 +1999,13 @@ export class GameState {
       if (m) pct += m.bonusPct;
     }
     const capped = Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
-    return capped + (this.hasKingBed?.() ? KING_BED.bonusPct : 0) + (this.getFriendsPassiveBonus?.() || 0) + this.getCardBonus('passive'); // Carte complete (v5.70.0) · Letto King: +5% fuori dal tetto (v5.59.0)
+    return (
+      capped +
+      (this.hasKingBed?.() ? KING_BED.bonusPct : 0) +
+      (this.getFriendsPassiveBonus?.() || 0) +
+      this.getCardBonus('passive') +
+      this.getPatronBlessingBonus().passivePct
+    ); // Carte complete (v5.70.0) · Letto King +5% (v5.59.0) · Benedizione del Patron (v5.81.0) fuori dal tetto
   }
 
   getPassiveMultiplier() {
@@ -2164,7 +2173,7 @@ export class GameState {
     if (!key || !(plays > 0)) return;
     if (!this.gameRankXp || typeof this.gameRankXp !== 'object') this.gameRankXp = {};
     const before = this.getGameRank(key);
-    const legendXp = Math.max(0.2, 1 + this.getLegendBonus('rankXp') / 100);
+    const legendXp = Math.max(0.2, 1 + (this.getLegendBonus('rankXp') + this.getPatronBlessingBonus().rankXpPct) / 100);
     this.gameRankXp[key] = (this.gameRankXp[key] || 0) + plays * (RANK_XP_BOOST[key] || 1) * legendXp;
     if (!this.storyStats) this.storyStats = { plays: {} };
     if (!this.storyStats.plays) this.storyStats.plays = {};
@@ -2299,7 +2308,7 @@ export class GameState {
   /** Tutti gli effetti attivi della Leggenda, per la UI. */
   getLegendTotals() {
     const out = {};
-    for (const k of ['dish', 'chapter', 'storyDays', 'rankXp', 'startCash', 'crazy', 'juve', 'passiveCap', 'morale', 'ascPts', 'actPts']) {
+    for (const k of ['dish', 'chapter', 'storyDays', 'rankXp', 'npcXp', 'bossCalm', 'startCash', 'crazy', 'juve', 'passiveCap', 'morale', 'ascPts', 'actPts']) {
       const v = this.getLegendBonus(k);
       if (v) out[k] = v;
     }
@@ -2559,16 +2568,56 @@ export class GameState {
     return refund;
   }
 
-  /** v5.60.3: c'è qualcosa da comprare con i Punti Patron (Talento o potenziamento di Reliquia)? */
+  /** v5.81.0: c'è qualcosa da comprare con i Punti Patron (Talento, potenziamento Reliquia o Benedizione)? */
   canSpendPatronPoints() {
     const pts = this.patronPoints || 0;
     if (pts <= 0) return false;
     if (PATRON_TALENTS.some((t) => !this.hasPatronTalent(t.id) && t.cost <= pts)) return true;
     if (this.isLegendUnlocked?.() && pts >= RELIC_UPGRADE_COST) {
       const relics = this._legendState().relics || {};
-      return Object.entries(relics).some(([id, lv]) => lv > 0 && lv < RELIC_MAX_LEVEL && !isLegendaryRelic(id));
+      if (Object.entries(relics).some(([id, lv]) => lv > 0 && lv < RELIC_MAX_LEVEL && !isLegendaryRelic(id))) {
+        return true;
+      }
     }
+    if (this.hasAscension(1) && pts >= this.getPatronBlessingCost()) return true;
     return false;
+  }
+
+  getPatronBlessingCost() {
+    return PATRON_BLESSING.costForLevel(this.patronBlessings || 0);
+  }
+
+  getPatronBlessingBonus() {
+    const lv = Math.max(0, Math.floor(Number(this.patronBlessings) || 0));
+    return {
+      level: lv,
+      passivePct: lv * PATRON_BLESSING.passivePerLevel,
+      rankXpPct: lv * PATRON_BLESSING.rankXpPerLevel,
+    };
+  }
+
+  buyPatronBlessing() {
+    if (!this.hasAscension(1)) {
+      this.notify('Sblocca prima l’Ascensione del Patron (🔱 I)!', 'error');
+      return { ok: false, message: 'Richiede Ascensione 🔱 I.' };
+    }
+    const cost = this.getPatronBlessingCost();
+    if ((this.patronPoints || 0) < cost) {
+      this.notify(`Servono ${cost} 🪙 Punti Patron per la ${PATRON_BLESSING.name}!`, 'error');
+      return { ok: false, message: 'Punti Patron insufficienti.' };
+    }
+    this.patronPoints -= cost;
+    this.patronBlessings = (this.patronBlessings || 0) + 1;
+    const b = this.getPatronBlessingBonus();
+    this._saveLocal();
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify(
+      `${PATRON_BLESSING.icon} ${PATRON_BLESSING.name} Lv.${b.level}! (+${b.passivePct}% bonus permanente fuori cap · +${b.rankXpPct}% partite di rank)`,
+      'win'
+    );
+    return { ok: true, level: b.level };
   }
 
   buyPatronTalent(talentId) {
@@ -2677,6 +2726,7 @@ export class GameState {
       ascensionLevel: nextAsc,
       patronPoints: (this.patronPoints || 0) + earnedPoints,
       patronTalents: [...(this.patronTalents || [])],
+      patronBlessings: this.patronBlessings || 0,
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -2818,12 +2868,14 @@ export class GameState {
 
   addNpcXp(npcId, amount) {
     if (!this.npcXp || !(npcId in this.npcXp) || amount <= 0) return;
+    const mult = Math.max(0.2, 1 + this.getLegendBonus('npcXp') / 100);
+    const gained = Math.max(1, Math.round(amount * mult));
     const prevLv = this.getNpcLevel(npcId);
     const before = this.getNpcProgress(npcId);
-    this.npcXp[npcId] = Math.min(5000, (this.npcXp[npcId] || 0) + amount);
+    this.npcXp[npcId] = Math.min(5000, (this.npcXp[npcId] || 0) + gained);
     const nextLv = this.getNpcLevel(npcId);
     // v5.61.0: barra dell'esperienza animata (NpcXpToast), solo finché c'è un livello da prendere
-    if (prevLv < 5) this._emit('npcXp', { npcId, amount, before, after: this.getNpcProgress(npcId), levelUp: nextLv > prevLv });
+    if (prevLv < 5) this._emit('npcXp', { npcId, amount: gained, before, after: this.getNpcProgress(npcId), levelUp: nextLv > prevLv });
     if (nextLv > prevLv) {
       const p = NPC_PROFILES.find((n) => n.id === npcId);
       const unlockedPerk = p?.perks?.find((pk) => pk.lv === nextLv);
@@ -2844,7 +2896,12 @@ export class GameState {
 
   adjustBossSuspicion(delta) {
     if (!this.hasBossSuspicion() || !delta) return 0;
-    if (delta > 0 && this.getCardBonus('serra') > 0) delta = Math.max(1, Math.round(delta * (1 - this.getCardBonus('serra') / 100))); // Espansione della Serra (v5.70.0)
+    if (delta > 0) {
+      const serraPct = this.getCardBonus('serra') || 0;
+      const calmPct = Math.min(50, Math.max(0, this.getLegendBonus('bossCalm') || 0));
+      const totalRed = Math.min(75, serraPct + calmPct);
+      if (totalRed > 0) delta = Math.max(1, Math.round(delta * (1 - totalRed / 100)));
+    }
     const before = this.bossSuspicion ?? BOSS_SUSPICION.start;
     this.bossSuspicion = Math.max(0, Math.min(BOSS_SUSPICION.max, before + delta));
     return this.bossSuspicion - before;
@@ -5141,6 +5198,7 @@ export class GameState {
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
       patronTalents: [...(this.patronTalents || [])],
+      patronBlessings: this.patronBlessings || 0,
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],

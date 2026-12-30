@@ -797,14 +797,16 @@ export const lifeMethods = {
   addFriendXp(id, amount) {
     const friend = getFriendById(id);
     if (!friend || !(amount > 0)) return;
+    const mult = Math.max(0.2, 1 + (this.getLegendBonus?.('npcXp') || 0) / 100);
+    const gained = Math.max(1, Math.round(amount * mult));
     const f = this._friendsState();
     const before = this.getFriendProgress(id);
     if (!(id in f.met)) f.met[id] = 0;
-    f.xp[id] = Math.min(FRIEND_LEVELS.xpPerLevel * (FRIEND_LEVELS.max - 1), (f.xp[id] || 0) + amount);
+    f.xp[id] = Math.min(FRIEND_LEVELS.xpPerLevel * (FRIEND_LEVELS.max - 1), (f.xp[id] || 0) + gained);
     const after = this.getFriendProgress(id);
     if (before.level < FRIEND_LEVELS.max) {
       const b = before.level > 0 ? before : { ...before, level: 1, pct: 0, intoLevel: 0 };
-      this._emit('npcXp', { npcId: `friend_${id}`, name: friend.name, icon: friend.icon, amount, before: b, after, levelUp: before.level > 0 && after.level > before.level });
+      this._emit('npcXp', { npcId: `friend_${id}`, name: friend.name, icon: friend.icon, amount: gained, before: b, after, levelUp: before.level > 0 && after.level > before.level });
     }
     this._grantFriendRewards(id);
   },

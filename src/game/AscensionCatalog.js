@@ -158,6 +158,18 @@ export function getPatronTalentById(id) {
   return PATRON_TALENTS.find((t) => t.id === id) || null;
 }
 
+/** v5.81.0: Pozzo infinito per i Punti Patron (🪙) — bonus permanente fuori dal tetto + XP Rank. */
+export const PATRON_BLESSING = {
+  icon: '✨',
+  name: 'Benedizione del Patron',
+  passivePerLevel: 5,
+  rankXpPerLevel: 5,
+  costForLevel(level = 0) {
+    const lv = Math.max(0, Math.floor(Number(level) || 0));
+    return 2 + Math.floor(lv / 5);
+  },
+};
+
 export const POLPO_PACTS = [
   {
     id: 'dad_fury',

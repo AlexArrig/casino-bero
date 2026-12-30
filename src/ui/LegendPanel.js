@@ -83,7 +83,7 @@ export function legendCollectionHtml(gs) {
   if (!info.unlocked) {
     return `
       <div class="shop-section-title" style="margin-top:10px">🌌 Leggenda del Patron</div>
-      <div class="morning-subcard">🔒 Si apre all’Ascensione 🔱 ${toRoman(LEGEND_MIN_ASCENSION)}: a ogni Prestigio scegli una Reliquia permanente e l’Editto dell’Atto, e al Prestigio 10 una Reliquia Leggendaria.</div>`;
+      <div class="morning-subcard">🔒 Si apre all’Ascensione 🔱 ${toRoman(LEGEND_MIN_ASCENSION)}: a ogni Prestigio scegli 2 Reliquie permanenti e l’Editto dell’Atto, e al Prestigio 5 una Reliquia Leggendaria.</div>`;
   }
   const owned = info.relics;
   const total = gs.getLegendTotals?.() || {};
