@@ -351,7 +351,7 @@ export class PhoneModal {
                 type="range"
                 min="0"
                 max="1"
-                step="0.05"
+                step="${this.isMobile ? '0.05' : '0.01'}"
                 value="${this.sound.musicVolume ?? 0.7}"
                 class="sens-slider"
                 data-ref="musicVolSlider"
@@ -790,7 +790,7 @@ export class PhoneModal {
     if (musicVolSlider) {
       musicVolSlider.addEventListener('input', () => {
         const v = Number(musicVolSlider.value);
-        this.sound.setMusicVolume(v);
+        this.sound.setMusicVolume(v, { silent: true });
         const lbl = this.root.querySelector('[data-ref="musicVolLabel"]');
         if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
       });

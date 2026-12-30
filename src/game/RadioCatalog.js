@@ -7,7 +7,7 @@ export const RADIO_ITEM = {
   price: 450,
   bonusPct: 3,
   description:
-    `Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (${SOUNDTRACK_TRACKS.length} brani) con Replay, Skip, Next & Shuffle, 6 stazioni online live o MP3 dal tuo dispositivo! +3% vincite menù.`,
+    `Radio 3D in Camera + App Radio sullo Smartphone: Soundtrack Casinò Berò (${SOUNDTRACK_TRACKS.length} brani) con Replay, Skip, Next & Shuffle e 6 stazioni online live! +3% vincite menù.`,
 };
 
 export const DEFAULT_RADIO_STATION_ID = 'retro30';

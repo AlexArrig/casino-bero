@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.79.0';
+export const APP_VERSION = '5.79.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.79.0',
+    version: '5.79.1',
     tag: 'ATTUALE',
+    title: '📻 Radio: generi musicali, seek istantaneo e volume 1–100 su PC',
+    changes: [
+      '🎵 Ogni brano della Soundtrack Casinò Berò ora mostra il proprio genere accanto alla descrizione (Opera Sinfonica, Pop Italiano, Hyperpop, Techno, Pop-Rock, Electro-Pop, Funk, Rap-Rock, Eurobeat, J-Rock, Dark Pop, Italo Disco, Hard Rock, Psytrance, Nu-Disco, Latin Pop).',
+      '⏩ Risolto il problema della barra di avanzamento e della ripresa da pausa: le tracce ora si caricano in memoria locale (Blob URL) così puoi saltare istantaneamente a qualsiasi punto della canzone senza che riparta da capo, anche dopo Pausa/Play.',
+      '🎚️ Volume musica personalizzabile di 1 in 1 (0–100%) su PC, e a passi di 5% su smartphone, sia in Radio che nelle Impostazioni del Telefono.',
+      '🧹 Rimossa la sezione inutilizzata per caricare file MP3 locali dal dispositivo.',
+    ],
+  },
+  {
+    version: '5.79.0',
     title: '🤝 Sviluppo personaggi: tutti i 20 amici ora hanno poteri unici!',
     changes: [
       '🏷️ Sistema soprannomi sugli amici: Maurizio ora si mostra come "Il Mauro", Adriano come "Flanker", Marco come "Marcino", Matteo come "Il Panta" (insieme a "Il Billy" e "Il Cocco"). Nella scheda NPC vedi anche nome vero e tratto unico di ognuno.',

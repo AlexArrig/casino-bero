@@ -333,17 +333,19 @@ export class SoundManager {
     this._bgmStep = 0;
     this._noiseBuffer = null;
 
-    // Motore Radio Hi-Fi del Berò (MP3 ufficiali, stazioni online pubbliche, MP3 locali)
+    // Motore Radio Hi-Fi del Berò (MP3 ufficiali, stazioni online pubbliche)
     this.radioUnlocked = false;
     this.radioStationId = this._loadString(RADIO_STATION_KEY, DEFAULT_RADIO_STATION_ID);
+    if (this.radioStationId === 'custom_local') this.radioStationId = DEFAULT_RADIO_STATION_ID;
     this.radioShuffle = this._loadFlag(RADIO_SHUFFLE_KEY, false);
     this.radioRepeatMode = this._loadString(RADIO_REPEAT_KEY, 'playlist') === 'one' ? 'one' : 'playlist';
     this.radioStatus = 'idle'; // 'idle' | 'loading' | 'playing' | 'paused' | 'error'
     this.radioError = '';
-    this.customTrackName = '';
-    this._customTrackUrl = null;
     this._radioAudio = null;
     this._radioSrcLoaded = '';
+    this._radioLoadSeq = 0;
+    this._pendingSeek = null;
+    this._trackBlobCache = new Map();
     this._radioDuckScale = 1;
     this._radioDuckTimer = null;
     this._radioHistory = [];
@@ -417,9 +419,6 @@ export class SoundManager {
 
   _getEffectiveStationId() {
     if (!this.radioUnlocked) return DEFAULT_RADIO_STATION_ID;
-    if (this.radioStationId === 'custom_local') {
-      return this._customTrackUrl ? 'custom_local' : DEFAULT_RADIO_STATION_ID;
-    }
     const found = getRadioStationById(this.radioStationId);
     return found ? found.id : DEFAULT_RADIO_STATION_ID;
   }
@@ -430,17 +429,7 @@ export class SoundManager {
 
   getRadioInfo() {
     const effectiveId = this._getEffectiveStationId();
-    const station =
-      effectiveId === 'custom_local'
-        ? {
-            id: 'custom_local',
-            category: 'custom',
-            type: 'custom_local',
-            icon: '📂',
-            name: this.customTrackName || 'Brano Locale',
-            subtitle: 'File audio dal tuo dispositivo · Loop',
-          }
-        : getRadioStationById(effectiveId);
+    const station = getRadioStationById(effectiveId);
 
     const isRetroPlaying = effectiveId === DEFAULT_RADIO_STATION_ID && Boolean(this._bgmTimer);
     const status =
@@ -452,7 +441,7 @@ export class SoundManager {
             : 'idle'
         : this.radioStatus;
 
-    const isSeekableType = station?.type === 'track' || station?.type === 'custom_local';
+    const isSeekableType = station?.type === 'track';
     const currentTime =
       isSeekableType && this._radioAudio && Number.isFinite(this._radioAudio.currentTime)
         ? this._radioAudio.currentTime
@@ -467,8 +456,6 @@ export class SoundManager {
       stationId: this.radioStationId,
       effectiveStationId: effectiveId,
       station,
-      customTrackName: this.customTrackName,
-      hasCustomTrack: Boolean(this._customTrackUrl),
       status,
       error: this.radioError,
       musicEnabled: this.musicEnabled,
@@ -500,7 +487,7 @@ export class SoundManager {
   _ensureRadioAudio() {
     if (this._radioAudio || typeof Audio === 'undefined') return this._radioAudio;
     const audio = new Audio();
-    audio.preload = 'none';
+    audio.preload = 'auto';
     audio.volume = Math.max(0, Math.min(1, this.musicVolume * RADIO_MAX_VOLUME * this._radioDuckScale));
 
     audio.addEventListener('playing', () => {
@@ -523,14 +510,27 @@ export class SoundManager {
     audio.addEventListener('error', () => {
       if (!this._isExternalRadioActive()) return;
       this.radioStatus = 'error';
-      this.radioError = 'Stazione non raggiungibile o bloccata dal browser. Prova un’altra stazione o un MP3!';
+      this.radioError = 'Stazione non raggiungibile o bloccata dal browser. Prova un’altra stazione!';
       this._emitRadioChange();
     });
     audio.addEventListener('timeupdate', () => {
       this._emitRadioTime();
     });
-    audio.addEventListener('loadedmetadata', () => {
+    audio.addEventListener('seeked', () => {
       this._emitRadioTime();
+    });
+    audio.addEventListener('loadedmetadata', () => {
+      if (this._pendingSeek !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+        const target = Math.max(0, Math.min(audio.duration - 0.1, this._pendingSeek));
+        this._pendingSeek = null;
+        try {
+          audio.currentTime = target;
+        } catch {
+          // ignore
+        }
+      }
+      this._emitRadioTime();
+      this._emitRadioChange();
     });
     audio.addEventListener('ended', () => {
       if (!this._isExternalRadioActive()) return;
@@ -544,6 +544,17 @@ export class SoundManager {
 
     this._radioAudio = audio;
     return audio;
+  }
+
+  /** Scarica la traccia in un Blob URL locale: garantisce seek istantaneo anche senza HTTP 206 Range. */
+  async _resolveTrackBlobUrl(src) {
+    if (this._trackBlobCache.has(src)) return this._trackBlobCache.get(src);
+    const res = await fetch(src, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    this._trackBlobCache.set(src, url);
+    return url;
   }
 
   _syncRadioVolume() {
@@ -583,17 +594,9 @@ export class SoundManager {
     if (!audio) return;
 
     const effectiveId = this._getEffectiveStationId();
-    let targetSrc = '';
-    let shouldLoop = false;
-
-    if (effectiveId === 'custom_local') {
-      targetSrc = this._customTrackUrl || '';
-      shouldLoop = true;
-    } else {
-      const st = getRadioStationById(effectiveId);
-      targetSrc = st?.src || '';
-      shouldLoop = st?.type === 'track' && this.radioRepeatMode === 'one';
-    }
+    const st = getRadioStationById(effectiveId);
+    const targetSrc = st?.src || '';
+    const shouldLoop = st?.type === 'track' && this.radioRepeatMode === 'one';
 
     if (!targetSrc) return;
 
@@ -601,25 +604,65 @@ export class SoundManager {
     audio.loop = shouldLoop;
     this._syncRadioVolume();
 
-    if (forceReload || this._radioSrcLoaded !== targetSrc) {
-      this._radioSrcLoaded = targetSrc;
-      audio.src = targetSrc;
-      audio.load();
+    const playNow = () => {
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (this.radioStatus === 'loading') {
+            this.radioStatus = 'paused';
+            this._emitRadioChange();
+          }
+        });
+      }
+    };
+
+    // Ripresa da pausa sulla stessa traccia/stazione già caricata: non riparte da 0!
+    if (!forceReload && this._radioSrcLoaded === targetSrc && audio.src) {
+      playNow();
+      return;
     }
 
+    const seq = ++this._radioLoadSeq;
+    this._pendingSeek = null;
     this.radioStatus = 'loading';
     this._emitRadioChange();
 
-    const p = audio.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        // Autoplay bloccato prima del gesto utente o stream non ancora pronto
-        if (this.radioStatus === 'loading') {
-          this.radioStatus = 'paused';
-          this._emitRadioChange();
-        }
-      });
+    if (st?.type === 'track') {
+      const cached = this._trackBlobCache.get(targetSrc);
+      if (cached) {
+        this._radioSrcLoaded = targetSrc;
+        audio.src = cached;
+        audio.load();
+        playNow();
+        return;
+      }
+      // Metti in pausa l'eventuale brano precedente mentre scarichiamo il Blob locale
+      try {
+        audio.pause();
+      } catch {
+        // ignore
+      }
+      this._resolveTrackBlobUrl(targetSrc)
+        .catch(() => targetSrc)
+        .then((playableUrl) => {
+          if (seq !== this._radioLoadSeq) return;
+          if (this.muted || !this.musicEnabled || document.hidden || !this._isExternalRadioActive()) {
+            this.radioStatus = 'paused';
+            this._emitRadioChange();
+            return;
+          }
+          this._radioSrcLoaded = targetSrc;
+          audio.src = playableUrl;
+          audio.load();
+          playNow();
+        });
+      return;
     }
+
+    this._radioSrcLoaded = targetSrc;
+    audio.src = targetSrc;
+    audio.load();
+    playNow();
   }
 
   _startMusicPlayback(forceReload = false) {
@@ -644,22 +687,19 @@ export class SoundManager {
       return { ok: false, error: 'Compra prima la Radio Hi-Fi del Berò in Negozio!' };
     }
     const prevId = this._getEffectiveStationId();
-    if (pushHistory && prevId && prevId !== stationId) {
+    const st = getRadioStationById(stationId);
+    const nextId = st ? st.id : DEFAULT_RADIO_STATION_ID;
+    const isSameTrack = prevId === nextId && Boolean(this._radioSrcLoaded) && this._radioSrcLoaded === (st?.src || '');
+
+    if (pushHistory && prevId && prevId !== nextId) {
       this._radioHistory.push(prevId);
       if (this._radioHistory.length > 25) this._radioHistory.shift();
     }
-    if (stationId !== 'custom_local') {
-      const st = getRadioStationById(stationId);
-      this.radioStationId = st ? st.id : DEFAULT_RADIO_STATION_ID;
-      try {
-        window.localStorage.setItem(RADIO_STATION_KEY, this.radioStationId);
-      } catch {
-        // ignore
-      }
-    } else if (!this._customTrackUrl) {
-      return { ok: false, error: 'Seleziona prima un file audio dal dispositivo.' };
-    } else {
-      this.radioStationId = 'custom_local';
+    this.radioStationId = nextId;
+    try {
+      window.localStorage.setItem(RADIO_STATION_KEY, this.radioStationId);
+    } catch {
+      // ignore
     }
 
     this.radioError = '';
@@ -681,7 +721,7 @@ export class SoundManager {
     }
 
     this._unlock();
-    this._startMusicPlayback(true);
+    this._startMusicPlayback(!isSameTrack);
     this._emitRadioChange();
     return { ok: true };
   }
@@ -690,7 +730,7 @@ export class SoundManager {
     const tracks = getRadioTracks();
     if (forceTracks) return tracks;
     const curId = this._getEffectiveStationId();
-    const cur = curId === 'custom_local' ? null : getRadioStationById(curId);
+    const cur = getRadioStationById(curId);
     if (cur?.category === 'online') {
       return RADIO_STATIONS.filter((s) => s.category === 'online');
     }
@@ -724,8 +764,8 @@ export class SoundManager {
       return { ok: true };
     }
     const audio = this._ensureRadioAudio();
-    const st = effectiveId === 'custom_local' ? { type: 'custom_local' } : getRadioStationById(effectiveId);
-    if (audio && (st?.type === 'track' || st?.type === 'custom_local') && this._radioSrcLoaded) {
+    const st = getRadioStationById(effectiveId);
+    if (audio && st?.type === 'track' && this._radioSrcLoaded) {
       try {
         audio.currentTime = 0;
       } catch {
@@ -763,12 +803,12 @@ export class SoundManager {
   prevRadioTrack() {
     if (!this.radioUnlocked) return { ok: false };
     const curId = this._getEffectiveStationId();
-    const st = curId === 'custom_local' ? { type: 'custom_local' } : getRadioStationById(curId);
+    const st = getRadioStationById(curId);
 
     // Comportamento standard player: se il brano è oltre i 3 secondi, torna a 0:00
     if (
       this._radioAudio &&
-      (st?.type === 'track' || st?.type === 'custom_local') &&
+      st?.type === 'track' &&
       Number.isFinite(this._radioAudio.currentTime) &&
       this._radioAudio.currentTime > 3.2
     ) {
@@ -810,45 +850,32 @@ export class SoundManager {
     }
     if (this._radioAudio) {
       const curId = this._getEffectiveStationId();
-      const st = curId === 'custom_local' ? { type: 'custom_local' } : getRadioStationById(curId);
-      this._radioAudio.loop =
-        st?.type === 'custom_local' || (st?.type === 'track' && this.radioRepeatMode === 'one');
+      const st = getRadioStationById(curId);
+      this._radioAudio.loop = st?.type === 'track' && this.radioRepeatMode === 'one';
     }
     this._emitRadioChange();
     return this.radioRepeatMode;
   }
 
   seekRadioTrack(seconds) {
-    if (!this._radioAudio) return;
+    const req = Math.max(0, Number(seconds) || 0);
+    if (!this._radioAudio) {
+      this._pendingSeek = req;
+      return;
+    }
     const dur = this._radioAudio.duration;
-    if (!Number.isFinite(dur) || dur <= 0) return;
-    const target = Math.max(0, Math.min(dur - 0.1, Number(seconds) || 0));
+    if (!Number.isFinite(dur) || dur <= 0) {
+      this._pendingSeek = req;
+      return;
+    }
+    const target = Math.max(0, Math.min(dur - 0.1, req));
+    this._pendingSeek = null;
     try {
       this._radioAudio.currentTime = target;
     } catch {
       // ignore
     }
     this._emitRadioTime();
-  }
-
-  loadCustomLocalTrack(file) {
-    if (!this.radioUnlocked) {
-      return { ok: false, error: 'Compra prima la Radio Hi-Fi del Berò in Negozio!' };
-    }
-    if (!file) {
-      return { ok: false, error: 'Nessun file selezionato.' };
-    }
-    if (this._customTrackUrl) {
-      try {
-        URL.revokeObjectURL(this._customTrackUrl);
-      } catch {
-        // ignore
-      }
-    }
-    this._customTrackUrl = URL.createObjectURL(file);
-    this.customTrackName = String(file.name || 'Brano locale').replace(/\.[^.]+$/, '');
-    this.radioStationId = 'custom_local';
-    return this.selectRadioStation('custom_local');
   }
 
   setOthersVolume(vol) {
@@ -871,8 +898,8 @@ export class SoundManager {
     }
   }
 
-  setMusicVolume(vol) {
-    const v = Math.max(0, Math.min(1, Number(vol) || 0));
+  setMusicVolume(vol, { silent = false } = {}) {
+    const v = Math.max(0, Math.min(1, Math.round((Number(vol) || 0) * 100) / 100));
     this.musicVolume = v;
     try {
       window.localStorage.setItem(BGM_VOL_KEY, v.toFixed(2));
@@ -883,7 +910,7 @@ export class SoundManager {
       this._bgmMasterGain.gain.setTargetAtTime(BGM_MAX_GAIN * v, this.ctx.currentTime, 0.025);
     }
     this._syncRadioVolume();
-    this._emitRadioChange();
+    if (!silent) this._emitRadioChange();
   }
 
   init() {
@@ -1601,14 +1628,14 @@ export class SoundManager {
       clearTimeout(this._radioDuckTimer);
       this._radioDuckTimer = null;
     }
-    if (this._customTrackUrl) {
+    for (const url of this._trackBlobCache.values()) {
       try {
-        URL.revokeObjectURL(this._customTrackUrl);
+        URL.revokeObjectURL(url);
       } catch {
         // ignore
       }
-      this._customTrackUrl = null;
     }
+    this._trackBlobCache.clear();
     this._radioListeners.clear();
     this._radioTimeListeners.clear();
     this._radioHistory.length = 0;

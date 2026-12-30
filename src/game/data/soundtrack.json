@@ -3,112 +3,128 @@
     "id": "bero_campione",
     "icon": "👑",
     "name": "Berò il Campione",
-    "subtitle": "Inno Ufficiale · Soundtrack Casinò Berò",
+    "genre": "Opera Sinfonica",
+    "subtitle": "Inno Ufficiale · Opera Sinfonica",
     "src": "./audio/bero-il-campione.mp3"
   },
   {
     "id": "amore_ottani",
     "icon": "⛽",
     "name": "Amore e Ottani",
-    "subtitle": "Merendina all’IP & cuore in riserva · Soundtrack Casinò Berò",
+    "genre": "Pop Italiano",
+    "subtitle": "Merendina all’IP & cuore in riserva · Pop Italiano",
     "src": "./audio/amore-e-ottani.mp3?v=2"
   },
   {
     "id": "maffucci_aspettare",
     "icon": "🐆",
     "name": "Il Maffucci può aspettare",
-    "subtitle": "INPS & Mossa del Giaguaro · Soundtrack Casinò Berò",
+    "genre": "Hyperpop",
+    "subtitle": "INPS & Mossa del Giaguaro · Hyperpop",
     "src": "./audio/il-maffucci-puo-aspettare.mp3"
   },
   {
     "id": "la_friggitora",
     "icon": "🍳",
     "name": "La Friggitora",
-    "subtitle": "Piuma, Fero & Coscettini · Soundtrack Casinò Berò",
+    "genre": "Techno",
+    "subtitle": "Piuma, Fero & Coscettini · Techno",
     "src": "./audio/la-friggitora.mp3"
   },
   {
     "id": "posizione_combattente",
     "icon": "🚴",
     "name": "Posizione da combattente",
-    "subtitle": "Spicchiurito SSL Rocket League · Soundtrack Casinò Berò",
+    "genre": "Pop-Rock",
+    "subtitle": "Spicchiurito SSL Rocket League · Pop-Rock",
     "src": "./audio/posizione-da-combattente.mp3"
   },
   {
     "id": "pec_del_peccato",
     "icon": "📩",
     "name": "PEC del peccato",
-    "subtitle": "Preventivo certificato & listino VIP · Soundtrack Casinò Berò",
+    "genre": "Electro-Pop",
+    "subtitle": "Preventivo certificato & listino VIP · Electro-Pop",
     "src": "./audio/pec-del-peccato.mp3"
   },
   {
     "id": "alto_rischio",
     "icon": "🚙",
     "name": "Alto Rischio",
-    "subtitle": "Profilo finanziario & Jeep Avenger · Soundtrack Casinò Berò",
+    "genre": "Funk",
+    "subtitle": "Profilo finanziario & Jeep Avenger · Funk",
     "src": "./audio/alto-rischio.mp3"
   },
   {
     "id": "trenta_gradi",
     "icon": "🌡️",
     "name": "Trenta Gradi",
-    "subtitle": "Il bunker tropicale a 32° · Soundtrack Casinò Berò",
+    "genre": "Rap-Rock",
+    "subtitle": "Il bunker tropicale a 32° · Rap-Rock",
     "src": "./audio/trenta-gradi.mp3"
   },
   {
     "id": "il_campione",
     "icon": "🪗",
     "name": "Il Campione",
-    "subtitle": "Muletto Drift · Soundtrack Casinò Berò",
+    "genre": "Eurobeat",
+    "subtitle": "Muletto Drift · Eurobeat",
     "src": "./audio/il-campione.mp3"
   },
   {
     "id": "joga_benito",
     "icon": "💿",
     "name": "Joga Benito",
-    "subtitle": "Il suo idolo · Soundtrack Casinò Berò",
+    "genre": "J-Rock",
+    "subtitle": "Il suo idolo · J-Rock",
     "src": "./audio/joga-benito.mp3"
   },
   {
     "id": "le_donne_son_tutte_puttane",
     "icon": "🎵",
     "name": "Le Donne Son Tutte Puttane",
-    "subtitle": "Ma proprio tutte!! · Soundtrack Casinò Berò",
+    "genre": "Dark Pop",
+    "subtitle": "Ma proprio tutte!! · Dark Pop",
     "src": "./audio/le-donne-son-tutte-puttane.mp3"
   },
   {
     "id": "ragazze_disoneste",
     "icon": "🎶",
     "name": "Ragazze Disoneste",
-    "subtitle": "Artiste di strada · Soundtrack Casinò Berò",
+    "genre": "Italo Disco",
+    "subtitle": "Artiste di strada · Italo Disco",
     "src": "./audio/ragazze-disoneste.mp3"
   },
   {
     "id": "dio_be",
     "icon": "🎸",
     "name": "Dio Be!",
-    "subtitle": "Dio beeeeeee · Soundtrack Casinò Berò",
+    "genre": "Hard Rock",
+    "subtitle": "Dio beeeeeee · Hard Rock",
     "src": "./audio/dio-be.mp3"
   },
   {
     "id": "il_mistero_di_piano_di_mommio",
     "icon": "🎤",
     "name": "Il Mistero di Piano di Mòmmio",
-    "subtitle": "Chi è stato non si sa.. · Soundtrack Casinò Berò",
+    "genre": "Psytrance",
+    "subtitle": "Chi è stato non si sa.. · Psytrance",
     "src": "./audio/il-mistero-di-piano-di-mommio.mp3"
   },
   {
     "id": "nagate",
     "icon": "🎹",
     "name": "Nagatè",
-    "subtitle": "NA GA TE · Soundtrack Casinò Berò",
+    "genre": "Nu-Disco",
+    "subtitle": "NA GA TE · Nu-Disco",
     "src": "./audio/nagate.mp3"
   },
   {
     "id": "vamos",
     "icon": "🥁",
     "name": "¡Vamos!",
-    "subtitle": "Forza Sinner! · Soundtrack Casinò Berò",
+    "genre": "Latin Pop",
+    "subtitle": "Forza Sinner! · Latin Pop",
     "src": "./audio/vamos.mp3"
   }
 ]

@@ -1,9 +1,10 @@
 // Aggiunge alla Radio del Berò gli MP3 messi in `canzoni-nuove/`.
 // Uso: node tools/add-songs.mjs   (di solito lo lancia tools/pubblica-canzoni.ps1)
 //
-// Nome del file = titolo della canzone. Con " - " si aggiunge un sottotitolo:
-//   "La Friggitora.mp3"                  -> titolo "La Friggitora"
-//   "La Friggitora - Piuma e Fero.mp3"   -> titolo "La Friggitora", sottotitolo "Piuma e Fero"
+// Nome del file = titolo della canzone. Con " - " si possono aggiungere descrizione e genere:
+//   "La Friggitora.mp3"                            -> titolo "La Friggitora"
+//   "La Friggitora - Piuma e Fero.mp3"             -> titolo "La Friggitora", sottotitolo "Piuma e Fero"
+//   "La Friggitora - Piuma e Fero - Techno.mp3"    -> sottotitolo "Piuma e Fero · Techno", genre "Techno"
 // Se una canzone con lo stesso titolo esiste già, il file viene sostituito.
 //
 // Fa anche: copia in public/audio/, aggiorna src/game/data/soundtrack.json,
@@ -49,9 +50,11 @@ const replaced = [];
 
 for (const file of files) {
   const base = path.basename(file, path.extname(file)).replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-  const [rawTitle, ...rest] = base.split(' - ');
-  const title = rawTitle.trim();
-  const sub = rest.join(' - ').trim();
+  const [rawTitle, rawDesc, rawGenre] = base.split(' - ');
+  const title = (rawTitle || '').trim();
+  const desc = (rawDesc || '').trim();
+  const genre = (rawGenre || '').trim();
+  const sub = [desc, genre].filter(Boolean).join(' · ');
   if (!title) fail(`Nome file non valido: "${file}"`);
   const bad = FORBIDDEN.find((re) => re.test(base));
   if (bad) fail(`"${file}": il nome contiene un termine vietato nel gioco (${bad}). Rinominalo.`);
@@ -66,10 +69,11 @@ for (const file of files) {
 
   fs.copyFileSync(full, path.join(AUDIO, `${slug}.mp3`));
   const existing = tracks.find((t) => t.id === slug.replace(/-/g, '_'));
-  const subtitle = `${sub ? `${sub} · ` : ''}Soundtrack Casinò Berò`;
+  const subtitle = sub || 'Soundtrack Casinò Berò';
   if (existing) {
     const v = Number((existing.src.match(/\?v=(\d+)/) || [])[1] || 1) + 1;
     existing.src = `./audio/${slug}.mp3?v=${v}`;
+    if (genre) existing.genre = genre;
     if (sub) existing.subtitle = subtitle;
     replaced.push(existing.name);
   } else {
@@ -77,6 +81,7 @@ for (const file of files) {
       id: slug.replace(/-/g, '_'),
       icon: ICONS[tracks.length % ICONS.length],
       name: title,
+      ...(genre ? { genre } : {}),
       subtitle,
       src: `./audio/${slug}.mp3`,
     });

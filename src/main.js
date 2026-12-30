@@ -1398,6 +1398,7 @@ async function bootstrap() {
   barGamesModal.init();
 
   radioModal = new RadioModal(modalContainer, gameState, sound, {
+    isMobile: isMobileUi,
     onClose: () => resumeExploration(),
     onOpenShop: () => openStation('shop'),
   });

@@ -29,9 +29,12 @@ export class RadioModal {
     this.gameState = gameState;
     this.sound = sound;
     this.callbacks = callbacks;
+    this.isMobile = Boolean(callbacks.isMobile);
 
     this.root = null;
     this.isOpen = false;
+    this._isSeeking = false;
+    this._isDraggingVol = false;
     this._unsubRadio = null;
     this._unsubTime = null;
   }
@@ -45,7 +48,7 @@ export class RadioModal {
     this.container.appendChild(this.root);
 
     this._unsubRadio = this.sound.onRadioChange(() => {
-      if (this.isOpen) this.render(true);
+      if (this.isOpen && !this._isSeeking && !this._isDraggingVol) this.render(true);
     });
     this._unsubTime = this.sound.onRadioTime(({ currentTime, duration }) => {
       if (!this.isOpen || !this.root) return;
@@ -57,10 +60,14 @@ export class RadioModal {
     const curEl = this.root?.querySelector('[data-ref="radioCurTime"]');
     const durEl = this.root?.querySelector('[data-ref="radioDurTime"]');
     const barEl = this.root?.querySelector('[data-ref="radioSeekSlider"]');
-    if (curEl) curEl.textContent = formatTime(currentTime);
     if (durEl) durEl.textContent = duration > 0 ? formatTime(duration) : '--:--';
-    if (barEl && duration > 0 && document.activeElement !== barEl) {
+    if (barEl && duration > 0) {
+      barEl.disabled = false;
       barEl.max = String(Math.floor(duration));
+    }
+    if (this._isSeeking) return;
+    if (curEl) curEl.textContent = formatTime(currentTime);
+    if (barEl && duration > 0 && document.activeElement !== barEl) {
       barEl.value = String(Math.floor(currentTime));
     }
   }
@@ -111,7 +118,7 @@ export class RadioModal {
               <ul class="radio-locked-list">
                 <li>👑 <strong>Soundtrack Casinò Berò</strong> (Berò il Campione, Amore e Ottani, Il Maffucci può aspettare, La Friggitora, Posizione da combattente, PEC del peccato, Alto Rischio, Trenta Gradi)</li>
                 <li>🎛️ <strong>Comandi Player completi</strong>: Replay, Indietro, Skip/Next, Shuffle & Auto-Playlist</li>
-                <li>📡 <strong>6 Stazioni Radio Online Pubbliche</strong> in streaming live + caricamento MP3 locali</li>
+                <li>📡 <strong>6 Stazioni Radio Online Pubbliche</strong> in streaming live</li>
                 <li>🏠 <strong>Radio 3D interattiva</strong> sul mobiletto in Camera + <strong>+${RADIO_ITEM.bonusPct}% vincite menù</strong></li>
               </ul>
               <div class="jeep-actions" style="margin-top:12px">
@@ -175,23 +182,6 @@ export class RadioModal {
       `;
     };
 
-    const customCardHtml = info.hasCustomTrack
-      ? `
-        <button type="button" class="radio-station-row ${activeId === 'custom_local' ? 'active' : ''}" data-action="pick-station" data-id="custom_local">
-          <span class="radio-st-icon">📂</span>
-          <span class="radio-st-info">
-            <strong>${escapeHtml(info.customTrackName || 'Brano Locale')}</strong>
-            <small>File audio caricato dal tuo dispositivo · Loop</small>
-          </span>
-          ${
-            activeId === 'custom_local' && isPlaying
-              ? '<span class="radio-pill live">▶ IN ONDA</span>'
-              : '<span class="radio-pill idle">Riproduci</span>'
-          }
-        </button>
-      `
-      : '';
-
     const progressHtml = info.canSeek
       ? `
         <div class="radio-progress-row">
@@ -217,7 +207,7 @@ export class RadioModal {
           <div>
             <div class="modal-kicker">Radio Hi-Fi del Berò · Musica di Sottofondo</div>
             <h2 class="modal-title">📻 Sintonizzatore Radio</h2>
-            <div class="modal-sub">Soundtrack Casinò Berò con Skip/Shuffle, stazioni online o tuoi MP3!</div>
+            <div class="modal-sub">Soundtrack Casinò Berò con Skip/Shuffle e stazioni radio online!</div>
           </div>
           <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
         </div>
@@ -276,7 +266,7 @@ export class RadioModal {
                 type="range"
                 min="0"
                 max="1"
-                step="0.05"
+                step="${this.isMobile ? '0.05' : '0.01'}"
                 value="${info.musicVolume}"
                 class="sens-slider"
                 data-ref="radioVolSlider"
@@ -288,16 +278,6 @@ export class RadioModal {
           <div class="shop-section-title">🎵 Soundtrack Casinò Berò (${tracks.length} brani)</div>
           <div class="radio-list">
             ${tracks.map((st, idx) => renderStationCard(st, idx)).join('')}
-          </div>
-
-          <div class="shop-section-title">📂 La Tua Musica (Dal Dispositivo)</div>
-          <div class="radio-list">
-            ${customCardHtml}
-            <label class="radio-upload-btn">
-              <span>📁 Carica un file MP3 / Audio dal tuo dispositivo</span>
-              <small>Riprodotto in loop come musica di sottofondo (solo sul tuo browser)</small>
-              <input type="file" accept="audio/*" data-ref="localAudioInput" style="display:none" />
-            </label>
           </div>
 
           <div class="shop-section-title">📡 Stazioni Radio Online Pubbliche (Live)</div>
@@ -390,34 +370,47 @@ export class RadioModal {
 
     const seekSlider = this.root.querySelector('[data-ref="radioSeekSlider"]');
     if (seekSlider) {
+      const startSeek = () => {
+        this._isSeeking = true;
+      };
+      const commitSeek = () => {
+        const sec = Number(seekSlider.value);
+        this._isSeeking = false;
+        this.sound.seekRadioTrack(sec);
+      };
+      seekSlider.addEventListener('pointerdown', startSeek);
       seekSlider.addEventListener('input', () => {
+        this._isSeeking = true;
         const sec = Number(seekSlider.value);
         const curEl = this.root.querySelector('[data-ref="radioCurTime"]');
         if (curEl) curEl.textContent = formatTime(sec);
       });
-      seekSlider.addEventListener('change', () => {
-        this.sound.seekRadioTrack(Number(seekSlider.value));
+      seekSlider.addEventListener('change', commitSeek);
+      seekSlider.addEventListener('pointerup', () => {
+        if (this._isSeeking) this._isSeeking = false;
+      });
+      seekSlider.addEventListener('pointercancel', () => {
+        this._isSeeking = false;
       });
     }
 
     const volSlider = this.root.querySelector('[data-ref="radioVolSlider"]');
     if (volSlider) {
+      volSlider.addEventListener('pointerdown', () => {
+        this._isDraggingVol = true;
+      });
       volSlider.addEventListener('input', () => {
         const v = Number(volSlider.value);
-        this.sound.setMusicVolume(v);
+        this.sound.setMusicVolume(v, { silent: true });
         const lbl = this.root.querySelector('[data-ref="radioVolLabel"]');
         if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
       });
-    }
-
-    const fileInput = this.root.querySelector('[data-ref="localAudioInput"]');
-    if (fileInput) {
-      fileInput.addEventListener('change', () => {
-        const file = fileInput.files?.[0];
-        if (!file) return;
-        this.sound.loadCustomLocalTrack(file);
-        this.render(true);
-      });
+      const endVolDrag = () => {
+        this._isDraggingVol = false;
+      };
+      volSlider.addEventListener('change', endVolDrag);
+      volSlider.addEventListener('pointerup', endVolDrag);
+      volSlider.addEventListener('pointercancel', endVolDrag);
     }
   }
 
