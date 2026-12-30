@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.93.1';
+export const APP_VERSION = '5.94.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.93.1',
+    version: '5.94.0',
     tag: 'ATTUALE',
+    title: '🌿 La Serra entra nell’Ascensione',
+    changes: [
+      '🌿 Nuova Prova del Patron dal grado 🔱 V: La Prova della Serra. Per salire di grado serve chiudere una Stagione del Capo della Serra in questa Ascensione (la prima volta basta diventare Capo). Ogni grado ha così la sua Stagione: Primavera, Estate, Autunno, Inverno, d’Oro e poi il Mandato dopo.',
+      '🪙 Ogni Stagione del Capo chiusa dà Punti Patron: +2, +3 con la Stagione d’Oro.',
+      '👑 Finita la Stagione d’Oro il Mandato dopo comincia subito, senza aspettare un grado in più.',
+      '🗓️ Dopo un Prestigio la settimana del Capo tiene i giorni già fatti: prima poteva durare quasi due settimane.',
+      '📈 Oltre il rank 10 il ritorno dei giochi cresce più piano (un quarto del passo): ai rank alti il Blackjack non è più l’unico gioco che conviene.',
+      '🏺 Una Reliquia già al livello massimo non va più persa: diventa +1 🪙 Punto Patron.',
+      '📒 Il salvataggio tiene un registro dei Prestigi, delle Ascensioni e delle Stagioni, per tarare meglio il ritmo del gioco.',
+    ],
+  },
+  {
+    version: '5.93.1',
     title: '📺 Quiz della sera: niente più "Hai già giocato" sbagliato',
     changes: [
       '🐛 Dopo un Prestigio o un’Ascensione i giorni ripartono da 1, ma il quiz si ricordava il giorno della puntata del giro prima: arrivato di nuovo a quel giorno, diceva "Hai già giocato la puntata di stasera" anche se non l’avevi giocata.',

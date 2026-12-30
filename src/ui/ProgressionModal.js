@@ -631,7 +631,25 @@ export class ProgressionModal {
           </div>
         `;
       }).join('');
-      const trialsDoneCount = gs.getPatronTrialStatuses().filter((t) => t.done).length;
+      // 🌿 Prova della Serra (v5.94.0): dal grado V, senza Mega-Acquisto
+      const serraTrial = gs.getSerraTrialStatus?.();
+      const serraHtml = serraTrial
+        ? `
+          <div class="shop-item trial-item ${serraTrial.done ? 'unlocked' : ''}">
+            <div class="shop-item-left">
+              <span class="shop-icon">${serraTrial.icon}</span>
+              <div>
+                <div class="shop-item-title">${serraTrial.name}</div>
+                <div class="shop-item-desc story-line">${serraTrial.story}</div>
+                <div class="shop-item-desc">🎁 <strong>${serraTrial.perk}</strong></div>
+                <div class="ch-req-list">${serraTrial.reqs.map((r) => `<div class="ch-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${r.label}${!r.done && r.progress ? ` <strong>(${r.progress})</strong>` : ''}</div>`).join('')}</div>
+              </div>
+            </div>
+            ${serraTrial.done ? '<span class="shop-badge-owned">COMPLETATA ✓</span>' : '<span class="ach-locked">🌿 In corso</span>'}
+          </div>`
+        : '';
+      const trialsTotal = 4 + (serraTrial ? 1 : 0);
+      const trialsDoneCount = gs.getPatronTrialStatuses().filter((t) => t.done).length + (serraTrial?.done ? 1 : 0);
 
       const megaHtml = PATRON_MEGA_ITEMS.map((item) => {
         const owned = gs.hasPatronPurchase(item.id);
@@ -685,14 +703,14 @@ export class ProgressionModal {
       const ascTabs = `
         <div class="stake-row career-subtabs">
           <button type="button" class="stake-btn ${aSub === 'talents' ? 'active' : ''} ${gs.canSpendPatronPoints() ? 'patron-ready' : ''}" data-action="asc-sub" data-sub="talents">🌳 Talenti${gs.canSpendPatronPoints() ? ` · ${gs.patronPoints} 🪙` : ''}</button>
-          <button type="button" class="stake-btn ${aSub === 'trials' ? 'active' : ''}" data-action="asc-sub" data-sub="trials">${curAsc >= 1 ? `⚔️ Prove · ${trialsDoneCount}/4` : '🛥️ Mega-Acquisti'}</button>
+          <button type="button" class="stake-btn ${aSub === 'trials' ? 'active' : ''}" data-action="asc-sub" data-sub="trials">${curAsc >= 1 ? `⚔️ Prove · ${trialsDoneCount}/${trialsTotal}` : '🛥️ Mega-Acquisti'}</button>
           <button type="button" class="stake-btn ${aSub === 'themes' ? 'active' : ''}" data-action="asc-sub" data-sub="themes">🏛️ Temi</button>
         </div>`;
       const ascSubHtml =
         aSub === 'trials'
           ? curAsc >= 1
             ? `<div class="morning-subcard"><small>Ogni Prova si completa comprando il suo Mega-Acquisto, che resta tuo per tutta l’Ascensione. Servono tutte e 4 per ascendere al grado successivo.</small></div>
-               <div class="shop-list">${trialsHtml}</div>`
+               <div class="shop-list">${trialsHtml}${serraHtml}</div>`
             : `<div class="shop-list">${megaHtml}</div>`
           : aSub === 'themes'
             ? `<div class="shop-list">${themesHtml}</div>`
@@ -727,7 +745,7 @@ export class ProgressionModal {
             `
             : `
               <div class="morning-subcard">
-                🎯 <strong>Progresso verso l’Ascensione:</strong> Prestigio <strong>${gs.prestigeStars || 0} / ${ASCENSION_MIN_PRESTIGE}</strong> (${progPct}%)${curAsc >= 1 ? ` · Prove del Patron <strong>${trialsDoneCount}/4</strong>` : ''}
+                🎯 <strong>Progresso verso l’Ascensione:</strong> Prestigio <strong>${gs.prestigeStars || 0} / ${ASCENSION_MIN_PRESTIGE}</strong> (${progPct}%)${curAsc >= 1 ? ` · Prove del Patron <strong>${trialsDoneCount}/${trialsTotal}</strong>` : ''}
                 <div class="jeep-progress" style="margin-top:6px"><div class="jeep-progress-bar" style="width:${progPct}%"></div></div>
                 <small>${curAsc >= 1 ? `Per il grado ${toRoman(nextAsc)} servono <strong>Prestigio ${ASCENSION_MIN_PRESTIGE}</strong> e <strong>tutte e 4 le Prove del Patron</strong>!` : `Chiunque raggiunga <strong>Prestigio ${ASCENSION_MIN_PRESTIGE}+</strong> può attivare l’Ascensione del Patron!`}</small>
               </div>

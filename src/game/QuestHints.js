@@ -31,6 +31,8 @@ const GARAGE = '🚙 Garage (a Est della Cucina)';
 
 /** Requisiti con chiave fissa. */
 const HINTS = {
+  // Prova della Serra (v5.94.0)
+  asc_capoSeason: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione del Capo', targets: ['app:serra'] },
   // Azioni contate dalla storia (story_<chiave>)
   story_ipVisit: { hint: '📱 Luoghi › IP da Marika › Caffè da Marika', targets: ['app:ip', 'act:q8-coffee'] },
   story_maffucci: {

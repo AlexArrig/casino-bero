@@ -692,7 +692,8 @@ export class HUD {
   /** v5.67.0: le Prove del Patron ancora aperte (da Ascensione I), sotto il capitolo. */
   _patronTrialsHtml(gameState) {
     if ((gameState.ascensionLevel || 0) < 1 || !gameState.getPatronTrialStatuses) return '';
-    const open = gameState.getPatronTrialStatuses().filter((t) => !t.done);
+    const serra = gameState.getSerraTrialStatus?.();
+    const open = [...gameState.getPatronTrialStatuses(), ...(serra ? [serra] : [])].filter((t) => !t.done);
     if (!open.length) return '';
     // Solo la Prova che stai affrontando: pronta, oppure quella con più requisiti fatti.
     const score = (t) => (t.allMet ? 2 : 0) + t.reqs.filter((r) => r.done).length / Math.max(1, t.reqs.length);

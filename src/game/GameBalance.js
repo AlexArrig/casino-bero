@@ -772,10 +772,17 @@ export function gameTargetRtp(key, mode, { noSkillBonus = false } = {}) {
   return targetRtp(rankGameMinutes(key, mode)) + (noSkillBonus ? 0 : RTP_BONUS[key] || 0);
 }
 
+/** v5.94.0: crescita del ritorno oltre il rank 10. */
+export const RANK_SOFT_CAP = { from: 10, slope: 0.25 };
+
 /** Ritorno medio del gioco al rank dato, senza bonus di progressione. */
 export function rankRtp(key, rank, mode, opts) {
   const target = gameTargetRtp(key, mode, opts);
-  const t = (Math.max(1, rank) - 1) / (RANK_RULES.fullModelRank - 1);
+  // v5.94.0: oltre il rank 10 il ritorno cresce a un quarto del passo (prima il Blackjack arrivava
+  // a ~2,1 volte la puntata al rank 30 e diventava l'unico gioco sensato).
+  const r = Math.max(1, rank);
+  const eff = r <= RANK_SOFT_CAP.from ? r : RANK_SOFT_CAP.from + (r - RANK_SOFT_CAP.from) * RANK_SOFT_CAP.slope;
+  const t = (eff - 1) / (RANK_RULES.fullModelRank - 1);
   const step = target - RANK_RULES.rank1Rtp;
   if (t <= 1) return RANK_RULES.rank1Rtp + step * t;
   return target + step * (t - 1) * (RANK_SLOPE[key] || 1);

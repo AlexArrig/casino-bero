@@ -662,6 +662,12 @@ function capoLabel(label, need) {
   return out.replace('{n}', formatNum(need));
 }
 
+/** v5.94.0: Prova della Serra (dal grado V) e Punti Patron a fine Stagione del Capo. */
+const SERRA_TRIAL = { minAscension: 5, seasonPoints: 2, goldPoints: 3 };
+
+/** v5.94.0: voci tenute nel registro della progressione. */
+const PROGRESS_LOG_MAX = 300;
+
 export class GameState {
   constructor() {
     this.mode = GameMode.MENU;
@@ -750,6 +756,36 @@ export class GameState {
     }
   }
 
+  /** v5.94.0: segna un passo della progressione (k = prestige, ascension, capo, season, mandate). */
+  _logProgress(k, extra = {}) {
+    if (!Array.isArray(this.progressLog)) this.progressLog = [];
+    this.progressLog.push({
+      k,
+      t: Date.now(),
+      m: Math.round((this.playtimeSeconds || 0) / 60),
+      d: this.dayNumber || 0,
+      a: this.ascensionLevel || 0,
+      p: this.prestigeStars || 0,
+      ...extra,
+    });
+    if (this.progressLog.length > PROGRESS_LOG_MAX) this.progressLog = this.progressLog.slice(-PROGRESS_LOG_MAX);
+  }
+
+  /**
+   * v5.94.0: il Capo passa al giro nuovo. I giorni ripartono da 1: la settimana in corso tiene i
+   * giorni già fatti (weekStart può andare sotto 1) e i segni di oggi si azzerano.
+   */
+  _capoForNewRun() {
+    const c = this.capo;
+    if (c?.started) {
+      const done = Math.max(0, Math.min(6, (this.dayNumber || 1) - (c.weekStart || 0)));
+      c.weekStart = 1 - done;
+      if (c.today) c.today.day = 0;
+      c.window = null;
+    }
+    return c;
+  }
+
   getAscStat(key) {
     return Number(this.ascStats?.[key]) || 0;
   }
@@ -769,6 +805,38 @@ export class GameState {
       const allMet = reqs.every((r) => r.done);
       return { ...t, reqs, done, allMet, price: this.getScaledPrice(t.basePrice), item: getPatronMegaItemById(t.itemId) };
     });
+  }
+
+  /**
+   * 🌿 La Prova della Serra (v5.94.0): dal grado V per salire di grado serve chiudere una Stagione
+   * del Capo in questa Ascensione (o diventare Capo, la prima volta). Una Stagione dura almeno
+   * 3 settimane, quasi quanto un'Ascensione ai gradi alti: così ogni grado ha la sua Stagione.
+   */
+  getSerraTrialStatus() {
+    if ((this.ascensionLevel || 0) < SERRA_TRIAL.minAscension) return null;
+    const isCapo = Boolean(this.maffucci?.isCapo);
+    const seasons = this.getAscStat('capoSeason');
+    const became = this.getAscStat('capoBecame');
+    const done = seasons >= 1 || became >= 1;
+    const req = {
+      key: 'asc_capoSeason',
+      label: isCapo ? 'Chiudi una Stagione del Capo della Serra in questa Ascensione' : 'Diventa Capo della Serra (arco del Maffucci)',
+      progress: isCapo ? `${Math.min(1, seasons)}/1` : `${Math.min(1, became)}/1`,
+      done,
+      hint: questHintFor('asc_capoSeason')?.hint || '',
+      place: null,
+    };
+    return {
+      id: 'trial_serra',
+      name: 'La Prova della Serra',
+      icon: '🌿',
+      story: 'Dal grado V il Patron non sale senza la Serra: il Consiglio vuole vedere una Stagione chiusa a ogni grado.',
+      perk: `+${SERRA_TRIAL.seasonPoints} 🪙 a ogni Stagione chiusa (+${SERRA_TRIAL.goldPoints} con la Stagione d’Oro)`,
+      reqs: [req],
+      done,
+      allMet: done,
+      virtual: true,
+    };
   }
 
   /** Giorni minimi della storia: le Chiavi della Versilia li riducono del 30%. */
@@ -934,6 +1002,10 @@ export class GameState {
     this.guide = saved ? this._sanitizeGuide(saved.guide) : createNewGuide();
     // ✉️ Posta del PC (v5.66.0): id delle mail già lette (conservati tra Prestigio e Ascensione).
     this.mailRead = Array.isArray(saved?.mailRead) ? saved.mailRead.filter((x) => typeof x === 'string').slice(-300) : [];
+    // v5.94.0: registro della progressione (Prestigi, Ascensioni, Stagioni e Mandati del Capo) per misurare il ritmo
+    this.progressLog = Array.isArray(saved?.progressLog)
+      ? saved.progressLog.filter((e) => e && typeof e === 'object' && typeof e.k === 'string').slice(-PROGRESS_LOG_MAX)
+      : [];
     // 📻 Brani della Soundtrack bloccati in autoplay (salvati per account nel Cloud Save — v5.83.0).
     this.radioBlockedTracks = Array.isArray(saved?.radioBlockedTracks)
       ? [...new Set(saved.radioBlockedTracks.filter((x) => typeof x === 'string'))].slice(0, 200)
@@ -1248,6 +1320,7 @@ export class GameState {
       daily: this.daily,
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
+      progressLog: [...(this.progressLog || [])],
       radioBlockedTracks: [...(this.radioBlockedTracks || [])],
       radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       lastMealStake: this.lastMealStake,
@@ -2346,6 +2419,8 @@ export class GameState {
   /** Dal grado I in su servono tutte le Prove del Patron per salire di nuovo. */
   arePatronTrialsDone() {
     if ((this.ascensionLevel || 0) < 1) return true;
+    const serra = this.getSerraTrialStatus();
+    if (serra && !serra.done) return false;
     return PATRON_TRIALS.every((t) => this.hasPatronPurchase(t.itemId));
   }
 
@@ -2518,6 +2593,9 @@ export class GameState {
     const relic = getRelicById(id);
     const before = L.relics[id] || 0;
     const max = isLegendaryRelic(id) ? 1 : RELIC_MAX_LEVEL;
+    // v5.94.0: una Reliquia già al massimo non va persa, diventa un Punto Patron
+    const overflow = before >= max;
+    if (overflow) this.patronPoints = (this.patronPoints || 0) + 1;
     L.relics[id] = Math.min(max, before + 1);
     p.relicLeft -= 1;
     if ((p.legendaryLeft || 0) > 0) p.legendaryLeft -= 1;
@@ -2530,7 +2608,9 @@ export class GameState {
     this._emit('confetti');
     this._emit('stateChange');
     this.notify(
-      before
+      overflow
+        ? `${relic.icon} ${relic.name} è già al massimo: diventa +1 🪙 Punto Patron!`
+        : before
         ? `${relic.icon} ${relic.name} sale al livello ${L.relics[id]}!`
         : `${relic.icon} Nuova Reliquia: ${relic.name}!`,
       'win'
@@ -2821,6 +2901,7 @@ export class GameState {
     const nextEconMult = getAscensionEconomyMultiplier(nextAsc);
     const startCash = Math.round(1500 * nextEconMult);
 
+    this._logProgress('ascension', { to: nextAsc });
     const kept = {
       ascensionLevel: nextAsc,
       patronPoints: (this.patronPoints || 0) + earnedPoints,
@@ -2831,11 +2912,12 @@ export class GameState {
       patronPurchases: [],
       legend: this._nextLegend({ forAscension: nextAsc }),
       maffucci: this.maffucci,
-      capo: this.capo,
+      capo: this._capoForNewRun(),
       life: this._lifeForNewRun(),
       daily: this.daily,
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
+      progressLog: [...(this.progressLog || [])],
       radioBlockedTracks: [...(this.radioBlockedTracks || [])],
       radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       ascStats: {},
@@ -3397,7 +3479,12 @@ export class GameState {
       this.money += reward;
       this.totalWon += reward;
       this.maffucci.chapter += 1;
-      if (ch.num === MAFFUCCI_CHAPTERS.length) this.maffucci.isCapo = true;
+      if (ch.num === MAFFUCCI_CHAPTERS.length) {
+        this.maffucci.isCapo = true;
+        this.ascStats = this.ascStats || {};
+        this.ascStats.capoBecame = (Number(this.ascStats.capoBecame) || 0) + 1;
+        this._logProgress('capo');
+      }
       advanced = true;
       this._emit('chipsChange', { chips: this.money, delta: reward });
       this._emit('sound', 'missionPassed');
@@ -3624,7 +3711,7 @@ export class GameState {
       mandateAsc: int(src.mandateAsc),
       weekQuota: int(src.weekQuota),
       weekQuotaIdx: int(src.weekQuotaIdx),
-      weekStart: int(src.weekStart),
+      weekStart: Math.floor(Number(src.weekStart) || 0), // può essere negativo dopo un Prestigio (v5.94.0)
       weekIndex: int(src.weekIndex),
       weekProd: int(src.weekProd),
       suspicion: Math.max(0, Math.min(100, Number.isFinite(Number(src.suspicion)) ? Number(src.suspicion) : CAPO_SUSPICION.start)),
@@ -3716,7 +3803,8 @@ export class GameState {
       this._emit('stateChange');
     }
     // Mandato chiuso e un grado di Ascensione in più (v5.50.0): si apre il Mandato dopo.
-    if (c.mandateDone && (this.ascensionLevel || 0) > c.mandateAsc) this._openNextCapoMandate();
+    // v5.94.0: niente più attesa del grado (ora è l'Ascensione ad aspettare la Serra): si apre subito.
+    if (c.mandateDone) this._openNextCapoMandate();
     return true;
   }
 
@@ -4353,6 +4441,16 @@ export class GameState {
     return out;
   }
 
+  /** v5.94.0: Stagione del Capo chiusa: conta per la Prova della Serra e dà Punti Patron. */
+  _capoSeasonClosed(season, finale) {
+    this.ascStats = this.ascStats || {};
+    this.ascStats.capoSeason = (Number(this.ascStats.capoSeason) || 0) + 1;
+    const pts = finale ? SERRA_TRIAL.goldPoints : SERRA_TRIAL.seasonPoints;
+    this.patronPoints = (this.patronPoints || 0) + pts;
+    this._logProgress('season', { s: season?.id || 0, mand: this.capo?.mandate || 1 });
+    this.notify(`🌿 Stagione chiusa: +${pts} 🪙 Punti Patron${(this.ascensionLevel || 0) >= SERRA_TRIAL.minAscension ? ' · Prova della Serra completata' : ''}!`, 'win');
+  }
+
   _openNextCapoMandate() {
     const c = this.capo;
     c.mandate += 1;
@@ -4364,6 +4462,7 @@ export class GameState {
     const rare = rareDuduFor(c.mandate);
     this.notify(`👑 Comincia il Mandato ${toRoman(c.mandate)} del Re della Serra! Arriva il ${rare.icon} ${rare.name} (+10% di produzione) e il Consiglio alza le richieste.`, 'win');
     this._emit('capoMandate', { mandate: c.mandate, rare });
+    this._logProgress('mandate', { mand: c.mandate });
     this._saveLocal();
     this._emit('stateChange');
   }
@@ -4394,6 +4493,7 @@ export class GameState {
         this.notify(`🎁 Premio di fine Stagione: ${rw.icon} ${rw.text} e una coppa sulla Bacheca della Serra!`, 'win');
       }
       if (ch.hireFree) this.hireCapoDudu({ free: true });
+      if (seasonDone) this._capoSeasonClosed(st.season, finale);
       if (finale) {
         this.capo.mandateDone = true;
         this.capo.mandateAsc = this.ascensionLevel || 0;
@@ -5288,17 +5388,19 @@ export class GameState {
     const actPts = Math.max(0, Math.round(this.getLegendBonus('actPts')));
     const startCashMult = 1 + Math.max(0, this.getLegendBonus('startCash')) / 100;
     const closedEdict = this.legend?.edict ? getEdictById(this.legend.edict) : null;
+    this._logProgress('prestige', { to: nextStars });
     const kept = {
       prestigeStars: nextStars,
       ascensionLevel: this.ascensionLevel || 0,
       patronPoints: (this.patronPoints || 0) + actPts,
       legend: this._nextLegend({ legendary: nextStars === ASCENSION_MIN_PRESTIGE }),
       maffucci: this.maffucci,
-      capo: this.capo,
+      capo: this._capoForNewRun(),
       life: this._lifeForNewRun(),
       daily: this.daily,
       guide: this.guide,
       mailRead: [...(this.mailRead || [])],
+      progressLog: [...(this.progressLog || [])],
       radioBlockedTracks: [...(this.radioBlockedTracks || [])],
       radioExtendedTracks: [...(this.radioExtendedTracks || [])],
       patronTalents: [...(this.patronTalents || [])],
