@@ -638,6 +638,7 @@ export class BeroBedroom {
     };
     this.group.add(mirrorGlass);
     this._mirrorGlass = mirrorGlass;
+    this._mirrorCamPos = camPos;
 
     const mirrorInteractable = {
       stationType: 'mirror',
@@ -2972,6 +2973,42 @@ export class BeroBedroom {
       if (this._acHeatLight) {
         this._acHeatLight.intensity = isOn ? 9.5 : 0;
       }
+    }
+  }
+
+  /**
+   * v5.109.1: lo specchio disegna in un'immagine a parte, che vuole un'altra versione degli shader di ogni
+   * materiale: compilarle tutte al primo sguardo faceva scattare il gioco (~100 ms). Qui si preparano in
+   * background all'avvio, con l'immagine dello specchio come destinazione.
+   */
+  async warmUpMirror(renderer, scene, camera) {
+    const m = this._mirrorGlass;
+    if (!m || !renderer?.compileAsync) return;
+    const rc = m.getReflectionCamera(camera);
+    const prev = renderer.getRenderTarget();
+    let job;
+    renderer.setRenderTarget(m.getRenderTarget());
+    try {
+      job = renderer.compileAsync(scene, rc);
+    } finally {
+      renderer.setRenderTarget(prev);
+    }
+    await job;
+    // Un disegno di prova dello specchio, visto da dove sta il riflesso di chi gli sta davanti:
+    // carica subito oggetti e immagine dello specchio (altrimenti ~25 ms al primo sguardo).
+    const rt = m.getRenderTarget();
+    renderer.initRenderTarget?.(rt);
+    rc.position.set(1.5, 1.6, 16.6);
+    rc.lookAt(1.5, 1.4, 0);
+    rc.updateMatrixWorld();
+    const before = renderer.getRenderTarget();
+    m.visible = false;
+    try {
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, rc);
+    } finally {
+      renderer.setRenderTarget(before);
+      m.visible = true;
     }
   }
 

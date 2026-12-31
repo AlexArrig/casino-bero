@@ -192,13 +192,15 @@ export class Engine {
    * una stanza il fotogramma aspettava compilazioni e caricamenti (36–190 ms di scatto).
    * Immagini a pezzi (circa 1 milione di pixel a fotogramma) per non bloccare l'avvio.
    */
-  warmUp() {
+  warmUp(extra = []) {
     const r = this.renderer;
     const scene = this.scene;
     const run = async () => {
       if (!r || !scene || !this.camera) return;
       try {
         await r.compileAsync(scene, this.camera);
+        // v5.109.1: altri passaggi da preparare (es. lo specchio, che disegna in un'immagine a parte)
+        for (const fn of extra) await fn(r, scene, this.camera);
       } catch {
         /* niente: si compila al primo disegno come prima */
       }

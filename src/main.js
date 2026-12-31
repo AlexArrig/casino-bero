@@ -2856,7 +2856,7 @@ async function bootstrap() {
   });
 
   engine.start();
-  engine.warmUp(); // v5.100.0: niente scatti alla prima visita di una stanza
+  engine.warmUp([(r, scene, cam) => world.warmUpMirror(r, scene, cam)]); // v5.100.0: niente scatti alla prima visita di una stanza (v5.109.1: anche allo specchio)
   prefetchLazyModals(); // v5.91.0: le schermate a richiesta si scaricano in sottofondo dopo l’avvio
 
   // Rilevamento live di nuove versioni pubblicate: non interrompe mai minigiochi/menu/modali

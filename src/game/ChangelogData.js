@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.109.0';
+export const APP_VERSION = '5.109.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.109.0',
+    version: '5.109.1',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🪞 Specchio senza scatti',
+    changes: [
+      '⚡ Guardare lo specchio la prima volta non fa più scattare il gioco: quello che serve per disegnarlo si prepara durante il caricamento.',
+      '📏 Misura sul PC: il primo fotogramma davanti allo specchio passa da circa 108 ms a 8 ms, quasi come gli altri.',
+    ],
+  },
+  {
+    version: '5.109.0',
     date: '31 Dicembre 2026',
     title: '🪞 Lo Specchio del Berò: pensa fino a un’ora',
     changes: [

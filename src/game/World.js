@@ -970,6 +970,11 @@ export class World {
   }
 
   /** Dudu e Reggia secondo lo stato del Capo (chiamato a ogni stateChange: è leggero). */
+  /** v5.109.1: prepara gli shader dello specchio della Camera (vedi BeroBedroom.warmUpMirror). */
+  warmUpMirror(renderer, scene, camera) {
+    return this._bedroom?.warmUpMirror?.(renderer, scene, camera);
+  }
+
   syncCapo(gameState) {
     this._lastGameState = gameState;
     this._royal?.sync(gameState);
