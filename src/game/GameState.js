@@ -280,6 +280,14 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
 export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller'];
+/**
+ * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
+ * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS
+ * (un giorno a casa, poi si torna a scegliere).
+ */
+export const LEAVE_QUEST_DAYS = 2;
+export const LEAVE_QUEST_KEYS = ['giaguaro', 'daysOff'];
+export const LEAVE_CAPO_KEYS = ['office', 'homeDays'];
 
 export const BOSS_SUSPICION = {
   start: 20,
@@ -8934,11 +8942,28 @@ export class GameState {
     return this.questNeeds(...SCOOTER_CRASH_QUEST_KEYS);
   }
 
+  /** v5.108.2: una missione aperta chiede una scelta del mattino che il riposo toglie (Giaguaro, ferie, ufficio o casa da Capo). */
+  _leaveBlocksQuest() {
+    return this.questNeeds(...LEAVE_QUEST_KEYS) || Boolean(this.isCapoActive?.() && this.capoNeeds(...LEAVE_CAPO_KEYS));
+  }
+
+  /** Giorni massimi di riposo con le missioni aperte (Infinity = nessun limite). */
+  _questLeaveCap(type = this.leaveType) {
+    let cap = Infinity;
+    if (this._leaveBlocksQuest()) cap = LEAVE_QUEST_DAYS;
+    if (type === 'scooter_crash' && this._crashBlocksQuest()) cap = Math.min(cap, SCOOTER_CRASH_QUEST_DAYS);
+    return cap;
+  }
+
+  _questLeaveDays(days, type) {
+    return Math.max(1, Math.min(days, this._questLeaveCap(type)));
+  }
+
   applyScooterMajorCrash() {
     this.markGameplayAction();
     this.leaveType = 'scooter_crash';
     // v5.106.0: con una missione che chiede di uscire (IP, lavaggio, Sala VIP) l'incidente dura una settimana.
-    const crashDays = this._crashBlocksQuest() ? SCOOTER_CRASH_QUEST_DAYS : SCOOTER_CRASH_DAYS;
+    const crashDays = this._questLeaveDays(SCOOTER_CRASH_DAYS, 'scooter_crash');
     this.leaveDaysLeft = crashDays;
     this.totalDaysOff += 1;
     this.trackStory('serraOff');
@@ -8971,8 +8996,9 @@ export class GameState {
     this._bossWorkDay(outcome);
     const effortMult = this.getRewardMultiplier();
     if (outcome === 'injury') {
+      const injDays = this._questLeaveDays(14, 'injury');
       this.leaveType = 'injury';
-      this.leaveDaysLeft = 14;
+      this.leaveDaysLeft = injDays;
       this.totalDaysOff += 1;
       this.trackStory('serraOff');
       const inail = Math.round(45 * effortMult);
@@ -8981,8 +9007,8 @@ export class GameState {
       this.setClockMinutes(12 * 60 + 30);
       this.todayFlags.morningOutcome = {
         type: 'injury',
-        title: '🩹 INFORTUNIO COL MULETTO! (14 GIORNI A CASA)',
-        description: `Capriola memorabile tra i vasi di ficus! Sei in infortunio per 2 settimane (+${formatNum(inail)} € INAIL oggi). Tornato a casa in tempo per il Pranzo!`,
+        title: `🩹 INFORTUNIO COL MULETTO! (${injDays === 14 ? '14 GIORNI' : injDays === 1 ? '1 GIORNO' : `${injDays} GIORNI`} A CASA)`,
+        description: `Capriola memorabile tra i vasi di ficus! Sei in infortunio per ${injDays === 14 ? '2 settimane' : injDays === 1 ? 'oggi' : `${injDays} giorni`} (+${formatNum(inail)} € INAIL oggi). Tornato a casa in tempo per il Pranzo!`,
       };
       this._emit('sound', 'jackpot');
       this._emit('sound', 'inps');
@@ -8996,7 +9022,7 @@ export class GameState {
 
     if (outcome === 'sick') {
       const weekdayIdx = getWeekdayIndex(this.dayNumber);
-      const daysUntilSunday = 7 - weekdayIdx;
+      const daysUntilSunday = this._questLeaveDays(7 - weekdayIdx, 'sick');
       this.leaveType = 'sick';
       this.leaveDaysLeft = daysUntilSunday;
       this.totalDaysOff += 1;
@@ -9552,10 +9578,16 @@ export class GameState {
       this.lazySleepStreak = 0;
     }
 
-    // v5.106.0: un incidente già in corso si accorcia appena una missione chiede di uscire.
-    if (this.isHouseboundByCrash() && this.leaveDaysLeft > SCOOTER_CRASH_QUEST_DAYS && this._crashBlocksQuest()) {
-      this.leaveDaysLeft = SCOOTER_CRASH_QUEST_DAYS;
-      this.notify(`🩹 Guarisci prima del previsto: ancora ${SCOOTER_CRASH_QUEST_DAYS} giorni a casa e poi si torna in giro!`, 'win');
+    // v5.106.0 / v5.108.2: un riposo già in corso si accorcia appena una missione chiede di uscire o una scelta del mattino.
+    const leaveCap = this.leaveType && this.leaveDaysLeft > 0 ? this._questLeaveCap() : Infinity;
+    if (this.leaveDaysLeft > leaveCap) {
+      this.leaveDaysLeft = leaveCap;
+      this.notify(
+        leaveCap <= LEAVE_QUEST_DAYS
+          ? '🩹 Guarisci prima del previsto: ancora oggi a casa, domani si torna a scegliere la giornata!'
+          : `🩹 Guarisci prima del previsto: ancora ${leaveCap - 1} giorni a casa e poi si torna in giro!`,
+        'win'
+      );
     }
     if (this.leaveType && this.leaveDaysLeft > 0) {
       this.leaveDaysLeft -= 1;

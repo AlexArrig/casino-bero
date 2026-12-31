@@ -125,7 +125,7 @@ export const lifeMethods = {
   /** Infortunio che parte adesso (scivolata, pugno all'ascensore). */
   _applyLifeInjury(days) {
     this.leaveType = 'injury';
-    this.leaveDaysLeft = Math.max(this.leaveDaysLeft || 0, days);
+    this.leaveDaysLeft = Math.max(this.leaveDaysLeft || 0, this._questLeaveDays?.(days, 'injury') ?? days); // v5.108.2
     this.totalDaysOff = (this.totalDaysOff || 0) + 1;
     this.trackStory?.('serraOff');
     this._emit('sound', 'inps');
@@ -207,9 +207,10 @@ export const lifeMethods = {
   _rollCapoSlip() {
     if (Math.random() >= CAPO_SLIP.chance) return false;
     const out = this.applyWorkShiftOutcome('injury', 0, 'bus');
-    this.leaveDaysLeft = CAPO_SLIP.days;
+    const slipDays = this._questLeaveDays?.(CAPO_SLIP.days, 'injury') ?? CAPO_SLIP.days; // v5.108.2
+    this.leaveDaysLeft = slipDays;
     if (this.todayFlags.morningOutcome) {
-      this.todayFlags.morningOutcome.title = `🌸 SCIVOLATO SULLE CARTE DEI FIORI! (${CAPO_SLIP.days} GIORNI A CASA)`;
+      this.todayFlags.morningOutcome.title = `🌸 SCIVOLATO SULLE CARTE DEI FIORI! (${slipDays} GIORN${slipDays === 1 ? 'O' : 'I'} A CASA)`;
       this.todayFlags.morningOutcome.description =
         'Entri in serra da Capo, metti il piede su una carta di plastica dei gerani e fai un volo da cartone animato. I Dudu applaudono. Infortunio: il Consiglio non può dirti niente, i Dudu lavorano anche senza di te.';
     }
@@ -228,9 +229,9 @@ export const lifeMethods = {
         kind: 'punch',
         icon: '🤕',
         title: 'Pugno all’ascensore!',
-        text: `Le porte si chiudono, la musichetta parte e ti ricordi che sei in ufficio. Tiri un pugno alla parete di metallo: mano rotta. ${ELEVATOR_PUNCH.days} giorni di infortunio (3 settimane): i Dudu tengono in piedi la serra, tu tieni la mano nel gesso.`,
+        text: `Le porte si chiudono, la musichetta parte e ti ricordi che sei in ufficio. Tiri un pugno alla parete di metallo: mano rotta. ${this.leaveDaysLeft === ELEVATOR_PUNCH.days ? `${ELEVATOR_PUNCH.days} giorni di infortunio (3 settimane)` : `${this.leaveDaysLeft} giorni di infortunio`}: i Dudu tengono in piedi la serra, tu tieni la mano nel gesso.`,
       });
-      this.notify(`🤕 Mano rotta contro l’ascensore: ${ELEVATOR_PUNCH.days} giorni di infortunio!`, 'error');
+      this.notify(`🤕 Mano rotta contro l’ascensore: ${this.leaveDaysLeft} giorni di infortunio!`, 'error');
     }
     this.advanceClock(2);
     this._saveLocal();

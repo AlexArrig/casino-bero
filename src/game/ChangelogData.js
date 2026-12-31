@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.108.1';
+export const APP_VERSION = '5.108.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.108.1',
+    version: '5.108.2',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🩹 Niente più missioni ferme in malattia o infortunio',
+    changes: [
+      '🩹 Se una missione chiede la Mossa del Giaguaro o i giorni di ferie, malattia, infortunio e incidente durano al massimo un giorno a casa: il giorno dopo si torna a scegliere la giornata.',
+      '👑 Lo stesso da Capo: con un capitolo che chiede di andare in ufficio o di restare a casa, anche le carte dei fiori e il pugno all’ascensore durano poco.',
+      '📋 Se eri già a casa da giorni, al prossimo risveglio guarisci prima del previsto.',
+      '🔍 Ricontrollate tutte le missioni con malattia, infortunio e incidente: era l’unico blocco rimasto.',
+    ],
+  },
+  {
+    version: '5.108.1',
     date: '31 Dicembre 2026',
     title: '🎵 La canzone riprende davvero dopo l’aggiornamento',
     changes: [

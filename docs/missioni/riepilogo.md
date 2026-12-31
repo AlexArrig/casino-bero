@@ -1,5 +1,7 @@
-# Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0)
+# Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0 e v5.108.2)
 
+> **v5.108.2:** trovato da un tester un blocco che l’analisi non aveva visto (punto 10): in malattia, infortunio o incidente il mattino offre solo “Resta a casa”, quindi niente Mossa del Giaguaro, ferie e scelte del Capo per tutto il riposo. Corretto.
+>
 > **Stato v5.106.0:** tutti i 9 punti qui sotto sono corretti. L’unico ⚠️ rimasto è la Prova del Mare con il Sospetto al massimo, che si sblocca da sola con un turno in serra (e ora le Vacanze lo dicono). I file per grado mostrano già i gradi dopo le correzioni.
 
 Analisi di tutti i requisiti di Storia (5 Atti × 5 Prestigi, Ascensione 0–X), Prove del Patron (fisse e a rotazione), Prova della Serra, arco del Maffucci e Stagioni del Capo. Dettaglio per grado in `ascensione-0.md` … `ascensione-10.md`.
@@ -25,6 +27,19 @@ Il caso più pesante è l’**incidente col Liberty** (`scooter_crash`, 30 giorn
 | 6 | Prova del Mare, I–V | Fai 3 Vacanze da Sogno | Con il Sospetto del Capo al massimo le vacanze non si prenotano (un turno in serra lo fa scendere). In infortunio valgono le Gite. | Basso: si sblocca da solo lavorando. Al massimo un avviso “Vai a lavoro per prenotare”. | ✔️ Fatto: avviso nelle Vacanze con la Prova del Mare aperta. |
 
 Una soluzione unica per 3, 4 e 5: **accorciare l’incidente quando una missione aperta chiede di uscire** (per esempio da 30 a 7 giorni con `questNeeds('plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller')`), come già si fa con Marika.
+
+## ⚠️ Riposo che toglie le scelte del mattino (v5.108.2)
+
+| # | Dove | Requisito | Condizione | Correzione | Stato |
+|---|---|---|---|---|---|
+| 10 | Storia Atto 2 cap4 (Prestigio 1), tutti i gradi · Atto 2 cap4 delle versioni Patron · Capo della Serra (Primavera, Estate) | Fai la Mossa del Giaguaro · Prenditi giorni di ferie · Vai in ufficio da Capo · Resta a casa da Capo | Malattia (fino a 7 giorni), infortunio (14, 10 con le carte dei fiori, 21 col pugno all’ascensore), incidente (30): il mattino mostra solo “Resta a casa e ritira l’indennità”. | `_questLeaveCap`: con `questNeeds('giaguaro', 'daysOff')` o, da Capo, `capoNeeds('office', 'homeDays')` il riposo dura al massimo `LEAVE_QUEST_DAYS` 2 (un giorno a casa), sia quando inizia sia se è già in corso. | ✔️ Fatto |
+
+**Perché l’analisi di prima non l’aveva visto:** ogni requisito era valutato da solo, guardando se l’azione esiste e se c’è una forzatura. Il riposo era trattato solo come qualcosa che aiuta (“i giorni in serra contano anche in malattia”) e come blocco di uscita per l’incidente. Non era stato controllato che cosa resta della schermata del mattino durante il riposo. Ricontrollato ora requisito per requisito con malattia, infortunio e incidente:
+
+- **Bloccati dal riposo (corretti qui):** Mossa del Giaguaro, ferie, ufficio e “Resta a casa” da Capo.
+- **Bloccati dall’incidente (già corretti in v5.106.0):** Gratta d’Oro, lavaggio, Sala VIP (7 giorni). IP e livello di Marika: Marika viene in Camera.
+- **Vacanze da Sogno:** chiuse in malattia, infortunio e incidente, ma le Gite in giornata si possono fare e contano per Vacanze/Gite e per la Prova del Mare.
+- **Liberi durante il riposo:** cose sotto le coperte, PC, TV, Radio, giochi, piatti, Juve, Schedina, PolpoCoin, carte, amici, bollette, benzina alla famiglia, viaggio al Maffucci e Consiglio, giorni in serra (contano anche quelli di riposo).
 
 ## 🟡 A fortuna e non forzate (non bloccano, ma rallentano)
 

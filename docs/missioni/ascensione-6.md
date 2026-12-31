@@ -80,9 +80,9 @@ Scala della storia: **×2,625**. Le cifre in euro sono a economia base (× il mo
 
 | Requisito | Grado | Perché / forzatura |
 |---|---|---|
-| Fai la Mossa del Giaguaro 4 volte | ✅ | Scelta del mattino (anche da Capo con “Resta a casa”). Con il Sospetto al massimo il Giaguaro fallisce: basta un turno in serra per farlo scendere. |
+| Fai la Mossa del Giaguaro 4 volte | 🟡 | Scelta del mattino (anche da Capo con “Resta a casa”). Con il Sospetto al massimo il Giaguaro fallisce: basta un turno in serra per farlo scendere. In malattia, infortunio o incidente il mattino offre solo “Resta a casa”: prima si restava bloccati fino a 14 giorni (21 col pugno all’ascensore, 30 con l’incidente). Corretto in v5.108.2: con questa missione aperta il riposo dura al massimo 2 giorni (un giorno a casa), anche se è già in corso. |
 | Fai 6 cose sotto le coperte la mattina | ✅ | 2 cose al giorno sotto le coperte, al mattino. |
-| Prenditi 2 giorni di ferie | ✅ | Forzata: con la missione ogni turno matura un giorno di ferie in più. Con il Sospetto al massimo le ferie non si firmano finché non lavori. |
+| Prenditi 2 giorni di ferie | 🟡 | Forzata: con la missione ogni turno matura un giorno di ferie in più. Con il Sospetto al massimo le ferie non si firmano finché non lavori. In malattia, infortunio o incidente il mattino offre solo “Resta a casa”: prima si restava bloccati fino a 14 giorni (21 col pugno all’ascensore, 30 con l’incidente). Corretto in v5.108.2: con questa missione aperta il riposo dura al massimo 2 giorni (un giorno a casa), anche se è già in corso. |
 | Gioca 18 giri di Roulette | ✅ | Partite a un gioco sempre aperto. |
 | Gioca 18 mani a Blackjack | ✅ | Partite a un gioco sempre aperto. |
 | Vivi almeno 6 giorni in questo giro | ✅ | Basta far passare i giorni. |
@@ -390,10 +390,10 @@ Dal grado VI: Cucina e Versilia fisse, gli slot 1 (Prestigio 1) e 3 (Prestigio 3
 
 | Capitolo | Requisiti | Grado |
 |---|---|---|
-| Il primo giorno da Capo | Vai in ufficio 1 volta; Dai 1 lavoro a Dudu dall’app Serra | ✅ |
-| Il trucco dell’orario | Fatti vedere 1 volta quando passa il Consiglio (Serve un mezzo); Resta a casa 2 giorni da Capo; Chiudi 1 settimana in quota (Settimane in quota) | ✅ |
+| Il primo giorno da Capo | Vai in ufficio 1 volta (Scelta del mattino: in infortunio dura al massimo 2 giorni (v5.108.2)); Dai 1 lavoro a Dudu dall’app Serra | 🟡 |
+| Il trucco dell’orario | Fatti vedere 1 volta quando passa il Consiglio (Serve un mezzo); Resta a casa 2 giorni da Capo (Scelta del mattino: in infortunio dura al massimo 2 giorni (v5.108.2)); Chiudi 1 settimana in quota (Settimane in quota) | 🟡 |
 | La Reggia del Berò | Abbi 3 Dudu in serra; Siediti sul trono 1 volta; Chiudi 2 settimane in quota (Settimane in quota) | ✅ |
-| Il Capo è in riunione | Resta a casa 6 giorni da Capo; Fatti vedere 3 volte quando passa il Consiglio (Serve un mezzo); Chiudi 1 settimana con il Consiglio tranquillo (Settimane senza richiamo) | ✅ |
+| Il Capo è in riunione | Resta a casa 6 giorni da Capo (Scelta del mattino: in infortunio dura al massimo 2 giorni (v5.108.2)); Fatti vedere 3 volte quando passa il Consiglio (Serve un mezzo); Chiudi 1 settimana con il Consiglio tranquillo (Settimane senza richiamo) | 🟡 |
 | Fine della Primavera | Chiudi 3 settimane in quota (Settimane in quota); Abbi 5 Dudu in serra; Produci 600 piante in questa Stagione | ✅ |
 
 **☀️ Estate**
