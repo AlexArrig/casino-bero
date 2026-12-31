@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.108.0';
+export const APP_VERSION = '5.108.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.108.0',
+    version: '5.108.1',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎵 La canzone riprende davvero dopo l’aggiornamento',
+    changes: [
+      '🎵 Dopo l’aggiornamento notturno la canzone riparte dal punto in cui eri, anche se clicchi mentre si sta caricando. Prima un clic la faceva ricominciare e tornava indietro.',
+      '⚡ Ogni canzone si scarica una volta sola: prima ogni clic durante il caricamento faceva partire un altro download e il gioco scattava.',
+    ],
+  },
+  {
+    version: '5.108.0',
     date: '31 Dicembre 2026',
     title: '🚀 Overshot, scalata da Bronze I e Vetrina sul bonus totale',
     changes: [

@@ -354,6 +354,9 @@ export class SoundManager {
     this._radioLoadSeq = 0;
     this._pendingSeek = null;
     this._trackBlobCache = new Map();
+    this._trackBlobPending = new Map(); // v5.108.1: un solo download per canzone alla volta
+    this._radioLoadingSrc = ''; // v5.108.1: brano che si sta scaricando (i clic non lo fanno ripartire)
+    this._resumePoint = this._readRadioResume(); // v5.108.1: punto della canzone dopo l'aggiornamento, tenuto finché non è applicato
     this._radioDuckScale = 1;
     this._radioDuckTimer = null;
     this._radioHistory = [];
@@ -558,6 +561,7 @@ export class SoundManager {
       if (this._pendingSeek !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
         const target = Math.max(0, Math.min(audio.duration - 0.1, this._pendingSeek));
         this._pendingSeek = null;
+        if (this._resumePoint && this._resumePoint.src === this._radioSrcLoaded) this._resumePoint = null; // ripresa fatta
         try {
           audio.currentTime = target;
         } catch {
@@ -582,13 +586,21 @@ export class SoundManager {
   }
 
   /** Scarica la traccia in un Blob URL locale: garantisce seek istantaneo anche senza HTTP 206 Range. */
-  async _resolveTrackBlobUrl(src) {
+  _resolveTrackBlobUrl(src) {
     if (this._trackBlobCache.has(src)) {
       const hit = this._trackBlobCache.get(src);
       this._trackBlobCache.delete(src);
       this._trackBlobCache.set(src, hit); // in fondo = usata da poco
-      return hit;
+      return Promise.resolve(hit);
     }
+    // v5.108.1: se la stessa canzone si sta già scaricando, aspetta quel download (prima ogni clic ne partiva un altro)
+    if (this._trackBlobPending.has(src)) return this._trackBlobPending.get(src);
+    const p = this._downloadTrackBlob(src).finally(() => this._trackBlobPending.delete(src));
+    this._trackBlobPending.set(src, p);
+    return p;
+  }
+
+  async _downloadTrackBlob(src) {
     const res = await fetch(src, { credentials: 'same-origin' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
@@ -628,6 +640,7 @@ export class SoundManager {
   }
 
   _stopRadioAudio(resetSrc = false) {
+    this._radioLoadingSrc = ''; // un nuovo avvio può ripartire
     if (!this._radioAudio) return;
     try {
       this._radioAudio.pause();
@@ -659,23 +672,25 @@ export class SoundManager {
     }
   }
 
-  /** Secondo da cui riprendere targetSrc (una volta sola), o null. */
-  _takeRadioResume(targetSrc) {
+  /** v5.108.1: legge (e toglie da sessionStorage) il punto salvato prima del ricaricamento. */
+  _readRadioResume() {
     try {
       const raw = window.sessionStorage.getItem(RADIO_RESUME_KEY);
       if (!raw) return null;
-      const r = JSON.parse(raw);
-      if (Date.now() - (Number(r?.at) || 0) > RADIO_RESUME_MAX_AGE_MS) {
-        window.sessionStorage.removeItem(RADIO_RESUME_KEY);
-        return null;
-      }
-      if (r?.src !== targetSrc) return null;
       window.sessionStorage.removeItem(RADIO_RESUME_KEY);
-      const time = Number(r.time);
-      return Number.isFinite(time) && time > 0 ? time : null;
+      const r = JSON.parse(raw);
+      const time = Number(r?.time);
+      if (Date.now() - (Number(r?.at) || 0) > RADIO_RESUME_MAX_AGE_MS) return null;
+      return r?.src && Number.isFinite(time) && time > 0 ? { src: r.src, time } : null;
     } catch {
       return null;
     }
+  }
+
+  /** Secondo da cui riprendere targetSrc, o null. Resta valido finché la ripresa non è applicata (loadedmetadata). */
+  _takeRadioResume(targetSrc) {
+    const r = this._resumePoint;
+    return r && r.src === targetSrc ? r.time : null;
   }
 
   _resolveStationSrc(st) {
@@ -720,7 +735,10 @@ export class SoundManager {
       return;
     }
 
+    // v5.108.1: lo stesso brano si sta già scaricando (es. clic durante il caricamento): non ripartire da capo
+    if (!forceReload && this._radioLoadingSrc === targetSrc) return;
     const seq = ++this._radioLoadSeq;
+    this._radioLoadingSrc = '';
     this._pendingSeek = this._takeRadioResume(targetSrc);
     this.radioStatus = 'loading';
     this._emitRadioChange();
@@ -740,10 +758,12 @@ export class SoundManager {
       } catch {
         // ignore
       }
+      this._radioLoadingSrc = targetSrc;
       this._resolveTrackBlobUrl(targetSrc)
         .catch(() => targetSrc)
         .then((playableUrl) => {
           if (seq !== this._radioLoadSeq) return;
+          this._radioLoadingSrc = '';
           if (this.muted || !this.musicEnabled || this._shouldPauseForHidden() || !this._isExternalRadioActive()) {
             this.radioStatus = 'paused';
             this._emitRadioChange();
