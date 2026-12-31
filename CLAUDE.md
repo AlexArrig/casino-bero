@@ -7,7 +7,7 @@
 ## 1. Panoramica & Infrastruttura Live
 
 - **Nome progetto:** **Casinò Berò — Il Sogno di Vita del Berò**
-- **Versione attuale:** `v5.105.0`
+- **Versione attuale:** `v5.105.1`
 - **Repository locale:** `C:\Users\alexa\Desktop\casino-bero`
 - **Repository GitHub:** `https://github.com/AlexArrig/casino-bero.git` (branch `main`)
 - **URL Produzione:** `https://casino-bero.alexarrig.workers.dev`
@@ -62,7 +62,7 @@ node -e "(async () => { console.log(await (await fetch('https://casino-bero.alex
 /
 ├── cloudflare.config.ts          # Config Cloudflare Workers: D1 (DB) + Durable Object (LobbyRoom / LOBBY)
 ├── vite.config.js                # Vite 8 + @cloudflare/vite-plugin (chunking three-vendor)
-├── package.json                  # Versione corrente (5.105.0) + script build/deploy
+├── package.json                  # Versione corrente (5.105.1) + script build/deploy
 ├── GEMINI.md / CLAUDE.md         # Documentazione sincronizzata per modelli Gemini & Claude
 ├── docs/progressione-endgame.md  # Analisi dei tester e piano a fasi per l'Ascensione V+ (Fase 0 e 1 in v5.94.0, Fase 2 in v5.96.0, Fase 3 in v5.97.0, Fase 4 in v5.98.0, Fase 5 in v5.99.0: completo)
 ├── docs/missioni-ascensione-6.md  # Lista delle missioni dal grado VI (Storia, Prove del Patron, Stagioni della Serra) con minuti e giorni stimati (v5.102.0)

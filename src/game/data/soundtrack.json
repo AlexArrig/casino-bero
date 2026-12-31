@@ -129,5 +129,12 @@
     "genre": "Latin Pop",
     "subtitle": "Forza Sinner! · Latin Pop",
     "src": "./audio/vamos.mp3"
+  },
+  {
+    "id": "hultron",
+    "icon": "🎺",
+    "name": "Hultron",
+    "subtitle": "PULL PULL!",
+    "src": "./audio/hultron.mp3"
   }
 ]

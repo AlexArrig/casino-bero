@@ -1,9 +1,16 @@
-export const APP_VERSION = '5.105.0';
+export const APP_VERSION = '5.105.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.105.0',
+    version: '5.105.1',
+    title: '🎵 Nuove canzoni nella Radio del Berò',
     tag: 'ATTUALE',
+    changes: [
+      '🎵 Nuova canzone nella Radio del Berò: “Hultron”.',
+    ],
+  },
+  {
+    version: '5.105.0',
     title: '🐆 Il Maffucci può aspettare al Karaoke',
     changes: [
       '🎤 Sulla TV del Karaoke in Cucina arriva il testo di 🐆 Il Maffucci può aspettare, parola per parola: i tempi seguono la voce della canzone, dagli INPS! iniziali fino al Quale lunedì? finale.',
