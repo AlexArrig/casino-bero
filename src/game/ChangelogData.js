@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.112.0';
+export const APP_VERSION = '5.113.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.112.0',
+    version: '5.113.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 La Friggitora al Karaoke',
+    changes: [
+      '🎤 La TV del Karaoke in Cucina ha il testo de La Friggitora, parola per parola a tempo con la canzone della Radio.',
+      '🙌 Testo di un amico del Berò, con i tempi rifatti sulla voce.',
+    ],
+  },
+  {
+    version: '5.112.0',
     date: '31 Dicembre 2026',
     title: '🎤 Nagatè al Karaoke',
     changes: [
