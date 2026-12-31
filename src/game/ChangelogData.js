@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.104.0';
+export const APP_VERSION = '5.105.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.104.0',
+    version: '5.105.0',
     tag: 'ATTUALE',
+    title: '🐆 Il Maffucci può aspettare al Karaoke',
+    changes: [
+      '🎤 Sulla TV del Karaoke in Cucina arriva il testo di 🐆 Il Maffucci può aspettare, parola per parola: i tempi seguono la voce della canzone, dagli INPS! iniziali fino al Quale lunedì? finale.',
+      '📻 Mettila dalla Radio del Berò e canta con il Berò dal lunedì col mal di testa fino al sabato di Rocket League.',
+    ],
+  },
+  {
+    version: '5.104.0',
     title: '🎤 La TV del Karaoke in Cucina',
     changes: [
       '🎤 Nuova TV del Karaoke in Cucina, grande, sul muro tra la porta della Camera e la colonna: quando la Radio del Berò suona una canzone della Soundtrack, il testo scorre parola per parola in sincronia (frase prima, frase in corso con la parola da cantare accesa, frase dopo).',
