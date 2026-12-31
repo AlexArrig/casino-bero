@@ -13,6 +13,7 @@ import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, buildPerson } from './entities/MaffucciZone.js';
 import { buildFriend } from './entities/FriendBuilder.js';
+import { createKaraokeTV } from './entities/KaraokeTV.js';
 import { FRIEND_AVATARS, MARIKA_LOOK, addFriendExtras, addCoupleHeart } from './entities/FriendStyles.js';
 
 // v5.75.0: punti liberi dove camminano gli amici in visita (Cucina e Sala Giochi, passando dall'arco).
@@ -183,6 +184,7 @@ export class World {
     this._buildBedroom();
     this._buildGarage();
     this._buildPillarsAndDecor();
+    this._buildKaraokeTv();
     this._buildChandeliers();
     this._buildGoldStatue();
     this._buildDadNpc();
@@ -1872,6 +1874,30 @@ export class World {
   }
 
   /** v5.75.0: gli amici usano l'avatar dei giocatori (main.js passa remotePlayers.buildNpcAvatar). */
+  /**
+   * v5.104.0: TV del Karaoke in Cucina, sul muro tra la porta della Camera (x −1,6) e la colonna (x −7,7),
+   * girata verso la Cucina. Il testo segue la Radio (setKaraokeSource da main.js). Toccarla apre la Radio.
+   */
+  _buildKaraokeTv() {
+    const tv = createKaraokeTV({ width: 4.4 });
+    tv.group.position.set(-4.4, 2.75, this.dividerZ - 0.2);
+    tv.group.rotation.y = Math.PI;
+    tv.screen.userData.interactable = {
+      stationType: 'karaoke_tv',
+      name: 'TV del Karaoke',
+      getPrompt: (gs, isTouch = false) => (isTouch ? '🎤 Karaoke · Radio' : '[E] o [Click] 🎤 Karaoke: scegli la canzone alla Radio'),
+      interact: () => this.callbacks.onOpenRadio?.(),
+    };
+    this.interactableMeshes.push(tv.screen);
+    this.root.add(tv.group);
+    this._karaokeTv = tv;
+  }
+
+  /** v5.104.0: fn() → stato della Radio per il karaoke (SoundManager.getKaraokeState). */
+  setKaraokeSource(fn) {
+    this._karaokeSource = fn;
+  }
+
   setFriendAvatarFactory(factory) {
     this._friendAvatarFactory = factory;
     for (const f of FRIENDS) {
@@ -2612,6 +2638,7 @@ export class World {
 
   update(dt, gameState, playerPos = null) {
     this._time += dt;
+    if (this._karaokeTv && this._karaokeSource) this._karaokeTv.update(this._karaokeSource());
     this._updateLife(dt, gameState, playerPos);
     this._updateGoalMarker();
     if (this._scooterLook?.parts.sc_neon.visible && this._scooterGroup?.visible) this._scooterLook.neonMat.color.setHSL((this._time * 0.25) % 1, 1, 0.55);

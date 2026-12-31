@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.103.0';
+export const APP_VERSION = '5.104.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.103.0',
+    version: '5.104.0',
     tag: 'ATTUALE',
+    title: '🎤 La TV del Karaoke in Cucina',
+    changes: [
+      '🎤 Nuova TV del Karaoke in Cucina, grande, sul muro tra la porta della Camera e la colonna: quando la Radio del Berò suona una canzone della Soundtrack, il testo scorre parola per parola in sincronia (frase prima, frase in corso con la parola da cantare accesa, frase dopo).',
+      '🎸 Testi disponibili: Dio Be! (parola per parola) e ⛽ Amore e Ottani, preparati dai tester. Gli altri brani mostrano titolo e tempo finché non arriva il loro testo.',
+      '📝 Vanno bene anche i testi con un tempo per riga: le parole si accendono una alla volta da sole, e le note come [Instrumental Break] diventano pause con il conto alla rovescia alla frase dopo.',
+      '⏸ Pausa, salti avanti e cambio canzone dalla Radio restano sempre in sincronia: la TV legge il punto esatto del brano che stai ascoltando.',
+      '📻 Toccando la TV si apre la Radio per scegliere cosa cantare. Senza Radio la TV ricorda di comprarla nel Negozio.',
+    ],
+  },
+  {
+    version: '5.103.0',
     title: '💖 Marika ti porta la colazione',
     changes: [
       '🚑 Se sei a casa infortunato col motorino e una missione ti chiede di passare all’IP (o di far salire Marika di livello), adesso si può completare lo stesso: Marika viene a trovarti ogni giorno finché la missione non è fatta.',

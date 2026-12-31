@@ -434,6 +434,24 @@ export class SoundManager {
     return this._getEffectiveStationId() !== DEFAULT_RADIO_STATION_ID;
   }
 
+  /**
+   * v5.104.0: per la TV del Karaoke in Cucina. Brano della Soundtrack in corso (file vero, anche Extended Cut)
+   * e punto del brano letto dal lettore della Radio: pausa e salti compresi, niente secondo audio.
+   */
+  getKaraokeState() {
+    const station = getRadioStationById(this._getEffectiveStationId());
+    const audio = this._radioAudio;
+    const isTrack = station?.type === 'track' && Boolean(audio) && Boolean(this._radioSrcLoaded);
+    const musicOff = this.muted || !this.musicEnabled;
+    return {
+      unlocked: this.radioUnlocked,
+      status: isTrack ? (musicOff && this.radioStatus === 'playing' ? 'paused' : this.radioStatus) : 'idle',
+      track: isTrack ? { id: station.id, name: station.name, icon: station.icon, src: this._radioSrcLoaded } : null,
+      time: isTrack && Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+      duration: isTrack && Number.isFinite(audio.duration) ? audio.duration : 0,
+    };
+  }
+
   getRadioInfo() {
     const effectiveId = this._getEffectiveStationId();
     const station = getRadioStationById(effectiveId);

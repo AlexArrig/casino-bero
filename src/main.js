@@ -942,6 +942,7 @@ async function bootstrap() {
     },
   });
   // v5.75.0: gli amici in visita hanno lo stesso avatar dei giocatori.
+  world.setKaraokeSource(() => sound.getKaraokeState());
   world.setFriendAvatarFactory((seed, look, avatar) => remotePlayers.buildNpcAvatar(seed, look, avatar));
   remotePlayers.setVisibilityMode(settingsManager.settings.multiplayerMode);
 
