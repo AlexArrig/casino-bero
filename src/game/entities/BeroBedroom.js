@@ -1929,7 +1929,7 @@ export class BeroBedroom {
 
     // Souvenir Ibiza: Palma Neon 3D
     const ibizaGroup = new THREE.Group();
-    ibizaGroup.position.set(-2.15, 1.36, 14.25);
+    ibizaGroup.position.set(-2.25, 1.36, 14.25); // v5.116.0: quattro souvenir sulla mensola
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(0.03, 0.045, 0.32, 6),
       new THREE.MeshStandardMaterial({ color: 0x9c6644, flatShading: true })
@@ -1947,7 +1947,7 @@ export class BeroBedroom {
 
     // Souvenir Giappone: Lanterna Rossa di Tokyo
     const japanGroup = new THREE.Group();
-    japanGroup.position.set(-1.55, 1.36, 14.25);
+    japanGroup.position.set(-1.77, 1.36, 14.25);
     const lantern = new THREE.Mesh(
       new THREE.SphereGeometry(0.14, 8, 6),
       new THREE.MeshStandardMaterial({ color: 0xff3b5c, emissive: 0xd92638, emissiveIntensity: 1.1, flatShading: true })
@@ -1963,7 +1963,7 @@ export class BeroBedroom {
 
     // Souvenir Maldive: Globo Isola d'Oro
     const maldiveGroup = new THREE.Group();
-    maldiveGroup.position.set(-0.95, 1.36, 14.25);
+    maldiveGroup.position.set(-1.29, 1.36, 14.25);
     const globe = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.15, 1),
       new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x0ea5e9, emissiveIntensity: 0.85, flatShading: true })
@@ -1979,6 +1979,42 @@ export class BeroBedroom {
     maldiveGroup.visible = false;
     this.group.add(maldiveGroup);
     this._souvenirMeshes.set('maldive', maldiveGroup);
+
+    // Souvenir Las Vegas (v5.116.0): insegna a rombo al neon con due dadi davanti (solo emissivi)
+    const vegasGroup = new THREE.Group();
+    vegasGroup.position.set(-0.81, 1.36, 14.25);
+    const vegasPole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.024, 0.16, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 })
+    );
+    vegasPole.position.y = 0.08;
+    const vegasSign = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.2, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0xff3fa4, emissive: 0xff2d95, emissiveIntensity: 1.05, roughness: 0.35 })
+    );
+    vegasSign.position.y = 0.27;
+    vegasSign.rotation.z = Math.PI / 4;
+    const vegasRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.014, 4, 4),
+      new THREE.MeshStandardMaterial({ color: 0xffd147, emissive: 0xffb703, emissiveIntensity: 0.9, metalness: 0.7, roughness: 0.25 })
+    );
+    vegasRim.position.set(0, 0.27, 0.005);
+    const vegasStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.045, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3b0, emissiveIntensity: 1.2 })
+    );
+    vegasStar.position.set(0, 0.27, 0.03);
+    const diceMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xef4444, emissiveIntensity: 0.18, roughness: 0.4 });
+    const die1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), diceMat);
+    die1.position.set(-0.08, 0.03, 0.07);
+    die1.rotation.y = 0.4;
+    const die2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), diceMat);
+    die2.position.set(0.07, 0.03, 0.08);
+    die2.rotation.y = -0.3;
+    vegasGroup.add(vegasPole, vegasSign, vegasRim, vegasStar, die1, die2);
+    vegasGroup.visible = false;
+    this.group.add(vegasGroup);
+    this._souvenirMeshes.set('vegas', vegasGroup);
 
     // Espositore Carte Olografiche 3D (visibile quando hai >= 6 carte diverse nell'album!)
     const cardStand = new THREE.Group();

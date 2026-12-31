@@ -200,6 +200,7 @@ export const GOURMET_TIERS = [
 ];
 
 export const VACATIONS = [
+  // v5.116.0: una vacanza per durata (2, 3, 4 e 5 giorni) e Las Vegas nuova
   {
     id: 'ibiza',
     name: 'Weekend a Ibiza',
@@ -214,18 +215,27 @@ export const VACATIONS = [
     name: 'Tour Tokyo & Akihabara',
     icon: '🏮',
     price: 8000,
-    daysSkipped: 2,
+    daysSkipped: 3,
     souvenir: 'Lanterna Tokyo 3D in Camera',
-    description: '2 giorni tra sale giochi, ramen e negozi retro! Sblocca la Lanterna Rossa 3D in Camera.',
+    description: '3 giorni tra sale giochi, ramen e negozi retro! Sblocca la Lanterna Rossa 3D in Camera.',
   },
   {
     id: 'maldive',
     name: 'Maldive All-Inclusive',
     icon: '🏝️',
     price: 18000,
-    daysSkipped: 3,
+    daysSkipped: 4,
     souvenir: "Globo Isola d'Oro 3D in Camera",
-    description: '3 giorni su palafitta vista oceano! Sblocca il Globo d’Oro 3D sulla mensola in Camera.',
+    description: '4 giorni su palafitta vista oceano! Sblocca il Globo d’Oro 3D sulla mensola in Camera.',
+  },
+  {
+    id: 'vegas',
+    name: 'Las Vegas: la Strip',
+    icon: '🎰',
+    price: 32000,
+    daysSkipped: 5,
+    souvenir: 'Insegna Vegas 3D in Camera',
+    description: '5 giorni tra i casinò più grandi del mondo, luci al neon e buffet senza fine! Sblocca l’Insegna di Las Vegas 3D sulla mensola in Camera.',
   },
 ];
 

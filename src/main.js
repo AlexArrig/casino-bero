@@ -2721,7 +2721,8 @@ async function bootstrap() {
         gameState,
         world.getDadPosition(),
         remotePlayers.getRadarPlayers(),
-        radarGuideTarget
+        radarGuideTarget,
+        gameState.atMaffucci ? [] : world.getVisitingNpcs()
       );
       const juveLive = gameState.isJuventusMatchActive();
       if (

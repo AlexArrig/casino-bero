@@ -1913,9 +1913,21 @@ export class World {
     g.fillText(`🍻 ${name}`, 128, 32 + size * 0.4);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+    // v5.116.0: il cartellino si vede anche attraverso i muri, così un amico in casa non passa inosservato
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, depthTest: false }));
+    s.renderOrder = 999;
     s.scale.set(1.2, 0.3, 1);
     return s;
+  }
+
+  /** v5.116.0: NPC in casa adesso (amico in visita, Tommaso sul divano, Sandro, Marika) per il radar: [{ x, z }]. */
+  getVisitingNpcs() {
+    const out = [];
+    for (const npc of Object.values(this._friendNpcs || {})) {
+      if (npc.visible) out.push({ x: npc.position.x, z: npc.position.z });
+    }
+    if (this._marikaNpc?.visible) out.push({ x: this._marikaNpc.position.x, z: this._marikaNpc.position.z });
+    return out;
   }
 
   _buildSimRig() {

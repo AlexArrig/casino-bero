@@ -391,7 +391,7 @@ export class HUD {
     }
   }
 
-  updateRadar(playerPos, camForward, gameState, dadPos = null, remotePlayers = [], guideTarget = null) {
+  updateRadar(playerPos, camForward, gameState, dadPos = null, remotePlayers = [], guideTarget = null, npcs = []) {
     if (!this._radarEnabled || !this._radarCtx || gameState.mode !== GameMode.PLAYING) return;
     const ctx = this._radarCtx;
     const size = 128;
@@ -498,6 +498,15 @@ export class HUD {
     if (Array.isArray(remotePlayers) && remotePlayers.length > 0) {
       for (const rp of remotePlayers) {
         drawDot(rp.x, rp.z, rp.ascension > 0 ? '#38e8ff' : '#2ed573', 4.0);
+      }
+    }
+
+    // v5.116.0: NPC in casa (amici in visita, Sandro, Marika): pallino rosa che pulsa
+    if (Array.isArray(npcs) && npcs.length > 0) {
+      const pulse = 4.4 + Math.sin(performance.now() * 0.01) * 1.4;
+      for (const n of npcs) {
+        drawDot(n.x, n.z, '#ffffff', pulse + 1.4);
+        drawDot(n.x, n.z, '#ff4fa3', pulse);
       }
     }
 
@@ -875,7 +884,8 @@ export class HUD {
       const friendVisit = gameState.getFriendVisit?.();
       if (friendVisit) {
         const isNew = (gameState.getFriendLevel?.(friendVisit.friend.id) || 0) === 0;
-        items.push({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'}`, tone: 'win', note: true });
+        // v5.116.0: in cima alla lista (il Da Fare mostra poche voci), così l'amico in casa si vede sempre
+        items.unshift({ action: 'friend', label: `${isNew ? '✨' : '🍻'} ${isNew ? 'Nuova conoscenza' : friendVisit.friend.name} in ${gameState._friendWhere || 'Cucina'} · 📍 radar`, tone: 'win', note: true });
       }
       // v5.88.0: quiz della sera in TV, dalle 19:00
       const tvQuiz = gameState.getTvQuizStatus?.();

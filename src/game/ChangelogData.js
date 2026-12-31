@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.115.1';
+export const APP_VERSION = '5.116.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.115.1',
+    version: '5.116.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '✈️ Vacanze da 2 a 5 giorni, Las Vegas e amici più presenti',
+    changes: [
+      '✈️ Vacanze rifatte per durata: Ibiza 2 giorni, Tokyo 3, Maldive 4 e la nuova Las Vegas: la Strip da 5 giorni.',
+      '🎰 Las Vegas sblocca un souvenir nuovo sulla mensola della Camera: insegna a rombo al neon con due dadi.',
+      '🍻 Quando un amico è in casa si vede subito: pallino rosa che pulsa sul radar, voce in cima al Da Fare con la stanza e cartellino col nome visibile anche attraverso i muri (vale anche per Sandro e Marika).',
+      '📈 Gli amici passano più spesso: in media circa il doppio delle visite al giorno, fino a 3 al giorno invece di 2.',
+    ],
+  },
+  {
+    version: '5.115.1',
     date: '31 Dicembre 2026',
     title: '🎤 Pulsante Unisciti al suo posto',
     changes: [

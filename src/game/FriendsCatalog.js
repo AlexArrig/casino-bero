@@ -358,14 +358,17 @@ export function getFriendById(id) {
   return FRIENDS.find((f) => f.id === id) || null;
 }
 
-/** v5.77.0: spawn ogni 15 minuti dalle 12:00 alle 20:00, max 2 NPC al giorno, media ~0,75 NPC/giorno. */
+/**
+ * v5.77.0: spawn ogni 15 minuti dalle 12:00 alle 20:00.
+ * v5.116.0: più visite: slotChance 0,029 → 0,06 e massimo 3 al giorno = media ~1,3 al giorno (~1,7 se ci parli subito), prima ~0,75.
+ */
 export const FRIEND_VISIT = {
   fromMin: 12 * 60,
   toMin: 20 * 60,
   stepMin: 15,
-  slotChance: 0.029,
-  questBoost: 4, // v5.106.0: × slotChance con la Prova degli Amici (circa 1 visita al giorno invece di 0,65)
-  maxPerDay: 2,
+  slotChance: 0.06,
+  questBoost: 4, // v5.106.0: × slotChance con la Prova degli Amici (ancora più visite)
+  maxPerDay: 3,
   stayMin: 180,
   unmetWeight: 2.5,
 };
