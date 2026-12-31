@@ -22,13 +22,15 @@ function prestigeAt(stars) {
 }
 
 /** Contatore su tutta l'Ascensione. weekly = quantità fissa (eventi settimanali); maxScale = tetto alla crescita col grado (v5.102.0). */
-function asc(key, label, base, { weekly = false, maxScale = Infinity } = {}) {
+/** free(gs) = requisito già fatto (es. bollette con l'Esenzione Fiscale, v5.106.0). */
+function asc(key, label, base, { weekly = false, maxScale = Infinity, free = null } = {}) {
   const target = (gs) => (weekly ? base : Math.ceil(base * Math.min(maxScale, storyScale(gs.ascensionLevel || 0))));
+  const stat = (gs) => (free?.(gs) ? target(gs) : gs.getAscStat(key));
   return {
     key: `asc_${key}`,
     label: (gs) => label.replace('{n}', fmt(target(gs))),
-    progress: (gs) => `${fmt(Math.min(target(gs), gs.getAscStat(key)))}/${fmt(target(gs))}`,
-    check: (gs) => gs.getAscStat(key) >= target(gs),
+    progress: (gs) => `${fmt(Math.min(target(gs), stat(gs)))}/${fmt(target(gs))}`,
+    check: (gs) => stat(gs) >= target(gs),
   };
 }
 
@@ -221,7 +223,7 @@ export const ROTATING_TRIALS = [
     icon: '🏠',
     name: 'La Prova della Casa',
     story: 'Un Patron paga i conti e aiuta la famiglia.',
-    reqs: () => [asc('bill', 'Paga {n} bollette', 3, { weekly: true }), asc('maffucci', 'Usa la Carta del Maffucci o paga la benzina {n} volte', 3)],
+    reqs: () => [asc('bill', 'Paga {n} bollette', 3, { weekly: true, free: (gs) => Boolean(gs.hasPatronTalent?.('tax_exempt')) }), asc('maffucci', 'Usa la Carta del Maffucci o paga la benzina {n} volte', 3)],
   },
   {
     id: 'rot_council',

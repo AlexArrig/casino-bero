@@ -1,0 +1,49 @@
+# Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0)
+
+> **Stato v5.106.0:** tutti i 9 punti qui sotto sono corretti. L’unico ⚠️ rimasto è la Prova del Mare con il Sospetto al massimo, che si sblocca da sola con un turno in serra (e ora le Vacanze lo dicono). I file per grado mostrano già i gradi dopo le correzioni.
+
+Analisi di tutti i requisiti di Storia (5 Atti × 5 Prestigi, Ascensione 0–X), Prove del Patron (fisse e a rotazione), Prova della Serra, arco del Maffucci e Stagioni del Capo. Dettaglio per grado in `ascensione-0.md` … `ascensione-10.md`.
+
+Gradi: ✅ dipende solo dal giocatore · 🟡 a fortuna ma già forzata · 🔴 può bloccare · ⚠️ bloccata da condizioni del giocatore.
+
+## 🔴 Blocchi veri (dal grado VI, Prove a rotazione)
+
+| # | Dove | Requisito | Perché si blocca | Proposta | Stato |
+|---|---|---|---|---|---|
+| 1 | 🏠 Prova della Casa (`rot_house`), VI–X | Paga 3 bollette | La bolletta ENEL forzata (`_ensureQuestBill`) guarda solo i capitoli, non `asc_bill`. Con il talento **Esenzione Fiscale** non arriva nessuna bolletta: la Prova non si chiude mai. Senza il talento si chiude, ma piano (bollette settimanali). | Far guardare `_ensureQuestBill` anche ad `asc_bill`. Con Esenzione Fiscale: contare il requisito già fatto (come nella storia) oppure non pescare la Prova (`available`). | ✔️ Fatto: `_ensureQuestBill` guarda anche `asc_bill`; con Esenzione Fiscale il requisito è già fatto (`asc(..., { free })`). |
+| 2 | 🤝 Prova degli Amici (`rot_friends`), VI–X | Bevi 2 volte con un amico | `getFriendDrink` rifiuta gli amici al Lv.5 (“Siete già amici per la vita”). Chi ha tutti gli amici conosciuti al massimo non può più bere con nessuno. | Permettere il bicchiere anche al Lv.5 (senza XP) oppure `available` = c’è almeno un amico conosciuto sotto il Lv.5. | ✔️ Fatto: `getFriendDrink` accetta gli amici al Lv.5. |
+
+## ⚠️ Bloccati da una condizione del giocatore
+
+Il caso più pesante è l’**incidente col Liberty** (`scooter_crash`, 30 giorni): `canGoOutToVersilia` e il lavaggio rifiutano tutto per un mese. Probabilità 5% a turno col Liberty, 18% con le gomme Slick. La visita di Marika in Camera copre già IP e livello di Marika, ma non il resto.
+
+| # | Dove | Requisito | Condizione | Proposta | Stato |
+|---|---|---|---|---|---|
+| 3 | Storia Atto 1 cap3 (Prestigio 0) e Atto 3 cap3 (Prestigio 2), tutti i gradi | Gratta N Gratta e Vinci d’Oro all’IP | Incidente: 30 giorni senza IP | Durante l’incidente far comprare il Gratta d’Oro a Marika quando passa in Camera (o dal telefono). | ✔️ Fatto con la soluzione unica (incidente a 7 giorni). |
+| 4 | Storia Atto 3 cap2 (P2), tutti i gradi · Prova del Mare I–V | Lava la Jeep | Incidente (30 giorni) e Jeep dal meccanico | Durante l’incidente permettere il lavaggio in Garage (la Jeep è a casa), anche con la Carta del Maffucci. | ✔️ Fatto con la soluzione unica (incidente a 7 giorni). |
+| 5 | Storia Atto 3 cap3 (P2), tutti i gradi | Ruota VIP e Tavolo High-Roller | Sala VIP = `canGoOutToVersilia`: incidente (30 giorni) | Sala VIP aperta dal telefono anche durante l’incidente. | ✔️ Fatto con la soluzione unica (incidente a 7 giorni). |
+| 6 | Prova del Mare, I–V | Fai 3 Vacanze da Sogno | Con il Sospetto del Capo al massimo le vacanze non si prenotano (un turno in serra lo fa scendere). In infortunio valgono le Gite. | Basso: si sblocca da solo lavorando. Al massimo un avviso “Vai a lavoro per prenotare”. | ✔️ Fatto: avviso nelle Vacanze con la Prova del Mare aperta. |
+
+Una soluzione unica per 3, 4 e 5: **accorciare l’incidente quando una missione aperta chiede di uscire** (per esempio da 30 a 7 giorni con `questNeeds('plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller')`), come già si fa con Marika.
+
+## 🟡 A fortuna e non forzate (non bloccano, ma rallentano)
+
+| # | Dove | Requisito | Ora | Proposta | Stato |
+|---|---|---|---|---|---|
+| 7 | ⚫⚪ Prova della Juve (`rot_juve`), VI–X | Guarda 1 vittoria della Juventus | Le partite arrivano forzate (amichevole), la vittoria no: in media 2 partite. | Con `asc_juveWin` spostare le probabilità dell’amichevole verso la Juve. | ✔️ Fatto: `JUVE_QUEST_WIN_SHIFT` 0,2 (vittoria da 0,48 a 0,68, quote ricalcolate). |
+| 8 | 🐙 Prova del Polpo (`rot_polpo`), VI–X | Vendi PolpoCoin in guadagno 2 volte | La spinta del mercato (`_rollNextPolpoTrend`) guarda solo `story_coinProfit`; qui il rialzo esce al 34%. | Aggiungere `asc_coinProfit` alla stessa spinta. | ✔️ Fatto: `asc_coinProfit` nella spinta (rialzo ~70%). |
+| 9 | 🤝 Prova degli Amici, VI–X | Guadagna 180 XP con gli amici | Visite a caso (~0,75 al giorno), nessuna spinta con la missione. | Con `asc_friendXp` alzare `slotChance` delle visite. | ✔️ Fatto: `FRIEND_VISIT.questBoost` 4 (visite da ~0,65 a ~1 al giorno). |
+
+## Cose già a posto (forzature verificate)
+
+- **Piatti** (`meal_wins`, `asc_mealWin`): 35% di “la Friggitora cambia idea”. **Triplete**: 60%. **Piatti nuovi**: vincitore spinto verso i mai visti, numero tagliato sul Ricettario che resta.
+- **Juventus**: amichevole entro dopodomani, mai di Giovedì. **Schedina, Raid, Torneo del Polpo, Quiz**: limiti di giorno/settimana, al massimo una settimana di attesa.
+- **Bollette** (storia): bolletta ENEL. **Benzina della famiglia** (`story_maffucci`): ogni 3 giorni. **Ferie**: +1 giorno a turno. **Babbo/INPS**: arrivo veloce, il Babbo torna apposta dal Prestigio 4. **Compleanno**: Festa a sorpresa. **PolpoCoin in guadagno** (storia): rialzo. **Marika e IP da infortunato**: Marika in Camera.
+- **Capo della Serra**: Ispettore forzato con la missione; Consiglio, Corte, Banco, Torre, Keno, Limbo e Dice dipendono dal giocatore (i colpi a fortuna si ritentano). Arco del Maffucci e Prova della Serra: solo azioni.
+- **Epoca della Friggitora (VIII)**: a volte un piatto indovinato diventa perso, ma le vittorie date dalla forzatura non vengono toccate: rallenta, non blocca.
+
+## Note di contorno
+
+- Il Babbo arriva solo in Cucina e in Sala Giochi (`z < 4,5`): chi sta sempre in Camera non lo vede. Non è un blocco, ma l’indizio della missione può dirlo.
+- Durante l’incidente col Liberty si può ancora andare al Maffucci (`travelToMaffucci` non controlla l’incidente), mentre IP e Versilia no. Non blocca niente, ma è incoerente.
+- La bolletta ENEL della storia aspetta un saldo di almeno 1,5 × la bolletta: con il saldo a zero il requisito aspetta finché non si guadagna.

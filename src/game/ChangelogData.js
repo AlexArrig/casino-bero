@@ -1,10 +1,22 @@
-export const APP_VERSION = '5.105.1';
+export const APP_VERSION = '5.106.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.106.0',
+    title: '🧭 Missioni senza vicoli ciechi',
+    tag: 'ATTUALE',
+    changes: [
+      '🏠 Prova della Casa: se non hai bollette da pagare arriva la bolletta dell’ENEL, come nei capitoli. Con l’Esenzione Fiscale il requisito delle bollette è già fatto.',
+      '🍻 Prova degli Amici: si può offrire da bere anche agli amici per la vita (Lv.5), e mentre la Prova è aperta gli amici passano più spesso.',
+      '🚑 Incidente col Liberty: se una missione chiede di uscire di casa (Gratta e Vinci d’Oro all’IP, lavaggio della Jeep, Sala VIP) resti a casa 7 giorni invece di 30. Vale anche per un incidente già in corso.',
+      '⚫⚪ Prova della Juve: mentre chiede una vittoria la Juve vince più spesso. Le quote si adeguano, quindi le scommesse rendono come prima.',
+      '🐙 Prova del Polpo: il PolpoCoin tira su più spesso finché devi venderlo in guadagno, come nei capitoli.',
+      '🌊 Prova del Mare: con il Sospetto del Capo al massimo le Vacanze ti dicono cosa fare per prenotare.',
+    ],
+  },
+  {
     version: '5.105.1',
     title: '🎵 Nuove canzoni nella Radio del Berò',
-    tag: 'ATTUALE',
     changes: [
       '🎵 Nuova canzone nella Radio del Berò: “Hultron”.',
     ],

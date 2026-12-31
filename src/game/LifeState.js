@@ -15,6 +15,7 @@ import {
   JUVE_SIGNINGS,
   JUVE_STADIUM,
   JUVE_BASE_PROBS,
+  JUVE_QUEST_WIN_SHIFT,
   juveRoleFor,
   DRIVING_SIM,
   RACE_TRACKS,
@@ -345,7 +346,9 @@ export const lifeMethods = {
         !f.visit.done &&
         slotMin < f.visit.at + FRIEND_VISIT.stayMin;
       if (hasActive) continue;
-      if (Math.random() >= FRIEND_VISIT.slotChance) continue;
+      // v5.106.0: con la Prova degli Amici gli amici passano più spesso.
+      const slotChance = FRIEND_VISIT.slotChance * (this.questNeeds?.('asc_friendXp') ? FRIEND_VISIT.questBoost || 1 : 1);
+      if (Math.random() >= slotChance) continue;
 
       const { friend, scene } = this._pickFriendForSpawn();
       f.daySpawned += 1;
@@ -885,7 +888,7 @@ export const lifeMethods = {
     const f = this.life?.friends;
     const price = this.getScaledPrice(FRIEND_LEVELS.drinkPrice);
     if (this.getFriendLevel(id) <= 0) return { ok: false, price, reason: 'Non lo conosci ancora.' };
-    if (this.getFriendLevel(id) >= FRIEND_LEVELS.max) return { ok: false, price, reason: 'Siete già amici per la vita.' };
+    // v5.106.0: anche con un amico per la vita si beve (conta per la Prova degli Amici).
     if (f?.drinks?.[id] === this.dayNumber) return { ok: false, price, reason: 'Oggi avete già bevuto insieme.' };
     if (this.dayPhase === 'MORNING') return { ok: false, price, reason: 'È ancora mattina.' };
     if (this.atMaffucci) return { ok: false, price, reason: 'Sei al Maffucci.' };
@@ -1081,14 +1084,17 @@ export const lifeMethods = {
   /** Probabilità della prossima partita (rinforzi + tattica). */
   getJuveMatchProbs() {
     const j = this.life?.juve;
-    if (!j?.started) return { ...JUVE_BASE_PROBS };
-    const s = this.getJuveStrength();
-    let win = JUVE_BASE_PROBS.win + 0.025 * s;
-    let loss = JUVE_BASE_PROBS.loss - 0.018 * s;
-    if (j.tactic === 'off') {
+    // v5.106.0: con la Prova della Juve ("Guarda una vittoria") la Juve vince più spesso.
+    // Le quote seguono queste probabilità (getJuve1x2Odds), quindi il ritorno delle scommesse non cambia.
+    const questWin = this.questNeeds?.('asc_juveWin') ? JUVE_QUEST_WIN_SHIFT : 0;
+    if (!j?.started && !questWin) return { ...JUVE_BASE_PROBS };
+    const s = j?.started ? this.getJuveStrength() : 0;
+    let win = JUVE_BASE_PROBS.win + 0.025 * s + questWin;
+    let loss = JUVE_BASE_PROBS.loss - 0.018 * s - questWin * 0.7;
+    if (j?.started && j.tactic === 'off') {
       win += 0.05;
       loss += 0.03;
-    } else if (j.tactic === 'def') {
+    } else if (j?.started && j.tactic === 'def') {
       win -= 0.05;
       loss -= 0.04;
     }

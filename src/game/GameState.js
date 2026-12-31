@@ -273,6 +273,11 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
  * Al massimo la Mossa del Giaguaro fallisce (si va a lavorare) e le vacanze restano chiuse
  * finché non lavori almeno un giorno.
  */
+/** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
+export const SCOOTER_CRASH_DAYS = 30;
+export const SCOOTER_CRASH_QUEST_DAYS = 7;
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller'];
+
 export const BOSS_SUSPICION = {
   start: 20,
   max: 100,
@@ -5896,7 +5901,7 @@ export class GameState {
   _rollNextPolpoTrend() {
     const r = Math.random();
     // Missione "Vendi PolpoCoin in guadagno": il mercato tira su (sempre se hai già PolpoCoin).
-    if (this.questNeeds('story_coinProfit')) {
+    if (this.questNeeds('story_coinProfit', 'asc_coinProfit')) {
       if ((this.polpo?.holdings || 0) > 0 || r < 0.7) return 'pump';
     }
     if (r < 0.34) return 'pump';
@@ -7444,7 +7449,9 @@ export class GameState {
     const payable = (this.bills.gamingDue || 0) + (this.bills.inpsFineDue || 0) + (this.bills.scamDue || 0) + (this.jeep?.owned ? this.bills.jeepDue || 0 : 0);
     if (payable > 0) return false;
     const quest = this.getNextChapterQuest();
-    if (quest.type !== 'chapter' || !quest.reqs.some((r) => r.key === 'story_bill' && !r.done)) return false;
+    // v5.106.0: anche la Prova della Casa (asc_bill) fa arrivare la bolletta.
+    const chapterBill = quest.type === 'chapter' && quest.reqs.some((r) => r.key === 'story_bill' && !r.done);
+    if (!chapterBill && !this.questNeeds('asc_bill')) return false;
     const amount = this.getWeeklyGamingBill() * 2;
     if (amount <= 0) return false;
     // v5.65.0: la bolletta della missione arriva solo quando si può pagare.
@@ -8892,10 +8899,17 @@ export class GameState {
    * Grande incidente andando a lavoro sul motorino Liberty 150S:
    * 30 giorni di infortunio e divieto assoluto di uscire di casa o andare a donnine!
    */
+  /** v5.106.0: una missione aperta chiede di uscire di casa (IP, lavaggio della Jeep, Sala VIP). */
+  _crashBlocksQuest() {
+    return this.questNeeds(...SCOOTER_CRASH_QUEST_KEYS);
+  }
+
   applyScooterMajorCrash() {
     this.markGameplayAction();
     this.leaveType = 'scooter_crash';
-    this.leaveDaysLeft = 30;
+    // v5.106.0: con una missione che chiede di uscire (IP, lavaggio, Sala VIP) l'incidente dura una settimana.
+    const crashDays = this._crashBlocksQuest() ? SCOOTER_CRASH_QUEST_DAYS : SCOOTER_CRASH_DAYS;
+    this.leaveDaysLeft = crashDays;
     this.totalDaysOff += 1;
     this.trackStory('serraOff');
     const inail = this.getScaledReward(50);
@@ -8904,15 +8918,15 @@ export class GameState {
     this.setClockMinutes(12 * 60 + 30);
     this.todayFlags.morningOutcome = {
       type: 'scooter_crash',
-      title: '🚑 GRANDE INCIDENTE COL LIBERTY 150S! (1 MESE A CASA)',
-      description: `Sei stato investito mentre andavi in serra col Liberty 150S! Hai 30 giorni di infortunio (+${formatNum(inail)} € INAIL oggi), ma NON puoi uscire di casa né andare a donnine o in vacanza per tutto il mese!`,
+      title: `🚑 GRANDE INCIDENTE COL LIBERTY 150S! (${crashDays >= SCOOTER_CRASH_DAYS ? '1 MESE' : `${crashDays} GIORNI`} A CASA)`,
+      description: `Sei stato investito mentre andavi in serra col Liberty 150S! Hai ${crashDays} giorni di infortunio (+${formatNum(inail)} € INAIL oggi), ma NON puoi uscire di casa né andare a donnine o in vacanza finché non guarisci!`,
     };
     this._emit('sound', 'alert');
     this._emit('sound', 'inps'); // v5.45.4: il Berò e il suo abbonamento all'INPS
     this._saveLocal();
     this._emit('chipsChange', { chips: this.money, delta: inail });
     this._emit('stateChange');
-    this.notify('🚑 INVESTITO COL LIBERTY 150S! 30 giorni bloccato a casa (niente uscite/donnine)!', 'error');
+    this.notify(`🚑 INVESTITO COL LIBERTY 150S! ${crashDays} giorni bloccato a casa (niente uscite/donnine)!`, 'error');
     this._checkAchievements();
     return this.todayFlags.morningOutcome;
   }
@@ -9508,6 +9522,11 @@ export class GameState {
       this.lazySleepStreak = 0;
     }
 
+    // v5.106.0: un incidente già in corso si accorcia appena una missione chiede di uscire.
+    if (this.isHouseboundByCrash() && this.leaveDaysLeft > SCOOTER_CRASH_QUEST_DAYS && this._crashBlocksQuest()) {
+      this.leaveDaysLeft = SCOOTER_CRASH_QUEST_DAYS;
+      this.notify(`🩹 Guarisci prima del previsto: ancora ${SCOOTER_CRASH_QUEST_DAYS} giorni a casa e poi si torna in giro!`, 'win');
+    }
     if (this.leaveType && this.leaveDaysLeft > 0) {
       this.leaveDaysLeft -= 1;
       if (this.leaveDaysLeft <= 0) {

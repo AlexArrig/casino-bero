@@ -265,7 +265,7 @@ export class LifestyleModal {
       const bossNote = !boss
         ? ''
         : bossMax
-          ? '<div class="result-banner loss"><div class="result-quote">📞 Il Capo della Serra non firma le ferie: con il Sospetto al massimo devi lavorare almeno un giorno prima di partire.</div></div>'
+          ? `<div class="result-banner loss"><div class="result-quote">📞 Il Capo della Serra non firma le ferie: con il Sospetto al massimo devi lavorare almeno un giorno prima di partire.${gs.questNeeds?.('asc_vacation') ? ' 🌊 La Prova del Mare aspetta: domattina scegli “Vai a lavoro” e poi prenota.' : ''}</div></div>`
           : `<div class="morning-subcard">📞 Sospetto del Capo: <strong>${boss.value}/${boss.max}</strong>. Ogni giorno da lunedì a venerdì passato via usa un giorno di ferie (ne hai ${Math.floor(gs.vacationDays || 0)}); senza ferie il Sospetto sale di 12.</div>`;
       const vacHtml = VACATIONS.map((v) => {
         const visited = gs.hasVacation(v.id);

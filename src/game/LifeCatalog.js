@@ -109,6 +109,8 @@ export const JUVE_STADIUM = [
 
 /** Probabilità di partenza della partita (come prima di questa versione). */
 export const JUVE_BASE_PROBS = { win: 0.48, draw: 0.22, loss: 0.3 };
+/** v5.106.0: vittoria in più con la Prova della Juve aperta (le quote si ricalcolano). */
+export const JUVE_QUEST_WIN_SHIFT = 0.2;
 
 export function juveRoleFor(stake) {
   if (stake >= JUVE_CLUB.ownerAt) return { id: 'owner', icon: '👑', name: 'Proprietario' };

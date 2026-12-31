@@ -364,6 +364,7 @@ export const FRIEND_VISIT = {
   toMin: 20 * 60,
   stepMin: 15,
   slotChance: 0.029,
+  questBoost: 4, // v5.106.0: × slotChance con la Prova degli Amici (circa 1 visita al giorno invece di 0,65)
   maxPerDay: 2,
   stayMin: 180,
   unmetWeight: 2.5,
