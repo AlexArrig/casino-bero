@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.116.0';
+export const APP_VERSION = '5.116.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.116.0',
+    version: '5.116.1',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '⚡ Niente più micro-scatti girando la visuale',
+    changes: [
+      '⚡ Girando la visuale c’erano micro-scatti continui: venivano dalle insegne animate (Friggitora, Negozio del Berò, Crazy Time) che ridisegnavano i bagliori da zero circa 10 volte al secondo. Ora i bagliori si preparano una volta e si colorano al volo: stesso aspetto, molta meno fatica.',
+      '🏆 Il tabellone della classifica in Sala Giochi non ridisegna più sfondo, griglia, cornici e la scritta che scorre a ogni aggiornamento: li prepara una volta e li copia.',
+      '📈 Misura con tutto acceso (Cucina al Prestigio 5, Radio col testo del Karaoke), girando la visuale per 15 secondi: fotogrammi lenti (oltre 16 ms) in Cucina da 19 a 0, in Sala Giochi da 26 a 0, in Camera da 13 a 1.',
+    ],
+  },
+  {
+    version: '5.116.0',
     date: '31 Dicembre 2026',
     title: '✈️ Vacanze da 2 a 5 giorni, Las Vegas e amici più presenti',
     changes: [

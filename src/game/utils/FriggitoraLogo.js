@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { screenReady } from './ScreenCulling.js';
+import { CanvasGlow } from './CanvasGlow.js';
 
 /**
  * Insegna animata "Ristorante della Friggitora" (v5.44.1): una per livello della cucina.
@@ -51,6 +52,7 @@ export class FriggitoraLogo {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
     this._acc = 1;
+    this._glow = new CanvasGlow(W, H); // v5.116.1: bagliori pronti una volta (prima shadowBlur a ogni ridisegno: micro-scatti)
     this.draw(0);
   }
 
@@ -91,13 +93,12 @@ export class FriggitoraLogo {
     ctx.fill();
 
     // Doppia cornice
+    const glow = this._glow;
+    glow.paint(ctx, 'frame', 24, (c) => { c.lineWidth = 10; roundRect(c, 22, 22, W - 44, H - 44, 48); c.stroke(); }, T.accent);
     ctx.lineWidth = 10;
     ctx.strokeStyle = T.accent;
-    ctx.shadowColor = T.accent;
-    ctx.shadowBlur = 24;
     roundRect(ctx, 22, 22, W - 44, H - 44, 48);
     ctx.stroke();
-    ctx.shadowBlur = 0;
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     roundRect(ctx, 44, 44, W - 88, H - 88, 36);
@@ -106,6 +107,7 @@ export class FriggitoraLogo {
     // Lampadine a rincorsa lungo il bordo
     const bulbs = 34;
     const phase = Math.floor(t * 8);
+    const spots = [];
     for (let i = 0; i < bulbs; i += 1) {
       const p = i / bulbs;
       let x;
@@ -116,13 +118,16 @@ export class FriggitoraLogo {
       else if ((d -= W - 120) < H - 120) { x = W - 33; y = 60 + d; }
       else if ((d -= H - 120) < W - 120) { x = W - 60 - d; y = H - 33; }
       else { d -= W - 120; x = 33; y = H - 60 - d; }
-      const lit = (i + phase) % 3 === 0;
+      spots.push([x, y, (i + phase) % 3 === 0]);
+    }
+    glow.paint(ctx, `bulbs${phase % 3}`, 14, (c) => {
+      for (const [x, y, lit] of spots) if (lit) { c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); }
+    }, T.glow);
+    for (const [x, y, lit] of spots) {
       ctx.beginPath();
       ctx.arc(x, y, 7, 0, Math.PI * 2);
       ctx.fillStyle = lit ? T.glow : 'rgba(255,255,255,0.18)';
-      if (lit) { ctx.shadowColor = T.glow; ctx.shadowBlur = 14; }
       ctx.fill();
-      ctx.shadowBlur = 0;
     }
 
     // Emblema: padella con fiamme che tremano
@@ -208,11 +213,10 @@ export class FriggitoraLogo {
     nameGrad.addColorStop(Math.max(0, Math.min(1, s)), '#fffbe8');
     nameGrad.addColorStop(Math.max(0, Math.min(1, s + 0.08)), '#e8b84a');
     nameGrad.addColorStop(1, '#c98a1e');
-    ctx.shadowColor = 'rgba(0,0,0,0.7)';
-    ctx.shadowBlur = 10;
+    const nameFont = ctx.font;
+    glow.paint(ctx, 'name', 10, (c) => { c.font = nameFont; c.fillText(T.name, tx, 250); }, 'rgba(0,0,0,0.7)');
     ctx.fillStyle = nameGrad;
     ctx.fillText(T.name, tx, 250);
-    ctx.shadowBlur = 0;
 
     ctx.font = '800 34px "Trebuchet MS", Arial, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.92)';

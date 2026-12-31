@@ -704,6 +704,123 @@ export class KitchenExtras {
     const h = canvas.height;
     const t = this._time;
 
+    // v5.116.1: parti fisse (sfondo, griglia, cornici, riquadri, titoli) disegnate una volta e copiate:
+    // ridisegnarle 2,5 volte al secondo era il fotogramma più lento della Cucina.
+    if (!this._socialBase) this._socialBase = this._buildCasinoBoardBase(w, h);
+    ctx.drawImage(this._socialBase, 0, 0);
+    ctx.textBaseline = 'middle';
+
+    // Indicatore LIVE lampeggiante
+    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
+    ctx.fillStyle = `rgba(46, 213, 115, ${pulse.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(w - 118, 60, 10, 0, Math.PI * 2);
+    ctx.fill();
+    const cloudEntries = Array.isArray(globalThis.__beroTopLeaderboard)
+      ? globalThis.__beroTopLeaderboard.slice(0, 5)
+      : [];
+    const fallbackEntries = [
+      {
+        username: 'IL BERÒ (TU)',
+        money: Math.round(gameState?.money || 0),
+        prestigeStars: gameState?.prestigeStars || 0,
+      },
+      { username: 'IL POLPO VIP', money: 85000, prestigeStars: 2 },
+      { username: 'LA FRIGGITORA', money: 42500, prestigeStars: 1 },
+      { username: 'MARIKA IP', money: 19800, prestigeStars: 0 },
+      { username: 'RE DEL MERCOLDÌ', money: 9400, prestigeStars: 0 },
+    ];
+    const rows = cloudEntries.length > 0 ? cloudEntries : fallbackEntries;
+    const medals = ['🥇', '🥈', '🥉', '4°', '5°'];
+    const activeRow = Math.floor(t * 0.85) % rows.length;
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const entry = rows[i];
+      const ry = 172 + i * 50;
+      ctx.fillStyle =
+        i === activeRow
+          ? 'rgba(244, 196, 78, 0.22)'
+          : i % 2 === 0
+            ? 'rgba(255, 255, 255, 0.04)'
+            : 'rgba(255, 255, 255, 0.015)';
+      ctx.fillRect(42, ry, 516, 42);
+
+      ctx.fillStyle = i === 0 ? '#ffd54f' : i === 1 ? '#e2e8f0' : i === 2 ? '#f59e0b' : '#cbd5e1';
+      ctx.font = 'bold 23px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const ascBadge = (entry.ascensionLevel || 0) > 0 ? ` 🔱${entry.ascensionLevel}` : '';
+      const stars = (entry.prestigeStars || 0) > 0 ? ` ⭐${entry.prestigeStars}` : '';
+      const uname = String(entry.username || 'Player').slice(0, 14);
+      ctx.fillText(`${medals[i]} ${uname}${ascBadge}${stars}`, 54, ry + 22);
+
+      ctx.fillStyle = '#2ed573';
+      ctx.font = 'bold 24px monospace';
+      ctx.textAlign = 'right';
+      const eur = formatNum(Math.round(Number(entry.money) || 0));
+      ctx.fillText(`${formatNum(eur)} €`, 546, ry + 22);
+    }
+
+    // Contatore Jackpot animato stile casinò
+    const totalWon = Math.round(gameState?.totalWon || 0);
+    const liveBalance = Math.round(gameState?.money || 0);
+    const rollingJackpot = Math.max(25000, totalWon + 12500) + Math.floor((t * 37) % 990);
+
+    ctx.fillStyle = '#ffe082';
+    ctx.font = 'bold 38px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${formatNum(rollingJackpot)} €`, 791, 198);
+
+    // 3 Righe live: Saldo attuale, Vincite totali, Miglior Record giochi
+    const rec = gameState?.personalRecords || {};
+    const topRecEntry = Object.entries(rec)
+      .map(([k, v]) => ({ id: k, score: Number(v?.score) || 0 }))
+      .sort((a, b) => b.score - a.score)[0];
+    const bestLabel = topRecEntry && topRecEntry.score > 0
+      ? `${topRecEntry.id.toUpperCase()}: ${formatNum(topRecEntry.score)}`
+      : 'PRONTO A SBANCARE!';
+
+    const statCards = [
+      ['💰 TUO SALDO LIVE', `${formatNum(liveBalance)} €`, '#38e8ff'],
+      ['🔥 VINCITE TOTALI', `${formatNum(totalWon)} €`, '#2ed573'],
+      ['🏅 RECORD MIGLIORE', bestLabel, '#f4c44e'],
+    ];
+    for (let i = 0; i < statCards.length; i += 1) {
+      const [lbl, val, col] = statCards[i];
+      const sy = 248 + i * 56;
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(610, sy, 362, 46);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(lbl, 622, sy + 16);
+      ctx.fillStyle = col;
+      ctx.font = 'bold 21px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(val, 960, sy + 28);
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(28, 446, w - 56, 38);
+    ctx.clip();
+    if (!this._tickerStrip) this._tickerStrip = this._buildCasinoTicker();
+    const offset = (t * 95) % 2100;
+    ctx.drawImage(this._tickerStrip, 40 - offset, 446);
+    ctx.drawImage(this._tickerStrip, 40 - offset + 2100, 446);
+    ctx.restore();
+
+    if (this._socialTex) {
+      this._socialTex.needsUpdate = true;
+    }
+  }
+
+  /** v5.116.1: parti fisse del tabellone (fatte una volta). */
+  _buildCasinoBoardBase(w, h) {
+    const base = document.createElement('canvas');
+    base.width = w;
+    base.height = h;
+    const ctx = base.getContext('2d');
     // Sfondo LED scuro stile tabellone casinò di Las Vegas
     const bg = ctx.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#090614');
@@ -750,14 +867,10 @@ export class KitchenExtras {
     ctx.textBaseline = 'middle';
     ctx.fillText('🏆 CASINÒ BERÒ · TABELLONE CLASSIFICA & VINCITE', 42, 60);
 
-    // Indicatore LIVE lampeggiante
-    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
-    ctx.fillStyle = `rgba(46, 213, 115, ${pulse.toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(w - 118, 60, 10, 0, Math.PI * 2);
-    ctx.fill();
     ctx.fillStyle = '#2ed573';
     ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.fillText('LIVE', w - 98, 61);
 
     // === COLONNA SINISTRA: TOP CLASSIFICA AMICI ===
@@ -772,50 +885,6 @@ export class KitchenExtras {
     ctx.textAlign = 'left';
     ctx.fillText('👑 TOP HALL OF FAME', 48, 142);
 
-    const cloudEntries = Array.isArray(globalThis.__beroTopLeaderboard)
-      ? globalThis.__beroTopLeaderboard.slice(0, 5)
-      : [];
-    const fallbackEntries = [
-      {
-        username: 'IL BERÒ (TU)',
-        money: Math.round(gameState?.money || 0),
-        prestigeStars: gameState?.prestigeStars || 0,
-      },
-      { username: 'IL POLPO VIP', money: 85000, prestigeStars: 2 },
-      { username: 'LA FRIGGITORA', money: 42500, prestigeStars: 1 },
-      { username: 'MARIKA IP', money: 19800, prestigeStars: 0 },
-      { username: 'RE DEL MERCOLDÌ', money: 9400, prestigeStars: 0 },
-    ];
-    const rows = cloudEntries.length > 0 ? cloudEntries : fallbackEntries;
-    const medals = ['🥇', '🥈', '🥉', '4°', '5°'];
-    const activeRow = Math.floor(t * 0.85) % rows.length;
-
-    for (let i = 0; i < rows.length; i += 1) {
-      const entry = rows[i];
-      const ry = 172 + i * 50;
-      ctx.fillStyle =
-        i === activeRow
-          ? 'rgba(244, 196, 78, 0.22)'
-          : i % 2 === 0
-            ? 'rgba(255, 255, 255, 0.04)'
-            : 'rgba(255, 255, 255, 0.015)';
-      ctx.fillRect(42, ry, 516, 42);
-
-      ctx.fillStyle = i === 0 ? '#ffd54f' : i === 1 ? '#e2e8f0' : i === 2 ? '#f59e0b' : '#cbd5e1';
-      ctx.font = 'bold 23px "Segoe UI", system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      const ascBadge = (entry.ascensionLevel || 0) > 0 ? ` 🔱${entry.ascensionLevel}` : '';
-      const stars = (entry.prestigeStars || 0) > 0 ? ` ⭐${entry.prestigeStars}` : '';
-      const uname = String(entry.username || 'Player').slice(0, 14);
-      ctx.fillText(`${medals[i]} ${uname}${ascBadge}${stars}`, 54, ry + 22);
-
-      ctx.fillStyle = '#2ed573';
-      ctx.font = 'bold 24px monospace';
-      ctx.textAlign = 'right';
-      const eur = formatNum(Math.round(Number(entry.money) || 0));
-      ctx.fillText(`${formatNum(eur)} €`, 546, ry + 22);
-    }
-
     // === COLONNA DESTRA: CONTATORI VINCITE LIVE & JACKPOT SALA ===
     ctx.fillStyle = 'rgba(24, 10, 36, 0.78)';
     ctx.fillRect(588, 112, 406, 320);
@@ -828,48 +897,11 @@ export class KitchenExtras {
     ctx.textAlign = 'center';
     ctx.fillText('💎 JACKPOT & STATISTICHE LIVE', 791, 142);
 
-    // Contatore Jackpot animato stile casinò
-    const totalWon = Math.round(gameState?.totalWon || 0);
-    const liveBalance = Math.round(gameState?.money || 0);
-    const rollingJackpot = Math.max(25000, totalWon + 12500) + Math.floor((t * 37) % 990);
-
     ctx.fillStyle = '#090512';
     ctx.fillRect(610, 164, 362, 66);
     ctx.strokeStyle = '#ffd54f';
     ctx.lineWidth = 3;
     ctx.strokeRect(610, 164, 362, 66);
-    ctx.fillStyle = '#ffe082';
-    ctx.font = 'bold 38px monospace';
-    ctx.fillText(`${formatNum(rollingJackpot)} €`, 791, 198);
-
-    // 3 Righe live: Saldo attuale, Vincite totali, Miglior Record giochi
-    const rec = gameState?.personalRecords || {};
-    const topRecEntry = Object.entries(rec)
-      .map(([k, v]) => ({ id: k, score: Number(v?.score) || 0 }))
-      .sort((a, b) => b.score - a.score)[0];
-    const bestLabel = topRecEntry && topRecEntry.score > 0
-      ? `${topRecEntry.id.toUpperCase()}: ${formatNum(topRecEntry.score)}`
-      : 'PRONTO A SBANCARE!';
-
-    const statCards = [
-      ['💰 TUO SALDO LIVE', `${formatNum(liveBalance)} €`, '#38e8ff'],
-      ['🔥 VINCITE TOTALI', `${formatNum(totalWon)} €`, '#2ed573'],
-      ['🏅 RECORD MIGLIORE', bestLabel, '#f4c44e'],
-    ];
-    for (let i = 0; i < statCards.length; i += 1) {
-      const [lbl, val, col] = statCards[i];
-      const sy = 248 + i * 56;
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
-      ctx.fillRect(610, sy, 362, 46);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(lbl, 622, sy + 16);
-      ctx.fillStyle = col;
-      ctx.font = 'bold 21px monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText(val, 960, sy + 28);
-    }
 
     // Ticker scorrevole in basso stile Borsa/Casinò!
     ctx.fillStyle = '#07040e';
@@ -878,24 +910,23 @@ export class KitchenExtras {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(24, 444, w - 48, 42);
 
+    return base;
+  }
+
+  /** v5.116.1: la scritta che scorre sotto il tabellone, scritta una volta su una striscia. */
+  _buildCasinoTicker() {
     const tickerText =
       '🎰 SLOT FRIGGITORA x16   ★   ♠️ TEXAS HOLD’EM 6-MAX   ★   🎡 ROULETTE 10x   ★   🃏 BLACKJACK 21   ★   🥔 PLINKO 25x   ★   💣 PADELLA BOMBA 20x   ★   ⚽ CALCIO BALILLA   ★   🎯 FRECCETTE 12x   ★   PREMI [E] PER APRIRE LA CLASSIFICA COMPLETA!   ★   ';
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(28, 446, w - 56, 38);
-    ctx.clip();
+    const strip = document.createElement('canvas');
+    strip.width = 2100;
+    strip.height = 38;
+    const ctx = strip.getContext('2d');
     ctx.fillStyle = '#ffe082';
     ctx.font = 'bold 22px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    const offset = (t * 95) % 2100;
-    ctx.fillText(tickerText, 40 - offset, 465);
-    ctx.fillText(tickerText, 40 - offset + 2100, 465);
-    ctx.restore();
-
-    if (this._socialTex) {
-      this._socialTex.needsUpdate = true;
-    }
+    ctx.fillText(tickerText, 0, 19);
+    return strip;
   }
 
   _buildRouletteTable() {

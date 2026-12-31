@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { screenReady } from './ScreenCulling.js';
+import { CanvasGlow } from './CanvasGlow.js';
 
 /**
  * Insegna animata e texture disco 3D della Ruota "Crazy Time" (v5.84.0) — 6 livelli P0–P5
@@ -154,6 +155,7 @@ export class CrazyWheelLogo {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
     this._acc = 1;
+    this._glow = new CanvasGlow(W, H); // v5.116.1: bagliore del titolo pronto una volta (prima shadowBlur a ogni ridisegno: micro-scatti)
     this.draw(0);
   }
 
@@ -304,13 +306,18 @@ export class CrazyWheelLogo {
         titleGrad.addColorStop(i / 5, `hsl(${hue}, 100%, 72%)`);
       }
       ctx.fillStyle = titleGrad;
-      ctx.shadowColor = `hsl(${Math.floor((t * 120) % 360)}, 100%, 60%)`;
-      ctx.shadowBlur = 22;
     } else {
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = T.accent;
-      ctx.shadowBlur = 16;
     }
+    const titleFont = ctx.font;
+    const align = ctx.textAlign;
+    const base = ctx.textBaseline;
+    this._glow.paint(ctx, 'title', T.rgb ? 22 : 16, (c) => {
+      c.font = titleFont;
+      c.textAlign = align;
+      c.textBaseline = base;
+      c.fillText(`🎡 ${T.name}`, W / 2, 168);
+    }, T.rgb ? `hsl(${Math.floor((t * 120) % 360)}, 100%, 60%)` : T.accent);
     ctx.fillText(`🎡 ${T.name}`, W / 2, 168);
     ctx.restore();
 

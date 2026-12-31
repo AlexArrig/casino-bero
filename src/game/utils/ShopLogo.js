@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { screenReady } from './ScreenCulling.js';
+import { CanvasGlow } from './CanvasGlow.js';
 
 /**
  * Insegna animata "Negozio del Berò" (v5.80.0): segue la stessa logica a 6 livelli (P0–P5)
@@ -58,6 +59,7 @@ export class ShopLogo {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
     this._acc = 1;
+    this._glow = new CanvasGlow(W, H); // v5.116.1: bagliori pronti una volta (prima shadowBlur a ogni ridisegno: micro-scatti)
     this.draw(0);
   }
 
@@ -194,16 +196,14 @@ export class ShopLogo {
         rgbGrad.addColorStop(i / 5, `hsl(${(hueShift + i * 72) % 360}, 95%, 58%)`);
       }
       ctx.strokeStyle = rgbGrad;
-      ctx.shadowColor = activeAccent;
-      ctx.shadowBlur = 32;
     } else {
       ctx.strokeStyle = activeAccent;
-      ctx.shadowColor = activeAccent;
-      ctx.shadowBlur = 24;
     }
+    const glow = this._glow;
+    const frameW = ctx.lineWidth;
+    glow.paint(ctx, 'frame', T.rgb ? 32 : 24, (c) => { c.lineWidth = frameW; roundRect(c, 22, 22, W - 44, H - 44, 48); c.stroke(); }, activeAccent);
     roundRect(ctx, 22, 22, W - 44, H - 44, 48);
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     ctx.lineWidth = 3;
     ctx.strokeStyle = T.rgb ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.32)';
@@ -213,6 +213,7 @@ export class ShopLogo {
     // Lampadine a rincorsa lungo il bordo (al P5 RGB multicolor!)
     const bulbs = 34;
     const phase = Math.floor(t * (T.rgb ? 12 : 8));
+    const spots = [];
     for (let i = 0; i < bulbs; i += 1) {
       const p = i / bulbs;
       let x;
@@ -225,12 +226,23 @@ export class ShopLogo {
       else { d -= W - 120; x = 33; y = H - 60 - d; }
       const lit = T.rgb ? (i + phase) % 2 === 0 : (i + phase) % 3 === 0;
       const col = T.rgb ? `hsl(${(hueShift + i * 14) % 360}, 100%, 66%)` : activeGlow;
+      spots.push([x, y, lit, col]);
+    }
+    const bulbR = T.rgb ? 8.5 : 7;
+    let bulbTint = activeGlow;
+    if (T.rgb) {
+      // un colore per lampadina non si può dare alla maschera: arcobaleno che gira come la cornice
+      bulbTint = ctx.createLinearGradient(0, 0, W, H);
+      for (let i = 0; i <= 5; i += 1) bulbTint.addColorStop(i / 5, `hsl(${(hueShift + i * 72) % 360}, 100%, 66%)`);
+    }
+    glow.paint(ctx, `bulbs${phase % (T.rgb ? 2 : 3)}`, 16, (c) => {
+      for (const [x, y, lit] of spots) if (lit) { c.beginPath(); c.arc(x, y, bulbR, 0, Math.PI * 2); c.fill(); }
+    }, bulbTint);
+    for (const [x, y, lit, col] of spots) {
       ctx.beginPath();
-      ctx.arc(x, y, T.rgb ? 8.5 : 7, 0, Math.PI * 2);
+      ctx.arc(x, y, bulbR, 0, Math.PI * 2);
       ctx.fillStyle = lit ? col : 'rgba(255,255,255,0.18)';
-      if (lit) { ctx.shadowColor = col; ctx.shadowBlur = 16; }
       ctx.fill();
-      ctx.shadowBlur = 0;
     }
 
     // Emblema Divano del Berò (sinistra) + corona d'oro al P5
@@ -266,11 +278,9 @@ export class ShopLogo {
     ctx.stroke();
     // Barra LED sotto il divano (P3+)
     if (this.level >= 3) {
+      glow.paint(ctx, 'led', 16, (c) => c.fillRect(ex - 86, ey + 58, 172, 9), activeAccent);
       ctx.fillStyle = activeGlow;
-      ctx.shadowColor = activeAccent;
-      ctx.shadowBlur = 16;
       ctx.fillRect(-86, 58, 172, 9);
-      ctx.shadowBlur = 0;
     }
     // Corona reale sopra il divano al P5
     if (T.crown) {
@@ -314,11 +324,10 @@ export class ShopLogo {
       nameGrad.addColorStop(Math.max(0, Math.min(1, s + 0.08)), '#e8b84a');
       nameGrad.addColorStop(1, '#c98a1e');
     }
-    ctx.shadowColor = T.rgb ? activeAccent : 'rgba(0,0,0,0.75)';
-    ctx.shadowBlur = T.rgb ? 18 : 10;
+    const nameFont = ctx.font;
+    glow.paint(ctx, 'name', T.rgb ? 18 : 10, (c) => { c.font = nameFont; c.fillText(T.name, tx, 248); }, T.rgb ? activeAccent : 'rgba(0,0,0,0.75)');
     ctx.fillStyle = nameGrad;
     ctx.fillText(T.name, tx, 248);
-    ctx.shadowBlur = 0;
 
     ctx.font = '800 30px "Trebuchet MS", Arial, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
