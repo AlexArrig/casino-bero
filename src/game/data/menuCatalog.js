@@ -457,6 +457,26 @@ export const DISH_CATALOG = {
       hint: 'Teglia rossa e profumata che fila fino al soffitto!',
     },
 
+    // --- v5.101.0: piatti della campagna del Maffucci ---
+    {
+      id: 'gallina-ripiena-p',
+      name: 'Gallina ripiena',
+      altNames: ['Gallinella ripiena della domenica', 'Gallina ripiena della nonna'],
+      icon: '🍗',
+      tag: 'Secondo',
+      hint: 'Arrosto di cortile cucito a mano, con un cuore saporito nascosto dentro: aria di pranzo della festa!',
+    },
+    {
+      id: 'riso-bianco-p',
+      name: 'Riso in bianco',
+      altNames: ['Risino in bianco senza nulla', 'Riso scondito (che tristezza...)'],
+      icon: '🍚',
+      tag: 'In bianco',
+      isVeggieSoup: true,
+      isBland: true,
+      hint: 'Oh no... piatto pallido da convalescenza, senza un filo di condimento: il Berò sbuffa già!',
+    },
+
     // --- Verdure controvoglia del Berò (3) — Debuff -5% ---
     {
       id: 'minestrone-verdure-p',
@@ -491,6 +511,23 @@ export const DISH_CATALOG = {
   // MERENDA — 40 PIATTI
   // ============================================================================
   merenda: [
+    // --- v5.101.0: panini della campagna ---
+    {
+      id: 'panino-lonzino-m',
+      name: 'Panino con il lonzino',
+      altNames: ['Paninetto col lonzino', 'Panino con la lonza'],
+      icon: '🥪',
+      tag: 'Salato',
+      hint: 'Salume stagionato di terra tra due fette croccanti: merenda da campagna, sapore deciso!',
+    },
+    {
+      id: 'panino-lardino-m',
+      name: 'Panino con il lardino',
+      altNames: ['Paninetto col lardino', 'Panino col lardo'],
+      icon: '🥪',
+      tag: 'Salato',
+      hint: 'Fettine bianchissime e profumate di erbe che si sciolgono appena toccano il caldo. Roba da norcino!',
+    },
     {
       id: 'merenda-q8-marika',
       name: "Merenda all'IP da Marika",
@@ -817,6 +854,15 @@ export const DISH_CATALOG = {
   // CENA — 55 PIATTI
   // ============================================================================
   cena: [
+    // --- v5.101.0: dalla campagna del Maffucci ---
+    {
+      id: 'brodo-gallina-c',
+      name: 'Brodo di gallina',
+      altNames: ['Brodino di gallina', 'Brodo di gallina della nonna'],
+      icon: '🍲',
+      tag: 'Zuppa',
+      hint: 'Pentolone che sobbolle da ore: profumo di cortile e di nonna, si beve col cucchiaio bello caldo.',
+    },
     // --- Carne + Contorno (26) ---
     {
       id: 'pollo-patate-c',
@@ -1531,6 +1577,11 @@ export const BERO_QUOTES = {
   ],
   refund: [
     'Polizza Divano attivata! Berò ti ridà i soldi: zero fatica, zero perdite.',
+  ],
+  // v5.101.0: frasi per il Riso in bianco (stesso malus delle verdure)
+  blandRice: [
+    'Berò fissa il piatto: "Riso in bianco?! Ma mica sono malato... almeno un goccio d’olio!"',
+    'Berò sbuffa: "Senza nulla? Neanche il parmigiano? Ma questa è una punizione!"',
   ],
   veggieSoup: [
     'Berò sbuffa col cucchiaio in mano: "Mamma ma le verdure no... i finocchini un c’erano?! Tocca mandarle giù..."',

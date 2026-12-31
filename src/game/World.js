@@ -768,6 +768,71 @@ export class World {
 
     // Muro Sud: dalla v5.48.0 è il muro del Giardino d'Inverno (con la porta di vetro), lo fa RoyalWing.
 
+    // v5.101.0: insegna "Pimp my Wheel" sul muro Est, sopra la Jeep (canvas disegnato una volta, solo emissivo)
+    {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 320;
+      const g = c.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 1024, 320);
+      bg.addColorStop(0, '#1a0b2e');
+      bg.addColorStop(1, '#0b1a2e');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1024, 320);
+      g.lineWidth = 12;
+      g.strokeStyle = '#ff2bd6';
+      g.shadowColor = '#ff2bd6';
+      g.shadowBlur = 24;
+      g.strokeRect(14, 14, 996, 292);
+      g.shadowBlur = 0;
+      // Cerchione stilizzato
+      const wx = 150;
+      const wy = 160;
+      g.fillStyle = '#111827';
+      g.beginPath();
+      g.arc(wx, wy, 108, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#facc15';
+      g.lineWidth = 10;
+      g.beginPath();
+      g.arc(wx, wy, 78, 0, Math.PI * 2);
+      g.stroke();
+      for (let i = 0; i < 5; i += 1) {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        g.beginPath();
+        g.moveTo(wx, wy);
+        g.lineTo(wx + Math.cos(a) * 76, wy + Math.sin(a) * 76);
+        g.stroke();
+      }
+      g.fillStyle = '#facc15';
+      g.beginPath();
+      g.arc(wx, wy, 18, 0, Math.PI * 2);
+      g.fill();
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'italic 900 112px Impact, "Arial Black", Arial';
+      g.lineWidth = 14;
+      g.strokeStyle = '#000000';
+      g.strokeText('PIMP MY', 620, 112);
+      g.fillStyle = '#facc15';
+      g.fillText('PIMP MY', 620, 112);
+      g.strokeText('WHEEL', 620, 226);
+      g.fillStyle = '#ff2bd6';
+      g.shadowColor = '#ff2bd6';
+      g.shadowBlur = 18;
+      g.fillText('WHEEL', 620, 226);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const pimp = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6, 1.125),
+        new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.38, roughness: 0.5 })
+      );
+      pimp.position.set(this.garageEastX - 0.04, 3.15, gCenterZ);
+      pimp.rotation.y = -Math.PI / 2;
+      this.root.add(pimp);
+    }
+
     // Strisce gialle parcheggio VIP
     for (const lz of [-4.2, -0.4]) {
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.02, 0.12), lineMat);

@@ -344,11 +344,12 @@ export const FRIENDS = [
     trait: 'Emergenza Valerio: appena spawna il Berò molla qualsiasi cosa stia facendo e scappa subito a letto!',
     forcedSleep: true,
     look: { shirt: 0x22c55e, pants: 0x365314, hair: 0xf97316 },
-    trade: 'Ciaooo Bevò, questo è centopevcento vegano: scambiamo?',
-    cards: { rare: ['🥕', 'Valerio e la R Moscia', 'Bevò, devi pvovave il tofu bio!'], legend: ['🛏️', 'Valerio, Fine della Giornata', 'Appena avviva lui, tutti a letto!'] },
+    trade: 'FigaVo, Bevò! Questo è centopevcento vegano, zio peVa: scambiamo?',
+    cards: { rare: ['🥕', 'Valerio e la R Moscia', 'FigaVo, Bevò, devi pvovave il tofu bio!'], legend: ['🛏️', 'Valerio, Fine della Giornata', 'Zio peVa, appena avviva lui tutti a letto!'] },
     scenes: [
-      { id: 'seitan', text: 'Valerio entra con i capelli arancioni che brillano e una teglia fumante: «Ciaooo Bevò! Ti ho povtato il mio seitan biovegano alla cuvcvma e voglio pavlavti pev tve ove della dieta cwuelty-fwee!»', choices: [] },
-      { id: 'tofu', text: 'Valerio si piazza in mezzo alla stanza agitando delle carote: «Bevòòò! Ho pvepavato una pvesentazione sul tofu a kilometvo zevo, siediti che ci vogliono almeno due ove!»', choices: [] },
+      { id: 'seitan', text: 'Valerio entra con i capelli arancioni che brillano e una teglia fumante: «FigaVo, Bevò! Ti ho povtato il mio seitan biovegano alla cuvcuma, zio peVa, e voglio pavlavti pev tve ove della dieta cwuelty-fwee!»', choices: [] },
+      { id: 'tofu', text: 'Valerio si piazza in mezzo alla stanza agitando delle carote: «Zio peVa, Bevòòò! Ho pvepavato una pvesentazione sul tofu a kilometvo zevo. FigaVo, siediti che ci vogliono almeno due ove!»', choices: [] },
+      { id: 'figavo', text: 'Valerio apre la povta senza bussave: «FigaVo! Zio peVa, Bevò, oggi ho fatto il pane con la favina di gvano antico. FigaVo davveVo! Assaggia, poi a nanna eh!»', choices: [] },
     ],
   },
 ];

@@ -1,5 +1,5 @@
 import { BERO_CARDS } from '../game/CardCatalog.js';
-import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
+import { MEAL_SLOTS, TOTAL_CATALOG_DISHES } from '../game/data/menuCatalog.js';
 import { version as APP_VERSION } from '../../package.json'; // v5.91.0: non tira dentro tutto il Changelog
 import { LEDGER_CATEGORIES } from '../game/RecordsCatalog.js';
 import { UI_SCALE_BOUNDS } from '../core/SettingsManager.js';
@@ -673,7 +673,7 @@ export class PhoneModal {
       mechanic: { id: 'mechanic', icon: '🔧', label: 'Officina', sub: gs.isJeepAtMechanic() ? `Jeep: ${gs.jeep.mechanicDaysLeft}g` : 'Riparazioni Jeep' },
       vacations: { id: 'vacations', icon: '✈️', label: 'Vacanze', sub: gs.todayFlags.dayTripDone ? 'Gita fatta ✓' : 'Gite & Viaggi' },
       chapters: { id: 'chapters', icon: '📜', label: 'Capitoli', sub: `Cap.${(gs.getChapterStatuses().find((c) => !c.claimed) || { num: 5 }).num} · Prestigio`, badge: gs.hasClaimableChapter() ? 'PREMIO!' : '' },
-      recipes: { id: 'recipes', icon: '📖', label: 'Ricettario', sub: '150 piatti', badge: gs.hasClaimableRecipeMilestone() ? 'PREMIO!' : '' },
+      recipes: { id: 'recipes', icon: '📖', label: 'Ricettario', sub: `${TOTAL_CATALOG_DISHES} piatti`, badge: gs.hasClaimableRecipeMilestone() ? 'PREMIO!' : '' },
       npcs: { id: 'npcs', icon: '🤝', label: 'NPC', sub: 'Livelli & scambi', badge: gs.getFriendTrade?.() ? 'SCAMBIO' : '' },
       events: { id: 'events', icon: '📅', label: 'Eventi', sub: `Giorno ${((Math.max(1, gs.dayNumber) - 1) % 28) + 1} di 28`, badge: gs.calendarEvent ? 'OGGI' : '', soft: true },
       social: { id: 'social', icon: '🏆', label: 'Amici & Sfide', sub: 'Classifica & Sfide', badge: gs.hasClaimableWeeklyChallenge() ? 'SFIDA!' : '' },

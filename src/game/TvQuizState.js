@@ -89,7 +89,10 @@ export const tvQuizMethods = {
     else if (this.atMaffucci) reason = 'Torna a casa: il quiz si guarda dalla TV del Berò.';
     else if (this.isJuventusMatchActive?.()) reason = 'Stasera c’è la Juve: il quiz aspetta la fine della partita.';
     else if (this.isGuideActive?.()) reason = 'Finisci prima la guida.';
-    return { kind, show, played, onAir: !reason, reason, startsAt: '19:00' };
+    // v5.101.0: `waiting` = solo da aspettare le 19:00, `late` = ormai persa (per il promemoria del Da Fare)
+    const waiting = !played && (this.dayPhase === 'MORNING' || now < TV_QUIZ.startMin);
+    const late = !played && !waiting && (now >= bedtime || Boolean(this.isSleepyTime?.()));
+    return { kind, show, played, onAir: !reason, reason, waiting, late, startsAt: '19:00' };
   },
 
   getWhoPrize(correct) {

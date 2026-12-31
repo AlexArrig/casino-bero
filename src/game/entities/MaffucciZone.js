@@ -4,7 +4,7 @@ import { MAFFUCCI_PEOPLE, MAFFUCCI_TASKS } from '../MaffucciCatalog.js';
 import { DUDU_MAX, DUDU_TRAITS, duduName } from '../CapoCatalog.js';
 import { buildDudu, animateDudu, setDuduTag, faceDuduTag } from './DuduBuilder.js';
 import { formatNum } from '../utils/MoneyFormat.js';
-import { buildMaffucciLife, updateMaffucciLife } from './MaffucciLife.js';
+import { buildMaffucciLife, updateMaffucciLife, buildTraigoForklift } from './MaffucciLife.js';
 
 // === IL MAFFUCCI 3D (v5.35.0, contenuto DEV) ===
 // Zona lontana dalla casa (origine x = 500, la nebbia la nasconde): parcheggio, strada d'arrivo,
@@ -334,25 +334,17 @@ export class MaffucciZone {
         g.add(reel, stand);
         target = reel;
       } else if (t.id === 'pallets') {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 1.8), mat(0xf59e0b));
-        body.position.y = 0.75;
-        const mast = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.4, 0.12), mat(0x1f2937));
-        mast.position.set(0, 1.2, -1.0);
-        const forks = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 1.0), mat(0x6b7280));
-        forks.position.set(0, 0.2, -1.5);
-        g.add(body, mast, forks);
-        for (const [wx, wz] of [[-0.6, 0.6], [0.6, 0.6], [-0.6, -0.5], [0.6, -0.5]]) {
-          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10), mat(0x111827));
-          w.rotation.z = Math.PI / 2;
-          w.position.set(wx, 0.28, wz);
-          g.add(w);
-        }
+        // v5.101.0: il Traigo 48 15, il muletto del Berò
+        const fork = buildTraigoForklift();
+        g.add(fork.group);
+        this._traigoBeacon = fork.beacon;
+        const body = fork.target;
         for (let i = 0; i < 3; i += 1) {
           const pal = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.15, 1.0), mat(0xa16207));
           pal.position.set(2.4, 0.08 + i * 0.16, -0.4);
           g.add(pal);
         }
-        this._col(p.x - 0.7, p.x + 3.1, p.z - 2.1, p.z + 1.0);
+        this._col(p.x - 0.7, p.x + 3.1, p.z - 2.0, p.z + 1.05);
         target = body;
       } else if (t.id === 'vents') {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), mat(0x9ca3af));

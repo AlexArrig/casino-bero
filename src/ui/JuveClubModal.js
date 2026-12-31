@@ -40,7 +40,7 @@ export class JuveClubModal {
 
   open() {
     if (!this.gameState.isJuveClubUnlocked()) {
-      this.gameState.notify('⚫⚪ La Juventus la dirige solo il Capo della Serra.', 'info');
+      this.gameState.notify('⚫⚪ La Juventus la dirige solo un capo del Maffucci.', 'info');
       return;
     }
     this.isOpen = true;

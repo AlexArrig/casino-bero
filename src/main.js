@@ -839,7 +839,7 @@ async function bootstrap() {
         return;
       }
       if (gameState.maffucci.isCapo) {
-        gameState.notify('👔 Il Consiglio ti saluta, Capo della Serra!', 'win');
+        gameState.notify(`👔 Il Consiglio ti saluta, ${gameState.getCapoTitle()}!`, 'win');
         return;
       }
       openMaffucci({ type: 'council' });

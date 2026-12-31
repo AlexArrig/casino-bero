@@ -258,7 +258,7 @@ export class RoyalWing {
         name: 'Ala Reale del Berò',
         getPrompt: (gs) => (gs.isCapoActive?.() ? '👑 Ala Reale del Berò' : gs.isCourtGuest?.() ? `🎩 Ala Reale · Corte aperta da ${gs.getCourtHost()?.name || 'un Re'}` : '🔒 Ala Reale del Berò · solo per il Capo della Serra'),
         interact: (gs) => {
-          if (!gs.canEnterRoyalWing?.()) gs.notify('🔒 L’Ala Reale è del Capo della Serra. Si entra da ospiti quando un Re online apre la Corte.', 'info');
+          if (!gs.canEnterRoyalWing?.()) gs.notify('🔒 L’Ala Reale è dei capi del Maffucci. Si entra da ospiti quando un Re online apre la Corte.', 'info');
         },
       });
     }
@@ -468,7 +468,7 @@ export class RoyalWing {
     ctx.font = '30px "Comic Sans MS", Arial';
     ctx.fillStyle = '#bbf7d0';
     ctx.fillText(`💬 ${st.messenger}: "il Consiglio passa ${st.windowHint}"`, 36, 390);
-    ctx.fillText(st.chapter ? `👑 ${st.season.name} · Cap.${st.chapter.num}: ${st.chapter.name}` : st.mandateDone ? '👑 La Serra dei Dudu: sei il Re della Serra!' : `🌷 ${st.season.name} completata!`, 36, 450);
+    ctx.fillText(st.chapter ? `👑 ${st.season.name} · Cap.${st.chapter.num}: ${st.chapter.name}` : st.mandateDone ? `${st.rank?.icon || '👑'} La Serra dei Dudu: sei ${st.rank?.name || 'Capo della Serra'}!` : `🌷 ${st.season.name} completata!`, 36, 450);
     this._boardTex.needsUpdate = true;
   }
 
@@ -732,7 +732,7 @@ export class RoyalWing {
     const capoOnly = (id, icon, name) => ({
       stationType: `royal_${id}`,
       name,
-      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? `${icon} ${name}` : `[E] o [Click] ${icon} ${name}`) : `🔒 ${name} · solo per il Capo della Serra`),
+      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? `${icon} ${name}` : `[E] o [Click] ${icon} ${name}`) : `🔒 ${name} · solo per i capi del Maffucci`),
       interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onCapoGame?.(id) : null),
     });
     const screenTex = (icon, title, sub, c1, c2) =>
@@ -800,7 +800,7 @@ export class RoyalWing {
       getPrompt: (gs, isTouch = false) => {
         if (gs.isCapoActive?.()) return isTouch ? '♠️ Banco del Re' : '[E] o [Click] ♠️ Fai il Banco del Re';
         if (gs.isCourtGuest?.()) return isTouch ? '♠️ Gioca al Banco del Re' : `[E] o [Click] ♠️ Gioca contro il banco di ${gs.getCourtHost()?.name || 'un Re'}`;
-        return '🔒 Banco del Re · solo per il Capo della Serra';
+        return '🔒 Banco del Re · solo per i capi del Maffucci';
       },
       interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onCapoGame?.('bank') : gs.isCourtGuest?.() ? this.callbacks.onCapoGame?.('guestBank') : null),
     });
@@ -894,7 +894,7 @@ export class RoyalWing {
         name: 'Giardino d’Inverno',
         getPrompt: (gs) => (gs.isCapoActive?.() ? '🌿 Giardino d’Inverno del Berò' : gs.isCourtGuest?.() ? '🎩 Giardino d’Inverno · ospite della Corte' : '🔒 Giardino d’Inverno · solo per il Capo della Serra'),
         interact: (gs) => {
-          if (!gs.canEnterRoyalWing?.()) gs.notify('🔒 Il Giardino d’Inverno è del Capo della Serra.', 'info');
+          if (!gs.canEnterRoyalWing?.()) gs.notify('🔒 Il Giardino d’Inverno è dei capi del Maffucci.', 'info');
         },
       });
     }
@@ -984,7 +984,7 @@ export class RoyalWing {
     this._interact(pallets, {
       stationType: 'capo_tower',
       name: 'Torre di Bancali',
-      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? '🚜 Torre di Bancali' : '[E] o [Click] 🚜 Torre di Bancali') : '🔒 Torre di Bancali · solo per il Capo della Serra'),
+      getPrompt: (gs, isTouch = false) => (gs.isCapoActive?.() ? (isTouch ? '🚜 Torre di Bancali' : '[E] o [Click] 🚜 Torre di Bancali') : '🔒 Torre di Bancali · solo per i capi del Maffuccira'),
       interact: (gs) => (gs.isCapoActive?.() ? this.callbacks.onCapoGame?.('tower') : null),
     });
     this.colliders.push({ minX: 12.2, maxX: 13.3, minZ: 5.15, maxZ: maxZ });

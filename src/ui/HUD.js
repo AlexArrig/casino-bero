@@ -880,7 +880,10 @@ export class HUD {
       // v5.88.0: quiz della sera in TV, dalle 19:00
       const tvQuiz = gameState.getTvQuizStatus?.();
       if (tvQuiz?.onAir) {
-        items.push({ action: 'tv-quiz', label: `${tvQuiz.show.icon} In TV: ${tvQuiz.show.name} · ti porta via la sera`, tone: 'gold', key: 'T' });
+        items.unshift({ action: 'tv-quiz', label: `${tvQuiz.show.icon} In TV: ${tvQuiz.show.name} · ti porta via la sera`, tone: 'gold', key: 'T' });
+      } else if (tvQuiz && !tvQuiz.played && tvQuiz.reason && !tvQuiz.late) {
+        // v5.101.0: promemoria tutto il Giovedì, così il quiz non si perde
+        items.unshift({ action: 'tv-quiz-soon', label: `${tvQuiz.show.icon} Stasera alle ${tvQuiz.startsAt} in TV: ${tvQuiz.show.name}${tvQuiz.waiting ? '' : ` · ${tvQuiz.reason}`}`, tone: 'gold', note: true });
       }
       // v5.85.0: cucina della Friggitora rotta
       const fault = gameState.getKitchenFaultStatus?.();

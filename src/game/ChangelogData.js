@@ -1,9 +1,26 @@
-export const APP_VERSION = '5.100.0';
+export const APP_VERSION = '5.101.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.100.0',
+    version: '5.101.0',
     tag: 'ATTUALE',
+    title: '👷 Capo Operaio, Capo della Serra, Il Maffucci: la carriera in serra',
+    changes: [
+      '👷 Nuova gerarchia della serra: Berò → Capo Operaio → Capo della Serra → Il Maffucci. A fine arco del Maffucci diventi Capo Operaio, chiudendo il primo Mandato sei promosso Capo della Serra e chiudendo il secondo compri il Maffucci e diventi Il Maffucci in persona (il titolo prende il posto di Re della Serra, con il trono più grande).',
+      '📜 Testi rifatti con la gerarchia: chiamata e discorso del Consiglio (ora lo presiede Il Maffucci, il padrone), Stagione d’Oro con storie diverse per ogni Mandato, avvisi di promozione, app 🌿 Serra, mattino, Carriera, Lavagna della Reggia, obiettivi e domande del quiz.',
+      '🚜 In serra arriva il Traigo 48 15, il muletto del Berò: tre ruote, tettuccio, lampeggiante e un bancale di vasi sulle forche.',
+      '🪴 Nuova Invasatrice nel corridoio Est della serra: tramoggia della terra, colonna dei vasi e nastro che porta i vasi pieni al banco.',
+      '🐔 Fuori dalla serra, in campagna, il pollaio del Maffucci: recinto, casetta, mangiatoia, orto, balle di fieno e galline che razzolano con il gallo.',
+      '🍽️ Cinque piatti nuovi: Gallina ripiena e Riso in bianco a Pranzo (il riso scondito toglie il 5% di morale come le verdure), Panino con il lonzino e Panino con il lardino a Merenda, Brodo di gallina a Cena.',
+      '🛞 Nel Garage l’insegna al neon Pimp my Wheel sopra la Jeep.',
+      '🥕 Valerio adesso dice sempre FigaVo e zio peVa, e ha una scena nuova.',
+      '🎤 Il Giovedì il Quiz della sera sta in cima alle cose da fare per tutto il giorno (“Stasera alle 19:00 in TV”), così non si perde più.',
+      '⚫⚪ Niente più partite della Juventus di Giovedì: le amichevoli a sorpresa slittano al giorno dopo, lasciando la serata al quiz.',
+      '🃏 Missioni del Poker più giuste: con l’Ascensione le mani da giocare crescevano troppo (fino a 105 al grado IX). Ora il capitolo ne chiede al massimo 31.',
+    ],
+  },
+  {
+    version: '5.100.0',
     title: '⚡ Casa più fluida: niente più scatti girando per le stanze',
     changes: [
       '⚡ Schermi e insegne animati (PC, TV, Angolo Console, insegne della Friggitora, del Negozio e del Crazy Time, tabellone della classifica) si aggiornano solo quando li stai guardando: prima ridisegnavano anche dalle altre stanze e ogni volta il fotogramma si fermava.',

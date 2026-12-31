@@ -190,6 +190,7 @@ import {
   duduHireCost,
   duduName,
   getCapoSeason,
+  capoRankFor,
   DUDU_LINES,
   DUDU_ONE_LINES,
   CAPO_INSPECTOR,
@@ -342,6 +343,9 @@ function sanitizeScooterMods(raw) {
     slick: Boolean(r.slickOwned && r.slick),
   };
 }
+
+/** Giorno del quiz della sera (Giovedì): niente partite della Juve (v5.101.0). */
+const TV_QUIZ_WEEKDAY = 3;
 
 function computeWeekendJuveMatch(dayNumber, runSeed) {
   const weekday = getWeekdayIndex(dayNumber);
@@ -868,7 +872,7 @@ export class GameState {
     const done = seasons >= 1 || became >= 1;
     const req = {
       key: 'asc_capoSeason',
-      label: isCapo ? 'Chiudi una Stagione del Capo della Serra in questa Ascensione' : 'Diventa Capo della Serra (arco del Maffucci)',
+      label: isCapo ? 'Chiudi una Stagione della Serra in questa Ascensione' : 'Diventa Capo Operaio (arco del Maffucci)',
       progress: isCapo ? `${Math.min(1, seasons)}/1` : `${Math.min(1, became)}/1`,
       done,
       hint: questHintFor('asc_capoSeason')?.hint || '',
@@ -1794,6 +1798,8 @@ export class GameState {
   _ensureJuveFriendly() {
     const today = this.dayNumber || 1;
     if (this.juveFriendly && this.juveFriendly.day < today) this.juveFriendly = null;
+    // v5.101.0: mai un'amichevole di Giovedì (c'è il quiz della sera); se era già in calendario per un altro giorno, si rifà.
+    if (this.juveFriendly && this.juveFriendly.day > today && getWeekdayIndex(this.juveFriendly.day) === TV_QUIZ_WEEKDAY) this.juveFriendly = null;
     if (this.juveFriendly) return false;
     if (!this.questNeeds('juve')) return false;
     const watchedToday = Boolean(this.todayFlags?.juveWatched);
@@ -1801,8 +1807,9 @@ export class GameState {
       if (d === today && watchedToday) continue;
       if (computeWeekendJuveMatch(d, this.runSeed)) return false;
     }
-    const canToday = !watchedToday && (this.currentMinutes || 0) < 17 * 60 && !this.isSleepyTime?.();
-    const day = canToday ? today : today + 1;
+    const canToday = !watchedToday && (this.currentMinutes || 0) < 17 * 60 && !this.isSleepyTime?.() && getWeekdayIndex(today) !== TV_QUIZ_WEEKDAY;
+    let day = canToday ? today : today + 1;
+    if (getWeekdayIndex(day) === TV_QUIZ_WEEKDAY) day += 1;
     const seed = Math.abs((day * 131 + (this.runSeed || 0) * 17) | 0);
     this.juveFriendly = {
       day,
@@ -4080,7 +4087,7 @@ export class GameState {
     if (c.today.day !== this.dayNumber) this._resetCapoToday();
     if (!c.window || c.window.day !== this.dayNumber) this._rollCapoWindow();
     // Stagione finita prima che esistesse la successiva (v5.47.0): si passa alla nuova.
-    const season = getCapoSeason(c.season);
+    const season = getCapoSeason(c.season, c.mandate);
     if (season && !season.chapters.some((x) => x.num === c.chapter) && this._advanceCapoSeason()) {
       this._saveLocal();
       this._emit('stateChange');
@@ -4210,7 +4217,7 @@ export class GameState {
    * tempo passa solo con le azioni, e con i 4 lavori in serra spesso non si arrivava al passaggio.
    */
   capoWaitForCouncil() {
-    if (!this.isCapoActive() || !this.atMaffucci || !this._ensureCapoStarted()) return { ok: false, message: 'La poltrona è del Capo della Serra.' };
+    if (!this.isCapoActive() || !this.atMaffucci || !this._ensureCapoStarted()) return { ok: false, message: 'La poltrona è del Capo: prima fai carriera.' };
     const c = this.capo;
     const t = c.today;
     const w = c.window;
@@ -4234,7 +4241,7 @@ export class GameState {
 
   /** Ufficio del Capo: firma le carte (1 al giorno, un po' meno Sospetto, +15 minuti). */
   capoSignPapers() {
-    if (!this.isCapoActive() || !this.atMaffucci || !this._ensureCapoStarted()) return { ok: false, message: 'La scrivania è del Capo della Serra.' };
+    if (!this.isCapoActive() || !this.atMaffucci || !this._ensureCapoStarted()) return { ok: false, message: 'La scrivania è del Capo: prima fai carriera.' };
     const t = this.capo.today;
     if (t.signed) return { ok: false, message: '🖋️ Le carte di oggi le hai già firmate. Il resto può aspettare domani (o dopodomani).' };
     t.signed = true;
@@ -4473,7 +4480,7 @@ export class GameState {
 
   /** Trono della Reggia: una volta al giorno, un po' di morale. */
   sitOnCapoThrone() {
-    if (!this._ensureCapoStarted()) return { ok: false, message: 'Il trono è del Capo della Serra.' };
+    if (!this._ensureCapoStarted()) return { ok: false, message: 'Il trono è dei capi del Maffucci.' };
     const t = this.capo.today;
     // La Firma del finale (v5.52.0): conta sedendosi sul trono mentre il capitolo la chiede.
     if (this.capoNeeds('sign')) {
@@ -4644,7 +4651,7 @@ export class GameState {
     if (!this.isCapoActive()) return null;
     this._ensureCapoStarted();
     const c = this.capo;
-    const season = getCapoSeason(c.season);
+    const season = getCapoSeason(c.season, c.mandate);
     const ch = season?.chapters.find((x) => x.num === c.chapter) || null;
     const read = (key) => (key === 'dudus' ? c.dudus.length : c.seasonStats[key] || 0);
     const reqs = ch
@@ -4702,6 +4709,7 @@ export class GameState {
       mandateDone: c.mandateDone,
       rares: this.getCapoRareDudus(),
       king: this.isCapoKing(),
+      rank: this.getCapoRank(),
     };
   }
 
@@ -4713,10 +4721,26 @@ export class GameState {
     return Math.round(r.need * mandateNeedScale(this.capo?.mandate || 1));
   }
 
-  /** Re della Serra: ha chiuso la Stagione d'Oro almeno una volta. */
-  isCapoKing() {
+  /** v5.101.0: Mandati chiusi (ogni Stagione d'Oro chiusa è un gradino della gerarchia). */
+  getCapoMandatesClosed() {
     const c = this.capo;
-    return Boolean(this.isCapoActive() && c && (c.mandateDone || c.mandate > 1));
+    if (!this.isCapoActive() || !c) return 0;
+    return Math.max(0, (Number(c.mandate) || 1) - 1) + (c.mandateDone ? 1 : 0);
+  }
+
+  /** Gradino: Capo Operaio → Capo della Serra → Il Maffucci (CAPO_RANKS). Null se non sei capo. */
+  getCapoRank() {
+    return this.isCapoActive() ? capoRankFor(this.getCapoMandatesClosed()) : null;
+  }
+
+  /** Nome del gradino per i testi ("Capo Operaio", …); chi non è capo resta "Berò". */
+  getCapoTitle() {
+    return this.getCapoRank()?.name || 'Berò';
+  }
+
+  /** v5.101.0: Il Maffucci (il padrone), in cima alla gerarchia: due Mandati chiusi. Trono massimo e titolo. */
+  isCapoKing() {
+    return this.getCapoMandatesClosed() >= 2;
   }
 
   /** Dudu rari arrivati con i Mandati dopo il primo. */
@@ -4746,7 +4770,8 @@ export class GameState {
     c.seasonStats = {};
     c.suspicion = CAPO_SUSPICION.start;
     const rare = rareDuduFor(c.mandate);
-    this.notify(`👑 Comincia il Mandato ${toRoman(c.mandate)} del Re della Serra! Arriva il ${rare.icon} ${rare.name} (+10% di produzione) e il Consiglio alza le richieste.`, 'win');
+    const rk = this.getCapoRank();
+    this.notify(`${rk.icon} Comincia il Mandato ${toRoman(c.mandate)} da ${rk.name}! Arriva il ${rare.icon} ${rare.name} (+10% di produzione) e il Consiglio alza le richieste.`, 'win');
     this._emit('capoMandate', { mandate: c.mandate, rare });
     this._logProgress('mandate', { mand: c.mandate });
     this._saveLocal();
@@ -4773,7 +4798,8 @@ export class GameState {
       const card = ch.cardReward ? this._gainExcuseCard(ch.cardReward, { silent: true }) : null;
       const finale = Boolean(seasonDone && st.season.id === CAPO_SEASONS.length);
       this._emit('capoChapter', { num: ch.num, seasonId: st.season.id, reward, medals: ch.medals || 0, seasonDone, card: card?.id || null, finale, mandate: this.capo.mandate });
-      this.notify(`👑 Capo della Serra · ${st.season.icon} ${st.season.name} · Cap.${ch.num}: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
+      const rk0 = this.getCapoRank();
+      this.notify(`${rk0.icon} ${rk0.name} · ${st.season.icon} ${st.season.name} · Cap.${ch.num}: ${ch.icon} ${ch.name} (+${formatNum(reward)} €)!`, 'win');
       if (seasonDone && this.capo.mandate === 1 && CAPO_SEASON_REWARDS[st.season.id]) {
         const rw = CAPO_SEASON_REWARDS[st.season.id];
         this.notify(`🎁 Premio di fine Stagione: ${rw.icon} ${rw.text} e una coppa sulla Bacheca della Serra!`, 'win');
@@ -4781,8 +4807,15 @@ export class GameState {
       if (ch.hireFree) this.hireCapoDudu({ free: true });
       if (seasonDone) this._capoSeasonClosed(st.season, finale);
       if (finale) {
+        const before = this.getCapoRank();
         this.capo.mandateDone = true;
         this.capo.mandateAsc = this.ascensionLevel || 0;
+        const after = this.getCapoRank();
+        // v5.101.0: promozione nella gerarchia della serra.
+        if (after && before && after.rank > before.rank) {
+          this.notify(after.rank >= 3 ? `${after.icon} Il Maffucci adesso è tuo: sei IL MAFFUCCI, il padrone di tutto!` : `${after.icon} Promosso: da ${before.name} a ${after.name}! Sopra di te c’è solo Il Maffucci.`, 'win');
+          this._logProgress('capoRank', { r: after.rank });
+        }
       } else if (seasonDone) this._advanceCapoSeason();
     }
     if (advanced) {
@@ -5144,7 +5177,7 @@ export class GameState {
 
   /** Controlli comuni dei giochi del Capo: restituisce la puntata vera (o un errore). */
   _capoGameStake(stakeEuro, maxBet) {
-    if (!this.isCapoActive()) return { ok: false, reason: 'Questo gioco è un privilegio del Capo della Serra.' };
+    if (!this.isCapoActive()) return { ok: false, reason: 'Questo gioco è un privilegio dei capi del Maffucci (dal Capo Operaio in su).' };
     if (this.isJuventusMatchActive()) return this.notifyJuveBlock();
     if (this.isSleepyTime()) return { ok: false, reason: `Sono le ${this.getBedtimeLabel()}: è ora di andare a letto.` };
     const requested = Math.max(0, Math.floor(Number(stakeEuro) || 0));
@@ -5364,13 +5397,13 @@ export class GameState {
   /** Passa alla Stagione dopo (con la sua storia). */
   _advanceCapoSeason() {
     const c = this.capo;
-    const next = getCapoSeason(c.season + 1);
+    const next = getCapoSeason(c.season + 1, c.mandate);
     if (!next) return false;
     c.season += 1;
     c.chapter = 1;
     c.seasonStats = {};
     c.suspicion = CAPO_SUSPICION.start;
-    this.notify(`${next.icon} Comincia l’${next.name} del Capo della Serra! ${next.intro}`, 'win');
+    this.notify(`${next.icon} Comincia l’${next.name} da ${this.getCapoTitle()}! ${next.intro}`, 'win');
     return true;
   }
 
@@ -7249,10 +7282,10 @@ export class GameState {
     const base = this.activeVipTitle ? getVipTitleById(this.activeVipTitle)?.label || '' : '';
     if (this.hasAscension(1)) {
       const ascTag = this.getAscensionLabel();
-      // Re della Serra (v5.50.0): titolo della Stagione d'Oro, al posto di PATRON.
-      const epoch = this.getEpoch(); // Epoche (v5.96.0): dal VI il titolo del grado (Re della Serra = 👑 accanto al grado)
+      // Il Maffucci (v5.101.0, prima Re della Serra): titolo in cima alla gerarchia, al posto di PATRON.
+      const epoch = this.getEpoch(); // Epoche (v5.96.0): dal VI il titolo del grado (Il Maffucci = 👑 accanto al grado)
       if (epoch && this.isCapoKing?.()) return base ? `${ascTag}👑 · ${epoch.icon} ${epoch.title} · ${base}` : `${ascTag}👑 · ${epoch.icon} ${epoch.title}`;
-      if (this.isCapoKing?.()) return base ? `${ascTag} · 👑 RE DELLA SERRA · ${base}` : `${ascTag} · 👑 RE DELLA SERRA`;
+      if (this.isCapoKing?.()) return base ? `${ascTag} · 👑 IL MAFFUCCI · ${base}` : `${ascTag} · 👑 IL MAFFUCCI`;
       if (epoch) return base ? `${ascTag} · ${epoch.icon} ${epoch.title} · ${base}` : `${ascTag} · ${epoch.icon} ${epoch.title}`;
       return base ? `${ascTag} · ${base}` : `${ascTag} PATRON`;
     }
@@ -7416,7 +7449,7 @@ export class GameState {
       return { ok: false, reason: msg };
     }
     if (paint.requiresCapoSeason && !this.hasCapoSeasonDone(paint.requiresCapoSeason)) {
-      const msg = `Chiudi la Stagione ${paint.requiresCapoSeason} da Capo della Serra per sbloccare "${paint.name}"!`;
+      const msg = `Chiudi la Stagione ${paint.requiresCapoSeason} della Serra per sbloccare "${paint.name}"!`;
       this.notify(msg, 'error');
       return { ok: false, reason: msg };
     }
@@ -10134,7 +10167,7 @@ export class GameState {
         this.todayFlags.dailyBonusPct += 5;
       } else {
         this.todayFlags.dailyBonusPct -= 5;
-        veggieQuote = randomFrom(BERO_QUOTES.veggieSoup);
+        veggieQuote = randomFrom(meal.winner?.isBland ? BERO_QUOTES.blandRice : BERO_QUOTES.veggieSoup);
       }
     }
 
@@ -10254,7 +10287,7 @@ export class GameState {
           : tripleteBonus > 0
             ? `TRIPLETE DELLA MAMMA! +${formatNum(payout)} € (+${formatNum(tripleteBonus)} € bonus)!`
             : veggieDebuff
-              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${formatNum(payout)} €), ma sono verdure (-5% morale oggi)!`
+              ? `PRESO ${meal.winner.icon} ${meal.winner.name} (+${formatNum(payout)} €), ma ${meal.winner.isBland ? 'è scondito' : 'sono verdure'} (-5% morale oggi)!`
               : `PRESO! ${meal.winner.icon} ${meal.winner.name} — Hai vinto +${formatNum(payout)} €!`,
         'win'
       );
@@ -10283,7 +10316,7 @@ export class GameState {
         epochFlip
           ? '👩‍🍳 La Friggitora ha cambiato idea all’ultimo: avevi indovinato, ma stasera si mangia altro!'
           : veggieDebuff
-          ? `🤢 Era ${meal.winner.icon} ${meal.winner.name}! Verdure a tavola (-5% morale oggi)!`
+          ? `🤢 Era ${meal.winner.icon} ${meal.winner.name}! ${meal.winner.isBland ? 'Riso scondito' : 'Verdure'} a tavola (-5% morale oggi)!`
           : `Era ${meal.winner.icon} ${meal.winner.name}!`,
         'loss'
       );

@@ -2,7 +2,7 @@ import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRA
 import { capoRecallText } from './CapoText.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
-import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost } from '../game/CapoCatalog.js';
+import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
 
@@ -91,7 +91,7 @@ export class MaffucciModal {
   _chapterBox() {
     const st = this.gameState.getMaffucciStatus();
     if (!st) return '';
-    if (st.done) return `<div class="maffucci-chapter done">👔 Sei il <strong>Capo della Serra</strong>!</div>`;
+    if (st.done) return `<div class="maffucci-chapter done">👔 Sei <strong>${esc(this.gameState.getCapoTitle())}</strong> al Maffucci!</div>`;
     const ch = st.data;
     return `
       <div class="maffucci-chapter">
@@ -148,28 +148,43 @@ export class MaffucciModal {
     }
     if (v.type === 'capoChapter' && v.finale) {
       const rare = gs.getCapoRareDudus?.().slice(-1)[0];
+      // v5.101.0: chiudere un Mandato fa salire di un gradino (Capo Operaio → Capo della Serra → Il Maffucci).
+      const closed = Math.max(1, v.mandate || 1);
+      const was = capoRankFor(closed - 1);
+      const now = capoRankFor(closed);
+      const promoted = now.rank > was.rank;
+      const rankBox = promoted
+        ? now.rank >= 3
+          ? '<div class="morning-subcard"><strong>👑 Sei IL MAFFUCCI</strong><small>Hai comprato il Maffucci: sopra di te non c’è più nessuno. Il trono della Reggia diventa quello massimo e il titolo compare accanto al tuo nome.</small></div>'
+          : `<div class="morning-subcard"><strong>${now.icon} Promosso: ${esc(now.name)}</strong><small>Da ${esc(was.name)} a ${esc(now.name)}. Sopra di te resta solo Il Maffucci: chiudi il prossimo Mandato per prendere il suo posto.</small></div>`
+        : '<div class="morning-subcard"><strong>👑 Il Maffucci sei sempre tu</strong><small>Il padrone non si promuove: si allarga. Serre nuove, Dudu nuovi.</small></div>';
+      const finaleLine = now.rank >= 3 && promoted
+        ? 'Venti Dudu in serra e nessun altro. Il Maffucci è del Berò, e il Berò è sul trono di casa: la serra va avanti da sola.'
+        : now.rank >= 3
+          ? 'Altre serre, altri Dudu, sempre nessun altro. Il Maffucci cresce da solo e il suo padrone non si alza dall’amaca.'
+          : 'Venti Dudu in serra e nessun altro. Il Berò è il nuovo Capo della Serra e la serra va avanti da sola.';
       this._sheet(
-        `👑 Capo della Serra · Mandato ${toRoman(v.mandate || 1)} chiuso`,
+        `${now.icon} ${esc(was.name)} · Mandato ${toRoman(closed)} chiuso`,
         '🌿 La Serra dei Dudu',
         `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €${v.medals ? ` · +${v.medals} 🎖️` : ''}</div></div>
          <div class="capo-finale">
            <div class="capo-finale-dudus">${Array.from({ length: 20 }, (_, i) => `<span style="animation-delay:${i * 0.06}s">${i + 1}</span>`).join('')}</div>
-           <div class="maffucci-line">Venti Dudu in serra e nessun altro. Il Maffucci è del Berò, e il Berò è sul trono di casa: la serra va avanti da sola.</div>
+           <div class="maffucci-line">${esc(finaleLine)}</div>
            <div class="maffucci-line">Dudu Uno passa a salutare: “Capo, oggi non serve che vieni. Neanche domani. Mai più, se vuoi.”</div>
-           <div class="morning-subcard"><strong>👑 Nuovo titolo: Re della Serra</strong><small>Il trono della Reggia diventa quello massimo e il titolo compare accanto al tuo nome.</small></div>
-           <div class="morning-subcard"><strong>🔱 E adesso?</strong><small>Sali di un grado di Ascensione e si apre il Mandato ${toRoman((v.mandate || 1) + 1)}: le 5 Stagioni da capo, con richieste e premi più alti e un Dudu raro nuovo (+10% di produzione a tutta la serra). Dudu, Medaglie e Scuse restano.${rare ? ` Hai già il ${esc(rare.icon)} ${esc(rare.name)}.` : ''}</small></div>
+           ${rankBox}
+           <div class="morning-subcard"><strong>🔱 E adesso?</strong><small>Si apre il Mandato ${toRoman((v.mandate || 1) + 1)}: le 5 Stagioni da capo, con richieste e premi più alti e un Dudu raro nuovo (+10% di produzione a tutta la serra). Dudu, Medaglie e Scuse restano.${rare ? ` Hai già il ${esc(rare.icon)} ${esc(rare.name)}.` : ''}</small></div>
          </div>
-         <button type="button" class="btn-primary big-tap-btn" data-action="close">Viva il Re!</button>`
+         <button type="button" class="btn-primary big-tap-btn" data-action="close">${now.rank >= 3 ? 'Viva Il Maffucci!' : 'Avanti, Capo!'}</button>`
       );
       return;
     }
     if (v.type === 'capoChapter') {
-      const season = getCapoSeason(v.seasonId) || gs.getCapoStatus()?.season;
+      const season = getCapoSeason(v.seasonId, v.mandate || gs.capo?.mandate || 1) || gs.getCapoStatus()?.season;
       const ch = season?.chapters.find((c) => c.num === v.num);
-      const nextSeason = v.seasonDone ? getCapoSeason((season?.id || 0) + 1) : null;
+      const nextSeason = v.seasonDone ? getCapoSeason((season?.id || 0) + 1, v.mandate || gs.capo?.mandate || 1) : null;
       const next = season?.chapters.find((c) => c.num === v.num + 1);
       this._sheet(
-        `👑 Capo della Serra · ${season ? `${season.icon} ${esc(season.name)}` : ''} · Cap.${v.num} completato`,
+        `${gs.getCapoRank()?.icon || '👷'} ${esc(gs.getCapoTitle())} · ${season ? `${season.icon} ${esc(season.name)}` : ''} · Cap.${v.num} completato`,
         `${ch?.icon || '👑'} ${esc(ch?.name || '')}`,
         `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €${v.medals ? ` · +${v.medals} 🎖️` : ''}</div></div>
          ${v.card ? `<div class="maffucci-line">🃏 Nuova Scusa nel mazzo: <strong>${esc(EXCUSE_CARDS[v.card]?.name || '')}</strong></div>` : ''}
@@ -213,7 +228,7 @@ export class MaffucciModal {
          ${st ? '<button type="button" class="btn-primary" data-action="dev-travel">🌱 Vai al Maffucci adesso</button>' : ''}
          ${st && !st.done ? '<button type="button" class="btn-secondary" data-action="dev-skip">⏭️ Completa il capitolo in corso</button>' : ''}
          ${st ? '<button type="button" class="btn-secondary" data-action="dev-reset">♻️ Ricomincia l’arco del Maffucci</button>' : ''}
-         <div class="morning-subcard"><strong>👑 Capo della Serra (Fase 1)</strong><br><small>Prova la Primavera del Capo senza rifare l’arco.</small></div>
+         <div class="morning-subcard"><strong>👷 Capo Operaio (Fase 1)</strong><br><small>Prova la Primavera del Capo senza rifare l’arco.</small></div>
          <div class="sort-row" style="grid-template-columns:repeat(2,1fr)">
            <button type="button" class="btn-primary" data-action="dev-capo">👑 Diventa subito Capo</button>
            ${gs.isCapoActive() ? '<button type="button" class="btn-primary" data-action="dev-serra">🌿 Apri l’app Serra</button>' : ''}
@@ -289,9 +304,9 @@ export class MaffucciModal {
       const last = v.step >= lines.length - 1;
       this._sheet(
         '👔 Sala del Consiglio · 20 posti',
-        '👔 Il Capo del Maffucci',
+        '👔 Il Maffucci in persona',
         `${shown.map((l) => `<div class="maffucci-line">“${esc(l)}”</div>`).join('')}
-         <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'accept' : 'next'}">${last ? '🤝 Accetto: sono il Capo della Serra!' : '…'}</button>`
+         <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'accept' : 'next'}">${last ? '🤝 Accetto: sono il Capo Operaio!' : '…'}</button>`
       );
       return;
     }
@@ -304,7 +319,7 @@ export class MaffucciModal {
         `<div class="result-banner win"><div class="result-title">+${formatNum(v.reward)} €</div></div>
          ${
            v.isCapo
-             ? `<div class="maffucci-line">👔 Da oggi sei il <strong>Capo della Serra</strong> del Maffucci. Al mattino scegli tra 🏢 ufficio e 📵 “riunione” a casa.</div>
+             ? `<div class="maffucci-line">👷 Da oggi sei il <strong>Capo Operaio</strong> del Maffucci. Al mattino scegli tra 🏢 ufficio e 📵 “riunione” a casa. Chiudi un Mandato per diventare Capo della Serra, poi Il Maffucci in persona.</div>
                 <div class="morning-subcard">🧑‍🌾 Dudu Uno è il tuo primo operaio. Apri l’app 🌿 Serra dal telefono per dargli un lavoro, e scopri l’👑 Ala Reale in Cucina (il portone d’oro).</div>`
              : next
                ? `<div class="maffucci-line">Prossimo: <strong>${next.icon} ${esc(next.name)}</strong> — ${esc(next.story)}</div>`
@@ -325,7 +340,7 @@ export class MaffucciModal {
     const gs = this.gameState;
     const st = gs.getCapoStatus();
     if (!st) {
-      this._sheet('🌿 Serra', '🌿 Serra del Maffucci', '<div class="morning-subcard">Diventa Capo della Serra per usare quest’app.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>');
+      this._sheet('🌿 Serra', '🌿 Serra del Maffucci', '<div class="morning-subcard">Diventa Capo Operaio al Maffucci per usare quest’app.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>');
       return;
     }
     const pct = Math.min(100, Math.round((st.weekProd / Math.max(1, st.quota)) * 100));
@@ -344,7 +359,7 @@ export class MaffucciModal {
           ${st.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${r.progress})</span>${r.done ? '' : `<small class="capo-hint">👉 ${esc(r.hint)}</small>`}</div>`).join('')}
         </div>`
       : st.mandateDone
-        ? `<div class="maffucci-chapter done">👑 Mandato ${toRoman(st.mandate)} chiuso: sei il Re della Serra!<br><small>${esc(CAPO_NEXT_SEASON_TEXT)} La serra intanto va avanti: quota, Consiglio e Dudu continuano.</small></div>`
+        ? `<div class="maffucci-chapter done">${st.rank?.icon || '👑'} Mandato ${toRoman(st.mandate)} chiuso: sei ${esc(st.rank?.name || '')}!<br><small>${esc(CAPO_NEXT_SEASON_TEXT)} La serra intanto va avanti: quota, Consiglio e Dudu continuano.</small></div>`
         : `<div class="maffucci-chapter done">🌷 ${esc(st.season.name)} completata!</div>`;
     const planBox = st.seasonPlan?.length
       ? `<details class="capo-plan"><summary>${st.season.icon} Tutta la Stagione · ${st.seasonPlan.filter((p) => p.state === 'done').length}/${st.seasonPlan.length} capitoli</summary>
@@ -417,7 +432,7 @@ export class MaffucciModal {
           ? `🔮 A questo ritmo chiudi a ${formatNum(fc.atHome)}/${formatNum(fc.quota)}: ti mancano ${formatNum(fc.missing)} piante, circa ${fc.officeDays} ${fc.officeDays === 1 ? 'giorno' : 'giorni'} in ufficio.`
           : `🔮 A questo ritmo chiudi a ${formatNum(fc.atHome)}/${formatNum(fc.quota)}: anche andando sempre in ufficio non basta${fc.notBest ? ', metti i Dudu al loro lavoro preferito' : ''}.`;
     this._sheet(
-      `${st.king ? '👑 Re della Serra' : '👑 Capo della Serra'} · Mandato ${toRoman(st.mandate)}`,
+      `${st.rank?.icon || '👷'} ${esc(st.rank?.name || 'Capo Operaio')} · Mandato ${toRoman(st.mandate)}`,
       '🌿 Serra del Maffucci',
       `${chapterBox}
        ${planBox}
@@ -534,7 +549,7 @@ export class MaffucciModal {
     if (action === 'dev-capo') {
       this.gameState.devBecomeCapo();
       this.callbacks.onCapoChanged?.();
-      this.gameState.notify('👑 Sei il Capo della Serra (simulazione dev).', 'info');
+      this.gameState.notify('👷 Sei Capo Operaio (simulazione dev).', 'info');
       this.open({ type: 'serra' });
       return;
     }
@@ -570,7 +585,7 @@ export class MaffucciModal {
     }
     if (action === 'dev-capo-reset') {
       this.gameState.devResetCapo();
-      this.gameState.notify('♻️ Capo della Serra ricominciato.', 'info');
+      this.gameState.notify('♻️ Carriera in serra ricominciata.', 'info');
       this.render();
       return;
     }

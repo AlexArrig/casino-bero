@@ -95,7 +95,7 @@ export const MYTHIC_RELICS = [
   { id: 'myth_seed', icon: '🌱', name: 'Seme del Primo Dudu', epoch: 7, effects: { dudu: 20, bossCalm: 15 } },
   { id: 'myth_flame', icon: '🔥', name: 'Fiamma della Friggitora', epoch: 8, effects: { dish: 40 } },
   { id: 'myth_tentacle', icon: '🐙', name: 'Tentacolo d’Oro', epoch: 9, effects: { ascPts: 2, crazy: 1 } },
-  { id: 'myth_sceptre', icon: '🔱', name: 'Scettro del Re della Serra', epoch: 10, effects: { chapter: 80, passiveCap: 30 } },
+  { id: 'myth_sceptre', icon: '🔱', name: 'Scettro del Maffucci', epoch: 10, effects: { chapter: 80, passiveCap: 30 } },
 ];
 
 export function getRelicById(id) {

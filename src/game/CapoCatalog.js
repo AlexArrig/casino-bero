@@ -1,5 +1,6 @@
 // === IL CAPO CHE NON C’È (v5.46.0, aperto a tutti dalla v5.50.0) ===
-// Dopo il capitolo m5 del Maffucci il Berò è il Capo della Serra. L'Ex Capo è stato licenziato
+// Dopo il capitolo m5 del Maffucci il Berò è Capo Operaio (v5.101.0: gerarchia Berò < Capo Operaio <
+// Capo della Serra < Il Maffucci, un gradino a Mandato chiuso, vedi CAPO_RANKS). L'Ex Capo Operaio è stato licenziato
 // perché mandava tutti a casa; il Berò vuole fare lo stesso, ma senza farsi beccare.
 // Due barre: 🌿 Produzione (quota della settimana) e 👁️ Sospetto del Consiglio.
 // Il sogno del Berò: una serra con soli Dudu (Dudu Uno, Dudu Due, …). Progetto in docs/capo-della-serra.md.
@@ -454,12 +455,19 @@ export const CAPO_SEASONS = [
     icon: '👑',
     name: 'Stagione d’Oro',
     intro: 'Il Berò ha un piano: comprare il Maffucci. Non per lavorarci, ovviamente, ma per riempirlo di Dudu e governarlo dal trono di casa. Il Consiglio ride. Per ora.',
+    // v5.101.0: testi diversi a seconda del Mandato (I = verso Capo della Serra, II = verso Il Maffucci, III+ = da padrone).
+    introByMandate: [
+      'Il Capo della Serra va in pensione e il Consiglio cerca chi prenderà il suo posto. Il Berò, Capo Operaio, si candida: sopra il Capo della Serra c’è solo Il Maffucci.',
+      null,
+      'Il Maffucci adesso è del Berò, ma il Consiglio d’Amministrazione vuole vedere che rende ancora. Il Berò risponde dall’amaca: altre serre, altri Dudu.',
+    ],
     chapters: [
       {
         num: 1,
         icon: '💼',
         name: 'L’Offerta al Consiglio',
         story: 'Il Berò si presenta al Consiglio con una cartellina vuota e un sorriso pieno: “Vi compro la serra.” Prima però deve dimostrare che la serra rende.',
+        byMandate: [{name: "La Candidatura",story: "Il Berò si candida a Capo della Serra con una cartellina vuota e un sorriso pieno. Prima però deve dimostrare che sotto di lui la serra rende."},null,{name: "I Conti del Padrone",story: "Il Maffucci adesso sei tu, ma il Consiglio d’Amministrazione vuole vedere i conti. Il Berò arriva con una cartellina vuota e un sorriso pieno."}],
         rewardEuro: 140000,
         medals: 8,
         hireFree: true,
@@ -474,6 +482,7 @@ export const CAPO_SEASONS = [
         icon: '🏦',
         name: 'Il Prestito del Banco',
         story: 'Servono soldi, tanti. Il Berò apre il Banco del Re tutte le sere e passa le notti ai cabinati d’oro: ogni vincita è un mattone del Maffucci.',
+        byMandate: [{name: "Le Cene del Consiglio",story: "Per convincere il Consiglio servono cene, regali e belle figure. Il Berò apre il Banco del Re tutte le sere: ogni vincita è una cena pagata ai consiglieri."},null,{story: "Per allargare il Maffucci servono soldi, tanti. Il Berò apre il Banco del Re tutte le sere: ogni vincita è una serra nuova."}],
         rewardEuro: 160000,
         medals: 8,
         hireFree: true,
@@ -488,6 +497,7 @@ export const CAPO_SEASONS = [
         icon: '🕵️',
         name: 'L’Ultima Ispezione',
         story: 'Il Consiglio manda l’Ispettore per l’ultima volta: se trova il Berò a dormire, addio Maffucci. Il Berò dorme lo stesso, ma con un occhio aperto.',
+        byMandate: [{story: "Prima della nomina il Consiglio manda l’Ispettore un’ultima volta: se trova il Capo Operaio a dormire, addio promozione. Il Berò dorme lo stesso, ma con un occhio aperto."},null,{story: "Anche il padrone ha chi lo controlla: arriva l’Ispettore della Regione. Il Berò dorme lo stesso, ma con un occhio aperto."}],
         rewardEuro: 180000,
         medals: 10,
         hireFree: true,
@@ -503,6 +513,7 @@ export const CAPO_SEASONS = [
         icon: '🖋️',
         name: 'La Firma',
         story: 'Il Consiglio, sfinito, accetta. Manca solo la firma: il Berò la mette con la penna d’oro, seduto sul trono, mentre i Dudu applaudono dal parcheggio.',
+        byMandate: [{story: "Il Consiglio, sfinito, prepara la nomina a Capo della Serra. Manca solo la firma: il Berò la mette con la penna d’oro, seduto sul trono, mentre i Dudu applaudono dal parcheggio."},null,{story: "Il contratto per le serre nuove è pronto: il Berò lo firma con la penna d’oro, seduto sul trono, mentre i Dudu applaudono dal parcheggio."}],
         rewardEuro: 220000,
         medals: 10,
         hireFree: true,
@@ -518,6 +529,7 @@ export const CAPO_SEASONS = [
         icon: '🌿',
         name: 'La Serra dei Dudu',
         story: 'Venti Dudu in serra, nessun altro. Il Maffucci è del Berò, il Berò è sul trono di casa e la serra va avanti da sola. Il sogno di una vita.',
+        byMandate: [{story: "Venti Dudu in serra, nessun altro. Il Berò è il nuovo Capo della Serra: sopra di lui c’è solo Il Maffucci. Per ora."},{story: "Venti Dudu in serra, nessun altro. Il Maffucci è del Berò: da oggi Il Maffucci è lui, sul trono di casa, e la serra va avanti da sola. Il sogno di una vita."},{story: "Altre serre, altri Dudu, sempre nessun altro. Il Maffucci cresce da solo e il suo padrone non si alza dall’amaca."}],
         rewardEuro: 300000,
         medals: 12,
         finale: true,
@@ -534,7 +546,21 @@ export const CAPO_SEASONS = [
 // === MANDATI (v5.50.0) ===
 // Finita la Stagione d'Oro si chiude il Mandato. Il Mandato dopo si apre salendo di un grado di
 // Ascensione: si rifanno le 5 Stagioni con richieste e premi più alti e arriva un Dudu raro.
-export const CAPO_NEXT_SEASON_TEXT = '👑 Hai chiuso il Mandato: sali di un grado di Ascensione per aprire il prossimo.';
+export const CAPO_NEXT_SEASON_TEXT = '👑 Hai chiuso il Mandato: il prossimo si apre da solo, con richieste e premi più alti.';
+
+/**
+ * Gerarchia della serra (v5.101.0): Berò < Capo Operaio < Capo della Serra < Il Maffucci.
+ * A fine arco del Maffucci si è Capo Operaio; ogni Mandato chiuso è un gradino, fino a Il Maffucci (il padrone).
+ */
+export const CAPO_RANKS = [
+  { rank: 1, id: 'operaio', icon: '👷', name: 'Capo Operaio', label: 'CAPO OPERAIO' },
+  { rank: 2, id: 'serra', icon: '🌿', name: 'Capo della Serra', label: 'CAPO DELLA SERRA' },
+  { rank: 3, id: 'maffucci', icon: '👑', name: 'Il Maffucci', label: 'IL MAFFUCCI' },
+];
+/** Gradino dai Mandati chiusi (0 = Capo Operaio, 1 = Capo della Serra, 2+ = Il Maffucci). */
+export function capoRankFor(mandatesClosed = 0) {
+  return CAPO_RANKS[Math.max(0, Math.min(CAPO_RANKS.length - 1, Math.floor(mandatesClosed) || 0))];
+}
 /** Vincita da cui Dice, Limbo e Keno danno la Scusa rara del giorno (v5.51.0). */
 export const CAPO_STAKE_CARD_MULT = 10;
 export const RARE_DUDUS = [
@@ -559,8 +585,18 @@ export const mandateRewardScale = (mandate = 1) => 1 + 0.5 * Math.max(0, mandate
 /** Chiavi che non crescono col Mandato: azioni da fare una volta, settimane e numero di Dudu (max 20). */
 export const MANDATE_FIXED_KEYS = ['dudus', 'weeksOk', 'garden', 'throne', 'banquet', 'court', 'sign', 'royalTried'];
 
-export function getCapoSeason(id = 1) {
-  return CAPO_SEASONS.find((s) => s.id === id) || null;
+/** Stagione; con `mandate` i testi dei capitoli e l'intro seguono il Mandato (`byMandate`, `introByMandate`). */
+export function getCapoSeason(id = 1, mandate = 0) {
+  const s = CAPO_SEASONS.find((x) => x.id === id) || null;
+  if (!s || !mandate) return s;
+  const i = Math.min(2, Math.max(1, mandate) - 1);
+  const hasText = s.introByMandate || s.chapters.some((ch) => ch.byMandate);
+  if (!hasText) return s;
+  return {
+    ...s,
+    intro: s.introByMandate?.[i] || s.intro,
+    chapters: s.chapters.map((ch) => (ch.byMandate?.[i] ? { ...ch, ...ch.byMandate[i] } : ch)),
+  };
 }
 
 /** Frasi dei Dudu quando ci parli (la prima è per Dudu Uno). */
@@ -605,7 +641,7 @@ export const ALIBI_DESK = { x: 12.3, z: 7.6 };
 /** Da Capo la visita fiscale la fa di persona il Direttore dell'INPS. */
 export const INPS_DIRECTOR = {
   banner: '🏛️ IL DIRETTORE DELL’INPS IN PERSONA! CORRI A LETTO IN CAMERA!',
-  arrive: '🏛️ Arriva il DIRETTORE DELL’INPS in persona: “Un Capo della Serra in malattia? Voglio vedere con i miei occhi.” Corri a LETTO entro 13s!',
+  arrive: '🏛️ Arriva il DIRETTORE DELL’INPS in persona: “Un capo del Maffucci in malattia? Voglio vedere con i miei occhi.” Corri a LETTO entro 13s!',
   survive: '🛏️ Il Direttore dell’INPS ti trova sotto le coperte: “Mi scusi Capo, non volevo disturbare.”',
   fail: '🏛️ Il Direttore dell’INPS ti becca in piedi: “Capo, la malattia si fa a letto.” Multa salata!',
   bonus: 300,

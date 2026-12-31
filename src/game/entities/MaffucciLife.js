@@ -748,6 +748,10 @@ export function buildMaffucciLife(zone, { buildPerson, friggitoraTemplate = null
 
   buildSleevesAndTalk(root, anim, col, buildPerson);
   buildElevatorAndUpstairs(zone, root, friggitoraTemplate);
+  // v5.101.0: invasatrice nel corridoio Est, pollaio in campagna, lampeggiante del muletto
+  buildPottingMachine(root, anim, col);
+  buildHenYard(root, anim, col);
+  if (zone._traigoBeacon) anim.blinks.push(zone._traigoBeacon);
 
   // ===================== CHI SI MUOVE =====================
   // Operai che spingono i carrelli tra la serra e il furgone, impiegata che va al distributore.
@@ -804,6 +808,7 @@ export function updateMaffucciLife(anim, dt, time, minutes) {
     pos.needsUpdate = true;
   }
   for (const hub of anim.fans) hub.rotation.z -= dt * 9;
+  updateFarm(anim, dt, time);
   if (anim.bubble) {
     const b = anim.bubble;
     b.t += dt;
@@ -1185,5 +1190,457 @@ function buildElevatorAndUpstairs(zone, root, friggitoraTemplate) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), spotM);
     s.position.set(33.2, Y + H - 0.25, z);
     up.add(s);
+  }
+}
+
+// ===================== MULETTO, INVASATRICE E GALLINE (v5.101.0) =====================
+
+/** Targa "TRAIGO 48 15" per il muletto. */
+function traigoLabelTex() {
+  return canvasTex(256, 64, (g, w, h) => {
+    g.fillStyle = '#111827';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f59e0b';
+    g.font = 'bold 34px Arial';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('TRAIGO 48 15', w / 2, h / 2 + 1);
+  });
+}
+
+/**
+ * Muletto elettrico a 3 ruote Traigo 48 15, quello che usa il Berò. Forche verso −Z, alto ~2,1 m.
+ * Restituisce { group, target, beacon } (target = carrozzeria per l'interazione, beacon = lampeggiante).
+ */
+export function buildTraigoForklift() {
+  const g = new THREE.Group();
+  const bodyM = mat(0xf59e0b, { roughness: 0.55, metalness: 0.15 });
+  const darkM = mat(0x1f2937, { roughness: 0.6, metalness: 0.3 });
+  const steelM = mat(0x6b7280, { metalness: 0.6, roughness: 0.35 });
+  const tyreM = mat(0x111827, { roughness: 0.9 });
+  const hubM = mat(0xd1d5db, { metalness: 0.5 });
+  // Telaio e contrappeso (dietro, arrotondato)
+  const body = block(g, 1.06, 0.62, 1.25, 0, 0.18, 0.15, bodyM);
+  // Contrappeso: cilindro coricato lungo X che sporge dietro
+  const cw = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.04, 16), darkM);
+  cw.rotation.z = Math.PI / 2;
+  cw.position.set(0, 0.5, 0.62);
+  g.add(cw);
+  block(g, 1.06, 0.12, 0.3, 0, 0.8, 0.78, darkM);
+  // Cofano batteria e sedile
+  block(g, 0.96, 0.06, 0.9, 0, 0.8, 0.2, darkM);
+  const seat = block(g, 0.5, 0.1, 0.45, 0, 0.86, 0.38, mat(0x111827));
+  block(g, 0.5, 0.45, 0.08, 0, 0.92, 0.6, mat(0x111827));
+  seat.userData.part = 'seat';
+  // Cruscotto, piantone e volante
+  block(g, 0.9, 0.32, 0.22, 0, 0.8, -0.38, bodyM);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), darkM);
+  column.position.set(0, 1.25, -0.28);
+  column.rotation.x = 0.55;
+  g.add(column);
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 6, 16), darkM);
+  wheel.position.set(0, 1.45, -0.16);
+  wheel.rotation.x = -1.0;
+  g.add(wheel);
+  for (const x of [-0.22, 0.22]) block(g, 0.05, 0.12, 0.05, x, 1.12, -0.42, glow(x < 0 ? 0x22c55e : 0xef4444, 0.9));
+  // Tettuccio di protezione: 4 montanti e griglia
+  for (const [x, z] of [[-0.48, -0.42], [0.48, -0.42], [-0.48, 0.66], [0.48, 0.66]]) block(g, 0.06, 1.35, 0.06, x, 0.8, z, darkM);
+  block(g, 1.02, 0.05, 1.16, 0, 2.15, 0.12, darkM);
+  for (let i = -2; i <= 2; i += 1) block(g, 0.03, 0.04, 1.1, i * 0.2, 2.2, 0.12, steelM);
+  // Lampeggiante arancione sul tetto
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.13, 10), glow(0xfb923c, 1.4));
+  beacon.position.set(0.32, 2.3, 0.5);
+  g.add(beacon);
+  // Targhe TRAIGO 48 15 sui fianchi e dietro
+  const tex = traigoLabelTex();
+  const labelM = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 });
+  for (const s of [-1, 1]) {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.2), labelM);
+    l.position.set(s * 0.535, 0.55, 0.12);
+    l.rotation.y = s * Math.PI / 2;
+    g.add(l);
+  }
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.18), labelM);
+  back.position.set(0, 0.86, 0.94);
+  g.add(back);
+  // Ruote: 2 motrici davanti, 1 gemellata dietro (3 ruote)
+  for (const x of [-0.5, 0.5]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.2, 14), tyreM);
+    t.rotation.z = Math.PI / 2;
+    t.position.set(x, 0.27, -0.4);
+    g.add(t);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.21, 10), hubM);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(x, 0.27, -0.4);
+    g.add(hub);
+  }
+  for (const x of [-0.11, 0.11]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 12), tyreM);
+    t.rotation.z = Math.PI / 2;
+    t.position.set(x, 0.17, 0.72);
+    g.add(t);
+  }
+  // Montante: esterno, interno, catene, piastra porta forche con griglia, forche
+  for (const x of [-0.36, 0.36]) {
+    block(g, 0.09, 2.05, 0.12, x, 0.1, -0.68, steelM);
+    block(g, 0.07, 1.8, 0.08, x * 0.78, 0.5, -0.74, steelM);
+    block(g, 0.025, 1.6, 0.025, x * 0.5, 0.6, -0.7, darkM);
+  }
+  block(g, 0.82, 0.08, 0.12, 0, 2.05, -0.68, steelM);
+  block(g, 0.86, 0.16, 0.08, 0, 0.42, -0.8, darkM);
+  block(g, 0.86, 0.14, 0.08, 0, 0.78, -0.8, darkM);
+  for (let i = -3; i <= 3; i += 1) block(g, 0.025, 0.7, 0.025, i * 0.13, 0.62, -0.8, darkM);
+  for (const x of [-0.26, 0.26]) {
+    block(g, 0.1, 0.45, 0.05, x, 0.4, -0.85, steelM);
+    block(g, 0.1, 0.045, 1.05, x, 0.4, -1.38, steelM);
+  }
+  // Bancale di vasi sulle forche
+  const pal = block(g, 1.0, 0.13, 1.0, 0, 0.445, -1.4, mat(0xa16207));
+  pal.userData.part = 'pallet';
+  const potM = mat(0x111827);
+  const leafM = mat(0x2f7d32);
+  const flM = [0xef4444, 0xfacc15, 0xf472b6].map((c) => mat(c, { roughness: 0.6 }));
+  let k = 0;
+  for (const x of [-0.3, 0, 0.3]) {
+    for (const z of [-1.7, -1.4, -1.1]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.15, 6), potM);
+      p.position.set(x, 0.65, z);
+      g.add(p);
+      const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), leafM);
+      lf.position.set(x, 0.8, z);
+      g.add(lf);
+      const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), flM[k++ % 3]);
+      fl.position.set(x, 0.9, z);
+      g.add(fl);
+    }
+  }
+  return { group: g, target: body, beacon };
+}
+
+/** Invasatrice: tramoggia del terriccio, colonna dei vasi vuoti, nastro che porta i vasi pieni al banco. */
+function buildPottingMachine(root, anim, col) {
+  const g = new THREE.Group();
+  g.position.set(12.25, 0, -12);
+  root.add(g);
+  const greenM = mat(0x15803d, { roughness: 0.5, metalness: 0.2 });
+  const steelM = mat(0x9ca3af, { metalness: 0.6, roughness: 0.35 });
+  const darkM = mat(0x1f2937);
+  const soilM = mat(0x3f2a1d, { roughness: 1 });
+  const potM = mat(0x111827);
+  // Gambe e telaio
+  for (const [x, z] of [[-0.62, -1.7], [0.62, -1.7], [-0.62, 1.7], [0.62, 1.7], [-0.62, 0], [0.62, 0]]) block(g, 0.08, 0.78, 0.08, x, 0, z, steelM);
+  block(g, 1.36, 0.14, 3.6, 0, 0.72, 0, greenM);
+  // Nastro trasportatore con i rulli alle estremità
+  block(g, 0.62, 0.03, 3.5, 0, 0.86, 0, darkM);
+  for (const z of [-1.72, 1.72]) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.66, 8), steelM);
+    r.rotation.z = Math.PI / 2;
+    r.position.set(0, 0.86, z);
+    g.add(r);
+  }
+  for (const x of [-0.34, 0.34]) block(g, 0.04, 0.12, 3.5, x, 0.86, 0, steelM);
+  // Colonna dei vasi vuoti (inizio nastro)
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.9, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+  tube.position.set(0, 1.55, -1.4);
+  g.add(tube);
+  for (let i = 0; i < 6; i += 1) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.16, 8, 1, true), potM);
+    p.position.set(0, 1.18 + i * 0.12, -1.4);
+    g.add(p);
+  }
+  for (const x of [-0.25, 0.25]) block(g, 0.05, 0.75, 0.05, x, 0.88, -1.4, steelM);
+  // Tramoggia del terriccio (tronco di piramide) sopra il nastro
+  const hopper = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.25, 0.8, 4, 1, true), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5, metalness: 0.2, side: THREE.DoubleSide, flatShading: true }));
+  hopper.rotation.y = Math.PI / 4;
+  hopper.position.set(0, 1.75, -0.55);
+  g.add(hopper);
+  const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.05, 4), soilM);
+  fill.rotation.y = Math.PI / 4;
+  fill.position.set(0, 2.08, -0.55);
+  g.add(fill);
+  for (const x of [-0.5, 0.5]) block(g, 0.06, 1.3, 0.06, x, 0.88, -0.55, steelM);
+  // Spazzola che pareggia la terra
+  const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.6, 10), mat(0xfacc15));
+  brush.rotation.z = Math.PI / 2;
+  brush.position.set(0, 1.12, 0.25);
+  g.add(brush);
+  // Quadro comandi con le spie e il fungo rosso
+  const panel = block(g, 0.08, 0.5, 0.55, 0.72, 0.95, 0.9, mat(0xe5e7eb));
+  panel.userData.part = 'panel';
+  const leds = [];
+  for (const [i, c] of [[0, 0x22c55e], [1, 0xfacc15], [2, 0x3b82f6]]) {
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), glow(c, 1.3));
+    led.position.set(0.77, 1.35, 0.72 + i * 0.12);
+    g.add(led);
+    leds.push(led);
+  }
+  const stop = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 10), glow(0xdc2626, 0.6));
+  stop.rotation.z = Math.PI / 2;
+  stop.position.set(0.78, 1.12, 1.05);
+  g.add(stop);
+  anim.blinks.push(leds[0]);
+  // Cartello INVASATRICE
+  const tex = canvasTex(256, 64, (c, w, h) => {
+    c.fillStyle = '#14532d';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#4ade80';
+    c.lineWidth = 4;
+    c.strokeRect(3, 3, w - 6, h - 6);
+    c.fillStyle = '#f0fdf4';
+    c.font = 'bold 30px Arial';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('🪴 INVASATRICE', w / 2, h / 2 + 1);
+  });
+  const signM = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, side: THREE.DoubleSide });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), signM);
+  sign.position.set(0, 2.4, -0.2);
+  g.add(sign);
+  // Banco d'arrivo con i vasi già pronti
+  block(g, 1.1, 0.06, 0.7, 0, 0.82, 2.15, mat(0xa16207));
+  for (const x of [-0.6, 0.6]) block(g, 0.06, 0.82, 0.06, x * 0.85, 0, 2.15, steelM);
+  const leafM = mat(0x2f7d32);
+  for (let i = 0; i < 6; i += 1) {
+    const x = -0.36 + (i % 3) * 0.36;
+    const z = 2.0 + Math.floor(i / 3) * 0.3;
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.16, 8), potM);
+    p.position.set(x, 0.96, z);
+    g.add(p);
+    const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), leafM);
+    lf.position.set(x, 1.12, z);
+    g.add(lf);
+  }
+  // Vasi che scorrono sul nastro: vuoti all'inizio, con la terra dopo la tramoggia
+  const moving = [];
+  for (let i = 0; i < 6; i += 1) {
+    const holder = new THREE.Group();
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.16, 8), potM);
+    holder.add(p);
+    const dirt = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 8), soilM);
+    dirt.position.y = 0.065;
+    holder.add(dirt);
+    holder.position.set(0, 0.96, 0);
+    g.add(holder);
+    moving.push({ g: holder, dirt, off: i / 6 });
+  }
+  anim.potter = { moving, brush, t: 0 };
+  col(11.4, 13.1, -14.0, -9.65);
+}
+
+/** Gallina low-poly (`rooster` = gallo più grande con la coda colorata). */
+function buildHen(color, rooster = false) {
+  const g = new THREE.Group();
+  const s = rooster ? 1.25 : 1;
+  const featherM = mat(color, { roughness: 0.9 });
+  const combM = mat(0xdc2626, { roughness: 0.7 });
+  const beakM = mat(0xf59e0b);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.16 * s, 8, 6), featherM);
+  body.scale.set(0.85, 0.85, 1.15);
+  body.position.y = 0.24 * s;
+  g.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08 * s, 0.2 * s, 5), rooster ? mat(0x065f46, { roughness: 0.5 }) : featherM);
+  tail.position.set(0, 0.34 * s, 0.16 * s);
+  tail.rotation.x = -0.6;
+  g.add(tail);
+  if (rooster) {
+    for (const [dx, c] of [[-0.05, 0x1e3a8a], [0.05, 0x7c2d12]]) {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.26, 4), mat(c, { roughness: 0.5 }));
+      f.position.set(dx, 0.42, 0.22);
+      f.rotation.x = -0.9;
+      g.add(f);
+    }
+  }
+  const head = new THREE.Group();
+  head.position.set(0, 0.36 * s, -0.13 * s);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.075 * s, 7, 5), featherM);
+  head.add(skull);
+  const comb = new THREE.Mesh(new THREE.BoxGeometry(0.025 * s, 0.07 * s * (rooster ? 1.6 : 1), 0.09 * s), combM);
+  comb.position.set(0, 0.075 * s, 0);
+  head.add(comb);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.025 * s, 0.07 * s, 4), beakM);
+  beak.rotation.x = -Math.PI / 2;
+  beak.position.set(0, -0.005, -0.08 * s);
+  head.add(beak);
+  const wattle = new THREE.Mesh(new THREE.SphereGeometry(0.022 * s, 5, 4), combM);
+  wattle.position.set(0, -0.05 * s, -0.055 * s);
+  head.add(wattle);
+  for (const x of [-0.05, 0.05]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012 * s, 4, 3), mat(0x111827));
+    eye.position.set(x * s, 0.015, -0.045 * s);
+    head.add(eye);
+  }
+  g.add(head);
+  const legM = mat(0xf59e0b);
+  for (const x of [-0.05, 0.05]) block(g, 0.02 * s, 0.12 * s, 0.02 * s, x * s, 0, 0, legM);
+  return { g, head };
+}
+
+/** Pollaio in campagna fuori dalla serra (lato Ovest): recinto, casetta, mangiatoia, galline che razzolano. */
+function buildHenYard(root0, anim, col0) {
+  // Sul prato, oltre la ghiaia del cortile (che arriva a x −32)
+  const OX = -12;
+  const root = new THREE.Group();
+  root.position.x = OX;
+  root0.add(root);
+  const col = (a, b, c, d) => col0(a + OX, b + OX, c, d);
+  const R = { minX: -40, maxX: -27, minZ: -20, maxZ: -6 };
+  const woodM = mat(0x8b5a2b, { roughness: 0.95 });
+  const netM = new THREE.MeshStandardMaterial({ color: 0xd1d5db, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false });
+  // Terra battuta dentro il recinto
+  const dirt = new THREE.Mesh(new THREE.PlaneGeometry(R.maxX - R.minX, R.maxZ - R.minZ), mat(0x8a6a44, { roughness: 1 }));
+  dirt.rotation.x = -Math.PI / 2;
+  dirt.position.set((R.minX + R.maxX) / 2, 0.012, (R.minZ + R.maxZ) / 2);
+  root.add(dirt);
+  // Recinto: pali ogni 1,6 m, due traverse e la rete
+  const side = (x1, z1, x2, z2) => {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const n = Math.max(1, Math.round(len / 1.6));
+    for (let i = 0; i <= n; i += 1) {
+      const t = i / n;
+      block(root, 0.1, 1.15, 0.1, x1 + (x2 - x1) * t, 0, z1 + (z2 - z1) * t, woodM);
+    }
+    const cx = (x1 + x2) / 2;
+    const cz = (z1 + z2) / 2;
+    const ang = Math.atan2(x2 - x1, z2 - z1);
+    for (const y of [0.45, 1.0]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, len), woodM);
+      rail.position.set(cx, y, cz);
+      rail.rotation.y = ang;
+      root.add(rail);
+    }
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.0), netM);
+    net.position.set(cx, 0.55, cz);
+    net.rotation.y = ang + Math.PI / 2;
+    root.add(net);
+  };
+  side(R.minX, R.minZ, R.maxX, R.minZ);
+  side(R.minX, R.maxZ, R.maxX, R.maxZ);
+  side(R.minX, R.minZ, R.minX, R.maxZ);
+  side(R.maxX, R.minZ, R.maxX, R.maxZ);
+  col(R.minX - 0.1, R.maxX + 0.1, R.minZ - 0.1, R.minZ + 0.1);
+  col(R.minX - 0.1, R.maxX + 0.1, R.maxZ - 0.1, R.maxZ + 0.1);
+  col(R.minX - 0.1, R.minX + 0.1, R.minZ, R.maxZ);
+  col(R.maxX - 0.1, R.maxX + 0.1, R.minZ, R.maxZ);
+  // Casetta delle galline su palafitte con la rampa
+  const hx = -37.2;
+  const hz = -17.4;
+  for (const [dx, dz] of [[-0.9, -0.7], [0.9, -0.7], [-0.9, 0.7], [0.9, 0.7]]) block(root, 0.1, 0.5, 0.1, hx + dx, 0, hz + dz, woodM);
+  block(root, 2.0, 1.1, 1.6, hx, 0.5, hz, mat(0xc2410c, { roughness: 0.9 }));
+  block(root, 0.4, 0.45, 0.02, hx + 0.4, 0.55, hz + 0.81, mat(0x1f2937));
+  for (const s of [-1, 1]) {
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.07, 1.05), mat(0x7f1d1d));
+    roof.position.set(hx, 1.82, hz + s * 0.42);
+    roof.rotation.x = s * 0.55;
+    root.add(roof);
+  }
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 1.1), woodM);
+  ramp.position.set(hx + 0.4, 0.3, hz + 1.25);
+  ramp.rotation.x = 0.5;
+  root.add(ramp);
+  col(hx - 1.05, hx + 1.05, hz - 0.85, hz + 0.85);
+  // Mangiatoia e abbeveratoio
+  block(root, 1.6, 0.18, 0.35, -31, 0, -9, woodM);
+  block(root, 1.5, 0.04, 0.28, -31, 0.16, -9, mat(0xeab308, { roughness: 1 }));
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.12, 10), mat(0x9ca3af, { metalness: 0.5 }));
+  water.position.set(-29, 0.06, -12);
+  root.add(water);
+  // Balle di fieno e cartello fuori dal recinto
+  const hayM = mat(0xd4a72c, { roughness: 1 });
+  for (const [x, z, ry] of [[-25.8, -18.6, 0.2], [-25.6, -16.9, -0.1], [-25.7, -17.8, 0.05]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.0, 12), hayM);
+    b.rotation.z = Math.PI / 2;
+    b.rotation.y = ry;
+    b.position.set(x, z === -17.8 ? 1.65 : 0.6, z);
+    root.add(b);
+  }
+  col(-26.4, -25.0, -19.3, -16.2);
+  const tex = canvasTex(256, 96, (c, w, h) => {
+    c.fillStyle = '#7c4a1e';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fef3c7';
+    c.font = 'bold 34px Arial';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('🐔 LE GALLINE', w / 2, 34);
+    c.font = 'bold 22px Arial';
+    c.fillText('DEL MAFFUCCI · UOVA FRESCHE', w / 2, 72);
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3, side: THREE.DoubleSide }));
+  sign.position.set(-26.6, 1.5, -6.5);
+  sign.rotation.y = Math.PI / 2;
+  root.add(sign);
+  block(root, 0.08, 1.2, 0.08, -26.6, 0, -6.5, woodM);
+  // Orto in file accanto al recinto, per la campagna
+  const rowM = mat(0x5b4026, { roughness: 1 });
+  const cropM = mat(0x4d7c0f);
+  for (let i = 0; i < 6; i += 1) {
+    const z = -3.6 + i * 1.1;
+    block(root, 11, 0.12, 0.5, -34, 0, z, rowM);
+    for (let x = -39; x <= -29; x += 0.8) {
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), cropM);
+      c.position.set(x + (i % 2) * 0.4, 0.22, z);
+      root.add(c);
+    }
+  }
+  // Galline (bianche, rosse, nere) e il gallo
+  const colors = [0xf8fafc, 0xb45309, 0xf8fafc, 0x92400e, 0x1f2937, 0xfef3c7, 0xb45309, 0xf8fafc, 0x78350f];
+  anim.hens = [];
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const inset = 0.7;
+  const bounds = { minX: R.minX + inset, maxX: R.maxX - inset, minZ: R.minZ + inset, maxZ: R.maxZ - inset };
+  const pick = () => ({ x: bounds.minX + rnd() * (bounds.maxX - bounds.minX), z: bounds.minZ + rnd() * (bounds.maxZ - bounds.minZ) });
+  for (let i = 0; i <= colors.length; i += 1) {
+    const rooster = i === colors.length;
+    const hen = buildHen(rooster ? 0xb91c1c : colors[i], rooster);
+    const p = pick();
+    hen.g.position.set(p.x, 0, p.z);
+    hen.g.rotation.y = rnd() * Math.PI * 2;
+    root.add(hen.g);
+    anim.hens.push({ ...hen, target: pick(), wait: rnd() * 3, peck: 0, speed: rooster ? 0.55 : 0.4 + rnd() * 0.3, rnd, pick, bounds });
+  }
+}
+
+/** Anima nastro dell'invasatrice e galline. */
+function updateFarm(anim, dt, time) {
+  const pt = anim.potter;
+  if (pt) {
+    pt.t = (pt.t + dt * 0.12) % 1;
+    for (const m of pt.moving) {
+      const f = (pt.t + m.off) % 1;
+      const z = -1.5 + f * 3.1;
+      m.g.position.z = z;
+      m.dirt.visible = z > -0.45;
+    }
+    pt.brush.rotation.x += dt * 6;
+  }
+  if (!anim.hens) return;
+  for (const h of anim.hens) {
+    if (h.wait > 0) {
+      h.wait -= dt;
+      // Becca per terra a scatti
+      h.peck += dt;
+      h.head.rotation.x = Math.sin(h.peck * 9) > 0.3 ? 0.9 : 0.1;
+      continue;
+    }
+    h.head.rotation.x = Math.sin(time * 8 + h.speed * 10) * 0.12;
+    const dx = h.target.x - h.g.position.x;
+    const dz = h.target.z - h.g.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.12) {
+      h.target = h.pick();
+      h.wait = 1.2 + h.rnd() * 4;
+      h.peck = 0;
+      continue;
+    }
+    const step = Math.min(d, dt * h.speed);
+    h.g.position.x += (dx / d) * step;
+    h.g.position.z += (dz / d) * step;
+    h.g.position.y = Math.abs(Math.sin(time * 14 + h.speed * 7)) * 0.025;
+    // Testa avanti dove guarda: rotazione verso −Z del modello
+    const target = Math.atan2(-dx, -dz);
+    let diff = target - h.g.rotation.y;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    h.g.rotation.y += diff * Math.min(1, dt * 5);
   }
 }

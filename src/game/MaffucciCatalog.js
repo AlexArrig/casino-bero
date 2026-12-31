@@ -44,7 +44,8 @@ export const MAFFUCCI_PEOPLE = [
     kind: 'operator',
     lines: [
       'Oh Berò! Allora è vero che ti hanno chiamato su in ufficio?',
-      'L’Ex Capo della Serra lo vedevamo una volta a settimana, e quando c’era ci mandava tutti a casa. Alla fine l’hanno cacciato.',
+      'L’Ex Capo Operaio lo vedevamo una volta a settimana, e quando c’era ci mandava tutti a casa. Alla fine l’hanno cacciato.',
+      'Il Traigo 48 15 però lo guidi meglio tu di me, Berò. Il muletto ti vuole bene.',
     ],
     info: 'Il Consiglio si riunisce negli uffici, nella sala in fondo con il tavolo lungo. Venti sedie, sempre piene.',
   },
@@ -54,14 +55,14 @@ export const MAFFUCCI_PEOPLE = [
     role: 'Irrigazione',
     kind: 'operator',
     lines: ['Se ti fanno Capo, la prima cosa: sistemami l’impianto della fila 7, che perde da due anni.'],
-    info: 'Al centro del tavolo siede il Capo del Maffucci. Parla poco, ma quando parla decidono tutti come lui.',
+    info: 'Al centro del tavolo siede Il Maffucci in persona, il padrone di tutto. Sopra di lui non c’è nessuno: poi viene il Capo della Serra, poi il Capo Operaio, poi voi.',
   },
   {
     id: 'op_gino',
     name: 'Gino',
     role: 'Magazzino',
     kind: 'operator',
-    lines: ['Io qui ci sono da trent’anni. Capi della Serra ne ho visti passare sei.', 'Tu almeno i bancali li sai contare.'],
+    lines: ['Io qui ci sono da trent’anni. Capi Operai ne ho visti passare sei.', 'Tu almeno i bancali li sai contare.'],
     info: 'Al Consiglio non piace chi arriva tardi: in sala si entra solo dopo essersi presentati alla reception.',
   },
   {
@@ -85,7 +86,7 @@ export const MAFFUCCI_PEOPLE = [
     name: 'Elena',
     role: 'Invasatura dei fiori',
     kind: 'potter',
-    lines: ['Lo sai che il Capo del Maffucci ha cominciato anche lui qui, a invasare?', 'Dicono che si ricordi ancora il nome di tutti.'],
+    lines: ['Lo sai che Il Maffucci ha cominciato anche lui qui, alla macchina dei vasi?', 'Dicono che si ricordi ancora il nome di tutti.'],
   },
 ];
 
@@ -96,7 +97,7 @@ export const MAFFUCCI_CHAPTERS = [
     num: 1,
     icon: '📞',
     name: 'Il Capo è stato licenziato',
-    story: 'La segreteria del Maffucci ha chiamato: l’Ex Capo della Serra è stato licenziato in tronco e il Consiglio vuole vedere te.',
+    story: 'La segreteria del Maffucci ha chiamato: l’Ex Capo Operaio è stato licenziato in tronco e il Consiglio vuole vedere te.',
     rewardEuro: 4000,
     reqs: [{ key: 'arrived', label: 'Vai al Maffucci con il Liberty o la Jeep', need: 1, hint: '🚙 Garage del Berò › Vai al Maffucci' }],
   },
@@ -135,7 +136,7 @@ export const MAFFUCCI_CHAPTERS = [
     num: 5,
     icon: '👑',
     name: 'Promosso perché c’era',
-    story: 'Venti sedie, un tavolo lunghissimo e il Capo del Maffucci al centro. L’Ex Capo della Serra esce con lo scatolone: tocca a te.',
+    story: 'Venti sedie, un tavolo lunghissimo e Il Maffucci in persona al centro. L’Ex Capo Operaio esce con lo scatolone: tocca a te.',
     rewardEuro: 25000,
     reqs: [{ key: 'council', label: 'Siediti al tavolo del Consiglio', need: 1, hint: '🏢 Uffici del Maffucci › Sala del Consiglio' }],
   },
@@ -151,17 +152,18 @@ export const MAFFUCCI_CALL = {
   title: '📞 Chiamata dal Maffucci',
   text: [
     'Pronto, parlo con il signor Berò? Qui la segreteria del Consiglio del Maffucci.',
-    'Le comunico che l’Ex Capo della Serra è stato licenziato stamattina. Mandava sempre tutti a casa e non controllava mai nessuno.',
+    'Le comunico che l’Ex Capo Operaio è stato licenziato stamattina. Mandava sempre tutti a casa e non controllava mai nessuno.',
     'Il Consiglio ha aperto il registro delle presenze. L’unico nome che compare, ogni tanto, è il suo.',
     'La aspettiamo in serra con il motorino o con la Jeep. Si presenti: le viene così bene, ogni tanto.',
   ],
 };
 
-/** Discorso del Capo del Maffucci al Consiglio (Cap.5). */
+/** Discorso del Maffucci (il padrone) al Consiglio (Cap.5). v5.101.0: si diventa Capo Operaio. */
 export const MAFFUCCI_COUNCIL_SPEECH = [
   'Siediti, Berò. Sai perché sei qui.',
-  'L’Ex Capo della Serra è appena uscito con il suo scatolone. Mandava tutti a casa e non controllava mai nessuno.',
+  'L’Ex Capo Operaio è appena uscito con il suo scatolone. Mandava tutti a casa e non controllava mai nessuno.',
   'Abbiamo aperto il registro delle presenze. Non sei quello che c’è sempre… ma sei l’unico che ogni tanto si presenta.',
-  'Per noi basta e avanza. Il Consiglio ha deciso: da oggi il Capo della Serra sei tu. Fai rispettare la quota, e non farci pentire.',
-  '(Il Berò, tra sé: "Capo della Serra… finalmente posso non lavorare in grande. E se in serra ci fossero solo dei Dudu…")',
+  'Per noi basta e avanza. Il Consiglio ha deciso: da oggi il Capo Operaio sei tu. Fai rispettare la quota e forse un giorno diventerai Capo della Serra.',
+  'E chissà… magari un giorno ti siederai qui, al posto mio. Ma non montarti la testa.',
+  '(Il Berò, tra sé: "Capo Operaio… poi Capo della Serra… poi Il Maffucci in persona. E se in serra ci fossero solo dei Dudu…")',
 ];

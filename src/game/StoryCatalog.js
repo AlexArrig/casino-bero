@@ -65,8 +65,9 @@ function withCount(label, value) {
   return out;
 }
 
-function counter(key, label, base, read, { scaled = true } = {}) {
-  const target = (s) => (scaled ? n(base, s) : base);
+function counter(key, label, base, read, { scaled = true, maxScale = Infinity } = {}) {
+  // v5.101.0: `maxScale` = tetto alla crescita con l'Ascensione (giochi lenti come il Poker).
+  const target = (s) => (scaled ? n(base, Math.min(s, maxScale)) : base);
   return {
     key,
     label: (gs, s) => withCount(label, target(s)),
@@ -80,6 +81,8 @@ function flag(key, label, read) {
 }
 
 /** Partite di questo giro a un gioco col rank (Plinko: lanci, Poker: mani). */
+// v5.101.0: una mano di Poker vale 5 minuti di gioco: con l'Ascensione 9 il vecchio capitolo chiedeva 105 mani.
+const POKER_PLAYS = { maxScale: 1.5 };
 const plays = (game, label, base, opts) => counter(`plays_${game}`, label, base, (gs) => gs.getStoryPlays(game), opts);
 // Eventi settimanali (torneo, Ruota VIP, Raid, Juve, Schedina, sfide, compleanni):
 // quantità fisse anche nella versione Patron, altrimenti servirebbero mesi.
@@ -323,7 +326,7 @@ const LEGACY_ACTS = [
         unlockText: 'Il Polpo ti fa sedere al suo tavolo.',
         story: 'Il BeròStars apre le porte: mani su mani contro il Polpo e la Friggitora.',
         reqs: [
-          plays('poker', 'Gioca {n} mani a Texas Hold’em', 20),
+          plays('poker', 'Gioca {n} mani a Texas Hold’em', 20, POKER_PLAYS),
           npc('polpo', 'Il Polpo', 3),
           story('coinProfit', 'Vendi PolpoCoin in guadagno {n} volte', 1),
         ],
@@ -347,7 +350,7 @@ const LEGACY_ACTS = [
         rewardEuro: 8000,
         unlockText: 'Sblocca il Prestigio ⭐3 e l’Atto IV: la Serra!',
         story: 'Stretta di tentacolo: da oggi sei socio. Ma la serra, laggiù, ti chiama ancora.',
-        reqs: [plays('poker', 'Gioca {n} mani a Texas Hold’em', 50), ranks(3, 4), won(25000), days(10)],
+        reqs: [plays('poker', 'Gioca {n} mani a Texas Hold’em', 30, POKER_PLAYS), ranks(3, 4), won(25000), days(10)],
       },
     ],
   },

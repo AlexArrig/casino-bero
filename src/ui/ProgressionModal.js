@@ -90,7 +90,7 @@ export class ProgressionModal {
       }),
       (() => {
         const bs = gs.getBossSuspicionStatus?.();
-        return { id: 'capo', icon: bs ? '📞' : '👑', name: 'Il Capo della Serra', sub: bs ? `Sospetto ${bs.value}/${bs.max}` : 'Sei tu!', unlocked: true, warn: bs?.warn || bs?.maxed, html: () => capoCard };
+        return { id: 'capo', icon: bs ? '📞' : '👑', name: bs ? 'Il Capo della Serra' : gs.getCapoTitle(), sub: bs ? `Sospetto ${bs.value}/${bs.max}` : 'Sei tu!', unlocked: true, warn: bs?.warn || bs?.maxed, html: () => capoCard };
       })(),
       ...FRIENDS.map((fr) => {
         const p = gs.getFriendProgress(fr.id);
@@ -409,7 +409,7 @@ export class ProgressionModal {
             <strong style="color:${suspColor}">${bs.value}/${bs.max}</strong>
           </div>
           <div class="jeep-progress"><div class="jeep-progress-bar" style="width:${bs.pct}%;background:${suspColor}"></div></div>
-        </div>` : '<div class="morning-subcard">👑 Il Capo della Serra adesso sei tu: il Sospetto del Capo non c’è più, conta quello del Consiglio (app 🌿 Serra).</div>'}`;
+        </div>` : `<div class="morning-subcard">${gs.getCapoRank()?.icon || '👷'} Adesso sei ${gs.getCapoTitle()}: il Sospetto del Capo della Serra non c’è più, conta quello del Consiglio (app 🌿 Serra). Gerarchia: Berò → Capo Operaio → Capo della Serra → Il Maffucci.</div>`}`;
       bodyHtml = this._npcGridHtml(gs, xpCard, capoCard);
     } else if (this.tab === 'recipes') {
       const allDishes = [
