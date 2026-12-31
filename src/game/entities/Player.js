@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 const RAYCAST_CENTER = new THREE.Vector2(0, 0);
+/** v5.111.0: in casa i piedi non salgono oltre questa quota (occhi sotto il soffitto da 4,2 m). */
+const HOME_MAX_FEET = 2.37;
 
 export class Player {
   /**
@@ -185,11 +187,24 @@ export class Player {
       }
     }
 
-    if (!this.isGrounded || this.position.y > this.floorY) {
+    // 🧗 v5.111.0: in casa il "pavimento" può essere il piano di un oggetto (scrivania, letto, tavolo)
+    const atHome = this.position.x < 300 && this.floorY === 0;
+    const base = atHome
+      ? Math.max(this.floorY, this.world.getGroundHeight?.(this.position.x, this.position.z, this.radius, this.position.y) ?? 0)
+      : this.floorY;
+    if (this.isGrounded && this.position.y > base + 0.01) {
+      this.isGrounded = false; // sei sceso dal bordo: si cade
+      this.verticalVelocity = Math.min(this.verticalVelocity, 0);
+    }
+    if (!this.isGrounded || this.position.y > base) {
       this.verticalVelocity -= this.gravity * dt;
       this.position.y += this.verticalVelocity * dt;
-      if (this.position.y <= this.floorY) {
-        this.position.y = this.floorY;
+      if (atHome && this.position.y > HOME_MAX_FEET) {
+        this.position.y = HOME_MAX_FEET; // testa contro il soffitto
+        this.verticalVelocity = Math.min(this.verticalVelocity, 0);
+      }
+      if (this.position.y <= base) {
+        this.position.y = base;
         this.verticalVelocity = 0;
         this.isGrounded = true;
         this._doubleJumpUsed = false;
@@ -232,7 +247,8 @@ export class Player {
         this.position.x + dx,
         this.position.z + dz,
         this.radius,
-        this.floorLevel
+        this.floorLevel,
+        this.position.y
       );
       this.position.x = resolved.x;
       this.position.z = resolved.z;

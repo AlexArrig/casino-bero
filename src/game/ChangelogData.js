@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.110.0';
+export const APP_VERSION = '5.111.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.110.0',
+    version: '5.111.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🧗 Si sale sopra i mobili di casa',
+    changes: [
+      '🧗 Il Berò può salire sopra i mobili di casa: scrivania del PC, letto, tavoli della Cucina, Calcio Balilla, banconi, tavole della Reggia e tutto quello che ha un piano.',
+      '📏 Fisica vera: bisogna saltare più in alto del piano. Il salto normale arriva a circa 1 metro, il doppio salto dell’Ascensione I a circa 1,75.',
+      '🚶 Sopra ci si cammina e, scendendo dal bordo, si cade a terra. Muri, armadi, cabinati, slot e tutto ciò che è più alto di 1,6 metri restano da aggirare.',
+    ],
+  },
+  {
+    version: '5.110.0',
     date: '31 Dicembre 2026',
     title: '🦘 Doppio salto dall’Ascensione I',
     changes: [

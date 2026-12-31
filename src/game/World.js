@@ -20,6 +20,12 @@ import { FRIEND_AVATARS, MARIKA_LOOK, addFriendExtras, addCoupleHeart } from './
 // v5.75.0: punti liberi dove camminano gli amici in visita (Cucina e Sala Giochi, passando dall'arco).
 // v5.85.0: dove aspetta il Sandro (davanti ai tavoli, tra Pranzo e Merenda), libero a ogni Prestigio.
 const SANDRO_SPOT = { x: -2.2, z: -2.5 };
+/**
+ * 🧗 Salire sugli oggetti (v5.111.0). coverage = parte della pianta che una mesh deve coprire per fare da piano;
+ * maxTop = oltre è un muro; snap = tolleranza dei piedi sul piano; edge = quanto del raggio può stare fuori dal bordo;
+ * perFrame = collider calcolati al massimo a fotogramma; maxArea = piante più grandi (stanze) restano muri.
+ */
+export const CLIMB = { coverage: 0.2, maxTop: 1.6, snap: 0.06, edge: 0.4, perFrame: 2, maxArea: 30, bodyCoverage: 0.08, bodyRise: 0.9 };
 // v5.103.0: Marika sulla porta della Camera (dentro, appena oltre il muro a z 6,5), girata verso il letto.
 const MARIKA_SPOT = { x: 0, z: 6.95 };
 const MARIKA = { id: 'marika', name: 'Marika', look: MARIKA_LOOK };
@@ -142,6 +148,9 @@ export class World {
     this.roomHeight = 6.2;
 
     this.colliders = [];
+    this._climbVer = 1; // v5.111.0: altezze degli oggetti da ricalcolare quando cambia la casa
+    this._climbBudget = CLIMB.perFrame;
+    this._climbMeshes = null;
     this.entities = [];
     this.interactableMeshes = [];
     this._chandeliers = [];
@@ -1728,11 +1737,11 @@ export class World {
       // finché c'è lei la porta della Camera è chiusa (è l'unica uscita)
       const here = () => Boolean(this._marikaState?.here);
       this.colliders.push(
-        { minX: -1.7, maxX: 1.7, minZ: 6.3, maxZ: 6.72, isActive: here },
-        { minX: MARIKA_SPOT.x - 0.35, maxX: MARIKA_SPOT.x + 0.35, minZ: MARIKA_SPOT.z - 0.3, maxZ: MARIKA_SPOT.z + 0.3, isActive: here }
+        { minX: -1.7, maxX: 1.7, minZ: 6.3, maxZ: 6.72, isActive: here, wall: true },
+        { minX: MARIKA_SPOT.x - 0.35, maxX: MARIKA_SPOT.x + 0.35, minZ: MARIKA_SPOT.z - 0.3, maxZ: MARIKA_SPOT.z + 0.3, isActive: here, wall: true }
       );
     }
-    this._friendCol = { minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) };
+    this._friendCol = { minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend), wall: true };
     this.colliders.push(this._friendCol);
     this._friendWalk = null;
     this._buildSimRig();
@@ -2251,6 +2260,8 @@ export class World {
   }
 
   syncUnlocks(gameState) {
+    this._climbVer += 1; // la casa può essere cambiata (Prestigio, acquisti): altezze da rifare
+    this._climbMeshes = null;
     if (!gameState) return;
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
     this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
@@ -2532,7 +2543,89 @@ export class World {
     this._drawSlotJackpotBoard(jp.amount, jp.unlocked);
   }
 
-  resolveCollisions(x, z, radius, floor = 0) {
+  /**
+   * 🧗 Salire sugli oggetti (v5.111.0): altezza del piano di un collider della casa, calcolata dalle mesh
+   * che coprono almeno CLIMB.coverage della sua pianta (piano della scrivania, materasso, tavolo; non
+   * gambe, schermi o lampade). Infinity = muro (nessuna mesh larga, oltre CLIMB.maxTop, segnato `wall`).
+   * Calcolata a richiesta vicino al giocatore (al massimo CLIMB.perFrame a fotogramma) e rifatta dopo syncUnlocks.
+   */
+  _colliderTop(box) {
+    if (box.wall) return Infinity;
+    const foot = `${box.minX},${box.maxX},${box.minZ},${box.maxZ}`;
+    if (box._topVer === this._climbVer && box._topFoot === foot) return box._top;
+    if (this._climbBudget <= 0) return Infinity; // si calcola al prossimo fotogramma
+    this._climbBudget -= 1;
+    if (!this._climbMeshes) {
+      this._climbMeshes = [];
+      this.root.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        this._climbMeshes.push(o);
+      });
+    }
+    const area = (box.maxX - box.minX) * (box.maxZ - box.minZ);
+    let top = -1;
+    let body = -1; // la parte più alta che occupa un bel pezzo della pianta (corpo di un cabinato, armadio)
+    const tops = [];
+    if (area > 0 && area < CLIMB.maxArea) {
+      const bb = this._climbBox || (this._climbBox = new THREE.Box3());
+      for (const m of this._climbMeshes) {
+        const mat = m.material;
+        if (!mat || Array.isArray(mat) || mat.visible === false || (mat.transparent && mat.opacity < 0.05)) continue;
+        bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+        if (bb.max.x < box.minX || bb.min.x > box.maxX || bb.max.z < box.minZ || bb.min.z > box.maxZ) continue;
+        if (bb.min.y > CLIMB.maxTop || (bb.max.y <= top && bb.max.y <= body)) continue;
+        const ox = Math.min(bb.max.x, box.maxX) - Math.max(bb.min.x, box.minX);
+        const oz = Math.min(bb.max.z, box.maxZ) - Math.max(bb.min.z, box.minZ);
+        const cover = (ox * oz) / area;
+        if (cover < CLIMB.bodyCoverage) continue;
+        let vis = true;
+        for (let p = m; p; p = p.parent) if (!p.visible) { vis = false; break; }
+        if (!vis) continue;
+        if (bb.max.y > body) body = bb.max.y;
+        if (cover >= CLIMB.coverage) {
+          if (bb.max.y > top) top = bb.max.y;
+          tops.push([bb.max.y, Math.max(bb.min.x, box.minX), Math.min(bb.max.x, box.maxX), Math.max(bb.min.z, box.minZ), Math.min(bb.max.z, box.maxZ)]);
+        }
+      }
+    }
+    // dove si poggia davvero: la sagoma dei piani alti (il collider può essere più largo del tavolo)
+    const rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+    for (const [y, x0, x1, z0, z1] of tops) {
+      if (y < top - 0.25) continue;
+      rect.minX = Math.min(rect.minX, x0);
+      rect.maxX = Math.max(rect.maxX, x1);
+      rect.minZ = Math.min(rect.minZ, z0);
+      rect.maxZ = Math.max(rect.maxZ, z1);
+    }
+    box._topRect = rect;
+    // sopra il piano non ci si sta se un corpo alto ne occupa un pezzo (staresti dentro al cabinato)
+    if (body > top + CLIMB.bodyRise) top = Infinity;
+    box._top = top <= 0.02 || top > CLIMB.maxTop ? Infinity : top;
+    box._topVer = this._climbVer;
+    box._topFoot = foot;
+    return box._top;
+  }
+
+  /** v5.111.0: quota del piano su cui poggiano i piedi a (x, z), 0 = pavimento. Solo in casa. */
+  getGroundHeight(x, z, radius, feetY) {
+    if (x > 300) return 0;
+    const pad = radius * CLIMB.edge;
+    let ground = 0;
+    for (const box of this.colliders) {
+      if (box.isActive && !box.isActive()) continue;
+      if (box.floor) continue;
+      if (x < box.minX - pad || x > box.maxX + pad || z < box.minZ - pad || z > box.maxZ + pad) continue;
+      const t = this._colliderTop(box);
+      if (t === Infinity || t <= ground || t > feetY + CLIMB.snap) continue;
+      const r = box._topRect;
+      if (r && (x < r.minX - pad || x > r.maxX + pad || z < r.minZ - pad || z > r.maxZ + pad)) continue;
+      ground = t;
+    }
+    return ground;
+  }
+
+  resolveCollisions(x, z, radius, floor = 0, feetY = null) {
     if (x > 300) this._ensureMaffucci();
     const inMaffucci = x > 300 && this._maffucci;
     const b = inMaffucci
@@ -2551,6 +2644,8 @@ export class World {
       const distSq = dx * dx + dz * dz;
 
       if (distSq < radius * radius) {
+        // v5.111.0: se i piedi sono già sopra il piano dell'oggetto, ci passi sopra
+        if (feetY !== null && !inMaffucci && feetY > 0.02 && feetY >= this._colliderTop(box) - CLIMB.snap) continue;
         if (distSq > 1e-6) {
           const dist = Math.sqrt(distSq);
           const overlap = radius - dist;
@@ -2576,6 +2671,7 @@ export class World {
 
   update(dt, gameState, playerPos = null) {
     this._time += dt;
+    this._climbBudget = CLIMB.perFrame;
     if (this._karaokeTv && this._karaokeSource) this._karaokeTv.update(this._karaokeSource());
     this._updateLife(dt, gameState, playerPos);
     this._updateGoalMarker();
