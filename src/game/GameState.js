@@ -307,6 +307,21 @@ export const MONTY_COOLDOWN_DAYS = 5;
 export { SLOT_SYMBOLS } from './GameBalance.js';
 
 export const WEEKDAY_BEDTIME_MIN = 23 * 60; // 23:00 (Lunedì–Venerdì)
+/** 🪞 Specchio (v5.109.0) */
+export const THINK_STEP_MIN = 30;
+const TV_QUIZ_START_MIN = 19 * 60;
+export const THINK_THOUGHTS = [
+  'Il Berò fissa il suo riflesso e prepara a mente la prossima Mossa del Giaguaro.',
+  'Pensa al Maffucci. Poi pensa che il Maffucci può aspettare.',
+  'Ripassa le rotazioni di Rocket League muovendo i pollici nel vuoto.',
+  'Si chiede se la Juve vincerà lo Scudetto. Si risponde da solo, due volte.',
+  'Conta i PolpoCoin a mente e si sente un po’ più ricco.',
+  'Prova a indovinare cosa cucinerà la Friggitora stasera e gli viene fame.',
+  'Si promette di andare a letto presto. Poi ci ripensa.',
+  'Si guarda negli occhi e si dice: “Campione”. Ci crede.',
+  'Immagina la Jeep tirata a lucido sulla Via Aurelia, finestrino giù.',
+  'Fa il conto di quante cose sotto le coperte farà domattina.',
+];
 export const WEEKEND_BEDTIME_MIN = 26 * 60; // 02:00 (Sabato, Domenica, Malattia o Infortunio)
 export const ALL_NIGHTER_BEDTIME_MIN = 29 * 60; // 05:00 (Fai Nottata +3h dalle 02:00!)
 export const JUVE_BLOCK_MSG = 'Gioca la Juventus, corri a guardarla';
@@ -1807,6 +1822,66 @@ export class GameState {
     return this.dayPhase !== DayPhase.MORNING && this.currentMinutes >= this.getBedtimeMinutes();
   }
 
+  /**
+   * 🪞 Specchio del Berò (v5.109.0): pensare fino a un'ora per far passare il tempo.
+   * Orari a passi di THINK_STEP_MIN fino alla nanna; ci si ferma prima della Juve, del compleanno,
+   * del quiz del Giovedì e dell'arrivo del Sandro, così non si salta niente.
+   */
+  getThinkStatus() {
+    const now = this.currentMinutes || 0;
+    const bed = this.getBedtimeMinutes();
+    let reason = '';
+    if (this.dayPhase === DayPhase.MORNING) reason = 'Prima scegli come passare la giornata: allo specchio si pensa dopo il mattino.';
+    else if (this.atMaffucci) reason = 'Lo specchio è a casa, in Camera.';
+    else if (this.isGuideActive?.()) reason = 'Finisci prima la guida del primo giorno.';
+    else if (this.isJuventusMatchActive()) reason = 'Gioca la Juve: niente pensieri, corri alla TV!';
+    else if (this.isFriendBirthdayActive()) reason = 'C’è un compleanno da decidere!';
+    else if (this.isSleepyTime()) reason = 'È ora di dormire: i pensieri li fai sotto le coperte.';
+    let limit = bed;
+    let stop = null;
+    const addStop = (at, label) => {
+      if (at > now && at < limit) {
+        limit = at;
+        stop = label;
+      }
+    };
+    if (this.juveMatch && !this.todayFlags?.juveWatched) addStop(this.juveMatch.startMinutes, '⚫⚪ la partita della Juve');
+    if (this.friendBirthday && !this.todayFlags?.birthdayHandled) addStop(this.friendBirthday.startMinutes, '🎂 il compleanno');
+    const quiz = this.getTvQuizStatus?.();
+    if (quiz?.waiting) addStop(TV_QUIZ_START_MIN, '📺 il quiz della sera');
+    const k = this.life?.kitchen;
+    if (k?.broken && k.arriveAt != null) addStop(k.arriveAt - (this.dayNumber || 1) * 1440, '🔧 l’arrivo del Sandro');
+    const times = [];
+    if (!reason) {
+      for (let t = Math.ceil((now + 15) / THINK_STEP_MIN) * THINK_STEP_MIN; t < limit; t += THINK_STEP_MIN) times.push(t);
+      if (limit - now >= 5 && times[times.length - 1] !== limit) times.push(limit);
+      if (!times.length) reason = stop ? `Tra poco c’è ${stop}: niente tempo per pensare.` : 'Non c’è tempo per pensare adesso.';
+    }
+    return {
+      ok: !reason,
+      reason,
+      now,
+      bedtime: bed,
+      bedtimeLabel: this.getBedtimeLabel(),
+      limit,
+      limitLabel: formatMinutesToClock(limit),
+      stop,
+      times: times.map((t) => ({ minutes: t, label: formatMinutesToClock(t), bed: t === bed, stop: t === limit && Boolean(stop) })),
+    };
+  }
+
+  thinkUntil(targetMinutes) {
+    const st = this.getThinkStatus();
+    if (!st.ok) return { ok: false, message: st.reason };
+    const pick = st.times.find((t) => t.minutes === Math.round(targetMinutes));
+    if (!pick) return { ok: false, message: 'Scegli un orario della lista.' };
+    const minutes = pick.minutes - st.now;
+    const thought = THINK_THOUGHTS[Math.floor(Math.random() * THINK_THOUGHTS.length)];
+    this.markGameplayAction();
+    this.advanceClock(minutes, { exact: true });
+    return { ok: true, minutes, until: pick.label, thought, stop: pick.stop ? st.stop : null, bed: pick.bed };
+  }
+
   /** Quota del risultato esatto con la squadra del Berò (stesso ritorno di sempre). */
   getJuveExactOdds(juveGoals, oppGoals) {
     const base = getJuveExactScoreOdds(juveGoals, oppGoals);
@@ -2175,17 +2250,19 @@ export class GameState {
    * Fa avanzare l'orologio di `deltaMinutes` minuti (es. ad ogni puntata/giro/mano).
    * Alle 23:00 (02:00 Sabato e Domenica) il Berò ha sonno e deve andare a letto!
    */
-  advanceClock(deltaMinutes) {
+  advanceClock(deltaMinutes, { exact = false } = {}) {
     if (this.dayPhase === DayPhase.MORNING) return false;
     const wasSleepy = this.isSleepyTime();
     const wasJuve = this.isJuventusMatchActive();
     const wasBirthday = this.isFriendBirthdayActive();
     const bedtime = this.getBedtimeMinutes();
-    let scaledDelta = this.hasPatronTalent('dilated_time')
+    let scaledDelta = exact
+      ? Math.max(0, Math.round(deltaMinutes))
+      : this.hasPatronTalent('dilated_time')
       ? Math.max(1, Math.round(deltaMinutes * 0.5))
       : Math.max(0, Math.round(deltaMinutes));
     // 🌿 Lelito: tempo al rallentatore (-25% minuti sulle azioni oggi)
-    if (scaledDelta > 0 && this.todayFlags?.friendFx?.lelitoSlowTime) {
+    if (!exact && scaledDelta > 0 && this.todayFlags?.friendFx?.lelitoSlowTime) {
       scaledDelta = Math.max(1, Math.round(scaledDelta * 0.75));
     }
     const prevMinutes = this.currentMinutes;

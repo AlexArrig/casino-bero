@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.108.3';
+export const APP_VERSION = '5.109.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.108.3',
+    version: '5.109.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🪞 Lo Specchio del Berò: pensa fino a un’ora',
+    changes: [
+      '🪞 Lo specchio sulla parete Sud della Camera adesso è uno specchio vero: riflette la stanza e anche il Berò, con i vestiti dell’Armadio.',
+      '💭 Avvicinati e premi E: il Berò è pensieroso e si ferma a ragionare fino all’ora che scegli, a passi di mezz’ora. Il tempo passa in un attimo.',
+      '😴 Si può pensare al massimo fino all’ora di andare a letto. Se prima c’è la Juve, un compleanno, il quiz della sera o l’arrivo del Sandro, ci si ferma lì per non perderli.',
+      '🌅 Allo specchio si pensa dopo aver scelto la giornata, mai al mattino né al Maffucci.',
+    ],
+  },
+  {
+    version: '5.108.3',
     date: '31 Dicembre 2026',
     title: '📜 Le schermate non risalgono più',
     changes: [

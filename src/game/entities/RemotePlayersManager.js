@@ -5,6 +5,9 @@ import { epochColorFor } from '../EpochCatalog.js';
 import { getEmoteById, sanitizeAvatarPayload } from '../AvatarCatalog.js';
 
 export const SELF_ID = '__self__';
+/** v5.109.0: il riflesso del Berò nello specchio della Camera (layer 1: lo vede solo lo specchio). */
+export const MIRROR_ID = '__mirror__';
+export const MIRROR_LAYER = 1;
 
 const SHIRT_PALETTE = [
   0x3b82f6, // Blu gaming
@@ -264,7 +267,7 @@ export class RemotePlayersManager {
   syncPlayerList(remotePlayersMap) {
     const activeIds = new Set(remotePlayersMap.keys());
     for (const id of [...this._avatars.keys()]) {
-      if (id === SELF_ID) continue;
+      if (id === SELF_ID || id === MIRROR_ID) continue;
       if (!activeIds.has(id)) {
         this.removePlayer(id);
       }
@@ -286,7 +289,13 @@ export class RemotePlayersManager {
       this._avatars.set(normalized.id, av);
       this.root.add(av.group);
       if (normalized.id === SELF_ID) av.isSelf = true;
-      else this.world?.interactableMeshes?.push(...av.interactMeshes);
+      else if (normalized.id === MIRROR_ID) {
+        av.isSelf = true;
+        av.isMirror = true;
+        av.group.remove(av.tagSprite);
+        for (const m of av.interactMeshes) m.userData.interactable = null;
+        av.group.children.filter((c) => c.geometry && c.material?.opacity === 0).forEach((c) => av.group.remove(c));
+      } else this.world?.interactableMeshes?.push(...av.interactMeshes);
     }
 
     av.targetPos.set(normalized.x ?? 0, normalized.y ?? 0, normalized.z ?? 0);
@@ -460,6 +469,33 @@ export class RemotePlayersManager {
     return g;
   }
 
+  /**
+   * v5.109.0: il tuo riflesso nello specchio della Camera. data = come playSelfEmote (con moving), null = spento.
+   * Sta solo sul layer MIRROR_LAYER: la telecamera del gioco non lo vede, quella dello specchio sì.
+   */
+  setMirrorSelf(data) {
+    let av = this._avatars.get(MIRROR_ID);
+    if (!data) {
+      if (av) {
+        av.mirrorOn = false;
+        av.group.visible = false;
+      }
+      return;
+    }
+    const fresh = !av || !av.mirrorOn;
+    this.upsertPlayer({ ...data, id: MIRROR_ID, sprinting: false, grounded: true });
+    av = this._avatars.get(MIRROR_ID);
+    if (!av) return;
+    av.mirrorOn = true;
+    if (fresh || av.group.position.distanceToSquared(av.targetPos) > 4) {
+      av.group.position.copy(av.targetPos);
+      av.group.rotation.y = av.targetYaw;
+    }
+    av.group.visible = true;
+    // anche i pezzi dell'Armadio aggiunti dopo (aure, pet) vanno sul layer dello specchio
+    av.group.traverse((o) => o.layers.set(MIRROR_LAYER));
+  }
+
   /** Ferma subito l'emote del tuo avatar (quando ti muovi). */
   stopSelfEmote() {
     const av = this._avatars.get(SELF_ID);
@@ -503,6 +539,10 @@ export class RemotePlayersManager {
   }
 
   _syncAvatarVisibility(av) {
+    if (av.isMirror) {
+      av.group.visible = Boolean(av.mirrorOn);
+      return;
+    }
     if (av.isSelf) {
       av.group.visible = av.emoteTimer > 0;
       return;

@@ -729,6 +729,7 @@ export class World {
       onWatchTv: () => this.callbacks.onWatchTv?.(),
       onOpenRadio: () => this.callbacks.onOpenRadio?.(),
       onOpenWardrobe: () => this.callbacks.onOpenWardrobe?.(),
+      onMirror: () => this.callbacks.onMirror?.(),
       onOpenAviator: () => this.callbacks.onOpenAviator?.(),
       onToggleAcHeater: () => this.callbacks.onToggleAcHeater?.(),
     });

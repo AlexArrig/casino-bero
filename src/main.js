@@ -120,6 +120,7 @@ async function bootstrap() {
   let workModal = null;
   let garageModal = null;
   let scratchModal = null;
+  let thinkModal = null; // 🪞 Specchio del Berò (v5.109.0)
   let dailyModal = null;
   let guideModal = null;
   let consoleDeskModal = null;
@@ -190,6 +191,7 @@ async function bootstrap() {
       socialModal,
       casinoGamesModal,
       scratchModal,
+      thinkModal,
       dailyModal,
       guideModal,
       consoleDeskModal,
@@ -515,6 +517,16 @@ async function bootstrap() {
     wardrobeModal?.open(tab);
   };
 
+  // 🪞 Specchio del Berò (v5.109.0): pensa fino a un'ora
+  const openMirror = () => {
+    if (blockIfJuveLive()) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    closeAllModals();
+    gameState.setMode(GameMode.MODAL);
+    thinkModal?.open();
+  };
+
   const openInspectPlayer = (playerData) => {
     if (!playerData || blockIfJuveLive()) return;
     input.exitPointerLock();
@@ -817,6 +829,7 @@ async function bootstrap() {
     onOpenGarage: openGarage,
     onOpenRadio: openRadio,
     onOpenWardrobe: () => openWardrobe('shirt'),
+    onMirror: () => openMirror(),
     onMaffucciTask: (id) => openMaffucci({ type: 'task', id }),
     onMaffucciTalk: (id) => {
       const result = gameState.talkMaffucciPerson(id);
@@ -1106,6 +1119,18 @@ async function bootstrap() {
     onClose: () => resumeExploration(),
   });
   scratchModal.init();
+
+  thinkModal = lazyModal(
+    () => import('./ui/ThinkModal.js').then((mod) => mod.ThinkModal),
+    (ThinkModal) => {
+      const m = new ThinkModal(modalContainer, gameState, {
+        onClose: () => resumeExploration(),
+        onThought: () => sound.playWhatsApp(),
+      });
+      m.init();
+      return m;
+    }
+  );
 
   // 📅 Oggi (v5.64.0): Calendario, sfide del giorno, Banco dei Gettoni, Stile.
   dailyModal = lazyModal(
@@ -2559,6 +2584,8 @@ async function bootstrap() {
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   let playtimeUiAcc = 0;
+  let mirrorAvatarAcc = 0; // 🪞 v5.109.0: vestiti del riflesso riletti ogni mezzo secondo
+  let mirrorAvatarPayload = null;
   let lobbyStateAcc = 0; // v5.90.0: lo stato per la lobby si prepara 20 volte al secondo, non a ogni fotogramma
 
   engine.onUpdate((dt) => {
@@ -2609,6 +2636,35 @@ async function bootstrap() {
           if (m.emissive) m.emissive.setHSL(hue, 0.95, 0.5);
         }
       }
+    }
+    // 🪞 v5.109.0: il tuo riflesso nello specchio della Camera (lo vede solo lo specchio)
+    {
+      const px = player.position.x;
+      const pz = player.position.z;
+      const inRoom = px > -5.5 && px < 5.5 && pz > 6.5 && pz < 14.5;
+      if (inRoom && !world.isDriving() && !gameState.atMaffucci && !player.isThirdPerson()) {
+        mirrorAvatarAcc -= dt;
+        if (mirrorAvatarAcc <= 0 || !mirrorAvatarPayload) {
+          mirrorAvatarAcc = 0.5;
+          mirrorAvatarPayload = gameState.getPublicAvatarPayload?.();
+        }
+        const mv = input.getMoveVector();
+        remotePlayers.setMirrorSelf({
+          x: px,
+          y: player.position.y,
+          z: pz,
+          yaw: player.yaw,
+          moving: isPlaying && (mv.x !== 0 || mv.z !== 0),
+          username: 'Berò',
+          prestige: gameState.prestigeStars || 0,
+          ascension: gameState.ascensionLevel || 0,
+          vipTitle: '',
+          dayNumber: gameState.dayNumber || 1,
+          activity: '',
+          avatar: mirrorAvatarPayload,
+          hover: gameState.isHoverboardOn(),
+        });
+      } else remotePlayers.setMirrorSelf(null);
     }
     remotePlayers.update(dt);
 

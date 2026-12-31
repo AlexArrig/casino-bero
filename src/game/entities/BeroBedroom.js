@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { SHOWCASE_ITEMS } from '../ShowcaseCatalog.js';
 import { disposeObject3D } from '../../core/Engine.js';
 import { BedroomScreensRenderer } from './BedroomScreensRenderer.js';
@@ -611,13 +612,44 @@ export class BeroBedroom {
     mirrorFrame.position.set(1.5, 1.85, 14.42);
     this.group.add(mirrorFrame);
 
-    const mirrorGlass = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.98, 1.58),
-      new THREE.MeshStandardMaterial({ color: 0x99d9f2, metalness: 0.92, roughness: 0.08 })
-    );
+    // v5.109.0: specchio vero (Reflector). Ridisegna la scena vista dallo specchio solo con la telecamera
+    // in Camera e a meno di 9 m; la sua telecamera vede anche il layer 1, dove sta il riflesso del Berò.
+    const mirrorGlass = new Reflector(new THREE.PlaneGeometry(0.98, 1.58), {
+      textureWidth: 420,
+      textureHeight: 676,
+      color: 0xd4dcdf,
+      multisample: 2,
+    });
     mirrorGlass.position.set(1.5, 1.85, 14.38);
     mirrorGlass.rotation.y = Math.PI;
+    const baseReflCam = mirrorGlass.getReflectionCamera;
+    mirrorGlass.getReflectionCamera = (camera) => {
+      const rc = baseReflCam.call(mirrorGlass, camera);
+      rc.layers.enable(1);
+      return rc;
+    };
+    const mirrorRender = mirrorGlass.onBeforeRender;
+    const camPos = new THREE.Vector3();
+    mirrorGlass.onBeforeRender = function (renderer, scene, camera, ...rest) {
+      camPos.setFromMatrixPosition(camera.matrixWorld);
+      if (camPos.x < -5.6 || camPos.x > 5.6 || camPos.z < 6.4 || camPos.z > 14.6) return;
+      if (camPos.distanceToSquared(this.position) > 81) return;
+      mirrorRender.call(this, renderer, scene, camera, ...rest);
+    };
     this.group.add(mirrorGlass);
+    this._mirrorGlass = mirrorGlass;
+
+    const mirrorInteractable = {
+      stationType: 'mirror',
+      name: 'Specchio del Berò',
+      getPrompt: (gameState, isTouch = false) =>
+        isTouch ? '🪞 Specchio · Pensa fino a un’ora' : '[E] o [Click] 🪞 Guardati allo specchio · Pensa fino a un’ora',
+      interact: () => this.callbacks.onMirror?.(),
+    };
+    for (const mesh of [mirrorGlass, mirrorFrame]) {
+      mesh.userData.interactable = mirrorInteractable;
+      this.interactableMeshes.push(mesh);
+    }
 
     // Parete Ovest (x = -5.5)
     const westWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
