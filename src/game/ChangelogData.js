@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.113.1';
+export const APP_VERSION = '5.114.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.113.1',
+    version: '5.114.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 Karaoke: 11 canzoni nuove',
+    changes: [
+      '🎤 La TV del Karaoke in Cucina ha il testo parola per parola di 10 canzoni nuove: Alto Rischio, Hultron, Il Campione, Il Mistero di Piano di Mòmmio, Le Donne Son Tutte Puttane, PEC del peccato, Posizione da combattente, Ragazze Disoneste, Trenta Gradi e ¡Vamos!.',
+      '💘 Amore e Ottani rifatta parola per parola (prima si accendeva solo la riga intera).',
+      '♪ Qualche parola è coperta dalle note sullo schermo: la canzone suona uguale.',
+    ],
+  },
+  {
+    version: '5.113.1',
     date: '31 Dicembre 2026',
     title: '🎩 Corte dell’Inverno sbloccata',
     changes: [
