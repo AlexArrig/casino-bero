@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.114.1';
+export const APP_VERSION = '5.114.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.114.1',
+    version: '5.114.2',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 Testi del Karaoke ritoccati',
+    changes: [
+      '🎤 Ritoccati i testi sulla TV del Karaoke di Le Donne Son Tutte Puttane, Posizione da combattente, Ragazze Disoneste e ¡Vamos!.',
+    ],
+  },
+  {
+    version: '5.114.1',
     date: '31 Dicembre 2026',
     title: '🎤 Joga Benito al Karaoke',
     changes: [
