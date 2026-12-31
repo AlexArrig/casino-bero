@@ -222,13 +222,14 @@ export function createKaraokeTV({ width = 4 } = {}) {
       [i, k] = locate(rows, (st.time || 0) + (st.offset || 0));
     }
     const sec = Math.floor(st.time || 0);
-    const stateKey = `${mode}|${track?.src || ''}|${st.status}|${i}/${k}|${mode === 'off' || mode === 'locked' ? '' : sec}`;
+    const stateKey = `${mode}|${st.group || ''}|${track?.src || ''}|${st.status}|${i}/${k}|${mode === 'off' || mode === 'locked' ? '' : sec}`;
     if (stateKey === last) return;
     if (!screenReady(map)) return; // ridisegna appena torna in vista
     last = stateKey;
     background();
     const title = track ? `${track.icon || '♪'} ${track.name}` : '';
     header(title);
+    if (st.group) center(st.group, 122, 30, '#f0be4a'); // v5.115.0: Karaoke di gruppo
     if (mode === 'locked') {
       center('📻 Compra la Radio del Berò nel Negozio', H / 2 - 30, 60, '#ffffff');
       center('e canta qui le canzoni della Soundtrack', H / 2 + 50, 40, '#bdb7db');
@@ -242,7 +243,7 @@ export function createKaraokeTV({ width = 4 } = {}) {
       center('Testo del karaoke non ancora disponibile', H / 2 + 50, 38, '#978bab');
       progress(st.time || 0, st.duration || 0);
     } else {
-      if (st.status === 'paused') center('⏸ In pausa', 150, 34, '#56e6d8');
+      if (st.status === 'paused') center('⏸ In pausa', st.group ? 166 : 150, 34, '#56e6d8');
       drawLine(rows[i - 1], 215, 54, '#8f84a6');
       drawLine(rows[i], 360, 92, '#ffffff', k);
       drawLine(rows[i + 1], 505, 58, '#bdb7db');

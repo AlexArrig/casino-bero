@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.114.3';
+export const APP_VERSION = '5.115.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.114.3',
+    version: '5.115.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 Karaoke di gruppo',
+    changes: [
+      '🎤 Nuova scheda Karaoke nella Radio: apri una stanza o unisciti a quella di un amico online. Chi si unisce sente la stessa canzone nello stesso punto, e il testo scorre insieme sulla TV del Karaoke in Cucina.',
+      '🎛️ La musica la comanda chi ha aperto la stanza (canzone, pausa, salti, Extended Cut compreso). Chi ascolta può uscire quando vuole: se cambia canzone esce da solo.',
+      '📺 Sulla TV del Karaoke compare di chi è il karaoke, e sopra la testa degli amici si vede chi sta cantando.',
+    ],
+  },
+  {
+    version: '5.114.3',
     date: '31 Dicembre 2026',
     title: '🛠️ Console pulita',
     changes: [

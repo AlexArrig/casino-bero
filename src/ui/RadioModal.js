@@ -36,6 +36,9 @@ export class RadioModal {
     this._isSeeking = false;
     this._isDraggingVol = false;
     this._extendedOpen = false;
+    this._tab = 'radio'; // v5.115.0: 'radio' | 'karaoke'
+    this._unsubKar = null;
+    this._karSig = '';
     this._unsubRadio = null;
     this._unsubTime = null;
   }
@@ -75,6 +78,16 @@ export class RadioModal {
 
   open() {
     this.isOpen = true;
+    const kar = this.callbacks.getKaraoke?.();
+    if (kar && !this._unsubKar) {
+      this._unsubKar = kar.onChange(() => {
+        if (!this.isOpen || this._isSeeking || this._isDraggingVol) return;
+        const sig = `${kar.mode}|${kar.hostId || ''}|${kar.getOtherRooms().length > 0}`;
+        // sulla scheda Radio si ridisegna solo se cambia la stanza in cui sei (le stanze si aggiornano ogni 4 secondi)
+        if (this._tab === 'karaoke' || sig !== this._karSig) this.render(true);
+        this._karSig = sig;
+      });
+    }
     this.root.classList.remove('hidden');
     this.sound.setRadioUnlocked(Boolean(this.gameState.hasRadio));
     this.render(false);
@@ -223,18 +236,7 @@ export class RadioModal {
       `
       : '';
 
-    this.root.innerHTML = `
-      <div class="modal-sheet radio-sheet">
-        <div class="modal-header">
-          <div>
-            <div class="modal-kicker">Radio Hi-Fi del Berò · Musica di Sottofondo</div>
-            <h2 class="modal-title">📻 Sintonizzatore Radio</h2>
-            <div class="modal-sub">Soundtrack Casinò Berò con Skip/Shuffle e stazioni radio online!</div>
-          </div>
-          <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
-        </div>
-
-        <div class="modal-body">
+    const radioBody = `
           <div class="radio-now-card ${isPlaying ? 'playing' : ''}">
             <div class="radio-now-top">
               <div class="radio-eq ${isPlaying ? 'anim' : ''}" aria-hidden="true">
@@ -357,6 +359,30 @@ export class RadioModal {
                 </details>`
               : ''
           }
+`;
+    const kar = this.callbacks.getKaraoke?.() || null;
+    const tab = kar ? this._tab : 'radio';
+    const tabsHtml = kar
+      ? `<div class="social-tabs radio-tabs">
+          <button type="button" class="social-tab ${tab === 'radio' ? 'active' : ''}" data-tab="radio"><span class="social-tab-icon">📻</span><span>Radio</span></button>
+          <button type="button" class="social-tab ${tab === 'karaoke' ? 'active' : ''}" data-tab="karaoke"><span class="social-tab-icon">🎤</span><span>Karaoke</span>${kar.getOtherRooms().length > 0 && kar.mode === 'off' ? '<span class="social-tab-dot"></span>' : ''}</button>
+        </div>`
+      : '';
+
+    this.root.innerHTML = `
+      <div class="modal-sheet radio-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">Radio Hi-Fi del Berò · Musica di Sottofondo</div>
+            <h2 class="modal-title">📻 Sintonizzatore Radio</h2>
+            <div class="modal-sub">Soundtrack Casinò Berò con Skip/Shuffle e stazioni radio online!</div>
+          </div>
+          <button type="button" class="modal-close" data-action="close" aria-label="Chiudi">✕</button>
+        </div>
+        ${tabsHtml}
+
+        <div class="modal-body">
+          ${tab === 'karaoke' ? this._karaokeHtml(kar) : `${this._guestBanner(kar)}${radioBody}`}
         </div>
       </div>
     `;
@@ -369,8 +395,99 @@ export class RadioModal {
     }
   }
 
+  _guestBanner(kar) {
+    if (kar?.mode !== 'guest') return '';
+    const room = kar.getMyRoom();
+    return `<div class="kar-banner">🎧 Sei nel Karaoke di <strong>${escapeHtml(room?.hostName || '…')}</strong>: se cambi canzone esci dalla stanza.</div>`;
+  }
+
+  _roomSong(room) {
+    if (!room?.track) return '📡 Radio online o nessuna canzone: niente testo da cantare';
+    return `${room.icon || '♪'} ${escapeHtml(room.name || 'Canzone')} · ${room.paused ? '⏸ In pausa' : '▶ In onda'}`;
+  }
+
+  _listenersText(room, empty) {
+    const list = Array.isArray(room?.listeners) ? room.listeners : [];
+    if (list.length === 0) return empty;
+    return `👥 ${list.length === 1 ? '1 persona' : `${list.length} persone`}: ${list.map((n) => escapeHtml(n)).join(', ')}`;
+  }
+
+  /** v5.115.0: scheda del Karaoke di gruppo (stanze aperte, crea, unisciti). */
+  _karaokeHtml(kar) {
+    const online = kar.isOnline();
+    const mine = kar.getMyRoom();
+    const others = kar.getOtherRooms();
+    let top;
+    if (!online) {
+      top = `<div class="kar-card off">
+        <div class="kar-card-title">🔌 Casa non collegata</div>
+        <div class="kar-card-text">Il Karaoke di gruppo vuole la Casa online. Se sei in Modalità Solo, cambiala dal Telefono → ⚙️ Impostazioni → Multiplayer.</div>
+      </div>`;
+    } else if (kar.mode === 'host') {
+      top = `<div class="kar-card live">
+        <div class="kar-card-title">🎤 La tua stanza è aperta</div>
+        <div class="kar-card-song">${this._roomSong(mine || { track: 'x', name: '…', paused: true })}</div>
+        <div class="kar-card-text">${this._listenersText(mine, 'Ancora nessuno con te: chi è online vede la stanza nella sua Radio.')}</div>
+        <div class="kar-card-hint">Scegli e comanda le canzoni dalla scheda 📻 Radio: chi è con te le sente nello stesso punto e il testo scorre sulla TV del Karaoke in Cucina.</div>
+        <button type="button" class="btn-secondary kar-btn" data-action="kar-stop">⏹ Chiudi la stanza</button>
+      </div>`;
+    } else if (kar.mode === 'guest') {
+      top = `<div class="kar-card live">
+        <div class="kar-card-title">🎧 Sei nel Karaoke di ${escapeHtml(mine?.hostName || '…')}</div>
+        <div class="kar-card-song">${this._roomSong(mine)}</div>
+        <div class="kar-card-text">${this._listenersText(mine, 'Ci sei solo tu.')}</div>
+        <div class="kar-card-hint">La musica la comanda chi ha aperto la stanza: il testo scorre sulla TV del Karaoke in Cucina, nello stesso punto per tutti.</div>
+        <button type="button" class="btn-secondary kar-btn" data-action="kar-leave">🚪 Esci dal karaoke</button>
+      </div>`;
+    } else {
+      top = `<div class="kar-card">
+        <div class="kar-card-title">🎤 Karaoke di gruppo</div>
+        <div class="kar-card-text">Apri una stanza: chi si unisce sente la tua canzone nello stesso punto e canta con te davanti alla TV del Karaoke in Cucina.</div>
+        <button type="button" class="btn-primary kar-btn" data-action="kar-host">🎤 Crea stanza</button>
+      </div>`;
+    }
+    const rows = others
+      .map((r) => {
+        const here = kar.mode === 'guest' && kar.hostId === r.hostId;
+        return `<div class="kar-room ${here ? 'here' : ''}">
+          <div class="kar-room-info">
+            <strong>🎤 ${escapeHtml(r.hostName)}</strong>
+            <small>${this._roomSong(r)}</small>
+            <small>${this._listenersText(r, 'Nessuno nella stanza')}</small>
+          </div>
+          ${here ? '<span class="radio-pill live">Sei qui</span>' : `<button type="button" class="btn-primary kar-join" data-action="kar-join" data-id="${escapeHtml(r.hostId)}" ${online ? '' : 'disabled'}>Unisciti</button>`}
+        </div>`;
+      })
+      .join('');
+    return `${top}
+      <div class="shop-section-title">🎶 Stanze aperte (${others.length})</div>
+      <div class="radio-list">${rows || '<div class="kar-empty">Nessuno sta facendo karaoke adesso: apri tu la stanza!</div>'}</div>`;
+  }
+
   _bindEvents() {
     this.root.querySelector('[data-action="close"]')?.addEventListener('click', () => this.close());
+
+    this.root.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.sound.playClick();
+        this._tab = btn.dataset.tab === 'karaoke' ? 'karaoke' : 'radio';
+        this.render(false);
+      });
+    });
+
+    const kar = this.callbacks.getKaraoke?.();
+    const karDo = (fn) => {
+      this.sound.playClick();
+      const res = fn();
+      if (res && res.ok === false && res.error) this.gameState.notify(res.error, 'info');
+      this.render(true);
+    };
+    this.root.querySelector('[data-action="kar-host"]')?.addEventListener('click', () => karDo(() => kar?.startHosting()));
+    this.root.querySelector('[data-action="kar-stop"]')?.addEventListener('click', () => karDo(() => kar?.stopHosting()));
+    this.root.querySelector('[data-action="kar-leave"]')?.addEventListener('click', () => karDo(() => kar?.leave('')));
+    this.root.querySelectorAll('[data-action="kar-join"]').forEach((btn) => {
+      btn.addEventListener('click', () => karDo(() => kar?.join(btn.dataset.id)));
+    });
 
     this.root.querySelector('[data-action="buy-radio"]')?.addEventListener('click', () => {
       const res = this.gameState.buyRadio();
@@ -534,6 +651,8 @@ export class RadioModal {
   }
 
   dispose() {
+    this._unsubKar?.();
+    this._unsubKar = null;
     if (this._unsubRadio) {
       this._unsubRadio();
       this._unsubRadio = null;

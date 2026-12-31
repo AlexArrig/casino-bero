@@ -192,6 +192,18 @@ export class LobbyClient {
       this._emit('playersChange', { players: this.remotePlayers, count: this.getOnlineCount() });
       this._emit('connectionChange', { connected: true, count: this.getOnlineCount() });
       this._emit('chatHistory', Array.isArray(msg.chat) ? msg.chat.filter(isChatMessage) : []);
+      this._emit('karaoke', { rooms: Array.isArray(msg.karaoke) ? msg.karaoke : [], welcome: true });
+      return;
+    }
+
+    // v5.115.0: Karaoke di gruppo (stanze aperte) e orologio del server per tenerle allineate
+    if (msg.type === 'karaoke') {
+      this._emit('karaoke', { rooms: Array.isArray(msg.rooms) ? msg.rooms : [], welcome: false });
+      return;
+    }
+
+    if (msg.type === 'ktime') {
+      this._emit('ktime', { c: Number(msg.c) || 0, t: Number(msg.t) || 0 });
       return;
     }
 
@@ -364,6 +376,17 @@ export class LobbyClient {
     if (!hostId || !this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
     try {
       this._ws.send(JSON.stringify({ type: 'bank_hand', hostId, text: String(text || '').slice(0, 60) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** v5.115.0: messaggi del Karaoke di gruppo (karaoke_host, karaoke_stop, karaoke_join, karaoke_leave, ktime). */
+  sendKaraoke(payload) {
+    if (!payload?.type || !this.enabled || !this._ws || this._ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this._ws.send(JSON.stringify(payload));
       return true;
     } catch {
       return false;

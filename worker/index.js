@@ -377,6 +377,27 @@ const CHAT_MIN_GAP_MS = 1200;
 // Galleria dei Ritratti (v5.49.0): l'ultimo stato di chi esce, per la Sala del Trono.
 const BANK_HAND_GAP_MS = 3000;
 const COURT_VISIT_GAP_MS = 30000; // v5.99.0: visita alla Corte del Re
+// v5.115.0: Karaoke di gruppo. Chi apre la stanza manda brano e secondo, gli altri suonano lo stesso MP3.
+const KARAOKE_HOST_GAP_MS = 150;
+const KARAOKE_JOIN_GAP_MS = 300;
+const KARAOKE_TIME_GAP_MS = 150;
+
+function sanitizeKaraokeRoom(data, now) {
+  const track = String(data.track || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+  const src = String(data.src || '');
+  const okSrc = /^\.?\/audio\/[a-z0-9_.\-/]{1,110}(\?v=\d{1,4})?$/i.test(src) && !src.includes('..');
+  const at = Number(data.at);
+  return {
+    track,
+    src: okSrc ? src : '',
+    name: sanitizeShortText(data.name || '', 40),
+    icon: sanitizeShortText(data.icon || '', 4),
+    pos: Math.round(clampNum(data.pos, 0, 7200, 0) * 1000) / 1000,
+    // il tempo del server stimato da chi suona (più preciso dell'arrivo del messaggio), se plausibile
+    at: Number.isFinite(at) && Math.abs(at - now) < 5000 ? Math.round(at) : now,
+    paused: Boolean(data.paused) || !track || !okSrc,
+  };
+}
 const CHAT_BURST = { count: 5, windowMs: 15000 };
 // Insulti razziali e discriminatori: coperti con asterischi.
 const CHAT_BLOCKLIST = ['negro', 'negri', 'frocio', 'froci', 'ricchione', 'nigger', 'nigga', 'faggot', 'zingaro di merda', 'terrone di merda'];
@@ -444,6 +465,65 @@ export class LobbyRoom extends DurableObject {
       court: Boolean(att.isCapo && att.court),
       hover: Boolean(att.hover),
     };
+  }
+
+  _karaokeRooms(excludeWs = null) {
+    const socks = this.ctx.getWebSockets().filter((s) => s !== excludeWs);
+    const atts = socks.map((s) => this._getAttachment(s)).filter(Boolean);
+    const rooms = [];
+    for (const a of atts) {
+      if (!a.karaoke) continue;
+      const listeners = atts.filter((g) => g.karaokeIn === a.id && g.id !== a.id).map((g) => g.username);
+      rooms.push({ hostId: a.id, hostName: a.username, guest: Boolean(a.guest), ...a.karaoke, listeners: listeners.slice(0, 20) });
+    }
+    return rooms;
+  }
+
+  _broadcastKaraoke(excludeWs = null) {
+    this._broadcast({ type: 'karaoke', rooms: this._karaokeRooms(excludeWs), t: Date.now() }, excludeWs);
+  }
+
+  _handleKaraoke(ws, att, data) {
+    const now = Date.now();
+    if (data.type === 'ktime') {
+      if (now - (att.lastKtime || 0) < KARAOKE_TIME_GAP_MS) return true;
+      att.lastKtime = now;
+      this._setAttachment(ws, att);
+      try {
+        ws.send(JSON.stringify({ type: 'ktime', c: Number(data.c) || 0, t: now }));
+      } catch {
+        // ignora
+      }
+      return true;
+    }
+    if (data.type === 'karaoke_host') {
+      if (now - (att.lastKaraokeHost || 0) < KARAOKE_HOST_GAP_MS) return true;
+      att.lastKaraokeHost = now;
+      att.karaoke = sanitizeKaraokeRoom(data, now);
+      att.karaokeIn = null;
+      this._setAttachment(ws, att);
+      this._broadcastKaraoke();
+      return true;
+    }
+    if (data.type === 'karaoke_stop' || data.type === 'karaoke_join' || data.type === 'karaoke_leave') {
+      if (now - (att.lastKaraokeJoin || 0) < KARAOKE_JOIN_GAP_MS) return true;
+      att.lastKaraokeJoin = now;
+      if (data.type === 'karaoke_stop') {
+        att.karaoke = null;
+      } else if (data.type === 'karaoke_leave') {
+        att.karaokeIn = null;
+      } else {
+        const hostId = sanitizeShortText(data.hostId || '', 64);
+        const host = this.ctx.getWebSockets().map((s) => this._getAttachment(s)).find((h) => h?.id === hostId && h.karaoke);
+        if (!host || hostId === att.id) return true;
+        att.karaoke = null;
+        att.karaokeIn = hostId;
+      }
+      this._setAttachment(ws, att);
+      this._broadcastKaraoke();
+      return true;
+    }
+    return false;
   }
 
   async _chatHistory() {
@@ -523,6 +603,7 @@ export class LobbyRoom extends DurableObject {
         }
         if (att.id) {
           this._broadcast({ type: 'leave', id: att.id }, sock);
+          if (att.karaoke || att.karaokeIn) this._broadcastKaraoke(sock);
         }
       }
     }
@@ -564,6 +645,7 @@ export class LobbyRoom extends DurableObject {
           // ignora
         }
         this._broadcast({ type: 'leave', id: playerId }, sock);
+        if (existing.karaoke || existing.karaokeIn) this._broadcastKaraoke(sock);
       }
     }
 
@@ -616,6 +698,8 @@ export class LobbyRoom extends DurableObject {
           username,
           players: existingPlayers,
           chat: await this._chatHistory(),
+          karaoke: this._karaokeRooms(),
+          t: Date.now(),
         })
       );
     } catch {
@@ -656,6 +740,8 @@ export class LobbyRoom extends DurableObject {
       await this._handleChat(ws, att, data);
       return;
     }
+
+    if (this._handleKaraoke(ws, att, data)) return;
 
     if (data.type === 'wave') {
       const targetId = sanitizeShortText(data.targetId || '', 64);
@@ -806,6 +892,7 @@ export class LobbyRoom extends DurableObject {
     }
     if (att?.id) {
       this._broadcast({ type: 'leave', id: att.id }, ws);
+      if (att.karaoke || att.karaokeIn) this._broadcastKaraoke(ws);
     }
   }
 
@@ -818,6 +905,7 @@ export class LobbyRoom extends DurableObject {
     }
     if (att?.id) {
       this._broadcast({ type: 'leave', id: att.id }, ws);
+      if (att.karaoke || att.karaokeIn) this._broadcastKaraoke(ws);
     }
   }
 }

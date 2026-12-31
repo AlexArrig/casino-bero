@@ -353,6 +353,13 @@ export class SoundManager {
     this._radioSrcLoaded = '';
     this._radioLoadSeq = 0;
     this._pendingSeek = null;
+    // v5.115.0: Karaoke di gruppo. Con _syncLock il brano lo decide chi ha aperto la stanza (KaraokeSync):
+    // niente autoplay a fine brano né loop, e un comando dell'utente chiama onUserRadioAction (= esce dalla stanza).
+    this._syncLock = false;
+    this._syncApplying = false;
+    this._syncSrc = null;
+    this.onUserRadioAction = null;
+    this.karaokeGroupLabel = '';
     this._trackBlobCache = new Map();
     this._trackBlobPending = new Map(); // v5.108.1: un solo download per canzone alla volta
     this._radioLoadingSrc = ''; // v5.108.1: brano che si sta scaricando (i clic non lo fanno ripartire)
@@ -455,6 +462,7 @@ export class SoundManager {
       track: isTrack ? { id: station.id, name: station.name, icon: station.icon, src: this._radioSrcLoaded } : null,
       time: isTrack && Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
       duration: isTrack && Number.isFinite(audio.duration) ? audio.duration : 0,
+      group: this.karaokeGroupLabel || '',
     };
   }
 
@@ -573,6 +581,7 @@ export class SoundManager {
     });
     audio.addEventListener('ended', () => {
       if (!this._isExternalRadioActive()) return;
+      if (this._syncLock) return; // karaoke di gruppo: la canzone dopo la sceglie chi ha la stanza
       if (this.radioRepeatMode === 'one') {
         audio.currentTime = 0;
         audio.play().catch(() => {});
@@ -695,6 +704,7 @@ export class SoundManager {
 
   _resolveStationSrc(st) {
     if (!st) return '';
+    if (this._syncSrc && this._syncSrc.id === st.id) return this._syncSrc.src; // stesso file di chi ha la stanza
     if (st.extendedSrc && this.extendedRadioTracks.has(st.id)) return st.extendedSrc;
     return st.src || '';
   }
@@ -709,7 +719,7 @@ export class SoundManager {
     const effectiveId = this._getEffectiveStationId();
     const st = getRadioStationById(effectiveId);
     const targetSrc = this._resolveStationSrc(st);
-    const shouldLoop = st?.type === 'track' && this.radioRepeatMode === 'one';
+    const shouldLoop = st?.type === 'track' && this.radioRepeatMode === 'one' && !this._syncLock;
 
     if (!targetSrc) return;
 
@@ -801,6 +811,7 @@ export class SoundManager {
   }
 
   selectRadioStation(stationId, { pushHistory = true, force = false } = {}) {
+    this._userRadioAction();
     if (!force && !this.radioUnlocked && stationId !== DEFAULT_RADIO_STATION_ID) {
       return { ok: false, error: 'Compra prima la Radio Hi-Fi del Berò in Negozio!' };
     }
@@ -856,6 +867,7 @@ export class SoundManager {
   }
 
   replayRadioTrack() {
+    this._userRadioAction();
     if (!this.radioUnlocked) return { ok: false };
     const effectiveId = this._getEffectiveStationId();
     if (this.muted) {
@@ -932,6 +944,7 @@ export class SoundManager {
   }
 
   nextRadioTrack(fromAutoEnd = false) {
+    if (!fromAutoEnd) this._userRadioAction();
     if (!this.radioUnlocked) return { ok: false };
     const list = this._getCurrentCycleList(fromAutoEnd);
     if (list.length === 0) return { ok: false };
@@ -965,6 +978,7 @@ export class SoundManager {
   }
 
   prevRadioTrack() {
+    this._userRadioAction();
     if (!this.radioUnlocked) return { ok: false };
     const curId = this._getEffectiveStationId();
     const st = getRadioStationById(curId);
@@ -1043,6 +1057,7 @@ export class SoundManager {
   }
 
   seekRadioTrack(seconds) {
+    this._userRadioAction();
     const req = Math.max(0, Number(seconds) || 0);
     if (!this._radioAudio) {
       this._pendingSeek = req;
@@ -1061,6 +1076,57 @@ export class SoundManager {
       // ignore
     }
     this._emitRadioTime();
+  }
+
+  _userRadioAction() {
+    if (this._syncLock && !this._syncApplying) this.onUserRadioAction?.();
+  }
+
+  /** v5.115.0: entra o esce dal karaoke di un altro giocatore. */
+  setKaraokeLock(on) {
+    this._syncLock = Boolean(on);
+    if (!this._syncLock) {
+      this._syncSrc = null;
+      this.karaokeGroupLabel = '';
+    }
+    if (this._radioAudio) {
+      this._radioAudio.playbackRate = 1;
+      if (this._syncLock) this._radioAudio.loop = false;
+    }
+  }
+
+  /** Brano di chi ha la stanza (stesso file, anche Extended Cut) dal secondo time. */
+  playSyncedTrack(stationId, src, time) {
+    this._syncApplying = true;
+    try {
+      const wasLoaded = this._radioSrcLoaded === src && Boolean(this._radioAudio?.src);
+      this._syncSrc = { id: stationId, src };
+      const res = this.selectRadioStation(stationId, { pushHistory: false });
+      if (res?.ok !== false && !wasLoaded) this._pendingSeek = Math.max(0, time);
+      return res;
+    } finally {
+      this._syncApplying = false;
+    }
+  }
+
+  /** Lettore e file caricato, per correggere lo scarto. null se il brano non è pronto. */
+  getSyncAudio() {
+    const audio = this._radioAudio;
+    if (!audio || !this._radioSrcLoaded || this._radioLoadingSrc) return null;
+    return { audio, src: this._radioSrcLoaded, ready: audio.readyState >= 2 && Number.isFinite(audio.duration) };
+  }
+
+  /** Pausa e ripresa decise da chi ha la stanza (non toccano la preferenza Musica accesa/spenta). */
+  setSyncPaused(paused) {
+    const audio = this._radioAudio;
+    if (!audio) return;
+    if (paused) {
+      if (!audio.paused) audio.pause();
+      return;
+    }
+    if (audio.paused && !this.muted && this.musicEnabled && !this._shouldPauseForHidden()) {
+      audio.play().catch(() => {});
+    }
   }
 
   setOthersVolume(vol) {

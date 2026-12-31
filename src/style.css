@@ -8889,3 +8889,22 @@ svg.gta-arrow {
 .think-time.bed { border-color: rgba(180, 150, 255, 0.5); }
 .think-time.stop { border-color: rgba(255, 200, 90, 0.6); }
 .think-note { font-size: 0.86em; opacity: 0.78; text-align: center; margin: 0 0 12px; }
+
+/* v5.115.0: Karaoke di gruppo nella Radio */
+.radio-tabs { grid-template-columns: repeat(2, 1fr); padding: 0 16px 8px; }
+.kar-card { padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; background: linear-gradient(145deg, rgba(42, 18, 72, 0.96), rgba(6, 12, 33, 0.96)); border: 1.5px solid rgba(86, 230, 216, 0.35); display: flex; flex-direction: column; gap: 6px; }
+.kar-card.live { border-color: rgba(240, 190, 74, 0.75); box-shadow: 0 0 22px rgba(240, 190, 74, 0.16); }
+.kar-card.off { border-color: rgba(255, 255, 255, 0.18); }
+.kar-card-title { font-weight: 800; font-size: 1.02rem; color: #56e6d8; }
+.kar-card.live .kar-card-title { color: #f0be4a; }
+.kar-card-song { font-weight: 700; }
+.kar-card-text { font-size: 0.88rem; opacity: 0.9; }
+.kar-card-hint { font-size: 0.78rem; opacity: 0.7; }
+.kar-btn { align-self: flex-start; margin-top: 4px; }
+.kar-room { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+.kar-room.here { border-color: rgba(46, 213, 115, 0.7); background: rgba(46, 213, 115, 0.08); }
+.kar-room-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kar-room-info small { opacity: 0.75; font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kar-join { flex: 0 0 auto; padding: 8px 14px; }
+.kar-empty { padding: 14px; border-radius: 12px; text-align: center; opacity: 0.7; border: 1px dashed rgba(255, 255, 255, 0.18); }
+.kar-banner { padding: 9px 12px; border-radius: 12px; margin-bottom: 12px; background: rgba(240, 190, 74, 0.12); border: 1px solid rgba(240, 190, 74, 0.45); font-size: 0.86rem; }

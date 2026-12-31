@@ -11,6 +11,7 @@ import { DisplayManager } from './core/DisplayManager.js';
 import { VersionWatcher } from './core/VersionWatcher.js';
 import { GamepadController } from './core/GamepadController.js';
 import { LobbyClient } from './core/LobbyClient.js';
+import { KaraokeSync } from './core/KaraokeSync.js';
 import { registerCustomDishes } from './game/DailyMenuSystem.js';
 import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
@@ -945,6 +946,7 @@ async function bootstrap() {
   player.onDoubleJump = () => sound.playClick();
 
   let lobbyClient = null;
+  let karaokeSync = null; // v5.115.0: Karaoke di gruppo
   let chatPanel = null;
   const refreshChatAvailability = () =>
     chatPanel?.setEnabled(settingsManager.settings.multiplayerMode !== 'off' && Boolean(lobbyClient?.isConnected()));
@@ -1633,6 +1635,7 @@ async function bootstrap() {
       isMobile: isMobileUi,
       onClose: () => resumeExploration(),
       onOpenShop: () => openStation('shop'),
+      getKaraoke: () => karaokeSync,
     });
       m.init();
       return m;
@@ -1924,6 +1927,10 @@ async function bootstrap() {
 
   // Shared Hub Multiplayer (Fase 1): stanza condivisa in tempo reale via Durable Object WebSocket
   lobbyClient = new LobbyClient(cloudSync);
+  karaokeSync = new KaraokeSync(lobbyClient, sound, {
+    notify: (text, kind) => gameState.notify(text, kind),
+    canUse: () => Boolean(gameState.hasRadio),
+  });
   // Corte aperta (v5.49.0): il primo Re online con la Corte aperta fa entrare gli altri come ospiti.
   const refreshCourtHost = () => {
     let host = null;
@@ -2118,6 +2125,7 @@ async function bootstrap() {
     if (daySummaryModal.isOpen) return '🌙 Va a Dormire';
     if (progressionModal.isOpen) return '🏆 Carriera & Trofei';
     if (lifestyleModal.isOpen) return '🐙 PolpoCoin & Spese';
+    if (karaokeSync?.activityLabel()) return karaokeSync.activityLabel();
     if (radioModal.isOpen) return '📻 Alla Radio';
     if (wardrobeModal.isOpen) return '👔 All’Armadio';
     if (socialModal.isOpen) return '🏅 Classifica';
