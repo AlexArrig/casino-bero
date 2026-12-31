@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.114.2';
+export const APP_VERSION = '5.114.3';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.114.2',
+    version: '5.114.3',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🛠️ Console pulita',
+    changes: [
+      '🛠️ Tolti due avvisi di Three.js all’avvio: gli amici a volte nascevano con le scarpe senza colore (ora barba, occhiali, cappellino e scarpe si scelgono sempre bene) e le ombre usavano un tipo che Three.js non ha più (stesso aspetto di prima).',
+    ],
+  },
+  {
+    version: '5.114.2',
     date: '31 Dicembre 2026',
     title: '🎤 Testi del Karaoke ritoccati',
     changes: [

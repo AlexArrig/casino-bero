@@ -111,7 +111,7 @@ export class Engine {
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap; // v5.114.3: PCFSoftShadowMap non c’è più in Three (ricadeva già qui, con un avviso)
     // v5.92.0: le ombre si ricalcolano un fotogramma sì e uno no (la casa è quasi tutta ferma)
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;

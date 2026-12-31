@@ -38,10 +38,10 @@ export function buildFriend(look = {}, seed = '') {
   const skin = look.skin ?? [0xf1c7a0, 0xe8b48c, 0xd9a27a, 0xf5d2b3][h % 4];
   const hair = look.hair ?? 0x3f2a1d;
   const longHair = Boolean(look.longHair);
-  const beard = look.beard ?? (!longHair && (h >> 3) % 3 === 0);
-  const glasses = look.glasses ?? (h >> 5) % 4 === 0;
-  const cap = look.cap ?? (!longHair && (h >> 7) % 6 === 0);
-  const shoes = look.shoes ?? [0x111827, 0xf8fafc, 0x7c2d12, 0x1e3a8a][(h >> 9) % 4];
+  const beard = look.beard ?? (!longHair && (h >>> 3) % 3 === 0);
+  const glasses = look.glasses ?? (h >>> 5) % 4 === 0;
+  const cap = look.cap ?? (!longHair && (h >>> 7) % 6 === 0);
+  const shoes = look.shoes ?? [0x111827, 0xf8fafc, 0x7c2d12, 0x1e3a8a][(h >>> 9) % 4];
 
   const shirtM = M(shirt, { roughness: 0.8 });
   const shirtDarkM = M(shade(shirt, 0.72), { roughness: 0.8 });
