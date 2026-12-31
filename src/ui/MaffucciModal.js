@@ -464,7 +464,7 @@ export class MaffucciModal {
          <button type="button" class="btn-secondary" data-action="open-deck">🃏 Mazzo delle Scuse (${st.excuseCount})</button>
        </div>` : ''}
        ${reached >= 4 ? `<div class="morning-subcard"><strong>${gs.isCapoCourtOpen() ? '👑 La Corte è aperta' : '🚪 La Corte è chiusa'}</strong><small>${gs.isCapoCourtOpen() ? 'Gli amici online entrano nell’Ala Reale come ospiti: si fanno la foto sul trono e giocano al tuo Banco del Re (a te va la commissione).' : 'Aprila e gli amici online potranno entrare nell’Ala Reale come ospiti.'}</small>
-         <button type="button" class="${gs.isCapoCourtOpen() ? 'btn-secondary' : 'btn-primary'}" data-action="capo-court" style="margin-top:6px">${gs.isCapoCourtOpen() ? '🚪 Chiudi la Corte' : '👑 Apri la Corte'}</button></div>` : ''}
+         ${gs.isCapoCourtForced?.() ? '<small style="display:block;margin-top:6px">👑 Epoca del Re: la Corte resta aperta tutti i giorni e ogni giorno conta per i capitoli.</small>' : `<button type="button" class="${gs.isCapoCourtOpen() ? 'btn-secondary' : 'btn-primary'}" data-action="capo-court" style="margin-top:6px">${gs.isCapoCourtOpen() ? '🚪 Chiudi la Corte' : '👑 Apri la Corte'}</button>`}</div>` : ''}
        ${privBox}
        ${historyBox}
        <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`

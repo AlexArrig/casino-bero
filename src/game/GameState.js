@@ -4695,7 +4695,8 @@ export class GameState {
     c.weekProd += prod;
     this._capoStat('production', prod);
     // Corte aperta (v5.52.0): ogni giorno che resta aperta conta, non solo quando la apri.
-    if (c.courtOpen && !t.court) {
+    // v5.113.1: conta anche la Corte sempre aperta dell'Epoca del Re (prima restava a 0 e il capitolo si bloccava)
+    if (this.isCapoCourtOpen() && !t.court) {
       t.court = true;
       this._capoStat('court');
     }
@@ -5370,8 +5371,18 @@ export class GameState {
     return this.isCapoActive() && (Boolean(this.capo.courtOpen) || Boolean(this._epochRule('king')));
   }
 
+  /** Epoca del Re: la Corte è aperta per regola e non si chiude (v5.113.1). */
+  isCapoCourtForced() {
+    return this.isCapoActive() && Boolean(this._epochRule('king'));
+  }
+
   setCapoCourt(open) {
     if (!this.isCapoActive()) return { ok: false };
+    if (this.isCapoCourtForced()) {
+      this.capo.courtOpen = true;
+      this.trackCapo('court');
+      return { ok: true, open: true, forced: true };
+    }
     this.capo.courtOpen = Boolean(open);
     if (this.capo.courtOpen) this.trackCapo('court');
     this._saveLocal();

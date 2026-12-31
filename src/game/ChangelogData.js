@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.113.0';
+export const APP_VERSION = '5.113.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.113.0',
+    version: '5.113.1',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎩 Corte dell’Inverno sbloccata',
+    changes: [
+      '🎩 Capo della Serra, Inverno cap. 3 “La Corte Aperta”: con l’Epoca del Re la Corte è sempre aperta, ma i giorni non contavano e la missione restava bloccata. Ora ogni giorno con la Corte aperta conta.',
+      '👑 Nell’app Serra, durante l’Epoca del Re, al posto del pulsante “Chiudi la Corte” (che non faceva niente) c’è la spiegazione: la Corte resta aperta tutti i giorni.',
+    ],
+  },
+  {
+    version: '5.113.0',
     date: '31 Dicembre 2026',
     title: '🎤 La Friggitora al Karaoke',
     changes: [

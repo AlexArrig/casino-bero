@@ -41,6 +41,14 @@ Una soluzione unica per 3, 4 e 5: **accorciare l’incidente quando una missione
 - **Vacanze da Sogno:** chiuse in malattia, infortunio e incidente, ma le Gite in giornata si possono fare e contano per Vacanze/Gite e per la Prova del Mare.
 - **Liberi durante il riposo:** cose sotto le coperte, PC, TV, Radio, giochi, piatti, Juve, Schedina, PolpoCoin, carte, amici, bollette, benzina alla famiglia, viaggio al Maffucci e Consiglio, giorni in serra (contano anche quelli di riposo).
 
+## ⚠️ Regola dell’Epoca che spegne un requisito (v5.113.1)
+
+| # | Dove | Requisito | Condizione | Correzione | Stato |
+|---|---|---|---|---|---|
+| 11 | Capo della Serra, Inverno cap3 “La Corte Aperta” (ogni Mandato), con l’Epoca del Re (grado X, e dal XI quando torna la regola `king`) | Apri la Corte in 2 giorni diversi | Con l’Epoca del Re la Corte è sempre aperta (`isCapoCourtOpen`), ma il conteggio guardava solo `capo.courtOpen`: il pulsante diceva “Chiudi la Corte” e cliccarlo non cambiava niente, il requisito restava a 0. | `_capoCloseDay` conta con `isCapoCourtOpen()`; `isCapoCourtForced()`: `setCapoCourt` conta subito il giorno e l’app Serra mostra la riga dell’Epoca al posto del pulsante. | ✔️ Fatto |
+
+**Perché l’analisi non l’aveva visto:** le regole delle Epoche erano controllate solo come “aiuti” o malus; non era stato controllato che una regola che forza uno stato (Corte aperta) passasse anche dai contatori dei capitoli.
+
 ## 🟡 A fortuna e non forzate (non bloccano, ma rallentano)
 
 | # | Dove | Requisito | Ora | Proposta | Stato |
