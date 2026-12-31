@@ -21,9 +21,9 @@ function prestigeAt(stars) {
   };
 }
 
-/** Contatore su tutta l'Ascensione. weekly = quantità fissa (eventi settimanali). */
-function asc(key, label, base, { weekly = false } = {}) {
-  const target = (gs) => (weekly ? base : Math.ceil(base * storyScale(gs.ascensionLevel || 0)));
+/** Contatore su tutta l'Ascensione. weekly = quantità fissa (eventi settimanali); maxScale = tetto alla crescita col grado (v5.102.0). */
+function asc(key, label, base, { weekly = false, maxScale = Infinity } = {}) {
+  const target = (gs) => (weekly ? base : Math.ceil(base * Math.min(maxScale, storyScale(gs.ascensionLevel || 0))));
   return {
     key: `asc_${key}`,
     label: (gs) => label.replace('{n}', fmt(target(gs))),
@@ -77,7 +77,7 @@ export const PATRON_TRIALS = [
     perk: 'Le vincite sui piatti della Friggitora pagano ×1,25.',
     reqs: [
       prestigeAt(2),
-      asc('mealWin', 'Indovina {n} piatti in questa Ascensione (di fila valgono di più)', 24),
+      asc('mealWin', 'Indovina {n} piatti in questa Ascensione (di fila valgono di più)', 24, { maxScale: 1.5 }),
       asc('triplete', 'Fai il Triplete {n} volte in questa Ascensione', 2, { weekly: true }),
     ],
   },
@@ -151,35 +151,35 @@ export const ROTATING_TRIALS = [
     icon: '🃏',
     name: 'La Prova delle Carte',
     story: 'Nell’album del Patron mancano ancora delle pagine.',
-    reqs: () => [asc('pack', 'Apri {n} bustine o Box di Carte del Berò', 5)],
+    reqs: () => [asc('pack', 'Apri {n} bustine o Box di Carte del Berò', 8)],
   },
   {
     id: 'rot_quiz',
     icon: '📺',
     name: 'La Prova del Quiz',
     story: 'Il giovedì sera la Versilia guarda la TV: fatti vedere preparato.',
-    reqs: () => [asc('tvQuiz', 'Partecipa a {n} quiz della sera', 2, { weekly: true }), asc('quizCorrect', 'Rispondi giusto a {n} domande nei quiz', 8)],
+    reqs: () => [asc('tvQuiz', 'Partecipa a {n} quiz della sera', 2, { weekly: true }), asc('quizCorrect', 'Rispondi giusto a {n} domande nei quiz', 8, { weekly: true })],
   },
   {
     id: 'rot_schedina',
     icon: '⚽',
     name: 'La Prova della Schedina',
     story: 'Al bar si parla solo di calcio: serve una Schedina vincente da appendere.',
-    reqs: () => [asc('schedina', 'Gioca {n} Schedine del weekend', 3, { weekly: true }), asc('tg', 'Guarda il TG della Versilia {n} volte', 3)],
+    reqs: () => [asc('schedina', 'Gioca {n} Schedine del weekend', 2, { weekly: true }), asc('tg', 'Guarda il TG della Versilia {n} volte', 3)],
   },
   {
     id: 'rot_juve',
     icon: '⚫',
     name: 'La Prova della Curva',
     story: 'La Curva ti riconosce solo se ci sei quando la Juve vince.',
-    reqs: () => [asc('juve', 'Guarda {n} partite della Juventus', 3, { weekly: true }), asc('juveWin', 'Guarda {n} vittorie della Juventus', 1, { weekly: true })],
+    reqs: () => [asc('juve', 'Guarda {n} partite della Juventus', 2, { weekly: true }), asc('juveWin', 'Guarda {n} vittorie della Juventus', 1, { weekly: true })],
   },
   {
     id: 'rot_gaming',
     icon: '🚀',
     name: 'La Prova del Ranked',
     story: 'Al PC del Berò si gioca sul serio: Rocket League e raid di WoW.',
-    reqs: () => [asc('rl', 'Gioca {n} partite di Rocket League al PC', 6), asc('wow', 'Fai {n} raid di World of Warcraft', 2)],
+    reqs: () => [asc('rl', 'Gioca {n} partite di Rocket League al PC', 6), asc('wow', 'Fai {n} raid di World of Warcraft', 2, { weekly: true })],
   },
   {
     id: 'rot_ranks',
@@ -200,7 +200,7 @@ export const ROTATING_TRIALS = [
     icon: '🎡',
     name: 'La Prova del Crazy Time',
     story: 'La ruota gira per tutti, ma solo il Patron la sfrutta fino in fondo.',
-    reqs: () => [asc('crazySpin', 'Gira il Crazy Time {n} volte', 3, { weekly: true }), asc('crazyWin', 'Incassa {n} vincite potenziate dal Crazy Time', 6)],
+    reqs: () => [asc('crazySpin', 'Gira il Crazy Time {n} volte', 3), asc('crazyWin', 'Incassa {n} vincite potenziate dal Crazy Time', 6)],
   },
   {
     id: 'rot_ip',

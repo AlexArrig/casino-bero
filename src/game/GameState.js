@@ -1801,7 +1801,7 @@ export class GameState {
     // v5.101.0: mai un'amichevole di Giovedì (c'è il quiz della sera); se era già in calendario per un altro giorno, si rifà.
     if (this.juveFriendly && this.juveFriendly.day > today && getWeekdayIndex(this.juveFriendly.day) === TV_QUIZ_WEEKDAY) this.juveFriendly = null;
     if (this.juveFriendly) return false;
-    if (!this.questNeeds('juve')) return false;
+    if (!this.questNeeds('juve', 'asc_juve', 'asc_juveWin')) return false;
     const watchedToday = Boolean(this.todayFlags?.juveWatched);
     for (let d = today; d <= today + 2; d++) {
       if (d === today && watchedToday) continue;

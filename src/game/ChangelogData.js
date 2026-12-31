@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.101.0';
+export const APP_VERSION = '5.102.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.101.0',
+    version: '5.102.0',
     tag: 'ATTUALE',
+    title: '⚔️ Prove del Patron più giuste dal grado VI',
+    changes: [
+      '⚔️ Le Prove pescate dal grado VI durano tutte più o meno uguale (una o due settimane di gioco): prima si andava da un giorno a sei settimane.',
+      '🚀 Prova del Ranked: bastano 2 raid di World of Warcraft (prima crescevano col grado fino a 6, ma se ne fa uno a settimana).',
+      '📺 Prova del Quiz: le risposte giuste da dare non crescono più col grado (8 in tutto).',
+      '⚽ Prova della Schedina e ⚫ Prova della Curva: 2 Schedine e 2 partite della Juve invece di 3. Con la Prova della Curva aperta, se nei prossimi giorni non c’è una partita arriva l’amichevole come per i capitoli.',
+      '🎡 Prova del Crazy Time: i giri crescono col grado come le vincite potenziate. 🃏 Prova delle Carte: qualche bustina in più.',
+      '🍳 Prova della Cucina: i piatti da indovinare crescono al massimo del 50% (36 invece di 63 al grado VI, 75 al X).',
+    ],
+  },
+  {
+    version: '5.101.0',
     title: '👷 Capo Operaio, Capo della Serra, Il Maffucci: la carriera in serra',
     changes: [
       '👷 Nuova gerarchia della serra: Berò → Capo Operaio → Capo della Serra → Il Maffucci. A fine arco del Maffucci diventi Capo Operaio, chiudendo il primo Mandato sei promosso Capo della Serra e chiudendo il secondo compri il Maffucci e diventi Il Maffucci in persona (il titolo prende il posto di Re della Serra, con il trono più grande).',
