@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.102.0';
+export const APP_VERSION = '5.103.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.102.0',
+    version: '5.103.0',
     tag: 'ATTUALE',
+    title: '💖 Marika ti porta la colazione',
+    changes: [
+      '🚑 Se sei a casa infortunato col motorino e una missione ti chiede di passare all’IP (o di far salire Marika di livello), adesso si può completare lo stesso: Marika viene a trovarti ogni giorno finché la missione non è fatta.',
+      '💖 La trovi sulla porta della Camera, bionda, col fiocco rosso e un’aura di cuoricini intorno: finché c’è lei dalla Camera non si esce. Ti lascia cappuccino e cornetto, ti dà un bacino e torna all’IP.',
+      '☕ La sua visita vale come il caffè all’IP: morale del giorno, esperienza di Marika e un passaggio all’IP per missioni e Prove.',
+      '🎲 Anche senza missione, quando sei infortunato ogni tanto passa a sorpresa.',
+      '📋 Quando è alla porta lo dice anche il Da Fare.',
+    ],
+  },
+  {
+    version: '5.102.0',
     title: '⚔️ Prove del Patron più giuste dal grado VI',
     changes: [
       '⚔️ Le Prove pescate dal grado VI durano tutte più o meno uguale (una o due settimane di gioco): prima si andava da un giorno a sei settimane.',

@@ -26,7 +26,11 @@ export const FRIEND_AVATARS = {
   walter: {},
   lelito: { hr: 'bald' },
   valerio: {},
+  marika: {},
 };
+
+/** v5.103.0: Marika dell'IP (non è tra gli amici: World la costruisce a parte con lo stesso corpo). */
+export const MARIKA_LOOK = { shirt: 0x1d4ed8, pants: 0x0f172a, hair: 0xfde047, shoes: 0xf8fafc, longHair: true };
 
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, flatShading: true, ...extra });
 const glow = (color, intensity = 0.9) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: 0.4 });
@@ -470,6 +474,50 @@ export function addFriendExtras(model, id, look = {}) {
         ember.material.emissiveIntensity = 1.4 + Math.sin(t * 4) * 0.7;
       });
       speed = 0.78;
+      break;
+    }
+    case 'marika': {
+      // Bionda con la frangia, guance rosa e rossetto, vassoio della colazione e un'aura di cuoricini che le gira intorno.
+      const blond = av.hairMat || M(0xfde047);
+      head.add(box(0.4, 0.08, 0.06, blond, 0, 0.15, 0.17), box(0.1, 0.12, 0.08, blond, -0.14, 0.24, -0.02));
+      const blush = M(0xf9a8d4, { emissive: 0xf472b6, emissiveIntensity: 0.25 });
+      head.add(box(0.06, 0.035, 0.01, blush, -0.11, -0.04, 0.185), box(0.06, 0.035, 0.01, blush, 0.11, -0.04, 0.185));
+      head.add(box(0.08, 0.025, 0.01, M(0xdc2626), 0, -0.1, 0.186));
+      // fiocco rosso
+      const red = M(0xe11d48);
+      head.add(box(0.1, 0.07, 0.05, red, -0.11, 0.2, -0.16), box(0.1, 0.07, 0.05, red, 0.01, 0.2, -0.16), box(0.04, 0.05, 0.06, M(0x9f1239), -0.05, 0.2, -0.16));
+      // vassoio: cappuccino e cornetto
+      const tray = new THREE.Group();
+      tray.add(box(0.3, 0.02, 0.2, M(0xd6d3d1)));
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.032, 0.07, 12), M(0xffffff));
+      cup.position.set(-0.07, 0.045, 0);
+      const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.005, 12), M(0xe7c9a0));
+      foam.position.set(-0.07, 0.081, 0);
+      const croissant = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.022, 6, 10, Math.PI * 1.2), M(0xd97706));
+      croissant.rotation.x = -Math.PI / 2;
+      croissant.position.set(0.07, 0.03, 0);
+      tray.add(cup, foam, croissant);
+      tray.rotation.x = Math.PI / 2;
+      hand(armR, tray, 0.12);
+      // aura di cuoricini: un giro che ruota e cuori che salgono
+      const ring = new THREE.Group();
+      const hearts = [];
+      for (let i = 0; i < 8; i += 1) {
+        const h = emojiSprite(i % 2 ? '💕' : '❤️', 0.2);
+        hearts.push({ h, a: (i / 8) * Math.PI * 2 });
+        ring.add(h);
+      }
+      model.add(ring);
+      const rise = floaters(model, () => emojiSprite('💖', 0.16), 4, { y0: 1.4, rise: 1, spread: 0.5, period: 2.8 });
+      ticks.push((t) => {
+        for (const { h, a } of hearts) {
+          const ang = a + t * 0.9;
+          h.position.set(Math.cos(ang) * 0.72, 1.05 + Math.sin(t * 2 + a * 2) * 0.18, Math.sin(ang) * 0.72);
+          const s = 0.18 + Math.abs(Math.sin(t * 3 + a)) * 0.06;
+          h.scale.set(s, s, 1);
+        }
+        rise(t);
+      });
       break;
     }
     case 'valerio': {

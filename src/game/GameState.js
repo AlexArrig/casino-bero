@@ -681,6 +681,16 @@ function capoLabel(label, need) {
 }
 
 /** v5.94.0: Prova della Serra (dal grado V) e Punti Patron a fine Stagione del Capo. */
+// v5.103.0: senza missione dell'IP, probabilità al giorno che Marika passi lo stesso (Berò infortunato).
+const MARIKA_RANDOM_CHANCE = 0.15;
+// v5.103.0: cosa dice Marika quando viene in Camera col Berò infortunato.
+const MARIKA_VISIT_LINES = [
+  '«Visto che all’IP non ci puoi venire, l’IP viene da te. Cappuccino e cornetto alla crema, come piace a te.»',
+  '«Ho chiuso la cassa dieci minuti, tanto il caffè lo sapevo fare anche qui. Guarisci presto, eh?»',
+  '«Ti ho portato la brioche più bella della vetrina. Non dirlo agli altri clienti.»',
+  '«Il motorino lo lasciamo stare per un po’, va bene? Intanto la colazione te la porto io.»',
+  '«Ogni giorno che non passi dall’IP mi manca qualcosa. Allora passo io.»',
+];
 const SERRA_TRIAL = { minAscension: 5, seasonPoints: 2, goldPoints: 3 };
 // Corte del Re (v5.99.0): regalo all'ospite una volta al giorno, Medaglie al Re.
 const COURT_VISIT = { euroBase: 4000, bonusPct: 5, kingMedalsPerDay: 3 };
@@ -6341,6 +6351,38 @@ export class GameState {
         : `⛽ Caffè e brioche all'IP da Marika (-${formatNum(cost)} €)! +8% morale oggi!`;
     this.notify(msg, 'win');
     return { ok: true, message: msg };
+  }
+
+  /**
+   * v5.103.0: infortunato (bloccato in casa) con l'IP nelle missioni, Marika viene lei in Camera:
+   * ogni giorno dopo il mattino si mette sulla porta, ti lascia la colazione e un bacino. Vale come il caffè all'IP.
+   */
+  isMarikaVisitHere() {
+    if (!this.isHouseboundByCrash?.()) return false;
+    if (this.todayFlags?.marikaVisitDone || this.todayFlags?.q8CoffeeToday) return false;
+    if (this.dayPhase === DayPhase.MORNING || this.atMaffucci || this.isSleepyTime()) return false;
+    if (this.questNeeds('story_ipVisit', 'asc_ipVisit', 'npc_marika')) return true;
+    // senza missione passa lo stesso ogni tanto: estratto una volta al giorno
+    if (this.todayFlags.marikaRoll == null) this.todayFlags.marikaRoll = Math.random() < MARIKA_RANDOM_CHANCE;
+    return Boolean(this.todayFlags.marikaRoll);
+  }
+
+  receiveMarikaVisit() {
+    if (!this.isMarikaVisitHere()) return { ok: false, message: 'Marika non è qui.' };
+    const lv = this.getNpcLevel('marika');
+    const bonus = lv >= 5 ? 12 : 8;
+    this.todayFlags.marikaVisitDone = true;
+    this.todayFlags.q8CoffeeToday = true;
+    this.todayFlags.dailyBonusPct += bonus;
+    this.markGameplayAction();
+    this.addNpcXp('marika', 32);
+    this.trackStory('ipVisit');
+    this.advanceClock(15);
+    this._emit('sound', 'win');
+    this._saveLocal();
+    this._emit('stateChange');
+    const line = MARIKA_VISIT_LINES[(this.dayNumber || 0) % MARIKA_VISIT_LINES.length];
+    return { ok: true, bonus, line, message: `💖 Marika ti ha portato la colazione e ti ha dato un bacino! +${bonus}% morale oggi.` };
   }
 
   /** Costo del Gratta e Vinci d’Oro IP (scalato col livello, scontato da Marika Lv.3). */

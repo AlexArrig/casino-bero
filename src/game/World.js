@@ -13,11 +13,14 @@ import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, buildPerson } from './entities/MaffucciZone.js';
 import { buildFriend } from './entities/FriendBuilder.js';
-import { FRIEND_AVATARS, addFriendExtras, addCoupleHeart } from './entities/FriendStyles.js';
+import { FRIEND_AVATARS, MARIKA_LOOK, addFriendExtras, addCoupleHeart } from './entities/FriendStyles.js';
 
 // v5.75.0: punti liberi dove camminano gli amici in visita (Cucina e Sala Giochi, passando dall'arco).
 // v5.85.0: dove aspetta il Sandro (davanti ai tavoli, tra Pranzo e Merenda), libero a ogni Prestigio.
 const SANDRO_SPOT = { x: -2.2, z: -2.5 };
+// v5.103.0: Marika sulla porta della Camera (dentro, appena oltre il muro a z 6,5), girata verso il letto.
+const MARIKA_SPOT = { x: 0, z: 6.95 };
+const MARIKA = { id: 'marika', name: 'Marika', look: MARIKA_LOOK };
 const FRIEND_WALK_NODES = {
   A: { x: -2.6, z: 3.6, area: 'Cucina' },
   B: { x: 3.5, z: 2.2, area: 'Cucina' },
@@ -1759,6 +1762,36 @@ export class World {
       },
       interact: () => this.callbacks.onSandroRepair?.(),
     };
+    // v5.103.0: Marika (Berò infortunato con l'IP nelle missioni): stesso corpo degli amici, chiude la porta della Camera.
+    {
+      const npc = new THREE.Group();
+      npc.position.set(MARIKA_SPOT.x, 0, MARIKA_SPOT.z);
+      npc.visible = false;
+      const tag = this._friendTag('💖 Marika');
+      tag.position.y = 2.3;
+      npc.add(tag);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.9, 0.7), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.position.y = 0.95;
+      hit.userData.interactable = {
+        stationType: 'marika_visit',
+        name: 'Marika',
+        getPrompt: (gs, isTouch = false) => (isTouch ? '💖 Marika è qui' : '[E] o [Click] 💖 Marika ti ha portato la colazione'),
+        interact: () => this.callbacks.onMarikaVisit?.(),
+      };
+      npc.add(hit);
+      npc.userData.hit = hit;
+      this.interactableMeshes.push(hit);
+      this.root.add(npc);
+      this._marikaNpc = npc;
+      this._marikaState = { here: false, leave: 0 };
+      this._setFriendModel(MARIKA, npc);
+      // finché c'è lei la porta della Camera è chiusa (è l'unica uscita)
+      const here = () => Boolean(this._marikaState?.here);
+      this.colliders.push(
+        { minX: -1.7, maxX: 1.7, minZ: 6.3, maxZ: 6.72, isActive: here },
+        { minX: MARIKA_SPOT.x - 0.35, maxX: MARIKA_SPOT.x + 0.35, minZ: MARIKA_SPOT.z - 0.3, maxZ: MARIKA_SPOT.z + 0.3, isActive: here }
+      );
+    }
     this._friendCol = { minX: spot.x - 0.35, maxX: spot.x + 0.35, minZ: spot.z - 0.35, maxZ: spot.z + 0.35, isActive: () => Boolean(this._activeFriend) };
     this.colliders.push(this._friendCol);
     this._friendWalk = null;
@@ -1845,6 +1878,7 @@ export class World {
       const npc = this._friendNpcs?.[f.id];
       if (npc) this._setFriendModel(f, npc);
     }
+    if (this._marikaNpc) this._setFriendModel(MARIKA, this._marikaNpc);
   }
 
   _setFriendModel(f, npc) {
@@ -2062,8 +2096,50 @@ export class World {
     if (this._simRig) this._simRig.visible = Boolean(gameState.hasDrivingSim?.());
   }
 
+  /** v5.103.0: Marika aspetta sulla porta della Camera; dopo la colazione esce verso la Cucina e sparisce. */
+  _updateMarika(dt, gameState, playerPos) {
+    const npc = this._marikaNpc;
+    const st = this._marikaState;
+    if (!npc || !st) return;
+    const here = Boolean(gameState.isMarikaVisitHere?.());
+    if (here !== st.here) {
+      if (!here && st.here && npc.visible) st.leave = 2.4;
+      st.here = here;
+      if (here) {
+        npc.position.set(MARIKA_SPOT.x, 0, MARIKA_SPOT.z);
+        npc.rotation.y = 0;
+      }
+    }
+    const legs = npc.userData.legs || [];
+    const arms = npc.userData.arms || [];
+    if (st.here) {
+      npc.visible = true;
+      if (playerPos) {
+        const want = Math.atan2(playerPos.x - npc.position.x, playerPos.z - npc.position.z);
+        npc.rotation.y += Math.atan2(Math.sin(want - npc.rotation.y), Math.cos(want - npc.rotation.y)) * Math.min(1, dt * 4);
+      }
+      for (const leg of legs) leg.rotation.x = 0;
+      if (arms[1]) arms[1].rotation.x = -1.15;
+      if (arms[0]) arms[0].rotation.x = -0.2 - Math.max(0, Math.sin(this._time * 1.7)) * 1.6;
+    } else if (st.leave > 0) {
+      st.leave -= dt;
+      npc.rotation.y = Math.PI;
+      npc.position.z -= dt * 1.3;
+      const sw = Math.sin(this._time * 9) * 0.5;
+      if (legs[0]) legs[0].rotation.x = sw;
+      if (legs[1]) legs[1].rotation.x = -sw;
+      if (arms[0]) arms[0].rotation.x = -sw * 0.6;
+      if (arms[1]) arms[1].rotation.x = -1.15;
+      if (st.leave <= 0) npc.visible = false;
+    } else {
+      npc.visible = false;
+    }
+    if (npc.visible) for (const tick of npc.userData.ticks || []) tick(dt, this._time);
+  }
+
   _updateLife(dt, gameState, playerPos) {
     if (!this._friendNpcs || !gameState) return;
+    this._updateMarika(dt, gameState, playerPos);
     const visit = gameState.getFriendVisit?.();
     const id = visit?.friend?.id || null;
     const tommasoSofa = Boolean(gameState.isTommasoOnSofa?.()) && id !== 'tommaso';

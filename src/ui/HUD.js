@@ -885,6 +885,10 @@ export class HUD {
         // v5.101.0: promemoria tutto il Giovedì, così il quiz non si perde
         items.unshift({ action: 'tv-quiz-soon', label: `${tvQuiz.show.icon} Stasera alle ${tvQuiz.startsAt} in TV: ${tvQuiz.show.name}${tvQuiz.waiting ? '' : ` · ${tvQuiz.reason}`}`, tone: 'gold', note: true });
       }
+      // v5.103.0: Berò infortunato, Marika sulla porta della Camera con la colazione
+      if (gameState.isMarikaVisitHere?.()) {
+        items.unshift({ action: 'marika-visit', label: '💖 Marika è alla porta della Camera con la colazione', tone: 'gold', note: true });
+      }
       // v5.85.0: cucina della Friggitora rotta
       const fault = gameState.getKitchenFaultStatus?.();
       if (fault?.broken) {

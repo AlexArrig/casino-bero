@@ -788,6 +788,14 @@ async function bootstrap() {
       gameState.drinkKongStrong?.({ fromFridge: true });
     },
     onSandroRepair: () => openSandroRepair(),
+    onMarikaVisit: () => {
+      if (!gameState.isMarikaVisitHere?.()) return;
+      input.exitPointerLock();
+      input.resetInputs();
+      closeAllModals();
+      gameState.setMode(GameMode.MODAL);
+      storyEventModal?.openMarikaVisit();
+    },
     onTommasoSofa: () => {
       if (blockIfJuveLive()) return;
       if (!gameState.isTommasoOnSofa?.()) return;

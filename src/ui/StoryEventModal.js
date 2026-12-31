@@ -32,6 +32,13 @@ export class StoryEventModal {
       if (btn.dataset.ev === 'close' && !this.isLocked) this.close();
       else if (btn.dataset.ev === 'choice') this._choose(btn.dataset.id);
       else if (btn.dataset.ev === 'valerio-sleep') this._confirmValerioSleep();
+      else if (btn.dataset.ev === 'marika-kiss') {
+        const r = this.gameState.receiveMarikaVisit?.();
+        if (r?.ok) {
+          this._current = { type: 'marikaDone', ...r };
+          this.render();
+        } else this.close();
+      }
       else if (btn.dataset.ev === 'sandro-pay') {
         const r = this.gameState.paySandroRepair?.();
         if (r?.ok) {
@@ -95,6 +102,16 @@ export class StoryEventModal {
       return;
     }
     this._current = { type: 'sandroRepair' };
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.callbacks.onOpen?.();
+    this.render();
+  }
+
+  /** v5.103.0: Marika sulla porta della Camera col Berò infortunato. */
+  openMarikaVisit() {
+    if (!this.gameState.isMarikaVisitHere?.()) return;
+    this._current = { type: 'marikaVisit' };
     this.isOpen = true;
     this.root.classList.remove('hidden');
     this.callbacks.onOpen?.();
@@ -249,6 +266,33 @@ export class StoryEventModal {
             .join('')}
         </div>
         <div class="friend-foot">Puoi anche chiudere: resta in casa fino alle ${clock(leavesAt)}.</div>`
+      );
+      return;
+    } else if (ev.type === 'marikaVisit' || ev.type === 'marikaDone') {
+      const done = ev.type === 'marikaDone';
+      const lv = this.gameState.getNpcLevel?.('marika') || 1;
+      const hero = `
+        <div class="friend-hero marika-hero">
+          <div class="friend-avatar">👱‍♀️</div>
+          <div class="friend-hero-info">
+            <div class="friend-role">La ragazza dell’IP · l’amore del Berò</div>
+            <div class="friend-lv"><span class="friend-lv-badge">Lv.${lv}</span>💖 Marika</div>
+          </div>
+        </div>`;
+      this._sheet(
+        'friend',
+        done ? '💋 Un bacino e via' : '🚑 Sei a casa infortunato',
+        done ? '💖 Marika è passata da te' : '💖 Marika è alla porta',
+        done
+          ? `${hero}
+            <div class="friend-bubble"><span class="friend-bubble-who">Marika</span>${esc(ev.line)}</div>
+            <div class="result-banner win"><div class="result-title">☕ Colazione dell’IP a domicilio</div><div class="result-quote">Ti lascia cappuccino e cornetto, ti dà un bacino sulla guancia e torna al lavoro. +${ev.bonus}% morale oggi, conta come un passaggio all’IP.</div></div>
+            <button type="button" class="btn-primary" data-ev="close">💖 Ciao Marika!</button>`
+          : `${hero}
+            <div class="friend-bubble"><span class="friend-bubble-who">Marika</span>«Toc toc! Ho saputo del motorino… Visto che non puoi venire tu all’IP, sono venuta io.»</div>
+            <button type="button" class="btn-primary" data-ev="marika-kiss">☕ Prendi la colazione</button>
+            <div class="friend-foot">Finché è sulla porta non si esce dalla Camera.</div>`,
+        { hideClose: !done }
       );
       return;
     } else if (ev.type === 'sandroRepair' || ev.type === 'sandroDone') {
