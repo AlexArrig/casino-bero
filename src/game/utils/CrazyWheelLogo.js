@@ -156,7 +156,10 @@ export class CrazyWheelLogo {
     this.texture.anisotropy = 4;
     this._acc = 1;
     this._glow = new CanvasGlow(W, H); // v5.116.1: bagliore del titolo pronto una volta (prima shadowBlur a ogni ridisegno: micro-scatti)
+    // v5.116.2: niente maschere per le insegne mai viste (si ridisegna appena è in vista); il P1 è fermo, disegnato solo qui
+    this._glow.enabled = this.level === 1;
     this.draw(0);
+    this._glow.enabled = true;
   }
 
   createMesh(width, height = width * (H / W)) {

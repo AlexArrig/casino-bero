@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.116.1';
+export const APP_VERSION = '5.116.2';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.116.1',
+    version: '5.116.2',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🛠️ Via gli scatti lunghi della 5.116.1',
+    changes: [
+      '🛠️ Con la 5.116.1 su alcuni PC il gioco scattava di più, a salti: ogni insegna (in tutti e 6 i livelli, anche quelli nascosti) si preparava i bagliori a piena risoluzione già all’avvio, circa 111 MB di immagini. Ora li prepara solo l’insegna che si vede, a metà risoluzione, con una sola immagine d’appoggio condivisa: meno di 10 MB.',
+      '⚡ Le insegne costano meno anche sui PC dove Chrome disegna senza scheda video: Negozio del Berò circa 4 volte più leggero, Friggitora e Crazy Time circa la metà.',
+      '📈 Misura con tutto acceso girando la visuale per 15 secondi a stanza: fotogrammi oltre 16 ms 1 in Cucina, 0 in Sala Giochi e in Camera, nessuna pausa oltre 50 ms.',
+    ],
+  },
+  {
+    version: '5.116.1',
     date: '31 Dicembre 2026',
     title: '⚡ Niente più micro-scatti girando la visuale',
     changes: [

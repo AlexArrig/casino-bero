@@ -60,7 +60,9 @@ export class ShopLogo {
     this.texture.anisotropy = 4;
     this._acc = 1;
     this._glow = new CanvasGlow(W, H); // v5.116.1: bagliori pronti una volta (prima shadowBlur a ogni ridisegno: micro-scatti)
+    this._glow.enabled = false; // v5.116.2: niente maschere per le insegne mai viste (si ridisegna appena è in vista)
     this.draw(0);
+    this._glow.enabled = true;
   }
 
   createMesh(width) {
