@@ -364,7 +364,8 @@ async function bootstrap() {
     else slotModal?.open(machine);
   };
 
-  const openGarage = () => {
+  // v5.107.0: openGarage('scooter') = cliccando il Liberty si apre sulla scheda del Liberty.
+  const openGarage = (vehicle = null) => {
     if (blockIfJuveLive()) return;
     if (gameState.jeep.owned || gameState.scooterOwned) {
       sound.playHonk();
@@ -373,7 +374,7 @@ async function bootstrap() {
     input.resetInputs();
     closeAllModals();
     gameState.setMode(GameMode.MODAL);
-    garageModal?.open();
+    garageModal?.open(vehicle === 'scooter' ? 'scooter' : null);
   };
 
   const openDaily = (tab = null) => {

@@ -50,9 +50,12 @@ export class GarageModal {
     this.container.appendChild(this.root);
   }
 
-  open() {
+  open(prefer = null) {
     const gs = this.gameState;
-    if (gs.jeep?.owned) {
+    if (prefer === 'scooter' && gs.scooterOwned) {
+      this.selectedVehicle = 'scooter';
+      this.activeTab = 'vehicles';
+    } else if (gs.jeep?.owned) {
       this.selectedVehicle = 'jeep';
       this.activeTab = gs.isJeepAtMechanic?.() ? 'service' : 'vehicles';
     } else if (gs.scooterOwned) {
@@ -195,7 +198,7 @@ export class GarageModal {
       ctx.arc(wx, 12, slick ? 17.5 : 16, 0, Math.PI * 2);
       ctx.fill();
       if (slick) {
-        ctx.strokeStyle = '#facc15';
+        ctx.strokeStyle = '#ef4444'; // v5.107.0: riga rossa delle Slick soft
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(wx, 12, 13, 0, Math.PI * 2);

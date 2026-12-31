@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { withVehicleEnv, createTreadTexture } from '../utils/VehicleEnvMap.js';
 
 function createAvengerPlateTexture(text = 'AVENGER') {
   const canvas = document.createElement('canvas');
@@ -256,16 +257,27 @@ function createHoneycombTexture() {
  * interni visibili, fari posteriori a X e tutti i 5 kit di tuning 3D.
  */
 export function buildJeepAvenger3D() {
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xc5b6a3, // Sabbia (Stone Metallizzato) di serie!
-    roughness: 0.26,
-    metalness: 0.42,
-  });
-  const roofMat = new THREE.MeshStandardMaterial({
-    color: 0x16161d, // Tetto nero lucido bicolore di serie
-    roughness: 0.22,
-    metalness: 0.45,
-  });
+  // v5.107.0: vernice con trasparente (clearcoat) e riflessi del garage
+  const bodyMat = withVehicleEnv(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xc5b6a3, // Sabbia (Stone Metallizzato) di serie!
+      roughness: 0.26,
+      metalness: 0.42,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+    }),
+    0.95
+  );
+  const roofMat = withVehicleEnv(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x16161d, // Tetto nero lucido bicolore di serie
+      roughness: 0.22,
+      metalness: 0.45,
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+    }),
+    0.9
+  );
   const claddingMat = new THREE.MeshStandardMaterial({
     color: 0x1b1d24, // Plastica SUV nera opaca (paraurti, passaruota, minigonne)
     roughness: 0.78,
@@ -307,11 +319,16 @@ export function buildJeepAvenger3D() {
     roughness: 0.18,
     metalness: 0.75,
   });
+  // v5.107.0: battistrada in rilievo (bumpMap) sulle gomme con le spalle arrotondate
   const tireMat = new THREE.MeshStandardMaterial({
     color: 0x15171c,
     roughness: 0.88,
     metalness: 0.05,
+    bumpMap: createTreadTexture({ band: [0.34, 0.66], repeat: 36 }),
+    bumpScale: 2.5,
+    side: THREE.DoubleSide,
   });
+  for (const m of [glossBlackMat, chromeMat, skidMat, glassMat, headlightDarkMat]) withVehicleEnv(m, 1.1);
 
   const jeep = new THREE.Group();
   const tuningMeshes = new Map();
@@ -580,15 +597,13 @@ export function buildJeepAvenger3D() {
 
     // Passaruota trapezoidali Jeep (anteriore z=+1.16, posteriore z=-1.12)
     for (const wz of [1.16, -1.12]) {
-      const archTop = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.54), claddingMat);
-      archTop.position.set(side * 0.87, 0.81, wz);
-      const archFront = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.08), claddingMat);
-      archFront.position.set(side * 0.87, 0.64, wz + 0.34);
-      archFront.rotation.x = -0.42;
-      const archBack = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.08), claddingMat);
-      archBack.position.set(side * 0.87, 0.64, wz - 0.34);
-      archBack.rotation.x = 0.42;
-      jeep.add(archTop, archFront, archBack);
+      // v5.107.0: passaruota curvi (arco di toro schiacciato) al posto dei tre blocchi
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 8, 28, Math.PI * 0.92).rotateY(Math.PI / 2), claddingMat);
+      arch.scale.x = 1.35;
+      arch.rotation.x = Math.PI * 0.04;
+      arch.position.set(side * 0.87, 0.38, wz);
+      arch.castShadow = true;
+      jeep.add(arch);
     }
   }
 
@@ -600,7 +615,19 @@ export function buildJeepAvenger3D() {
     [0.86, 0.38, -1.12],
   ];
 
-  const tireGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.26, 24);
+  const tireProfile = [
+    [0.25, -0.12],
+    [0.33, -0.13],
+    [0.362, -0.125],
+    [0.377, -0.105],
+    [0.38, -0.065],
+    [0.38, 0.065],
+    [0.377, 0.105],
+    [0.362, 0.125],
+    [0.33, 0.13],
+    [0.25, 0.12],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const tireGeo = new THREE.LatheGeometry(tireProfile, 48);
   tireGeo.rotateZ(Math.PI / 2);
   const rimCapGeo = new THREE.CylinderGeometry(0.255, 0.255, 0.275, 24);
   rimCapGeo.rotateZ(Math.PI / 2);
@@ -629,6 +656,7 @@ export function buildJeepAvenger3D() {
   }
 
   // === 7. TUTTI I 5 TUNING 3D PREMIUM ADATTATI ALLA NUOVA SCOCCA ===
+  for (const m of [stockRimSideMat, rimBarrelMat]) withVehicleEnv(m, 1.1);
   const tuningGoldMat = new THREE.MeshStandardMaterial({
     color: 0xffd147,
     roughness: 0.18,
@@ -648,6 +676,9 @@ export function buildJeepAvenger3D() {
     roughness: 0.18,
     metalness: 0.9,
   });
+  withVehicleEnv(goldRimSideMat, 1.3);
+  withVehicleEnv(tuningGoldMat, 1.3);
+  withVehicleEnv(carbonMat, 0.8);
   const goldRimGeo = new THREE.CylinderGeometry(0.268, 0.268, 0.288, 24);
   goldRimGeo.rotateZ(Math.PI / 2);
   for (const [wx, wy, wz] of wheelPositions) {

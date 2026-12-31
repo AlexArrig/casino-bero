@@ -138,7 +138,7 @@ export const LIBERTY_SLICK = {
   crashChance: 0.18,
   baseCrashChance: 0.05,
   workBonusMult: 2,
-  description: 'Gomme da pista lisce: arrivi in serra in un attimo e il bonus del Liberty in busta paga raddoppia… ma sull’asfalto bagnato è un attimo finire per terra.',
+  description: 'Gomme da pista lisce, mescola soft con la riga rossa: arrivi in serra in un attimo e il bonus del Liberty in busta paga raddoppia… ma sull’asfalto bagnato è un attimo finire per terra.',
 };
 
 export const ENDGAME_UPGRADES = [

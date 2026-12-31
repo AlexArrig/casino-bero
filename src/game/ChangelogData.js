@@ -1,10 +1,22 @@
-export const APP_VERSION = '5.106.1';
+export const APP_VERSION = '5.107.0';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.107.0',
+    tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🛵 Jeep e Liberty rifatti, Slick con la riga rossa',
+    changes: [
+      '🛵 Liberty 150S rifatto da capo: scudo e fiancate arrotondate, sella a due livelli con le cuciture, maniglione cromato, faro tondo con il cruscotto acceso, frecce arancioni, fanale e targa, specchietti, forcella cromata, disco del freno con la pinza rossa, motore e ammortizzatore.',
+      '🏁 Gomme Slick soft: più larghe e lucide, con la riga rossa su tutti e due i fianchi, anche al Maffucci e in viaggio. Senza Slick, gomme con il battistrada in rilievo.',
+      '🚙 Jeep Avenger più bella: vernice con il trasparente lucido, riflessi del garage su carrozzeria, cromature, vetri e cerchi, gomme con le spalle arrotondate e il battistrada, passaruota curvi.',
+      '🖱️ Ora il Garage si apre anche cliccando il Liberty, già sulla scheda del Liberty.',
+      '🔧 La marmitta di serie del Liberty sparisce quando monti quella sportiva.',
+    ],
+  },
+  {
     version: '5.106.1',
     title: '📻 La canzone riprende dopo l’aggiornamento',
-    tag: 'ATTUALE',
     changes: [
       '📻 Se arriva un aggiornamento mentre il Berò dorme, la canzone della Radio riparte dallo stesso punto invece che da capo (anche sulla TV del Karaoke).',
     ],

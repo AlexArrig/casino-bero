@@ -10,6 +10,7 @@ import { ParticleSystem } from './ParticleSystem.js';
 import { getJeepPremiumPaintById, LIBERTY_PAINTS } from './MoneySinkCatalog.js';
 import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
+import { buildLiberty150S, applyLibertyLook } from './entities/LibertyBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
 import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, buildPerson } from './entities/MaffucciZone.js';
 import { buildFriend } from './entities/FriendBuilder.js';
@@ -846,7 +847,6 @@ export class World {
     }
 
     // === JEEP AVENGER 3D PERSONALIZZABILE (Modello HD Sabbia di serie) ===
-    const blackMat = new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.5, flatShading: true });
     const jeepBuilt = buildJeepAvenger3D();
     const jeep = jeepBuilt.jeep;
     jeep.position.set(16.0, 0, -2.3);
@@ -865,88 +865,20 @@ export class World {
     this._jeepGroup = jeep;
     this.root.add(jeep);
 
-    // === MOTORINO LIBERTY 150S 3D (POSTO SCOOTER NEL GARAGE) ===
-    const scooter = new THREE.Group();
+    // === MOTORINO LIBERTY 150S 3D (POSTO SCOOTER NEL GARAGE) · v5.107.0: modello rifatto in LibertyBuilder.js ===
+    const liberty = buildLiberty150S({ headlightMat: this._jeepHeadlightMat });
+    const scooter = liberty.group;
     scooter.position.set(14.5, 0, -4.85);
     scooter.rotation.y = -Math.PI / 2 + 0.28;
-
-    const scGreyMat = new THREE.MeshStandardMaterial({
-      color: 0x454c59,
-      roughness: 0.35,
-      metalness: 0.55,
-      flatShading: true,
-    });
-    const scRedMat = new THREE.MeshStandardMaterial({
-      color: 0xe63946,
-      roughness: 0.35,
-      metalness: 0.4,
-      flatShading: true,
-    });
-    const scRimMat = new THREE.MeshStandardMaterial({ color: 0xd0d6e0, metalness: 0.85, roughness: 0.25 });
-
-    const scWheelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.11, 10);
-    scWheelGeo.rotateZ(Math.PI / 2);
-    for (const wz of [-0.62, 0.62]) {
-      const tire = new THREE.Mesh(scWheelGeo, blackMat);
-      tire.position.set(0, 0.24, wz);
-      tire.castShadow = true;
-      const rim = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.14, 0.125, 8).rotateZ(Math.PI / 2),
-        scRimMat
-      );
-      rim.position.set(0, 0.24, wz);
-      scooter.add(tire, rim);
-    }
-
-    const scDeck = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.95), blackMat);
-    scDeck.position.set(0, 0.34, -0.02);
-    const scBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.86), scGreyMat);
-    scBody.position.set(0, 0.56, -0.32);
-    scBody.castShadow = true;
-    const scSeat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.72), blackMat);
-    scSeat.position.set(0, 0.77, -0.28);
-    const scShield = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.64, 0.16), scGreyMat);
-    scShield.position.set(0, 0.68, 0.5);
-    scShield.rotation.x = -0.2;
-    const scStripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.72), scRedMat);
-    scStripe.position.set(0, 0.58, -0.32);
-    const scBar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.08), blackMat);
-    scBar.position.set(0, 1.04, 0.44);
-    const scLamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), this._jeepHeadlightMat);
-    scLamp.position.set(0, 1.04, 0.5);
-    scooter.add(scDeck, scBody, scSeat, scShield, scStripe, scBar, scLamp);
-    // v5.87.0: pezzi del tuning (nascosti finché non li compri) e gomme Slick
-    const scParts = {};
-    const topcase = new THREE.Group();
-    const tcBox = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.36), blackMat);
-    tcBox.position.set(0, 0.98, -0.72);
-    const tcLid = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.38), scRedMat);
-    tcLid.position.set(0, 1.15, -0.72);
-    topcase.add(tcBox, tcLid);
-    scParts.sc_topcase = topcase;
-    const windshield = new THREE.Mesh(
-      new THREE.BoxGeometry(0.5, 0.42, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0x1f2937, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.3 })
-    );
-    windshield.position.set(0, 1.3, 0.5);
-    windshield.rotation.x = -0.35;
-    scParts.sc_windshield = windshield;
-    const exhaust = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.08, 0.62, 10).rotateX(Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.95, roughness: 0.12 })
-    );
-    exhaust.position.set(0.24, 0.32, -0.62);
-    exhaust.rotation.x = -0.18;
-    scParts.sc_exhaust = exhaust;
-    const neonMat = new THREE.MeshBasicMaterial({ color: 0xff00ff, transparent: true, opacity: 0.85 });
-    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 1.0), neonMat);
-    neon.position.set(0, 0.27, -0.02);
-    scParts.sc_neon = neon;
-    for (const p of Object.values(scParts)) {
-      p.visible = false;
-      scooter.add(p);
-    }
-    this._scooterLook = { bodyMat: scGreyMat, parts: scParts, neonMat, tires: scooter.children.filter((c) => c.geometry === scWheelGeo), key: '' };
+    this._scooterLook = { bodyMat: liberty.bodyMat, parts: liberty.parts, neonMat: liberty.neonMat, key: '' };
+    // v5.107.0: anche il Liberty apre il Garage (con la scheda del Liberty)
+    liberty.hit.userData.interactable = {
+      stationType: 'garage',
+      name: 'Liberty 150S',
+      getPrompt: (gs, isTouch = false) => (isTouch ? 'Personalizza Liberty 150S' : '[E] o [Click] Personalizza il tuo Liberty 150S (Vernici & Tuning)'),
+      interact: () => this.callbacks.onOpenGarage?.('scooter'),
+    };
+    this.interactableMeshes.push(liberty.hit);
     scooter.visible = false;
     this.root.add(scooter);
     this._scooterGroup = scooter;
@@ -1809,14 +1741,14 @@ export class World {
     const look = this._scooterLook;
     const m = gameState?.scooterMods;
     if (!look || !m) return;
-    const key = `${m.paint}|${m.parts.join(',')}|${m.slick ? 1 : 0}`;
+    const key = `${m.paint}|${m.parts.join(',')}|${m.slick ? 1 : 0}|${this._maffucci?._parkedScooter ? 1 : 0}`;
     if (key === look.key) return;
     look.key = key;
     const paint = LIBERTY_PAINTS.find((p) => p.id === m.paint) || LIBERTY_PAINTS[0];
     look.bodyMat.color.set(paint.hex);
-    for (const [id, mesh] of Object.entries(look.parts)) mesh.visible = m.parts.includes(id);
-    // Slick: gomme più larghe e basse
-    for (const t of look.tires) t.scale.set(m.slick ? 1.7 : 1, m.slick ? 0.94 : 1, m.slick ? 0.94 : 1);
+    // v5.107.0: pezzi, Slick (gomme larghe con la riga rossa) e marmitta anche sulle copie del viaggio e del Maffucci
+    const look3d = { parts: m.parts, slick: Boolean(m.slick) };
+    for (const g of [this._scooterGroup, this._driveScooter, this._maffucci?._parkedScooter]) applyLibertyLook(g, look3d);
   }
 
   _buildGoalMarker() {
