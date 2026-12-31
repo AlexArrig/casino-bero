@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.111.0';
+export const APP_VERSION = '5.112.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.111.0',
+    version: '5.112.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 Nagatè al Karaoke',
+    changes: [
+      '🎤 La TV del Karaoke in Cucina ha il testo di Nagatè, parola per parola a tempo con la canzone della Radio.',
+      '♪ Due righe sono coperte dalle note sullo schermo: la canzone suona uguale.',
+    ],
+  },
+  {
+    version: '5.111.0',
     date: '31 Dicembre 2026',
     title: '🧗 Si sale sopra i mobili di casa',
     changes: [
