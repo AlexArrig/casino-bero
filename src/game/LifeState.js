@@ -2,7 +2,7 @@ import { formatNum } from './utils/MoneyFormat.js';
 import { FRIENDS, FRIEND_VISIT, FRIEND_LEVELS, FRIEND_TITLES, FRIEND_TRADE, SONIA_VEGAN_MENU, getFriendById, friendCardIds } from './FriendsCatalog.js';
 import { CARD_SETS, CARD_RARITIES } from './CardCatalog.js';
 import { AVATAR_ITEMS, avatarKey } from './AvatarCatalog.js';
-import { POWERUPS, KONG_STRONG, CONSOLES } from './ShopCatalog.js';
+import { POWERUPS, KONG_STRONG, CONSOLES, RL_GOLD_INDEX } from './ShopCatalog.js';
 import { createDefaultKitchen, sanitizeKitchen, sanitizePhone } from './KitchenFaultState.js';
 import { createDefaultTvQuiz, sanitizeTvQuiz } from './TvQuizState.js';
 import {
@@ -153,7 +153,7 @@ export const lifeMethods = {
     const r = this.life?.rl2;
     if (!r?.invited) return null;
     const week = this.getWeekNumber();
-    const rank = this.rocketLeague?.rankIndex || 0;
+    const rank = Math.max(0, (this.rocketLeague?.rankIndex || 0) - RL_GOLD_INDEX); // da Gold I come prima della v5.108.0
     const winChance = Math.min(RLCS_RL2.maxWin, RLCS_RL2.baseWin + rank * RLCS_RL2.perRank);
     return {
       code: r.code,

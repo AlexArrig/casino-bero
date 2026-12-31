@@ -1,5 +1,5 @@
 // 🏆 Vetrina del Campione (v5.73.0, solo dati): pezzi da collezione sulle mensole sotto l'insegna della Camera.
-// Ognuno dà +1% addizionale su tutto quello che fai in Camera (come il Condizionatore 32°C, fuori dal tetto).
+// Ognuno dà +1% al bonus totale e alza di 1% il tetto (v5.108.0; prima +1% solo in Camera).
 // Gli id sono salvati in gameState.showcaseOwned: mai cambiarli.
 
 export const SHOWCASE_BONUS_PCT = 1;

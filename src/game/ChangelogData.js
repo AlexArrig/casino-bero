@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.107.0';
+export const APP_VERSION = '5.108.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.107.0',
+    version: '5.108.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🚀 Overshot, scalata da Bronze I e Vetrina sul bonus totale',
+    changes: [
+      '🚀 Nuovo Perk nel Negozio: Overshot. A Rocket League metà delle vittorie ti fanno salire di due rank invece di uno.',
+      '🥉 Rocket League ora parte da Bronze I: Bronze e Silver prima di Gold, scalata completa fino a SSL. Chi era già più su resta al suo rank.',
+      '🌟 Con Overshot arrivare a SSL diventa fattibile: servono in media una decina di giorni di partite, invece di più di un mese.',
+      '🏆 Vetrina del Campione: ogni pezzo ora dà +1% al bonus totale e alza il tetto dei bonus dell’1%, su tutto e non più solo in Camera.',
+      '🌡️ Testi del Condizionatore e della Vetrina riscritti, più chiari.',
+    ],
+  },
+  {
+    version: '5.107.0',
     date: '31 Dicembre 2026',
     title: '🛵 Jeep e Liberty rifatti, Slick con la riga rossa',
     changes: [

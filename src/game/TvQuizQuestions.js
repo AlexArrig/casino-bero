@@ -170,7 +170,7 @@ const Q = [
   ['g209', 3, 'Quante carte si tengono in mano al Consiglio della settimana?', 'Sei', 'Tre', 'Dieci', 'Una'],
   ['g210', 3, 'Quante domande fa il Consiglio della settimana?', 'Tre', 'Una', 'Sette', 'Dieci'],
   ['g211', 3, 'Quanti pezzi ha la Vetrina del Campione?', '14', '7', '20', '3'],
-  ['g212', 3, 'Che bonus dà ogni pezzo della Vetrina del Campione?', '+1% in Camera', '+10% su tutto', '+5% in serra', 'Nessuno'],
+  ['g212', 3, 'Che bonus dà ogni pezzo della Vetrina del Campione?', '+1% al bonus totale e al tetto', '+10% su tutto', '+5% in serra', 'Nessuno'],
   ['g213', 3, 'Quanti giri della Slot sono offerti nel primo giorno della guida?', 'Tre', 'Uno', 'Dieci', 'Cinque'],
   ['g214', 3, 'Quanti passi ha la guida del primo giorno?', 'Sette', 'Tre', 'Dieci', 'Cinque'],
   ['g215', 3, 'A quale Prestigio si sblocca l’Ascensione?', 'Al Prestigio 5', 'Al Prestigio 1', 'Al Prestigio 3', 'Al Prestigio 10'],

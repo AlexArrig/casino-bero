@@ -71,7 +71,7 @@ export class PcModal {
       cls: 'app-rl',
       badge: !sleepy && rlLeft > 0 ? String(rlLeft) : '',
       state: sleepy ? 'sleep' : rlLeft > 0 ? 'ready' : 'done',
-      info: `${rlRank.icon} ${rlRank.name} · Ranked 2v2 · ⏱️ +25m · Record ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 Posizione da Ciclista +15%' : ''}${gs.rocketLeague?.reachedSsl ? ' · 🌟 SSL +25%' : ''}`,
+      info: `${rlRank.icon} ${rlRank.name} · Ranked 2v2 · ⏱️ +25m · Record ${gs.rocketLeague.wins}V-${gs.rocketLeague.losses}S${gs.hasCyclistStance ? ' · 🚴 Posizione da Ciclista +15%' : ''}${gs.hasOvershot ? ' · 🚀 Overshot' : ''}${gs.rocketLeague?.reachedSsl ? ' · 🌟 SSL +25%' : ''}`,
       doneText: 'Partite di oggi finite (4 su 4). Torna domani per salire di rank!',
     });
 

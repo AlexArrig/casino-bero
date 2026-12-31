@@ -128,7 +128,7 @@ export const AC_HEATER_POWERUP = {
   targetTemp: 32,
   weeklyBillExtra: 180,
   description:
-    'Climatizzatore Inverter 3D in Camera del Berò! Tienilo acceso 24/7 per 32°C fissi e +10% ADDIZIONALE (oltre il cap del 75%!) su tutto ciò che fai in Camera: PC, Rocket League, Raid WoW, Console, Juventus e Schedina TV!',
+    'Climatizzatore in Camera del Berò, sempre a 32°C. Da acceso dà +10% su quello che fai in Camera (PC, Rocket League, Raid WoW, Console, Aviator, Juve e Schedina in TV). Questo +10% non conta nel tetto dei bonus. Costa qualcosa in più in bolletta.',
 };
 
 export const WARDROBE_ITEM = {
@@ -140,7 +140,28 @@ export const WARDROBE_ITEM = {
     'Armadio 3D con specchio in Camera del Berò! Sblocca la personalizzazione completa del tuo avatar multiplayer: outfit, cappelli, occhiali, acconciature (incluso Pelato!), aure 3D e pet fluttuanti sulla spalla.',
 };
 
+/** 🚀 Overshot (v5.108.0): a ogni vittoria a Rocket League, metà delle volte sali di due rank invece di uno. */
+export const OVERSHOT_PERK = {
+  id: 'overshot',
+  name: 'Perk: Overshot',
+  icon: '🚀',
+  price: 1800,
+  doubleRankChance: 0.5,
+  description:
+    'Il Berò prende la palla in volo e la manda in porta prima che tocchi terra. Rocket League: +50% di rank up, metà delle vittorie ti fa salire di due rank invece di uno. La strada da Bronze I a SSL diventa davvero fattibile.',
+};
+
+/** v5.108.0: si parte da Bronze I (indice 0). Gold I è l'indice 6 (prima era lo 0: i salvataggi vecchi vengono spostati). */
+export const RL_GOLD_INDEX = 6;
+export const RL_CHAMPION_INDEX = 15;
+
 export const ROCKET_LEAGUE_RANKS = [
+  { id: 'b1', name: 'Bronze I', icon: '🥉', color: '#cd7f32', winPay: 18 },
+  { id: 'b2', name: 'Bronze II', icon: '🥉', color: '#cd7f32', winPay: 20 },
+  { id: 'b3', name: 'Bronze III', icon: '🥉', color: '#cd7f32', winPay: 22 },
+  { id: 's1', name: 'Silver I', icon: '🥈', color: '#cbd5e1', winPay: 25 },
+  { id: 's2', name: 'Silver II', icon: '🥈', color: '#cbd5e1', winPay: 28 },
+  { id: 's3', name: 'Silver III', icon: '🥈', color: '#cbd5e1', winPay: 31 },
   { id: 'g1', name: 'Gold I', icon: '🥇', color: '#f4c430', winPay: 35 },
   { id: 'g2', name: 'Gold II', icon: '🥇', color: '#f4c430', winPay: 38 },
   { id: 'g3', name: 'Gold III', icon: '🥇', color: '#f4c430', winPay: 42 },

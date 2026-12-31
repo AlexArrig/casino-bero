@@ -2843,7 +2843,7 @@ export class BeroBedroom {
       name: 'Vetrina del Campione',
       getPrompt: (gameState, isTouch = false) => {
         const n = gameState.showcaseOwned?.length || 0;
-        const tail = `${n}/${SHOWCASE_ITEMS.length}${n ? ` · +${gameState.getShowcaseBonusPct?.() || 0}% in Camera` : ''}`;
+        const tail = `${n}/${SHOWCASE_ITEMS.length}${n ? ` · +${gameState.getShowcaseBonusPct?.() || 0}% bonus totale` : ''}`;
         return isTouch ? `🏆 Vetrina del Campione · ${tail}` : `[E] o [Click] 🏆 Vetrina del Campione (${tail})`;
       },
       interact: () => this.callbacks.onOpenShowcase?.(),

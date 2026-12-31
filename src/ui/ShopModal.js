@@ -3,6 +3,7 @@ import {
   AC_HEATER_POWERUP,
   CONSOLES,
   CYCLIST_STANCE_POWERUP,
+  OVERSHOT_PERK,
   GAMBLING_PITY_PERK,
   JEEP_AVENGER,
   KONG_STRONG,
@@ -119,9 +120,10 @@ export class ShopModal {
     const perks = [
       [GAMBLING_PITY_PERK, gs.hasPityPerk, 'buy-pity', scaled(GAMBLING_PITY_PERK.price), 'Gioco più clemente', 0],
       [CYCLIST_STANCE_POWERUP, gs.hasCyclistStance, 'buy-cyclist', tech(CYCLIST_STANCE_POWERUP.price), '+15% Rocket League', 15],
+      [OVERSHOT_PERK, gs.hasOvershot, 'buy-overshot', tech(OVERSHOT_PERK.price), '+50% Rank up Rocket League', 0],
       [SPEED_SHOES_POWERUP, gs.hasSpeedShoes, 'buy-speed-shoes', tech(SPEED_SHOES_POWERUP.price), '+45% Velocità', 0],
       [RADIO_ITEM, gs.hasRadio, 'buy-radio', tech(RADIO_ITEM.price), `+${RADIO_ITEM.bonusPct}% · Musica`, RADIO_ITEM.bonusPct],
-      [AC_HEATER_POWERUP, gs.hasAcHeater, 'buy-ac-heater', tech(AC_HEATER_POWERUP.price), `+${AC_HEATER_POWERUP.bonusPct}% (No Cap!)`, AC_HEATER_POWERUP.bonusPct],
+      [AC_HEATER_POWERUP, gs.hasAcHeater, 'buy-ac-heater', tech(AC_HEATER_POWERUP.price), `+${AC_HEATER_POWERUP.bonusPct}% in Camera · fuori tetto`, AC_HEATER_POWERUP.bonusPct],
       [WARDROBE_ITEM, gs.hasWardrobe, 'buy-wardrobe', tech(WARDROBE_ITEM.price), 'Avatar 3D', 0],
     ];
     for (const [it, owned, action, price, bonus, pct] of perks) {
@@ -132,12 +134,12 @@ export class ShopModal {
       });
     }
 
-    // 🏆 Vetrina del Campione (v5.73.0): pezzi da collezione, +1% ciascuno su tutto in Camera
+    // 🏆 Vetrina del Campione (v5.73.0): pezzi da collezione; dalla v5.108.0 +1% sul bonus totale e +1% al tetto
     for (const it of SHOWCASE_ITEMS) {
       const price = gs.getShowcasePrice(it.id);
       items.push({
-        key: `showcase-${it.id}`, tab: 'perks', icon: it.icon, name: it.name, bonus: `+${SHOWCASE_BONUS_PCT}% Camera (No Cap!)`,
-        desc: `🏆 Vetrina del Campione · ${it.desc} +${SHOWCASE_BONUS_PCT}% addizionale su tutto in Camera, come il Condizionatore.`,
+        key: `showcase-${it.id}`, tab: 'perks', icon: it.icon, name: it.name, bonus: `+${SHOWCASE_BONUS_PCT}% bonus totale · tetto +${SHOWCASE_BONUS_PCT}%`,
+        desc: `🏆 Vetrina del Campione · ${it.desc} Ogni pezzo dà +${SHOWCASE_BONUS_PCT}% al bonus totale e alza il tetto dei bonus di ${SHOWCASE_BONUS_PCT}%: vale su tutto, anche fuori dalla Camera.`,
         price, owned: gs.hasShowcaseItem(it.id), action: 'buy-showcase', id: it.id, ratio: SHOWCASE_BONUS_PCT / Math.max(1, price),
       });
     }
@@ -451,6 +453,7 @@ export class ShopModal {
           case 'buy-scooter': return buy(() => gs.buyScooter());
           case 'buy-pity': return buy(() => gs.buyPityPerk());
           case 'buy-cyclist': return buy(() => gs.buyCyclistStance());
+          case 'buy-overshot': return buy(() => gs.buyOvershot());
           case 'buy-speed-shoes': return buy(() => gs.buySpeedShoes());
           case 'buy-radio':
             return buy(() => {

@@ -85,6 +85,9 @@ import {
   JEEP_AVENGER,
   LIBERTY_150S,
   ROCKET_LEAGUE_RANKS,
+  RL_GOLD_INDEX,
+  RL_CHAMPION_INDEX,
+  OVERSHOT_PERK,
   SPEED_SHOES_POWERUP,
   WARDROBE_ITEM,
 } from './ShopCatalog.js';
@@ -1008,10 +1011,14 @@ export class GameState {
     this.slotWinStreak = Math.max(0, Math.round(Number(saved?.slotWinStreak) || 0));
     this.lazySleepStreak = Math.max(0, Math.round(Number(saved?.lazySleepStreak) || 0));
     this.lazyPenaltyActive = Boolean(saved?.lazyPenaltyActive);
+    // v5.108.0: aggiunti Bronze e Silver in fondo alla scala (v: 2); i salvataggi vecchi (Gold I = 0) salgono di RL_GOLD_INDEX
+    const rlShift = saved?.rocketLeague && saved.rocketLeague.v !== 2 ? RL_GOLD_INDEX : 0;
+    this.hasOvershot = Boolean(saved?.hasOvershot);
     this.rocketLeague = {
+      v: 2,
       rankIndex: Math.max(
         0,
-        Math.min(ROCKET_LEAGUE_RANKS.length - 1, Math.round(Number(saved?.rocketLeague?.rankIndex) || 0))
+        Math.min(ROCKET_LEAGUE_RANKS.length - 1, Math.round(Number(saved?.rocketLeague?.rankIndex) || 0) + rlShift)
       ),
       reachedSsl: Boolean(saved?.rocketLeague?.reachedSsl),
       wins: Math.max(0, Math.round(Number(saved?.rocketLeague?.wins) || 0)),
@@ -1348,6 +1355,7 @@ export class GameState {
       scooterMods: this.scooterMods,
       hasPityPerk: this.hasPityPerk,
       hasCyclistStance: this.hasCyclistStance,
+      hasOvershot: this.hasOvershot,
       hasSpeedShoes: this.hasSpeedShoes,
       hasRadio: this.hasRadio,
       hasWardrobe: this.hasWardrobe,
@@ -2217,7 +2225,8 @@ export class GameState {
       MAX_PASSIVE_BONUS_PCT +
       (this.prestigeStars || 0) * 20 +
       legacyAscension(this.ascensionLevel || 0) * 50 +
-      Math.max(0, this.getLegendBonus('passiveCap'))
+      Math.max(0, this.getLegendBonus('passiveCap')) +
+      this.getShowcaseBonusPct() // Vetrina del Campione (v5.108.0): +1% al tetto a pezzo
     );
   }
 
@@ -2262,6 +2271,7 @@ export class GameState {
       const m = getPatronMegaItemById(id);
       if (m) pct += m.bonusPct;
     }
+    pct += this.getShowcaseBonusPct(); // Vetrina del Campione (v5.108.0): +1% a pezzo, col tetto alzato dello stesso
     const capped = Math.max(-50, Math.min(this.getMaxPassiveBonusPct(), pct + (this.todayFlags.dailyBonusPct || 0)));
     return (
       capped +
@@ -6932,15 +6942,13 @@ export class GameState {
   }
 
   getBedroomAcMultiplier() {
-    // Condizionatore 32°C + Vetrina del Campione (v5.73.0): bonus addizionali su tutto in Camera
-    return 1 + (this.getBedroomAcBonusPct() + this.getShowcaseBonusPct()) / 100;
+    // Condizionatore 32°C: bonus addizionale su tutto in Camera (la Vetrina dalla v5.108.0 va nel bonus totale)
+    return 1 + this.getBedroomAcBonusPct() / 100;
   }
 
   _bedroomBonusNote() {
     const parts = [];
     if (this.isAcHeaterActive()) parts.push(`🌡️ 32°C +${AC_HEATER_POWERUP.bonusPct}%`);
-    const sc = this.getShowcaseBonusPct();
-    if (sc > 0) parts.push(`🏆 Vetrina +${sc}%`);
     return parts.length ? ` · ${parts.join(' · ')}` : '';
   }
 
@@ -6978,8 +6986,8 @@ export class GameState {
     const n = this.showcaseOwned.length;
     this.notify(
       n >= SHOWCASE_ITEMS.length
-        ? `🏆 ${it.icon} ${it.name} in vetrina: COLLEZIONE COMPLETA! +${this.getShowcaseBonusPct()}% su tutto in Camera!`
-        : `🏆 ${it.icon} ${it.name} è sulla mensola sotto l’insegna! Vetrina ${n}/${SHOWCASE_ITEMS.length} · +${this.getShowcaseBonusPct()}% su tutto in Camera.`,
+        ? `🏆 ${it.icon} ${it.name} in vetrina: COLLEZIONE COMPLETA! +${this.getShowcaseBonusPct()}% al bonus totale e al tetto!`
+        : `🏆 ${it.icon} ${it.name} è sulla mensola sotto l’insegna! Vetrina ${n}/${SHOWCASE_ITEMS.length} · +${this.getShowcaseBonusPct()}% al bonus totale e al tetto.`,
       'win'
     );
     return { ok: true };
@@ -7026,6 +7034,25 @@ export class GameState {
       'info'
     );
     return { ok: true, on: this.acHeaterOn };
+  }
+
+  buyOvershot() {
+    if (this.hasOvershot) return { ok: false, reason: 'Hai già Overshot!' };
+    const price = this.getTechPrice(OVERSHOT_PERK.price);
+    if (!this.canAfford(price)) {
+      this.notify(`Ti servono ${formatNum(price)} € per ${OVERSHOT_PERK.name}.`, 'error');
+      return { ok: false, reason: 'Fondi insufficienti' };
+    }
+    this.money -= price;
+    this.hasOvershot = true;
+    this.markGameplayAction();
+    this._saveLocal();
+    this._emit('chipsChange', { chips: this.money, delta: -price });
+    this._emit('sound', 'jackpot');
+    this._emit('confetti');
+    this._emit('stateChange');
+    this.notify('🚀 Overshot sbloccato! A Rocket League metà delle vittorie ti fanno salire di due rank.', 'win');
+    return { ok: true };
   }
 
   buyCyclistStance() {
@@ -7128,7 +7155,7 @@ export class GameState {
 
     const prevIdx = this.rocketLeague.rankIndex;
     const maxIdx = ROCKET_LEAGUE_RANKS.length - 1;
-    const isHighRank = prevIdx >= 9; // Champion I+
+    const isHighRank = prevIdx >= RL_CHAMPION_INDEX; // Champion I+
     const roll = Math.random();
     const winChance = isHighRank ? 0.44 : 0.5;
     const drawChance = 0.1;
@@ -7148,7 +7175,10 @@ export class GameState {
 
     if (roll < winChance) {
       outcome = 'win';
-      nextIdx = Math.min(maxIdx, prevIdx + 1);
+      // 🚀 Overshot (v5.108.0): metà delle vittorie valgono due rank
+      const overshotNow = this.hasOvershot && prevIdx < maxIdx - 1 && Math.random() < OVERSHOT_PERK.doubleRankChance;
+      nextIdx = Math.min(maxIdx, prevIdx + (overshotNow ? 2 : 1));
+      this._lastRlOvershot = overshotNow;
       this.rocketLeague.rankIndex = nextIdx;
       this.rocketLeague.wins += 1;
 
@@ -7172,7 +7202,7 @@ export class GameState {
         this._emit('confetti');
         this._emit('unlocksChanged');
       } else if (nextIdx > prevIdx) {
-        message = `🚀 RANK UP! Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${formatNum(reward)} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote}${acNote})`;
+        message = `${this._lastRlOvershot ? '🚀🚀 OVERSHOT! Doppio rank up: ' : '🚀 RANK UP! '}Sei salito a ${rankMeta.icon} ${rankMeta.name}! (+${formatNum(reward)} €${this.rocketLeague.reachedSsl ? ' · +25% SSL' : ''}${cyclistNote}${acNote})`;
         this._emit('sound', 'rankUp');
       } else {
         message = `🌟 Vittoria da Supersonic Legend (SSL)! Dominio totale (+${formatNum(reward)} € · +25% SSL${cyclistNote}${acNote})!`;
