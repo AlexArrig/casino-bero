@@ -33,6 +33,7 @@ export class SettingsManager {
       multiplayerMode: 'all', // 'all' | 'common' | 'off'
       winFx: 'full', // v5.63.0, animazioni delle vincite: 'full' | 'light' | 'off'
       orientationMode: 'auto', // v5.82.0: 'auto' | 'portrait' | 'landscape'
+      doubleJump: true, // v5.110.0: doppio salto (si usa dall'Ascensione I)
     };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -70,6 +71,7 @@ export class SettingsManager {
         orientationMode: ['auto', 'portrait', 'landscape'].includes(parsed?.orientationMode)
           ? parsed.orientationMode
           : 'auto',
+        doubleJump: typeof parsed?.doubleJump === 'boolean' ? parsed.doubleJump : true,
       };
     } catch {
       return defaults;
@@ -134,6 +136,12 @@ export class SettingsManager {
 
   setShowRadar(enabled) {
     this.settings.showRadar = Boolean(enabled);
+    this._save();
+    this._emit();
+  }
+
+  setDoubleJump(on) {
+    this.settings.doubleJump = Boolean(on);
     this._save();
     this._emit();
   }

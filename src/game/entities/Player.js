@@ -24,6 +24,11 @@ export class Player {
     this.sprintSpeed = 8.3;
     this.jumpSpeed = 6.2;
     this.gravity = 18.0;
+    /** 🦘 Doppio salto (v5.110.0): main.js dice se si può (Ascensione I+ e opzione accesa). */
+    this.canDoubleJump = () => false;
+    this.onDoubleJump = null;
+    this.doubleJumpSpeed = 5.4;
+    this._doubleJumpUsed = false;
     this.verticalVelocity = 0;
     this.isGrounded = true;
     this.stamina = 100;
@@ -167,9 +172,17 @@ export class Player {
     this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch));
 
     // Salto con Space o pulsante touch
-    if (this.input.consumeJump() && this.isGrounded) {
-      this.verticalVelocity = this.jumpSpeed;
-      this.isGrounded = false;
+    if (this.input.consumeJump()) {
+      if (this.isGrounded) {
+        this.verticalVelocity = this.jumpSpeed;
+        this.isGrounded = false;
+        this._doubleJumpUsed = false;
+      } else if (!this._doubleJumpUsed && this.canDoubleJump()) {
+        // 🦘 secondo salto a mezz'aria: riparte da fermo verso l'alto, una volta per salto
+        this.verticalVelocity = this.doubleJumpSpeed;
+        this._doubleJumpUsed = true;
+        this.onDoubleJump?.();
+      }
     }
 
     if (!this.isGrounded || this.position.y > this.floorY) {
@@ -179,6 +192,7 @@ export class Player {
         this.position.y = this.floorY;
         this.verticalVelocity = 0;
         this.isGrounded = true;
+        this._doubleJumpUsed = false;
       }
     }
 

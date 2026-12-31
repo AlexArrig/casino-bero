@@ -939,6 +939,10 @@ async function bootstrap() {
   player.init();
   // Quando l'emote finisce (o ti muovi) il tuo avatar sparisce e torni in prima persona.
   player.onThirdPersonEnd = () => remotePlayers.stopSelfEmote();
+  // 🦘 Doppio salto (v5.110.0): dall'Ascensione I, spegnibile dalle Impostazioni del telefono
+  player.canDoubleJump = () =>
+    (gameState.ascensionLevel || 0) >= 1 && settingsManager.settings.doubleJump !== false && !gameState.isHoverboardOn() && player.floorLevel === 0;
+  player.onDoubleJump = () => sound.playClick();
 
   let lobbyClient = null;
   let chatPanel = null;

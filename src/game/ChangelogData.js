@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.109.1';
+export const APP_VERSION = '5.110.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.109.1',
+    version: '5.110.0',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🦘 Doppio salto dall’Ascensione I',
+    changes: [
+      '🦘 Dall’Ascensione 🔱 I il Berò fa il doppio salto: premi di nuovo Salta (Spazio, il pulsante touch o il controller) a mezz’aria per salire ancora.',
+      '⚙️ Si spegne e si riaccende dal telefono: Sistema › Impostazioni › Doppio Salto.',
+      '🛹 Con l’Hoverboard acceso e al piano di sopra degli uffici del Maffucci resta il salto normale.',
+    ],
+  },
+  {
+    version: '5.109.1',
     date: '31 Dicembre 2026',
     title: '🪞 Specchio senza scatti',
     changes: [

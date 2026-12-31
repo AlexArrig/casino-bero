@@ -578,6 +578,19 @@ export class PhoneModal {
             </div>
 
             <div class="settings-box">
+              <div class="shop-item-title">🦘 Doppio Salto</div>
+              <div class="shop-item-desc" style="margin-bottom:8px">
+                ${(this.gameState.ascensionLevel || 0) >= 1
+                  ? 'Premi di nuovo Salta a mezz’aria per un secondo salto. Spegnilo se ti scappa.'
+                  : '🔒 Si sblocca con l’Ascensione 🔱 I: premi di nuovo Salta a mezz’aria per un secondo salto.'}
+              </div>
+              <div class="stake-row">
+                <button type="button" class="stake-btn ${cfg.doubleJump !== false ? 'active' : ''}" data-action="double-jump" data-val="on">✅ Attivo</button>
+                <button type="button" class="stake-btn ${cfg.doubleJump === false ? 'active' : ''}" data-action="double-jump" data-val="off">🚫 Spento</button>
+              </div>
+            </div>
+
+            <div class="settings-box">
               <div class="shop-item-title">🎉 Animazioni delle Vincite</div>
               <div class="shop-item-desc" style="margin-bottom:8px">
                 Feste a livelli (Grande, Enorme, Leggendaria). "Leggere" lascia solo la cifra che vola al Saldo e il suono.
@@ -897,6 +910,14 @@ export class PhoneModal {
       this.confirmReset = false;
       this.root.classList.add('hidden');
       this.callbacks.onResetProgress?.();
+    });
+
+    this.root.querySelectorAll('[data-action="double-jump"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.settingsManager.setDoubleJump(btn.dataset.val === 'on');
+        this.sound.playClick();
+        this.render();
+      });
     });
 
     this.root.querySelectorAll('[data-action="winfx-mode"]').forEach((btn) => {
