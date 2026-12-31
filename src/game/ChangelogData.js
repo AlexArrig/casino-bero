@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.114.0';
+export const APP_VERSION = '5.114.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.114.0',
+    version: '5.114.1',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 Joga Benito al Karaoke',
+    changes: [
+      '🎤 La TV del Karaoke in Cucina ha anche il testo di Joga Benito, parola per parola.',
+      '♪ Due righe sono coperte dalle note sullo schermo: la canzone suona uguale.',
+    ],
+  },
+  {
+    version: '5.114.0',
     date: '31 Dicembre 2026',
     title: '🎤 Karaoke: 11 canzoni nuove',
     changes: [
