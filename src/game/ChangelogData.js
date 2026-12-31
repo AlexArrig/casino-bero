@@ -1,9 +1,17 @@
-export const APP_VERSION = '5.115.0';
+export const APP_VERSION = '5.115.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.115.0',
+    version: '5.115.1',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '🎤 Pulsante Unisciti al suo posto',
+    changes: [
+      '🎤 Nella scheda Karaoke della Radio il pulsante Unisciti stava sopra al nome e alla canzone della stanza: ora sta a destra e il testo si legge tutto.',
+    ],
+  },
+  {
+    version: '5.115.0',
     date: '31 Dicembre 2026',
     title: '🎤 Karaoke di gruppo',
     changes: [

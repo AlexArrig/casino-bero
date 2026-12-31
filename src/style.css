@@ -8900,11 +8900,11 @@ svg.gta-arrow {
 .kar-card-song { font-weight: 700; }
 .kar-card-text { font-size: 0.88rem; opacity: 0.9; }
 .kar-card-hint { font-size: 0.78rem; opacity: 0.7; }
-.kar-btn { align-self: flex-start; margin-top: 4px; }
+.kar-btn { margin-top: 4px; }
 .kar-room { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
 .kar-room.here { border-color: rgba(46, 213, 115, 0.7); background: rgba(46, 213, 115, 0.08); }
 .kar-room-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .kar-room-info small { opacity: 0.75; font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kar-join { flex: 0 0 auto; padding: 8px 14px; }
+.kar-room .kar-join { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; padding: 8px 14px; white-space: nowrap; }
 .kar-empty { padding: 14px; border-radius: 12px; text-align: center; opacity: 0.7; border: 1px dashed rgba(255, 255, 255, 0.18); }
 .kar-banner { padding: 9px 12px; border-radius: 12px; margin-bottom: 12px; background: rgba(240, 190, 74, 0.12); border: 1px solid rgba(240, 190, 74, 0.45); font-size: 0.86rem; }
