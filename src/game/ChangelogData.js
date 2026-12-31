@@ -1,9 +1,19 @@
-export const APP_VERSION = '5.108.2';
+export const APP_VERSION = '5.108.3';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.108.2',
+    version: '5.108.3',
     tag: 'ATTUALE',
+    date: '31 Dicembre 2026',
+    title: '📜 Le schermate non risalgono più',
+    changes: [
+      '📜 Comprando un Talento, una Benedizione, un oggetto del Negozio, una bustina o un pezzo dell’Armadio la schermata resta dove eri: niente più ritorno in cima a ogni clic.',
+      '🌿 Vale in tutto il gioco: app Serra, Ricettario, Impostazioni, Carriera e ogni altra schermata che si aggiorna dopo un clic.',
+      '🗂️ Cambiando scheda o aprendo un’altra vista si riparte dall’alto, come prima.',
+    ],
+  },
+  {
+    version: '5.108.2',
     date: '31 Dicembre 2026',
     title: '🩹 Niente più missioni ferme in malattia o infortunio',
     changes: [
