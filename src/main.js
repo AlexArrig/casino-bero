@@ -2816,6 +2816,7 @@ async function bootstrap() {
     }
     try {
       gameState._saveLocal?.();
+      sound.saveRadioResumePoint?.(); // v5.106.1: la canzone riprende dallo stesso punto
     } catch {
       // ignora
     }

@@ -1,10 +1,17 @@
-export const APP_VERSION = '5.106.0';
+export const APP_VERSION = '5.106.1';
 
 export const CHANGELOG_ENTRIES = [
   {
+    version: '5.106.1',
+    title: '📻 La canzone riprende dopo l’aggiornamento',
+    tag: 'ATTUALE',
+    changes: [
+      '📻 Se arriva un aggiornamento mentre il Berò dorme, la canzone della Radio riparte dallo stesso punto invece che da capo (anche sulla TV del Karaoke).',
+    ],
+  },
+  {
     version: '5.106.0',
     title: '🧭 Missioni senza vicoli ciechi',
-    tag: 'ATTUALE',
     changes: [
       '🏠 Prova della Casa: se non hai bollette da pagare arriva la bolletta dell’ENEL, come nei capitoli. Con l’Esenzione Fiscale il requisito delle bollette è già fatto.',
       '🍻 Prova degli Amici: si può offrire da bere anche agli amici per la vita (Lv.5), e mentre la Prova è aperta gli amici passano più spesso.',

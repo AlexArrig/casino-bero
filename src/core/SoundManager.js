@@ -13,6 +13,9 @@ const RADIO_STATION_KEY = 'casino_bero_radio_station_v1';
 const RADIO_SHUFFLE_KEY = 'casino_bero_radio_shuffle_v1';
 const RADIO_REPEAT_KEY = 'casino_bero_radio_repeat_v1';
 const RADIO_BG_KEY = 'casino_bero_radio_bg_v1';
+// v5.106.1: punto della canzone salvato prima di ricaricare la pagina (aggiornamento mentre dormi).
+const RADIO_RESUME_KEY = 'casino_bero_radio_resume_v1';
+const RADIO_RESUME_MAX_AGE_MS = 15 * 60 * 1000;
 const BGM_MAX_GAIN = 0.15;
 const RADIO_MAX_VOLUME = 0.85;
 // Voci registrate (v5.45.6): misurate in dB RMS (parti non silenziose) e portate al livello delle
@@ -641,6 +644,40 @@ export class SoundManager {
     }
   }
 
+  /** v5.106.1: salva brano e secondo prima di ricaricare la pagina, così la canzone riprende da lì. */
+  saveRadioResumePoint() {
+    try {
+      const audio = this._radioAudio;
+      const st = getRadioStationById(this._getEffectiveStationId());
+      if (!audio || st?.type !== 'track' || !this._radioSrcLoaded) return false;
+      const time = Number(audio.currentTime);
+      if (!Number.isFinite(time) || time < 1) return false;
+      window.sessionStorage.setItem(RADIO_RESUME_KEY, JSON.stringify({ src: this._radioSrcLoaded, time, at: Date.now() }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Secondo da cui riprendere targetSrc (una volta sola), o null. */
+  _takeRadioResume(targetSrc) {
+    try {
+      const raw = window.sessionStorage.getItem(RADIO_RESUME_KEY);
+      if (!raw) return null;
+      const r = JSON.parse(raw);
+      if (Date.now() - (Number(r?.at) || 0) > RADIO_RESUME_MAX_AGE_MS) {
+        window.sessionStorage.removeItem(RADIO_RESUME_KEY);
+        return null;
+      }
+      if (r?.src !== targetSrc) return null;
+      window.sessionStorage.removeItem(RADIO_RESUME_KEY);
+      const time = Number(r.time);
+      return Number.isFinite(time) && time > 0 ? time : null;
+    } catch {
+      return null;
+    }
+  }
+
   _resolveStationSrc(st) {
     if (!st) return '';
     if (st.extendedSrc && this.extendedRadioTracks.has(st.id)) return st.extendedSrc;
@@ -684,7 +721,7 @@ export class SoundManager {
     }
 
     const seq = ++this._radioLoadSeq;
-    this._pendingSeek = null;
+    this._pendingSeek = this._takeRadioResume(targetSrc);
     this.radioStatus = 'loading';
     this._emitRadioChange();
 
