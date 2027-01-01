@@ -1,0 +1,58 @@
+// ✊ Ribellione dei Dudu (v5.123.0): riquadro del Morale nell'app 🌿 Serra e vista del picchetto (MaffucciModal).
+import { formatNum } from '../game/utils/MoneyFormat.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function offersHtml(list, byPhone) {
+  return list
+    .map(
+      (o) => `<button type="button" class="decision-card" data-action="reb-strike" data-id="${o.id}" data-phone="${byPhone ? 1 : 0}" ${o.can ? '' : 'disabled'}>
+        <div class="decision-head"><span>${o.icon} ${esc(o.name)}</span><span class="decision-tag">${esc(o.costLabel)}</span></div>
+        <div class="decision-desc">${esc(o.text)}</div>
+      </button>`
+    )
+    .join('');
+}
+
+/** Riquadro 😊 Morale dei Dudu (vuoto se la Ribellione non è aperta). */
+export function rebellionBoxHtml(gs) {
+  const r = gs.getRebellionStatus?.();
+  if (!r) return '';
+  const strike = r.strike
+    ? `<div class="morning-subcard capo-recall">✊ <strong>Sciopero in serra!</strong> ${esc(r.leader)}: “${esc(r.strike.reason)}”<br><small>I Dudu non lavorano, ma la quota della settimana scende degli stessi giorni.</small></div>
+       ${
+         gs.atMaffucci
+           ? `<div class="maffucci-line">📣 Il picchetto è davanti all’ingresso della serra: parla con <strong>${esc(r.leader)}</strong> al megafono.</div>`
+           : `<div class="maffucci-line">📣 Al picchetto, davanti alla serra del Maffucci, ${esc(r.leader)} ti aspetta in persona. Se non puoi andare, chiamalo: le condizioni sono peggiori.</div>
+              <details class="capo-plan"><summary>📞 Chiama ${esc(r.leader)} e tratta per telefono</summary>${offersHtml(r.strike.phone, true)}</details>`
+       }`
+    : '';
+  const acts = r.actions
+    .map(
+      (a) => `<button type="button" class="stake-btn ${a.done ? 'active' : ''}" data-action="reb-action" data-id="${a.id}" ${a.can ? '' : 'disabled'} title="${esc(a.text)}">
+        ${a.icon} ${esc(a.name)}${a.id === 'raise' ? ` Lv.${a.level}/${a.max}` : ''}<br><small>${esc(a.why || a.cost)}</small>
+      </button>`
+    )
+    .join('');
+  return `<div class="morning-subcard reb-morale">
+      <div class="capo-eye ${r.mood.tone}"><span class="capo-eye-icon">${r.mood.icon}</span><div><strong>${esc(r.mood.label)}</strong><small>Morale dei Dudu</small></div></div>
+      <div class="maffucci-bar"><div style="width:${r.morale}%"></div></div>
+      <small>${r.happy ? `😊 Contenti: +${r.happyPct}% di piante. ` : ''}${r.fatigue > 0 ? 'Ogni giorno si stancano un po’.' : 'Con l’Aumento non si stancano più.'}${r.raise ? ` 💶 Aumento Lv.${r.raise}: utili della settimana un po’ più bassi.` : ''}</small>
+    </div>
+    ${strike}
+    <div class="reb-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${acts}</div>`;
+}
+
+/** Vista del picchetto, davanti alla serra (da Dudu Uno in 3D). */
+export function picketViewHtml(gs) {
+  const r = gs.getRebellionStatus?.();
+  if (!r?.strike) {
+    return `<div class="maffucci-line">🧑‍🌾 ${esc(r?.leader || 'Dudu Uno')}: “Tutto a posto, Capo. Per ora.”</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
+  }
+  return `<div class="maffucci-line">📣 <strong>${esc(r.leader)}</strong>, al megafono: “${esc(r.strike.reason)}”</div>
+    <div class="maffucci-line">🪧 Dietro di lui i Dudu alzano i cartelli. Nessuno urla: aspettano che il Berò dica qualcosa.</div>
+    <div class="morning-subcard">Scegli una proposta. Qualunque sia, i Dudu tornano in serra contenti${gs.hasEpochRule?.('sindacato') ? ' e, in quest’Epoca, guadagni 👔 Influenza' : ''}.</div>
+    ${offersHtml(r.strike.picket, false)}
+    <small>Hai ${formatNum(gs.money)} € e ${formatNum(gs.getEmpireInfluence?.() || 0)} 👔</small>
+    <button type="button" class="btn-secondary" data-action="close">Ci penso</button>`;
+}

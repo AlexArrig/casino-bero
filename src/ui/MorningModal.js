@@ -277,6 +277,11 @@ export class MorningModal {
     return `
       <div class="morning-subcard">${this.gameState.getCapoRank()?.icon || '👷'} <strong>Sei ${this.gameState.getCapoTitle()}.</strong> ${st ? `${st.eye.icon} ${st.eye.label} · settimana ${formatNum(st.weekProd)}/${formatNum(st.quota)} piante.` : ''}<br>💬 ${st ? `${st.messenger}: “Oggi il Consiglio passa ${st.windowHint}.”` : ''}${st ? capoForecastText(st) : ''}</div>
       ${st?.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
+      ${(() => {
+        const reb = gs.getRebellionStatus?.();
+        if (reb?.strike) return `<div class="morning-subcard capo-recall">✊ <strong>Sciopero dei Dudu!</strong> ${reb.leader}: “${reb.strike.reason}” Vai al picchetto davanti alla serra, o chiamalo dall’app 🌿 Serra.</div>`;
+        return reb && reb.morale < 30 ? `<div class="morning-subcard">${reb.mood.icon} I Dudu mugugnano: alza il Morale dall’app 🌿 Serra, o sarà sciopero.</div>` : '';
+      })()}
       <button type="button" class="decision-card work" data-action="capo-office">
         <div class="decision-head"><span>🏢 Vai in ufficio</span><span class="decision-tag">fino alle 16:30</span></div>
         <div class="decision-desc">Il Consiglio ti vede: Sospetto giù e serra più produttiva.</div>

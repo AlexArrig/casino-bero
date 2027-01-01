@@ -1,4 +1,5 @@
 // 🏛️ L'Impero del Maffucci (v5.118.0, Fase 1 di docs/impero-del-maffucci.md): solo dati.
+import { REBELLION_TRIALS } from './RebellionCatalog.js';
 // Fase 2 (v5.119.0): XII l'IP di Marika, con la rendita del Lunedì. Fase 3 (v5.120.0): XIII le Friggitorie, con l'incasso dei piatti.
 // Fase 4 (v5.121.0): XIV la Juve in Champions, con i dividendi doppi.
 // Fase 5 (v5.122.0): XV la Versilia e il finale; dal XVI nessun acquisto (Prova della Serra ed Epoche a giro).
@@ -334,13 +335,23 @@ export const EMPIRE_ACQUISITIONS = [
 ];
 
 /** Acquisto del grado (null se il grado non ne ha ancora uno: lì vale la Prova della Serra). */
+/** Tutte le Prove che gira il motore dell'Impero: acquisti XI–XV e Prove della Ribellione XVI–XX (v5.123.0). */
+export const ALL_EMPIRE_TRIALS = [...EMPIRE_ACQUISITIONS, ...REBELLION_TRIALS];
+
 export function empireAcquisitionFor(level = 0) {
   const lv = Math.floor(Number(level) || 0);
-  return EMPIRE_ACQUISITIONS.find((a) => a.level === lv) || null;
+  return ALL_EMPIRE_TRIALS.find((a) => a.level === lv) || null;
 }
 
 export function getEmpireAcquisition(id) {
-  return EMPIRE_ACQUISITIONS.find((a) => a.id === id) || null;
+  return ALL_EMPIRE_TRIALS.find((a) => a.id === id) || null;
+}
+
+/** Nomi per arco: Impero (acquisti) o Ribellione (accordi firmati). */
+export function empireArcText(acq) {
+  return acq?.arc === 'rebellion'
+    ? { tag: '✊ Ribellione', icon: '✊', prova: 'Prova della Ribellione', verb: acq.buyVerb || 'Firma', trophy: 'il pezzo nuovo nella Casa dei Dudu' }
+    : { tag: '🏛️ Impero', icon: '🏛️', prova: 'Prova dell’Impero', verb: 'Compra', trophy: 'il trofeo nell’Attico' };
 }
 
 /** Punti sulla Plancia (Versilia stilizzata, coordinate 0–1). `acq` = acquisto che accende il punto. */

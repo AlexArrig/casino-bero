@@ -1,0 +1,284 @@
+import * as THREE from 'three';
+import { buildDudu, setDuduTag } from './DuduBuilder.js';
+import { duduName } from '../CapoCatalog.js';
+
+/**
+ * ✊ Casa dei Dudu (v5.123.0, Ribellione dei Dudu): la vecchia rimessa a Ovest della serra, oltre il furgone,
+ * che i Dudu hanno preso per le assemblee. Panche, tavolo, bacheca del Morale su canvas (ridisegnata solo quando
+ * cambia il Morale o lo sciopero) e un pezzo per grado sui muri. Solo emissivi, nessuna luce nuova, collider attivi
+ * solo quando la casa si vede (dal XVI, da Il Maffucci).
+ * Picchetto: durante lo sciopero Dudu Uno col megafono davanti alla serra (`leader`), gli altri Dudu li mette
+ * MaffucciZone.syncCapo nei posti di `PICKET_SPOTS` con il cartello in mano.
+ * Coordinate locali della zona del Maffucci.
+ */
+export const DUDU_HOUSE = { minX: -29.6, maxX: -22, minZ: 11, maxZ: 19, h: 3.2, doorZ: 15, doorW: 1.8 };
+
+/** Posti del picchetto davanti all'ingresso della serra (porta a x −3…3, z 8): due file, varco al centro. */
+export const PICKET_SPOTS = (() => {
+  const out = [];
+  for (const z of [10.4, 11.5]) for (let i = 0; i < 12; i += 1) {
+    const x = -7.6 + i * 1.38;
+    if (Math.abs(x) < 1.3) continue;
+    out.push({ x: x + (z > 11 ? 0.69 : 0), z });
+  }
+  return out;
+})();
+export const PICKET_LEADER = { x: 0, z: 13.4 };
+
+const BW = 512;
+const BH = 256;
+
+function mat(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
+}
+
+function box(parent, w, h, d, x, y, z, m) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y + h / 2, z);
+  parent.add(b);
+  return b;
+}
+
+/** Cartello del picchetto (una geometria e un materiale per tutti). */
+let picketSign = null;
+export function buildPicketSign() {
+  if (!picketSign) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fef3c7';
+    g.fillRect(0, 0, 128, 96);
+    g.strokeStyle = '#b91c1c';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, 122, 90);
+    g.fillStyle = '#b91c1c';
+    g.font = 'bold 30px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('DUDU', 64, 40);
+    g.font = 'bold 22px sans-serif';
+    g.fillText('UNITI ✊', 64, 74);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    picketSign = {
+      board: new THREE.BoxGeometry(0.62, 0.46, 0.03),
+      stick: new THREE.BoxGeometry(0.04, 0.9, 0.04),
+      face: new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35 }),
+      wood: mat(0x8b5a2b),
+    };
+  }
+  const g = new THREE.Group();
+  const stick = new THREE.Mesh(picketSign.stick, picketSign.wood);
+  stick.position.y = 1.5;
+  g.add(stick);
+  const board = new THREE.Mesh(picketSign.board, picketSign.face);
+  board.position.set(0, 2.05, 0.02);
+  g.add(board);
+  g.position.set(0.32, 0, 0.18);
+  return g;
+}
+
+export function buildDuduHouse(zone, root, originX = 500) {
+  const D = DUDU_HOUSE;
+  const group = new THREE.Group();
+  root.add(group);
+  const wallM = mat(0xb91c1c, { roughness: 0.9, emissive: 0x3b0a0a, emissiveIntensity: 0.25 });
+  const innerM = mat(0xfef3c7, { roughness: 0.9, emissive: 0x7c6a3a, emissiveIntensity: 0.35 });
+  const woodM = mat(0x7c4a23);
+  const roofM = mat(0x44403c, { roughness: 0.9 });
+  const cx = (D.minX + D.maxX) / 2;
+  const cz = (D.minZ + D.maxZ) / 2;
+  const W = D.maxX - D.minX;
+  const L = D.maxZ - D.minZ;
+  const visible = () => group.visible;
+  const col = (a, b, c, d) => zone._col(a, b, c, d, { isActive: visible });
+
+  // Pavimento
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L), mat(0x9a7b55, { roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(cx, 0.03, cz);
+  group.add(floor);
+  // Muri: fuori rossi, dentro crema (due facce sottili per non sfarfallare)
+  const wall = (w, x, z, rotY) => {
+    for (const [m, off, turn] of [[wallM, 0.06, 0], [innerM, -0.06, Math.PI]]) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, D.h), m);
+      p.position.set(x + Math.sin(rotY) * off, D.h / 2, z + Math.cos(rotY) * off);
+      p.rotation.y = rotY + turn;
+      group.add(p);
+    }
+  };
+  wall(L, D.minX, cz, -Math.PI / 2);
+  wall(W, cx, D.minZ, Math.PI);
+  wall(W, cx, D.maxZ, 0);
+  // Muro Est con la porta (guarda la serra)
+  const sideL = (L - D.doorW) / 2;
+  wall(sideL, D.maxX, D.minZ + sideL / 2, Math.PI / 2);
+  wall(sideL, D.maxX, D.maxZ - sideL / 2, Math.PI / 2);
+  const lintel = new THREE.Mesh(new THREE.PlaneGeometry(D.doorW, D.h - 2.4), wallM);
+  lintel.position.set(D.maxX + 0.06, 2.4 + (D.h - 2.4) / 2, D.doorZ);
+  lintel.rotation.y = Math.PI / 2;
+  group.add(lintel);
+  col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.maxZ);
+  col(D.minX, D.maxX, D.minZ - 0.15, D.minZ + 0.15);
+  col(D.minX, D.maxX, D.maxZ - 0.15, D.maxZ + 0.15);
+  col(D.maxX - 0.15, D.maxX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
+  col(D.maxX - 0.15, D.maxX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);
+  // Tetto a due falde e soffitto chiaro
+  const slope = 0.42;
+  const rise = (W / 2) * Math.tan(slope);
+  for (const s of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(W / 2 / Math.cos(slope) + 0.5, 0.12, L + 0.6), roofM);
+    r.rotation.z = -s * slope;
+    r.position.set(cx + s * (W / 4), D.h + rise / 2 + 0.06, cz);
+    group.add(r);
+  }
+  // Timpani (triangoli rossi sotto il tetto, davanti e dietro)
+  const tri = new THREE.Shape();
+  tri.moveTo(-W / 2, 0);
+  tri.lineTo(W / 2, 0);
+  tri.lineTo(0, rise);
+  tri.closePath();
+  const gableG = new THREE.ShapeGeometry(tri);
+  for (const z of [D.minZ, D.maxZ]) {
+    const gm = new THREE.Mesh(gableG, new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x3b0a0a, emissiveIntensity: 0.25 }));
+    gm.position.set(cx, D.h, z);
+    group.add(gm);
+  }
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, L), mat(0xffffff, { emissive: 0xe8dcc0, emissiveIntensity: 0.6 }));
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.set(cx, D.h - 0.02, cz);
+  group.add(ceil);
+  // Insegna sopra la porta
+  const signC = document.createElement('canvas');
+  signC.width = 256;
+  signC.height = 64;
+  const sg = signC.getContext('2d');
+  sg.fillStyle = '#fef3c7';
+  sg.fillRect(0, 0, 256, 64);
+  sg.fillStyle = '#7f1d1d';
+  sg.font = 'bold 30px sans-serif';
+  sg.textAlign = 'center';
+  sg.fillText('CASA DEI DUDU', 128, 43);
+  const signT = new THREE.CanvasTexture(signC);
+  signT.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 2.0), new THREE.MeshStandardMaterial({ map: signT, emissive: 0xffffff, emissiveMap: signT, emissiveIntensity: 0.5 }));
+  sign.position.set(D.maxX + 0.1, 2.85, D.doorZ);
+  group.add(sign);
+
+  // Panche dell'assemblea e tavolo (guardano la bacheca sul muro Ovest)
+  for (const z of [12.6, 14.2, 15.8, 17.4]) {
+    box(group, 0.4, 0.45, 2.2, -25.2, 0, z, woodM);
+    col(-25.4, -25.0, z - 1.1, z + 1.1);
+  }
+  box(group, 1.2, 0.78, 3.0, -27.6, 0, 15, woodM);
+  col(-28.2, -27.0, 13.5, 16.5);
+  // Macchinetta del caffè nuova (promessa dell'accordo) nell'angolo
+  box(group, 0.6, 1.5, 0.5, -29.0, 0, 18.4, mat(0x1f2937, { emissive: 0x22c55e, emissiveIntensity: 0.15 }));
+  col(-29.4, -28.6, 18.0, 18.8);
+
+  // Bacheca del Morale: muro Ovest, dentro
+  const bc = document.createElement('canvas');
+  bc.width = BW;
+  bc.height = BH;
+  const bg = bc.getContext('2d');
+  const bt = new THREE.CanvasTexture(bc);
+  bt.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshStandardMaterial({ map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.55 }));
+  board.position.set(D.minX + 0.08, 1.75, 15);
+  board.rotation.y = Math.PI / 2;
+  group.add(board);
+  let boardKey = '';
+  const drawBoard = (s) => {
+    const key = s ? `${s.morale}|${s.strike ? 1 : 0}|${s.raise}` : '-';
+    if (key === boardKey) return;
+    boardKey = key;
+    bg.fillStyle = '#3f2a14';
+    bg.fillRect(0, 0, BW, BH);
+    bg.fillStyle = '#c8a46a';
+    bg.fillRect(10, 10, BW - 20, BH - 20);
+    bg.fillStyle = '#3f2a14';
+    bg.font = 'bold 34px sans-serif';
+    bg.textAlign = 'center';
+    bg.fillText('MORALE DEI DUDU', BW / 2, 56);
+    if (!s) return;
+    const m = s.morale / 100;
+    bg.fillStyle = '#5b3f1d';
+    bg.fillRect(40, 92, BW - 80, 40);
+    bg.fillStyle = s.morale >= 70 ? '#16a34a' : s.morale >= 30 ? '#eab308' : '#dc2626';
+    bg.fillRect(44, 96, (BW - 88) * m, 32);
+    bg.fillStyle = '#1c1206';
+    bg.font = 'bold 40px sans-serif';
+    bg.fillText(`${s.mood.icon} ${s.mood.label}`, BW / 2, 180);
+    bg.font = 'bold 24px sans-serif';
+    bg.fillText(s.strike ? '✊ SCIOPERO IN CORSO' : s.raise ? `💶 Aumento Lv.${s.raise}` : 'Tutti al lavoro', BW / 2, 222);
+    bt.needsUpdate = true;
+  };
+  drawBoard(null);
+  bt.needsUpdate = true;
+
+  // Pezzi per grado (dal XVI): 📌 bacheca sindacale vicino alla porta, dentro
+  const pieces = {};
+  const pin = new THREE.Group();
+  box(pin, 0.05, 1.0, 1.4, 0, 1.2, 0, mat(0xa16207));
+  for (let i = 0; i < 6; i += 1) {
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.28), mat([0xfef3c7, 0xfecaca, 0xbbf7d0][i % 3], { emissive: 0x554433, emissiveIntensity: 0.3 }));
+    paper.position.set(-0.03, 1.45 + Math.floor(i / 3) * -0.36, -0.42 + (i % 3) * 0.42);
+    paper.rotation.y = -Math.PI / 2;
+    paper.rotation.z = ((i * 37) % 9 - 4) * 0.03;
+    pin.add(paper);
+  }
+  pin.position.set(D.maxX - 0.1, 0, 12.4);
+  group.add(pin);
+  pieces.sciopero = pin;
+
+  // Dudu Uno al megafono (solo durante lo sciopero)
+  const leader = buildDudu(1, { look: 0 });
+  leader.position.set(PICKET_LEADER.x, 0, PICKET_LEADER.z);
+  const mega = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 10, 1, true), mat(0xf8fafc, { emissive: 0xef4444, emissiveIntensity: 0.3, side: THREE.DoubleSide }));
+  mega.rotation.x = -Math.PI / 2;
+  mega.position.set(0.18, 1.55, 0.35);
+  leader.add(mega);
+  leader.add(buildPicketSign()).position.x = -0.32;
+  setDuduTag(leader, duduName(1).toUpperCase(), '📣 Al megafono');
+  root.add(leader);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.9, 0.8), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = 0.95;
+  leader.add(hit);
+  zone._interact([hit, leader.userData.tag].filter(Boolean), {
+    stationType: 'dudu_picket',
+    name: duduName(1),
+    getPrompt: (gs, isTouch = false) => (isTouch ? `📣 Tratta con ${duduName(1)}` : `[E] o [Click] 📣 Tratta con ${duduName(1)} al picchetto`),
+    interact: () => zone.callbacks.onPicket?.(),
+  });
+  zone._col(PICKET_LEADER.x - 0.3, PICKET_LEADER.x + 0.3, PICKET_LEADER.z - 0.3, PICKET_LEADER.z + 0.3, { isActive: () => leader.visible });
+  leader.visible = false;
+
+  let inside = false;
+  let open = false;
+  const handle = {
+    group,
+    leader,
+    /** Stato dalla partita (da MaffucciZone.syncCapo). Restituisce lo stato della Ribellione (o null). */
+    sync(gs) {
+      const s = gs?.getRebellionStatus?.() || null;
+      open = Boolean(s);
+      group.visible = open;
+      leader.visible = Boolean(s?.strike);
+      drawBoard(s);
+      const doneTrials = gs?.empire?.acq || {};
+      for (const [id, p] of Object.entries(pieces)) p.visible = Boolean(doneTrials[id]?.done);
+      return s;
+    },
+    update(dt, playerPos) {
+      if (!open || !playerPos) return;
+      const x = playerPos.x - originX;
+      const z = playerPos.z;
+      const now = x > D.minX && x < D.maxX && z > D.minZ && z < D.maxZ && (playerPos.y || 0) < 4;
+      if (now && !inside) zone.callbacks.onDuduHouse?.();
+      inside = now;
+      if (leader.visible) leader.rotation.y = Math.sin((this._t = (this._t || 0) + dt) * 1.3) * 0.25;
+    },
+  };
+  group.visible = false;
+  return handle;
+}

@@ -53,8 +53,13 @@ const HINTS = {
   emp_juve: { hint: '📺 Camera del Berò · TV quando gioca la Juve (se non c’è una partita arriva un’amichevole)' },
   emp_juveWin: { hint: '📺 Camera del Berò · TV quando gioca la Juve (conta quando vince)' },
   emp_dudus: { hint: '📱 🌿 Serra › Assumi un Dudu (costa 🎖️ Medaglie)', targets: ['app:serra'] },
+  // ✊ Ribellione dei Dudu (v5.123.0)
+  reb_house: { hint: '🚗 Garage › Vai al Maffucci › esci dal parcheggio verso il prato: dal parcheggio vai a sinistra, oltre il furgone: la Casa dei Dudu è la casetta rossa', targets: ['app:serra'] },
+  reb_morale: { hint: '📱 🌿 Serra › Morale dei Dudu: 🍕 Pizza, ☕ Pausa, 💶 Aumento, 🎉 Festa', targets: ['app:serra'] },
+  reb_pizza: { hint: '📱 🌿 Serra › 🍕 Pizza per tutti (una al giorno)', targets: ['app:serra'] },
+  reb_picket: { hint: '🚗 Garage › Vai al Maffucci › davanti all’ingresso della serra parla con Dudu Uno al megafono (lo sciopero arriva presto)', targets: ['app:serra'] },
   emp_trip: { hint: '📱 Vacanze: una gita in giornata o una vacanza', targets: ['app:vacations'] },
-  emp_buy: { hint: '📱 🏛️ Impero: compra l’acquisto con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
+  emp_buy: { hint: '📱 🏛️ Impero: compra (o firma) con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
   // Prove a rotazione (v5.97.0)
   asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },
   asc_drink: { hint: '📱 Carriera › Amici › Bevi qualcosa insieme', targets: ['app:npcs'] },

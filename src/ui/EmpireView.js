@@ -1,7 +1,7 @@
 // 🏛️ App Impero (v5.118.0): vista 'empire' del MaffucciModal (dati da gameState.getEmpireStatus()).
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman, ASCENSION_MIN_PRESTIGE } from '../game/AscensionCatalog.js';
-import { EMPIRE_MIN_ASCENSION, EMPIRE_TRIAL_POINTS } from '../game/EmpireCatalog.js';
+import { EMPIRE_MIN_ASCENSION, EMPIRE_TRIAL_POINTS, empireArcText } from '../game/EmpireCatalog.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -18,6 +18,7 @@ export function empireViewHtml(gs) {
     ? '<div class="morning-subcard">🌅 Il sogno è compiuto: a questo grado non c’è un acquisto nuovo. L’Influenza fa crescere i rami della Plancia, e nuove storie sono in arrivo.</div>'
     : '<div class="morning-subcard">Nessun acquisto a questo grado: l’Impero cresce col grado dopo.</div>';
   if (cur) {
+    const arc = empireArcText(cur.acq);
     const plan = `<details class="capo-plan"><summary>${cur.acq.icon} Tutto l’acquisto · ${cur.plan.filter((c) => c.state === 'done').length}/${cur.plan.length} capitoli</summary>${cur.plan.map((c) => `<div class="capo-plan-row ${c.state}"><span>${c.state === 'done' ? '✅' : c.state === 'now' ? '▶️' : '🔒'} Cap.${c.num} · ${c.icon} ${esc(c.name)}</span></div>`).join('')}</details>`;
     const nx = cur.done ? gs.getEmpireNextStep?.() : null;
     const nextHtml = nx
@@ -28,17 +29,17 @@ export function empireViewHtml(gs) {
         </div>`
       : '';
     const chapter = cur.done
-      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! Trofeo nell’Attico e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>${nextHtml}`
+      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! ${cur.acq.arc === 'rebellion' ? 'Pezzo nuovo nella Casa dei Dudu' : 'Trofeo nell’Attico'} e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>${nextHtml}`
       : `<div class="maffucci-chapter">
-          <div class="maffucci-ch-title">🏛️ Cap.${cur.chapter.num}/${cur.total} · ${cur.chapter.icon} ${esc(cur.chapter.name)}</div>
+          <div class="maffucci-ch-title">${arc.icon} Cap.${cur.chapter.num}/${cur.total} · ${cur.chapter.icon} ${esc(cur.chapter.name)}</div>
           <div class="maffucci-line">${esc(cur.chapter.story)}</div>
           ${cur.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${esc(r.progress)})</span>${!r.done && r.hint ? `<br><small>${esc(r.hint)}</small>` : ''}</div>`).join('')}
         </div>`;
     const buy = cur.buyReady
-      ? `<button type="button" class="btn-primary big-tap-btn" data-action="empire-buy" ${cur.canBuy ? '' : 'disabled'}>${cur.acq.icon} Compra ${esc(cur.acq.name)} · ${formatNum(cur.price)} € + ${cur.acq.influence} 👔</button>
+      ? `<button type="button" class="btn-primary big-tap-btn" data-action="empire-buy" ${cur.canBuy ? '' : 'disabled'}>${cur.acq.icon} ${arc.verb} · ${esc(cur.acq.name)} · ${formatNum(cur.price)} € + ${cur.acq.influence} 👔</button>
          ${cur.canBuy ? '' : `<small style="display:block;text-align:center">Hai ${formatNum(gs.money)} € e ${formatNum(influence)} 👔</small>`}`
       : '';
-    curHtml = `<div class="morning-subcard"><strong>${cur.acq.icon} ${esc(cur.acq.name)}</strong> · Prova dell’Impero del grado<br><small>${esc(cur.acq.story)}</small></div>${plan}${chapter}${buy}`;
+    curHtml = `<div class="morning-subcard"><strong>${cur.acq.icon} ${esc(cur.acq.name)}</strong> · ${arc.prova} del grado<br><small>${esc(cur.acq.story)}</small></div>${plan}${chapter}${buy}`;
   }
   const branches = st.branches
     .map(

@@ -5,6 +5,7 @@ import { DUDU_MAX, DUDU_TRAITS, duduName } from '../CapoCatalog.js';
 import { buildDudu, animateDudu, setDuduTag, faceDuduTag } from './DuduBuilder.js';
 import { formatNum } from '../utils/MoneyFormat.js';
 import { buildMaffucciLife, updateMaffucciLife, buildTraigoForklift } from './MaffucciLife.js';
+import { PICKET_SPOTS, buildPicketSign } from './DuduHouse.js';
 
 // === IL MAFFUCCI 3D (v5.35.0, contenuto DEV) ===
 // Zona lontana dalla casa (origine x = 500, la nebbia la nasconde): parcheggio, strada d'arrivo,
@@ -469,6 +470,8 @@ export class MaffucciZone {
       const col = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, isActive: () => d.visible };
       this.colliders.push(col);
       d.userData.col = col;
+      d.userData.sign = d.add(buildPicketSign()) && d.children[d.children.length - 1];
+      d.userData.sign.visible = false;
       this._dudus.push(d);
     }
   }
@@ -476,16 +479,31 @@ export class MaffucciZone {
   /** Dudu visibili, al loro lavoro, e colleghi andati via (uno a ogni Dudu assunto). */
   syncCapo(gameState) {
     this._attic?.sync(gameState); // 🏙️ Attico del Padrone (v5.118.0)
+    const reb = this._duduHouse?.sync(gameState); // ✊ Casa dei Dudu e picchetto (v5.123.0)
+    const picket = Boolean(reb?.strike);
     if (!this._dudus) return;
     const active = gameState?.isCapoActive?.();
     const list = active ? gameState.capo?.dudus || [] : [];
     const retired = new Set(active ? gameState.getCapoRetiredIds() : []);
-    for (const [id, npc] of Object.entries(this._peopleById)) npc.visible = !retired.has(id);
+    for (const [id, npc] of Object.entries(this._peopleById)) npc.visible = !retired.has(id) && !(picket && id === 'dudu');
     const perTask = {};
+    let pk = 0;
     for (const d of this._dudus) {
       const info = list.find((x) => x.n === d.userData.duduN);
       d.visible = Boolean(info);
+      if (d.userData.sign) d.userData.sign.visible = picket;
       if (!info) continue;
+      if (picket) {
+        // ✊ Sciopero: tutti al picchetto davanti alla serra, col cartello, girati verso il parcheggio
+        const spot = PICKET_SPOTS[pk % PICKET_SPOTS.length];
+        pk += 1;
+        d.position.set(spot.x, 0, spot.z);
+        d.rotation.y = 0;
+        const px = spot.x + MAFFUCCI_ORIGIN.x;
+        Object.assign(d.userData.col, { minX: px - 0.3, maxX: px + 0.3, minZ: spot.z - 0.3, maxZ: spot.z + 0.3 });
+        setDuduTag(d, duduName(info.n).toUpperCase(), '✊ In sciopero');
+        continue;
+      }
       const base = this._taskPos[info.task] || this._taskPos.water;
       const k = (perTask[info.task] = (perTask[info.task] || 0) + 1);
       const ang = k * 1.3;
@@ -777,6 +795,7 @@ export class MaffucciZone {
     if (this._crank) this._crank.rotation.x += dt * 0.6;
     updateMaffucciLife(this._life, dt, this._time, gameState?.currentMinutes);
     this._attic?.update(dt, playerPos);
+    this._duduHouse?.update(dt, playerPos);
     // Le persone si girano verso di te quando sei vicino.
     const ox = MAFFUCCI_ORIGIN.x;
     for (const npc of this._people) {

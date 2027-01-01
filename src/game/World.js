@@ -1013,6 +1013,8 @@ export class World {
       onStatue: () => this.callbacks.onFriggitoraStatue?.(),
       onEmpireElevator: (dir) => this.callbacks.onEmpireElevator?.(dir),
       onPlancia: () => this.callbacks.onPlancia?.(),
+      onDuduHouse: () => this.callbacks.onDuduHouse?.(),
+      onPicket: () => this.callbacks.onPicket?.(),
     });
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup, friggitoraTemplate: this._extras?._momGroup });
     this.root.add(this._maffucci.group);

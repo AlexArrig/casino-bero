@@ -902,6 +902,9 @@ async function bootstrap() {
       gameState.markPlanciaSeen();
       openMaffucci({ type: 'empire' });
     },
+    // ✊ Ribellione dei Dudu (v5.123.0): Casa dei Dudu e picchetto davanti alla serra
+    onDuduHouse: () => gameState.enterDuduHouse(),
+    onPicket: () => openMaffucci({ type: 'picket' }),
     onFriggitoraStatue: () => {
       const r = gameState.visitFriggitoraStatue();
       if (r?.message) gameState.notify(r.message, 'win');

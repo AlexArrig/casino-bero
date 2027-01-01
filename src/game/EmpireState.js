@@ -17,6 +17,8 @@ import {
   EMPIRE_FINALE,
   empireAcquisitionFor,
   getEmpireAcquisition,
+  empireArcText,
+  ALL_EMPIRE_TRIALS,
 } from './EmpireCatalog.js';
 import { toRoman } from './AscensionCatalog.js';
 
@@ -32,7 +34,7 @@ export function sanitizeEmpire(raw) {
   const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
   const out = createDefaultEmpire();
   const acq = src.acq && typeof src.acq === 'object' ? src.acq : {};
-  for (const a of EMPIRE_ACQUISITIONS) {
+  for (const a of ALL_EMPIRE_TRIALS) {
     const s = acq[a.id];
     if (!s || typeof s !== 'object') continue;
     const stats = {};
@@ -87,6 +89,15 @@ export const empireMethods = {
     if (req.kind === 'npc') {
       const lv = this.getNpcLevel?.(req.npc) || 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `Lv.${Math.min(lv, req.n)}/${req.n}`, done: lv >= req.n };
+    }
+    if (req.kind === 'morale') {
+      // ✊ Morale dei Dudu (v5.123.0): conta il valore di adesso
+      const have = this.isRebellionOpen?.() ? this.getDuduMorale() : 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
+    }
+    if (req.kind === 'raise') {
+      const have = this.rebellion?.raise || 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `Lv.${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
     }
     if (req.kind === 'dudus') {
       const have = this.capo?.dudus?.length || 0;
@@ -297,7 +308,7 @@ export const empireMethods = {
       st.ch += 1;
       advanced = true;
       this._emit('sound', 'missionPassed');
-      this.notify(`🏛️ Impero · ${cur.icon} ${cur.name} · Cap.${ch.num}: ${ch.icon} ${ch.name}${reward ? ` (+${formatNum(reward)} €)` : ''}!`, 'win');
+      this.notify(`${empireArcText(cur).tag} · ${cur.icon} ${cur.name} · Cap.${ch.num}: ${ch.icon} ${ch.name}${reward ? ` (+${formatNum(reward)} €)` : ''}!`, 'win');
     }
     if (advanced) {
       this._saveLocal?.();
@@ -312,7 +323,8 @@ export const empireMethods = {
     if (!cur) return { ok: false, message: 'Non c’è niente da comprare a questo grado.' };
     if (this.isEmpireAcquired(cur.id)) return { ok: false, message: `${cur.name} è già tuo.` };
     const s = this.getEmpireAcquisitionStatus(cur.id);
-    if (!s.buyReady) return { ok: false, message: 'Prima chiudi i capitoli dell’acquisto.' };
+    if (!s.buyReady) return { ok: false, message: 'Prima chiudi i capitoli della Prova.' };
+    const arc = empireArcText(cur);
     if (this.money < s.price) return { ok: false, message: `Servono ${formatNum(s.price)} €.` };
     if (this.getEmpireInfluence() < cur.influence) return { ok: false, message: `Servono ${cur.influence} 👔 Influenza.` };
     this.money -= s.price;
@@ -329,9 +341,9 @@ export const empireMethods = {
       kind: 'empire',
       icon: cur.icon,
       title: `${cur.owned || `${cur.name} è tuo`}!`,
-      text: `${cur.chapters[cur.chapters.length - 1].story} Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || 'il trofeo nell’Attico'}. Sulla Plancia dell’Attico si accende un punto nuovo.${this._empireNextText()}`,
+      text: `${cur.chapters[cur.chapters.length - 1].story} ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || arc.trophy}.${cur.arc === 'rebellion' ? '' : ' Sulla Plancia dell’Attico si accende un punto nuovo.'}${this._empireNextText()}`,
     });
-    this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
+    this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
     if (cur.finale) this._empireFinale();
     this._saveLocal?.();
     this._emit('stateChange');
@@ -350,7 +362,7 @@ export const empireMethods = {
       kind: 'empireFinale',
       icon: '🌅',
       title: 'Il Sogno di Vita del Berò',
-      text: 'Ti svegli alle undici, senza sveglia. Nessuna chiamata dal Capo, nessun Sospetto, nessun cartellino: la serra la mandano avanti i Dudu, e dal Maffucci arriva solo il rapporto della settimana, già in quota. Colazione all’IP da socio, pranzo in una delle tue Friggitorie, la sera la Juve in Champions dalla Sky Box. La Friggitora ti guarda dal bancone e dice solo: “Te l’avevo detto, che ce la facevi.” Il sogno è compiuto. Titolo 🌅 Il Berò dei Sogni e +5% di bonus passivo per sempre. Dal grado XVI l’Impero continua: le Epoche tornano a giro e l’Influenza fa crescere i rami della Plancia.',
+      text: 'Ti svegli alle undici, senza sveglia. Nessuna chiamata dal Capo, nessun Sospetto, nessun cartellino: la serra la mandano avanti i Dudu, e dal Maffucci arriva solo il rapporto della settimana, già in quota. Colazione all’IP da socio, pranzo in una delle tue Friggitorie, la sera la Juve in Champions dalla Sky Box. La Friggitora ti guarda dal bancone e dice solo: “Te l’avevo detto, che ce la facevi.” Il sogno è compiuto. Titolo 🌅 Il Berò dei Sogni e +5% di bonus passivo per sempre. Dal grado XVI, però, i Dudu hanno qualcosa da dirti.',
     });
   },
 
@@ -409,13 +421,14 @@ export const empireMethods = {
     const cur = this.getEmpireCurrentAcquisition();
     if (!cur) return null;
     const s = this.getEmpireAcquisitionStatus(cur.id);
+    const arc = empireArcText(cur);
     const reqs = s.done ? [{ key: 'emp_buy', label: cur.owned || `${cur.name} è tuo`, progress: '1/1', done: true }] : s.reqs.map((r) => ({ ...r, label: `Cap.${s.chapter.num}/${s.total} · ${r.label}`, place: null }));
     return {
       id: `trial_empire_${cur.id}`,
-      name: `La Prova dell’Impero · ${cur.name}`,
-      icon: '🏛️',
+      name: `La ${arc.prova} · ${cur.name}`,
+      icon: arc.icon,
       story: cur.story,
-      perk: `+${EMPIRE_TRIAL_POINTS} 🪙, ${cur.perk || 'il trofeo nell’Attico'} e un punto acceso sulla Plancia`,
+      perk: cur.arc === 'rebellion' ? `+${EMPIRE_TRIAL_POINTS} 🪙 e ${cur.perk || arc.trophy}` : `+${EMPIRE_TRIAL_POINTS} 🪙, ${cur.perk || 'il trofeo nell’Attico'} e un punto acceso sulla Plancia`,
       reqs,
       done: s.done,
       allMet: s.done,

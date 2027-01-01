@@ -3,6 +3,7 @@ import { capoRecallText } from './CapoText.js';
 import { empireViewHtml } from './EmpireView.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
+import { rebellionBoxHtml, picketViewHtml } from './RebellionView.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
@@ -122,6 +123,11 @@ export class MaffucciModal {
          ${last ? `<div class="morning-subcard">🌱 <strong>Nuovo: il Maffucci.</strong> Vai in <strong>Garage</strong> e prendi il Liberty o la Jeep per andare alla serra.</div>` : ''}
          <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo subito (più o meno)!' : '…'}</button>`
       );
+      return;
+    }
+    if (v.type === 'picket') {
+      // ✊ Picchetto davanti alla serra (v5.123.0)
+      this._sheet('✊ Picchetto dei Dudu', '📣 Davanti alla serra', picketViewHtml(gs));
       return;
     }
     if (v.type === 'serra') {
@@ -246,7 +252,8 @@ export class MaffucciModal {
            ${gs.isCapoActive() ? '<button type="button" class="btn-secondary" data-action="dev-capo-reset">♻️ Ricomincia il Capo</button>' : ''}
          </div>
          ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(${CAPO_SEASONS.length},1fr)">${CAPO_SEASONS.map((se) => `<button type="button" class="stake-btn ${gs.capo.season === se.id ? 'active' : ''}" data-action="dev-capo-season" data-season="${se.id}">${se.icon} ${esc(se.name)}</button>`).join('')}</div>
-         <div class="sort-row" style="grid-template-columns:1fr 1fr"><button type="button" class="btn-secondary" data-action="dev-capo-council">🏛️ Consiglio adesso</button><button type="button" class="btn-secondary" data-action="dev-capo-inspector">🕵️ Manda l’Ispettore</button></div>` : ''}
+         <div class="sort-row" style="grid-template-columns:1fr 1fr"><button type="button" class="btn-secondary" data-action="dev-capo-council">🏛️ Consiglio adesso</button><button type="button" class="btn-secondary" data-action="dev-capo-inspector">🕵️ Manda l’Ispettore</button></div>
+         <button type="button" class="btn-secondary" data-action="dev-dudu-strike">✊ Sciopero dei Dudu adesso (dal XVI)</button>` : ''}
          <button type="button" class="btn-secondary" data-action="dev-court-guest">🎩 ${gs.getCourtHost?.() ? 'Ferma la Corte simulata' : 'Simula un Re con la Corte aperta'}</button>
          ${gs.isCapoActive() ? `<div class="sort-row" style="grid-template-columns:repeat(3,1fr)">${[0, 50, 90].map((x) => `<button type="button" class="stake-btn" data-action="dev-capo-susp" data-v="${x}">👁️ Sospetto ${x}</button>`).join('')}</div>` : ''}
          ${this._kitchenSimHtml()}
@@ -442,6 +449,7 @@ export class MaffucciModal {
       `${st.rank?.icon || '👷'} ${esc(st.rank?.name || 'Capo Operaio')} · Mandato ${toRoman(st.mandate)}`,
       '🌿 Serra del Maffucci',
       `${chapterBox}
+       ${rebellionBoxHtml(gs)}
        ${st.influence || st.rank?.rank >= 3 ? `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(st.influence || 0)}</strong> · ogni Stagione chiusa da Il Maffucci ne dà ancora. Si spenderà nell’Impero del Maffucci, in arrivo.</div>` : ''}
        ${planBox}
        ${st.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
@@ -637,6 +645,16 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'reb-action' || action === 'reb-strike' || action === 'dev-dudu-strike') {
+      // ✊ Ribellione dei Dudu (v5.123.0)
+      const gs = this.gameState;
+      const r = action === 'reb-action' ? gs.doDuduMoraleAction(data.id) : action === 'reb-strike' ? gs.resolveDuduStrike(data.id, { byPhone: data.phone === '1' }) : gs.devDuduStrike();
+      if (r?.message && !r.ok) gs.notify(r.message, 'error');
+      this.callbacks.onCapoChanged?.();
+      if (action === 'reb-strike' && r?.ok && this.view.type === 'picket') this.close();
+      else this.render();
       return;
     }
     if (action === 'capo-priv') {

@@ -222,6 +222,7 @@ import {
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
 import { empireMethods, sanitizeEmpire } from './EmpireState.js';
+import { rebellionMethods, sanitizeRebellion } from './RebellionState.js';
 import { lifeMethods } from './LifeState.js';
 import { kitchenFaultMethods } from './KitchenFaultState.js';
 import { tvQuizMethods } from './TvQuizState.js';
@@ -282,7 +283,7 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 /** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
-export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch'];
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket'];
 /**
  * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
  * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS
@@ -1094,6 +1095,7 @@ export class GameState {
     // v5.98.0: Costellazione del Patron { lit: {coppia: lato}, changedAsc } e Gran Maestro { gioco: premi presi }.
     this.constellation = this._sanitizeConstellation(saved?.constellation);
     this.empire = sanitizeEmpire(saved?.empire); // 🏛️ Impero del Maffucci (v5.118.0)
+    this.rebellion = sanitizeRebellion(saved?.rebellion); // ✊ Ribellione dei Dudu (v5.123.0)
     this.grandMaster = {};
     for (const [k, v] of Object.entries(saved?.grandMaster || {})) {
       const n = Math.max(0, Math.min(GRAND_MASTER.ranks.length, Math.floor(Number(v) || 0)));
@@ -1441,6 +1443,7 @@ export class GameState {
       constellation: this.constellation,
       grandMaster: this.grandMaster,
       empire: this.empire,
+      rebellion: this.rebellion,
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -3267,6 +3270,7 @@ export class GameState {
       constellation: this.constellation,
       grandMaster: this.grandMaster,
       empire: this.empire,
+      rebellion: this.rebellion,
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -4274,6 +4278,7 @@ export class GameState {
     const duduEpoch = this._epochRule('dudu'); // Epoca dei Dudu (v5.96.0): fuori dalla quota
     if (levels && duduEpoch) total *= duduEpoch.duduProdMult;
     if (levels) total *= Math.max(0.5, 1 + this.getLegendBonus('dudu') / 100);
+    if (levels) total *= this._rebProdMult?.() || 1; // ✊ Dudu contenti (v5.123.0): fuori dalla quota
     if (levels) total *= 1 + (this.getEmpireBranchPct?.('dudu') || 0) / 100; // Plancia dell'Impero (v5.118.0): fuori dalla quota // Reliquia Mitica e Costellazione (v5.98.0): fuori dalla quota
     return Math.round(total);
   }
@@ -4641,7 +4646,7 @@ export class GameState {
   _capoDayDelta(excused = false) {
     const c = this.capo;
     const t = c.today;
-    let prod = this.getCapoDuduProduction();
+    let prod = Math.round(this.getCapoDuduProduction() * (this._rebDayProdMult?.() ?? 1)); // ✊ sciopero 0, pausa metà (v5.123.0)
     let dSusp = 0;
     let home = false;
     let stamped = false;
@@ -4717,6 +4722,7 @@ export class GameState {
     }
     c.suspicion = Math.max(0, Math.min(100, c.suspicion + dSusp));
     c.weekProd += prod;
+    this._rebellionCloseDay?.(); // ✊ fatica e giorni di sciopero (v5.123.0)
     this._capoStat('production', prod);
     // Corte aperta (v5.52.0): ogni giorno che resta aperta conta, non solo quando la apri.
     // v5.113.1: conta anche la Corte sempre aperta dell'Epoca del Re (prima restava a 0 e il capitolo si bloccava)
@@ -4732,7 +4738,7 @@ export class GameState {
 
   _capoCloseWeek() {
     const c = this.capo;
-    const quota = this.getCapoWeekQuota();
+    const quota = Math.round(this.getCapoWeekQuota() * (this._rebQuotaScale?.() ?? 1)); // ✊ giorni di sciopero tolti (v5.123.0)
     const ok = c.weekProd >= quota;
     const recall = c.suspicion >= CAPO_SUSPICION.weekRecall;
     const calm = c.suspicion < CAPO_SUSPICION.calm;
@@ -4743,7 +4749,7 @@ export class GameState {
       const ratio = Math.min(1.5, c.weekProd / Math.max(1, quota));
       const team = 1 + CAPO_WEEK_PROFIT_PER_DUDU * Math.max(0, c.dudus.length - 1);
       profit = Math.round(
-        this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * team * mandateRewardScale(c.mandate) * (recall ? 0.5 : 1) * (1 + this.getCapoPrivilegeValue('expenses') / 100)
+        this.getScaledPrice(CAPO_WEEK_PROFIT) * ratio * team * mandateRewardScale(c.mandate) * (recall ? 0.5 : 1) * (1 + this.getCapoPrivilegeValue('expenses') / 100) * (this._rebProfitMult?.() ?? 1)
       );
       medals = recall ? 0 : CAPO_WEEK_MEDALS;
       this._capoStat('weeksOk');
@@ -4770,6 +4776,7 @@ export class GameState {
     c.weekStart = this.dayNumber + 1;
     c.weekProd = 0;
     this._fixCapoWeekQuota();
+    this._rebWeekReset?.();
     // Estate in poi (v5.47.0): dopo il bilancio c'è il Consiglio della settimana col Mazzo delle Scuse.
     if (c.council && !c.council.done) {
       c.suspicion = Math.min(100, c.suspicion + COUNCIL_RESULT.skippedSuspicion);
@@ -5951,6 +5958,7 @@ export class GameState {
       constellation: this.constellation,
       grandMaster: this.grandMaster,
       empire: this.empire,
+      rebellion: this.rebellion,
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
@@ -9876,6 +9884,7 @@ export class GameState {
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
     this._lifeNewDay(); // v5.59.0: amici che passano, dividendi della Juve
     this._empireNewDay?.(); // ⛽ rendita dell'IP il Lunedì (v5.119.0)
+    this._rebellionNewDay?.(); // ✊ rischio di sciopero dei Dudu (v5.123.0)
 
     // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
@@ -10681,6 +10690,7 @@ Object.assign(GameState.prototype, dailyMethods);
 Object.assign(GameState.prototype, guideMethods);
 Object.assign(GameState.prototype, cardMethods);
 Object.assign(GameState.prototype, empireMethods); // 🏛️ Impero del Maffucci (v5.118.0)
+Object.assign(GameState.prototype, rebellionMethods); // ✊ Ribellione dei Dudu (v5.123.0)
 
 // ✉️ Posta del PC (v5.66.0)
 Object.assign(GameState.prototype, {

@@ -937,6 +937,10 @@ export class HUD {
         const req = capo.reqs.find((r) => !r.done);
         if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold', key: 'X' });
       }
+      // ✊ Sciopero dei Dudu (v5.123.0): in cima, finché non si tratta
+      const reb = gameState.getRebellionStatus?.();
+      if (reb?.strike) items.unshift({ action: 'capo', label: `✊ Sciopero dei Dudu: ${gameState.atMaffucci ? `parla con ${reb.leader} al picchetto` : `vai al picchetto o chiama ${reb.leader}`}`, tone: 'win', key: 'X' });
+      else if (reb && reb.morale < 30) items.push({ action: 'capo', label: `${reb.mood.icon} I Dudu: ${reb.mood.label.toLowerCase()} · alza il Morale`, tone: 'gold', key: 'X' });
       // 🏛️ Impero del Maffucci (v5.118.0): capitolo in corso dell'acquisto del grado
       const emp = gameState.getEmpireStatus?.()?.current;
       if (emp && !emp.done) {

@@ -92,6 +92,15 @@ export const EPOCH_RULES = {
     weekInfluenceMax: 2,
     vacationPriceMult: 1.5,
   },
+  // ✊ Ribellione dei Dudu (v5.123.0)
+  sindacato: {
+    id: 'sindacato',
+    icon: '📣',
+    name: 'Il Sindacato',
+    text: 'Ogni sciopero risolto al picchetto, in persona, dà 👔 Influenza, ma i Dudu si stancano prima (Morale −1 in più al giorno).',
+    picketInfluence: 1,
+    fatigueExtra: 1,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
@@ -200,6 +209,17 @@ export const EPOCHS = [
     rules: ['versilia'],
     color: 0xfb7185,
     rewards: ['🌅 Il finale: Il Sogno di Vita del Berò', '🏷️ Titolo per sempre Il Berò dei Sogni e +5% di bonus passivo', '🏆 L’ombrellone d’oro nell’Attico'],
+  },
+  // ✊ La Ribellione dei Dudu (v5.123.0): un'Epoca fissa per grado dal XVI
+  {
+    level: 16,
+    id: 'sindacato',
+    icon: '📣',
+    name: 'L’Epoca del Sindacato',
+    title: 'Amico dei Dudu',
+    rules: ['sindacato'],
+    color: 0xef4444,
+    rewards: ['📣 La Casa dei Dudu al Maffucci', '🏷️ Titolo Amico dei Dudu', '📌 La bacheca sindacale nella Casa dei Dudu'],
   },
 ];
 

@@ -1,0 +1,279 @@
+// ✊ La Ribellione dei Dudu (v5.123.0): Morale dei Dudu, azioni, sciopero e picchetto.
+// Mescolato in GameState con Object.assign. Dati in RebellionCatalog.js, progetto in docs/ribellione-dei-dudu.md.
+// `gameState.rebellion` = { morale, raise, strike: { reason, days } | null, partyWeek, raiseWeek, strikeWeek, strikeDays }
+// (salvato, tenuto tra Prestigio e Ascensione). I limiti di un giorno stanno in todayFlags (rebPizza, rebPause),
+// quelli di una settimana usano capo.weekIndex, che continua anche dopo un Prestigio.
+import { formatNum } from './utils/MoneyFormat.js';
+import { DUDU_MORALE, DUDU_STRIKE, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
+import { duduName } from './CapoCatalog.js';
+
+const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
+
+export function sanitizeRebellion(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  const morale = Number.isFinite(Number(src.morale)) ? clamp(Number(src.morale)) : DUDU_MORALE.start;
+  const s = src.strike && typeof src.strike === 'object' ? src.strike : null;
+  return {
+    morale,
+    raise: Math.min(DUDU_MORALE.actions.raise.max, int(src.raise)),
+    strike: s ? { reason: String(s.reason || DUDU_STRIKE.reasons[0]).slice(0, 160), days: int(s.days) } : null,
+    partyWeek: Number.isFinite(Number(src.partyWeek)) ? Math.floor(Number(src.partyWeek)) : -1,
+    raiseWeek: Number.isFinite(Number(src.raiseWeek)) ? Math.floor(Number(src.raiseWeek)) : -1,
+    strikeWeek: Number.isFinite(Number(src.strikeWeek)) ? Math.floor(Number(src.strikeWeek)) : -1,
+    strikeDays: int(src.strikeDays),
+    houseSeen: Boolean(src.houseSeen),
+  };
+}
+
+export const rebellionMethods = {
+  /** Dal grado XVI, da Il Maffucci. */
+  isRebellionOpen() {
+    return (this.ascensionLevel || 0) >= REBELLION_MIN_ASCENSION && Boolean(this.isCapoActive?.()) && Boolean(this.isCapoKing?.());
+  },
+
+  _reb() {
+    if (!this.rebellion || typeof this.rebellion !== 'object') this.rebellion = sanitizeRebellion(null);
+    return this.rebellion;
+  },
+
+  getDuduMorale() {
+    return this._reb().morale;
+  },
+
+  isDuduStrike() {
+    return this.isRebellionOpen() && Boolean(this._reb().strike);
+  },
+
+  _weekIdx() {
+    return this.capo?.weekIndex || 0;
+  },
+
+  /** Piante in più con i Dudu contenti (in getCapoDuduProduction, solo con `levels`: fuori dalla quota). */
+  _rebProdMult() {
+    if (!this.isRebellionOpen()) return 1;
+    return this._reb().morale >= DUDU_MORALE.happyAt ? 1 + DUDU_MORALE.happyProd : 1;
+  },
+
+  /** Produzione dei Dudu di oggi (in _capoDayDelta): 0 in sciopero, metà con la pausa. */
+  _rebDayProdMult() {
+    if (!this.isRebellionOpen()) return 1;
+    if (this._reb().strike) return 0;
+    return this.todayFlags?.rebPause ? DUDU_MORALE.actions.pause.prodMult : 1;
+  },
+
+  /** Quota della settimana meno i giorni di sciopero (in _capoCloseWeek): la settimana non si perde per lo sciopero. */
+  _rebQuotaScale() {
+    const r = this._reb();
+    if (r.strikeWeek !== this._weekIdx() || !r.strikeDays) return 1;
+    return Math.max(1, 7 - Math.min(6, r.strikeDays)) / 7;
+  },
+
+  /** Utili della settimana meno l'Aumento dei Dudu. */
+  _rebProfitMult() {
+    if (!this.isRebellionOpen()) return 1;
+    return Math.max(0.5, 1 - DUDU_MORALE.actions.raise.profitCut * this._reb().raise);
+  },
+
+  /** Dopo il bilancio della settimana (weekIndex è già quello nuovo). */
+  _rebWeekReset() {
+    const r = this._reb();
+    r.strikeWeek = this._weekIdx();
+    r.strikeDays = 0;
+  },
+
+  _rebFatigue() {
+    return DUDU_MORALE.fatigue + (this._epochRule?.('sindacato')?.fatigueExtra || 0) - DUDU_MORALE.actions.raise.perDay * this._reb().raise;
+  },
+
+  /** A ogni giorno chiuso (da _capoCloseDay, prima del bilancio della settimana). */
+  _rebellionCloseDay() {
+    if (!this.isRebellionOpen()) return;
+    const r = this._reb();
+    if (r.strike) {
+      if (r.strikeWeek !== this._weekIdx()) {
+        r.strikeWeek = this._weekIdx();
+        r.strikeDays = 0;
+      }
+      r.strikeDays += 1;
+      r.strike.days += 1;
+      if (r.strike.days >= DUDU_STRIKE.autoEndDays) {
+        r.strike = null;
+        r.morale = Math.max(r.morale, DUDU_STRIKE.autoEndMorale);
+        this.notify(`✊ Dopo ${DUDU_STRIKE.autoEndDays} giorni i Dudu tornano in serra da soli, ma mugugnano: nessuno è venuto a parlare con loro.`, 'info');
+      }
+      return;
+    }
+    r.morale = clamp(r.morale - this._rebFatigue());
+  },
+
+  /** Nuovo giorno: con il Morale basso (o una missione che lo chiede) può partire uno sciopero. */
+  _rebellionNewDay() {
+    if (!this.isRebellionOpen()) return;
+    const r = this._reb();
+    if (r.strike) return;
+    const m = r.morale;
+    let chance = m <= 0 ? 1 : m < DUDU_MORALE.strikeBelow ? (1 - m / DUDU_MORALE.strikeBelow) * DUDU_MORALE.strikeChanceMax : 0;
+    if (this.questNeeds?.('reb_picket', 'reb_strike')) chance = Math.max(chance, DUDU_STRIKE.questChance);
+    if (chance > 0 && Math.random() < chance) this._startDuduStrike();
+  },
+
+  _startDuduStrike() {
+    const r = this._reb();
+    const reason = DUDU_STRIKE.reasons[Math.floor(Math.random() * DUDU_STRIKE.reasons.length)];
+    r.strike = { reason, days: 0 };
+    this._emit('sound', 'error');
+    this.notify(`✊ Sciopero in serra! ${duduName(1)}: “${reason}”`, 'error');
+    this._lifeEvent?.({
+      kind: 'duduStrike',
+      icon: '✊',
+      title: 'Sciopero dei Dudu!',
+      text: `Cancelli chiusi, cartelli fuori, ${duduName(1)} al megafono: “${reason}” Finché non si tratta i Dudu non lavorano (la quota della settimana scende degli stessi giorni). Vai al picchetto davanti alla serra del Maffucci, o chiama ${duduName(1)} dall’app 🌿 Serra.`,
+    });
+    this._saveLocal?.();
+    this._emit('stateChange');
+  },
+
+  _rebPizzaPrice() {
+    return this.getScaledPrice(DUDU_MORALE.actions.pizza.base);
+  },
+
+  _rebStrikeOptionCost(opt, byPhone) {
+    const mult = byPhone ? DUDU_STRIKE.phoneMult : 1;
+    if (opt.id === 'party') return { money: Math.round(this.getScaledPrice(opt.base) * mult) };
+    if (opt.id === 'word') return { influence: Math.ceil(opt.influence * mult) };
+    return {};
+  },
+
+  getRebellionStatus() {
+    if (!this.isRebellionOpen()) return null;
+    const r = this._reb();
+    const A = DUDU_MORALE.actions;
+    const w = this._weekIdx();
+    const mood = moraleLabel(r.morale);
+    const strike = Boolean(r.strike);
+    const actions = [
+      { ...A.pizza, cost: `${formatNum(this._rebPizzaPrice())} €`, can: !this.todayFlags.rebPizza && this.canAfford(this._rebPizzaPrice()), done: Boolean(this.todayFlags.rebPizza), why: this.todayFlags.rebPizza ? 'già offerta oggi' : '' },
+      { ...A.pause, cost: 'metà piante oggi', can: !strike && !this.todayFlags.rebPause, done: Boolean(this.todayFlags.rebPause), why: this.todayFlags.rebPause ? 'già data oggi' : strike ? 'sono in sciopero' : '' },
+      { ...A.raise, cost: `utili −${Math.round(A.raise.profitCut * 100)}%`, can: r.raise < A.raise.max && r.raiseWeek !== w, done: r.raiseWeek === w, why: r.raise >= A.raise.max ? 'al massimo' : r.raiseWeek === w ? 'uno a settimana' : '', level: r.raise },
+      { ...A.party, cost: `${A.party.medals} 🎖️`, can: r.partyWeek !== w && (this.capo?.medals || 0) >= A.party.medals, done: r.partyWeek === w, why: r.partyWeek === w ? 'una a settimana' : '' },
+    ];
+    const opt = (byPhone) =>
+      DUDU_STRIKE.options.map((o) => {
+        const cost = this._rebStrikeOptionCost(o, byPhone);
+        const can = o.id === 'raise' ? r.raise < A.raise.max : cost.money ? this.canAfford(cost.money) : cost.influence ? (this.getEmpireInfluence?.() || 0) >= cost.influence : true;
+        const costLabel = o.id === 'raise' ? (r.raise < A.raise.max ? `Aumento Lv.${r.raise + 1}` : 'al massimo') : cost.money ? `${formatNum(cost.money)} €` : `${cost.influence} 👔`;
+        return { ...o, costLabel, can };
+      });
+    return {
+      morale: r.morale,
+      mood,
+      happy: r.morale >= DUDU_MORALE.happyAt,
+      happyPct: Math.round(DUDU_MORALE.happyProd * 100),
+      raise: r.raise,
+      raiseMax: A.raise.max,
+      fatigue: this._rebFatigue(),
+      actions,
+      strike: strike ? { ...r.strike, picket: opt(false), phone: opt(true) } : null,
+      leader: duduName(1),
+    };
+  },
+
+  doDuduMoraleAction(id) {
+    if (!this.isRebellionOpen()) return { ok: false };
+    const r = this._reb();
+    const A = DUDU_MORALE.actions;
+    const w = this._weekIdx();
+    const a = A[id];
+    if (!a) return { ok: false };
+    if (id === 'pizza') {
+      if (this.todayFlags.rebPizza) return { ok: false, message: 'La pizza l’hai già offerta oggi.' };
+      const price = this._rebPizzaPrice();
+      if (!this.canAfford(price)) return { ok: false, message: `Ti servono ${formatNum(price)} €.` };
+      this.money -= price;
+      this.todayFlags.rebPizza = true;
+      this._emit('chipsChange', { chips: this.money, delta: -price });
+    } else if (id === 'pause') {
+      if (r.strike) return { ok: false, message: 'Sono già fermi: sono in sciopero.' };
+      if (this.todayFlags.rebPause) return { ok: false, message: 'La pausa l’hai già data oggi.' };
+      this.todayFlags.rebPause = true;
+    } else if (id === 'raise') {
+      if (r.raise >= a.max) return { ok: false, message: 'Aumento già al massimo.' };
+      if (r.raiseWeek === w) return { ok: false, message: 'Un Aumento a settimana: il prossimo dalla settimana dopo.' };
+      r.raise += 1;
+      r.raiseWeek = w;
+    } else if (id === 'party') {
+      if (r.partyWeek === w) return { ok: false, message: 'Una Festa a settimana.' };
+      if ((this.capo?.medals || 0) < a.medals) return { ok: false, message: `Servono ${a.medals} 🎖️ Medaglie.` };
+      this.capo.medals -= a.medals;
+      r.partyWeek = w;
+    }
+    r.morale = clamp(r.morale + a.gain);
+    this.trackEmpire?.(id);
+    this._emit('sound', 'win');
+    const mood = moraleLabel(r.morale);
+    this.notify(`${a.icon} ${a.name}: i Dudu sono ${mood.icon} ${mood.label.toLowerCase()}.`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** Chiude lo sciopero con una proposta: al picchetto in persona, o per telefono (costa di più). */
+  resolveDuduStrike(optionId, { byPhone = false } = {}) {
+    if (!this.isDuduStrike()) return { ok: false, message: 'Nessuno sciopero in corso.' };
+    if (!byPhone && !this.atMaffucci) return { ok: false, message: 'Al picchetto si va in persona: vai al Maffucci.' };
+    const r = this._reb();
+    const o = DUDU_STRIKE.options.find((x) => x.id === optionId);
+    if (!o) return { ok: false };
+    const cost = this._rebStrikeOptionCost(o, byPhone);
+    if (o.id === 'raise') {
+      if (r.raise >= DUDU_MORALE.actions.raise.max) return { ok: false, message: 'Aumento già al massimo: scegli un’altra proposta.' };
+      r.raise += 1;
+    } else if (cost.money) {
+      if (!this.canAfford(cost.money)) return { ok: false, message: `Ti servono ${formatNum(cost.money)} €.` };
+      this.money -= cost.money;
+      this._emit('chipsChange', { chips: this.money, delta: -cost.money });
+    } else if (cost.influence) {
+      if ((this.getEmpireInfluence?.() || 0) < cost.influence) return { ok: false, message: `Servono ${cost.influence} 👔 Influenza.` };
+      this.capo.influence -= cost.influence;
+    }
+    r.strike = null;
+    r.morale = Math.max(r.morale, byPhone ? DUDU_STRIKE.phoneMorale : DUDU_STRIKE.picketMorale);
+    this.trackEmpire?.('strike');
+    let extra = '';
+    if (!byPhone) {
+      this.trackEmpire?.('picket');
+      const rule = this._epochRule?.('sindacato');
+      if (rule) {
+        this.capo.influence = (this.capo.influence || 0) + rule.picketInfluence;
+        extra = ` · +${rule.picketInfluence} 👔`;
+      }
+    }
+    this.advanceClock?.(byPhone ? 10 : 20);
+    this._emit('sound', 'missionPassed');
+    this._emit('confetti');
+    this.notify(`${o.icon} ${o.name}: ${duduName(1)} stringe la mano al Berò e i Dudu tornano in serra${extra}.`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** Entrare nella Casa dei Dudu (3D). */
+  enterDuduHouse() {
+    if (!this.isRebellionOpen()) return;
+    const r = this._reb();
+    if (!r.houseSeen) {
+      r.houseSeen = true;
+      this.notify(`🏚️ La Casa dei Dudu: panche, la bacheca del Morale e ${duduName(1)} che prende appunti. Qui si decide tutto.`, 'info');
+    }
+    this.trackEmpire?.('house');
+    this._saveLocal?.();
+    this._emit('stateChange');
+  },
+
+  devDuduStrike() {
+    if (!this.isRebellionOpen()) return { ok: false, message: 'La Ribellione si apre dal grado XVI, da Il Maffucci.' };
+    if (!this._reb().strike) this._startDuduStrike();
+    return { ok: true };
+  },
+};

@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.122.0';
+export const APP_VERSION = '5.123.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.122.0',
+    version: '5.123.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '✊ La Ribellione dei Dudu: grado XVI, Il primo sciopero',
+    changes: [
+      '✊ Grado 🔱 XVI: comincia La Ribellione dei Dudu. I Dudu hanno qualcosa da dire al Berò, e hanno ragione.',
+      '😊 Nuovo: il Morale dei Dudu, nell’app 🌿 Serra. Ogni giorno si stancano un po’: 🍕 Pizza per tutti, ☕ Giornata di pausa, 💶 Aumento e 🎉 Festa in serra lo rialzano. Con i Dudu contenti la serra fa più piante.',
+      '📣 Con il Morale basso arriva lo sciopero: i Dudu si fermano (e la quota della settimana scende degli stessi giorni). Si tratta al picchetto davanti alla serra, con Dudu Uno al megafono, o per telefono se non puoi andare.',
+      '🏚️ Al Maffucci c’è la Casa dei Dudu: la casetta rossa oltre il furgone, con le panche dell’assemblea e la bacheca del Morale.',
+      '📣 L’Epoca del Sindacato: ogni sciopero risolto in persona dà 👔 Influenza, ma i Dudu si stancano prima.',
+      '✍️ La Prova della Ribellione: i cancelli chiusi, il picchetto, il ritorno al lavoro e l’accordo da firmare (+4 🪙).',
+    ],
+  },
+  {
+    version: '5.122.0',
     date: '1 Gennaio 2027',
     title: '🌅 L’Impero del Maffucci: grado XV, Il Sogno di Vita del Berò',
     changes: [

@@ -1,0 +1,123 @@
+// ✊ La Ribellione dei Dudu (v5.123.0, Fase 1 di docs/ribellione-dei-dudu.md): solo dati.
+// Le Prove hanno la stessa forma di EMPIRE_ACQUISITIONS (EmpireCatalog.js) e le gira lo stesso motore
+// (EmpireState.js): `arc: 'rebellion'` cambia solo i nomi. Stato e logica in RebellionState.js.
+// Tono: i Dudu sono simpatici e hanno ragione; lo sciopero è una vertenza giusta, si vince trattandoli bene.
+
+/** La Ribellione si apre dal grado XVI, da Il Maffucci. */
+export const REBELLION_MIN_ASCENSION = 16;
+
+/** 😊 Morale dei Dudu (0–100). */
+export const DUDU_MORALE = {
+  start: 60,
+  /** Fatica a ogni giorno chiuso. */
+  fatigue: 3,
+  /** Da qui in su +`happyProd` di piante (solo con `levels`, fuori dalla quota). */
+  happyAt: 70,
+  happyProd: 0.1,
+  /** Sotto questa soglia ogni nuovo giorno può partire uno sciopero; a 0 parte di sicuro. */
+  strikeBelow: 30,
+  strikeChanceMax: 0.6,
+  actions: {
+    pizza: { id: 'pizza', icon: '🍕', name: 'Pizza per tutti', base: 800, gain: 8, text: 'Una pizza a testa per venti Dudu, portata in serra.' },
+    pause: { id: 'pause', icon: '☕', name: 'Giornata di pausa', gain: 15, prodMult: 0.5, text: 'Oggi si lavora a metà: caffè, chiacchiere e piedi sul bancale.' },
+    raise: { id: 'raise', icon: '💶', name: 'Aumento', max: 5, gain: 5, perDay: 1, profitCut: 0.06, text: 'Paghe più alte per sempre: il Morale sale un po’ ogni giorno, gli utili della settimana scendono un po’.' },
+    party: { id: 'party', icon: '🎉', name: 'Festa in serra', medals: 3, gain: 20, text: 'Musica tra le file, grigliata vicino al pollaio, Dudu Uno al microfono.' },
+  },
+};
+
+/** Come si dice il Morale a parole (niente percentuali in UI). */
+export function moraleLabel(m) {
+  if (m >= 85) return { icon: '😄', label: 'Felicissimi', tone: 'calm' };
+  if (m >= 70) return { icon: '😊', label: 'Contenti', tone: 'calm' };
+  if (m >= 50) return { icon: '🙂', label: 'Tranquilli', tone: 'calm' };
+  if (m >= 30) return { icon: '😐', label: 'Mugugnano', tone: 'warn' };
+  if (m > 0) return { icon: '😠', label: 'Aria di sciopero', tone: 'alarm' };
+  return { icon: '✊', label: 'Pronti a scioperare', tone: 'alarm' };
+}
+
+/** ✊ Sciopero. */
+export const DUDU_STRIKE = {
+  /** Proposta accolta al picchetto: il Morale torna almeno qui. Per telefono un po' meno. */
+  picketMorale: 55,
+  phoneMorale: 45,
+  /** Se nessuno tratta, dopo questi giorni i Dudu tornano da soli (mugugnando). */
+  autoEndDays: 3,
+  autoEndMorale: 40,
+  /** Con una missione che chiede uno sciopero: probabilità a ogni nuovo giorno (entro ~2 giorni). */
+  questChance: 0.6,
+  /** Proposte del picchetto. `cost` dice cosa costa; per telefono × phoneMult (soldi e 👔). */
+  options: [
+    { id: 'raise', icon: '💶', name: 'Un Aumento subito', text: 'Un livello di Aumento, anche se questa settimana l’avevi già dato.' },
+    { id: 'party', icon: '🎉', name: 'Festa pagata dal Berò', base: 6000, text: 'La Festa in serra, pagata in euro invece che in Medaglie.' },
+    { id: 'word', icon: '🤝', name: 'La parola del Berò', influence: 2, text: 'Prometti davanti a tutti che nessuno verrà lasciato indietro. Costa 👔 Influenza.' },
+  ],
+  phoneMult: 1.5,
+  reasons: [
+    'Venti Dudu, venti file di vasi, e la macchinetta del caffè rotta da tre settimane.',
+    'Il Berò sta in poltrona e i bancali li sposta il Re del muletto da solo.',
+    'Nessuno ha detto grazie per la Stagione d’Oro. Nessuno.',
+    'Le finestre del tetto si aprono a mano, e d’estate in serra si cuoce.',
+    'Il Dormiglione si è addormentato sui cartellini e nessuno gli ha portato una coperta.',
+  ],
+};
+
+/** Prove della Ribellione: una per grado, stesso motore della Prova dell'Impero. */
+export const REBELLION_TRIALS = [
+  {
+    level: 16,
+    arc: 'rebellion',
+    id: 'sciopero',
+    icon: '📣',
+    name: 'Il primo sciopero',
+    title: 'Amico dei Dudu',
+    owned: 'L’accordo è firmato',
+    buyVerb: 'Firma',
+    perk: 'la bacheca sindacale nella Casa dei Dudu',
+    story: 'Il Berò si è seduto sulla poltrona del padrone e i Dudu, venti, lavorano da soli da mesi. Una mattina trova i cancelli della serra chiusi, i cartelli fuori e Dudu Uno al megafono. Il Berò è stato operaio: sa da che parte guardare.',
+    price: 5000000,
+    influence: 6,
+    chapters: [
+      {
+        num: 1,
+        icon: '🏚️',
+        name: 'I cancelli chiusi',
+        story: 'I Dudu hanno preso la vecchia rimessa oltre il furgone e l’hanno chiamata Casa dei Dudu. Lì si decide tutto. Prima di parlare, il Berò deve ascoltare.',
+        rewardEuro: 20000,
+        reqs: [
+          { key: 'reb_house', stat: 'house', n: 1, label: 'Entra nella Casa dei Dudu (al Maffucci, la casetta rossa oltre il furgone)' },
+          { key: 'reb_morale', kind: 'morale', n: 60, label: 'Porta il Morale dei Dudu a “Tranquilli” o più ({n})' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📣',
+        name: 'Il picchetto',
+        story: 'Davanti alla serra c’è il picchetto. Dudu Uno aspetta il Berò in persona: niente telefonate, stavolta.',
+        rewardEuro: 30000,
+        reqs: [
+          { key: 'reb_picket', stat: 'picket', n: 1, label: 'Risolvi uno sciopero al picchetto, davanti alla serra' },
+          { key: 'reb_pizza', stat: 'pizza', n: 1, label: 'Offri {n} Pizza per tutti (📱 🌿 Serra)' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🌿',
+        name: 'Si torna a lavorare',
+        story: 'I Dudu tornano tra le file. Il Consiglio vuole vedere che la serra regge anche così.',
+        rewardEuro: 40000,
+        reqs: [
+          { key: 'emp_weekOk', stat: 'weekOk', n: 1, label: 'Chiudi {n} settimana della Serra in quota' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'L’accordo',
+        story: 'Nella Casa dei Dudu, sul tavolo delle panche, l’accordo è pronto: pause vere, un grazie a fine Stagione, la macchinetta del caffè nuova. Il Berò firma per primo.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma l’accordo con i Dudu (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+];
