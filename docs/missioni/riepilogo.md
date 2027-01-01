@@ -1,5 +1,7 @@
 # Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0 e v5.108.2)
 
+> **v5.121.0:** grado XIV in `ascensione-14.md` (⚫ La Juve in Champions), nessun 🔴; partite e vittoria della Juve con l’amichevole e la spinta della Prova della Juve.
+>
 > **v5.120.0:** grado XIII in `ascensione-13.md` (🍳 Le Friggitorie del Berò), nessun 🔴; piatti e Triplete hanno la stessa spinta della storia.
 >
 > **v5.119.0:** grado XII in `ascensione-12.md` (⛽ L’IP di Marika), nessun 🔴; il Gratta d’Oro accorcia l’incidente e la colazione può farla Marika in Camera.

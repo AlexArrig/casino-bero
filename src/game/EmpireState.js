@@ -13,12 +13,13 @@ import {
   PLANCIA_PLACES,
   IP_RENT,
   FRANCHISE_INCOME,
+  JUVE_CHAMPIONS,
   empireAcquisitionFor,
   getEmpireAcquisition,
 } from './EmpireCatalog.js';
 
 /** Contatori che arrivano da trackStory (gli altri li conta trackEmpire dove serve). */
-const STORY_STATS = new Set(['ipVisit', 'mealWin', 'triplete']);
+const STORY_STATS = new Set(['ipVisit', 'mealWin', 'triplete', 'juve', 'juveWin']);
 
 export function createDefaultEmpire() {
   return { acq: {}, invest: {} };
@@ -43,6 +44,7 @@ export function sanitizeEmpire(raw) {
   }
   // Epoca dell'IP (v5.119.0): 👔 dalle colazioni, al massimo `weekInfluenceMax` a settimana
   if (src.ipWeek && typeof src.ipWeek === 'object') out.ipWeek = { w: int(src.ipWeek.w), n: int(src.ipWeek.n) };
+  if (src.juWeek && typeof src.juWeek === 'object') out.juWeek = { w: int(src.juWeek.w), n: int(src.juWeek.n) }; // Epoca della Juve (v5.121.0)
   if (src.frWeek && typeof src.frWeek === 'object') out.frWeek = { w: int(src.frWeek.w), n: int(src.frWeek.n) }; // Epoca del Franchising (v5.120.0)
   const inv = src.invest && typeof src.invest === 'object' ? src.invest : {};
   for (const b of Object.values(EMPIRE_BRANCHES)) if (int(inv[b.id])) out.invest[b.id] = Math.min(b.max, int(inv[b.id]));
@@ -82,6 +84,12 @@ export const empireMethods = {
     if (req.kind === 'npc') {
       const lv = this.getNpcLevel?.(req.npc) || 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `Lv.${Math.min(lv, req.n)}/${req.n}`, done: lv >= req.n };
+    }
+    if (req.kind === 'juveStake' || req.kind === 'juveStadium') {
+      const j = this.life?.juve;
+      const have = req.kind === 'juveStake' ? Number(j?.stake) || 0 : Number(j?.stadium) || 0;
+      const shown = Math.min(have, req.n);
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: req.kind === 'juveStake' ? `${shown}%/${req.n}%` : `${shown}/${req.n}`, done: have >= req.n };
     }
     if (req.kind === 'buy') {
       const done = Boolean(st.done);
@@ -147,6 +155,17 @@ export const empireMethods = {
   _empireOnStory(key, amount = 1) {
     const cur = this.getEmpireCurrentAcquisition();
     if (cur && !this.isEmpireAcquired(cur.id) && STORY_STATS.has(key) && cur.chapters.some((c) => c.reqs.some((r) => r.stat === key))) this.trackEmpire(key, amount);
+    // Epoca della Juve: ogni vittoria guardata dà 👔 Influenza
+    const curva = key === 'juveWin' ? this._epochRule?.('juve') : null;
+    if (curva) {
+      const w = this.getWeekNumber?.() || 0;
+      if (!this.empire.juWeek || this.empire.juWeek.w !== w) this.empire.juWeek = { w, n: 0 };
+      if (this.empire.juWeek.n < curva.weekInfluenceMax) {
+        this.empire.juWeek.n += 1;
+        this.capo.influence = (this.capo.influence || 0) + curva.winInfluence;
+        this.notify(`📣 Epoca della Juve: la Curva canta il tuo nome, +${curva.winInfluence} 👔 Influenza (${this.empire.juWeek.n}/${curva.weekInfluenceMax} questa settimana).`, 'win');
+      }
+    }
     // Epoca dell'IP: la colazione da Marika dà 👔 Influenza
     const rule = key === 'ipVisit' ? this._epochRule?.('ip') : null;
     if (rule) {
@@ -184,6 +203,16 @@ export const empireMethods = {
       }
     }
   },
+  /** ⭐ Dividendi della Juve: × Champions dopo l'acquisto e × Curva Sud (chiamato da _juveDividendFor). */
+  getEmpireJuveDividendMult() {
+    const champ = this.isEmpireAcquired('juve') ? JUVE_CHAMPIONS.dividendMult : 1;
+    return champ * (1 + this.getEmpireBranchPct('juveDividend') / 100);
+  },
+  /** Epoca della Juve: mercato e stadio costano di più. */
+  getEmpireJuveCostMult() {
+    return this._epochRule?.('juve')?.clubCostMult || 1;
+  },
+
   getFranchiseIncome() {
     if (!this.isEmpireAcquired('friggitoria')) return 0;
     return Math.round(this.getScaledReward(FRANCHISE_INCOME.base) * (1 + this.getEmpireBranchPct('franchise') / 100));

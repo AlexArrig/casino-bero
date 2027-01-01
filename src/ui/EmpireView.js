@@ -42,14 +42,17 @@ export function empireViewHtml(gs) {
   const rentHtml = rent ? `<div class="morning-subcard">⛽ Rendita dell’IP: <strong>+${formatNum(rent)} €</strong> ogni Lunedì (Pompe dell’IP comprese).</div>` : '';
   const fr = gs.getFranchiseIncome?.() || 0;
   const frHtml = fr ? `<div class="morning-subcard">🍳 Incasso delle Friggitorie: <strong>+${formatNum(fr)} €</strong> per piatto indovinato, fino a 3 al giorno (Locali in Versilia compresi).</div>` : '';
+  const juMult = gs.getEmpireJuveDividendMult?.() || 1;
+  const juHtml = juMult > 1 ? `<div class="morning-subcard">⭐ Dividendi della Juve: <strong>×${formatNum(Math.round(juMult * 100) / 100)}</strong> (Champions e Curva Sud).</div>` : '';
   const owned = st.owned.length ? `<div class="morning-subcard">🏛️ Acquisti fatti: ${st.places.filter((p) => p.lit).map((p) => `${p.icon} ${esc(p.name)}`).join(' · ')}</div>` : '';
   const dev = gs.devMode && cur && !cur.done ? '<button type="button" class="btn-secondary" data-action="empire-dev-skip">🧪 Dev: completa il capitolo dell’Impero</button>' : '';
-  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('franchising') ? ' e, in quest’Epoca, i piatti indovinati (fino a 2 a settimana)' : ''}.</div>
+  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('franchising') ? ' e, in quest’Epoca, i piatti indovinati (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('juve') ? ' e, in quest’Epoca, le vittorie della Juve (fino a 2 a settimana)' : ''}.</div>
     ${curHtml}
     <div class="morning-subcard"><strong>🗺️ Rami della Plancia</strong><br><small>L’Influenza investita resta per sempre.</small></div>
     ${branches}
     ${rentHtml}
     ${frHtml}
+    ${juHtml}
     ${owned}
     ${dev}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;

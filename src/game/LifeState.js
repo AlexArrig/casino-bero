@@ -1087,7 +1087,7 @@ export const lifeMethods = {
     const j = this.life?.juve;
     // v5.106.0: con la Prova della Juve ("Guarda una vittoria") la Juve vince più spesso.
     // Le quote seguono queste probabilità (getJuve1x2Odds), quindi il ritorno delle scommesse non cambia.
-    const questWin = this.questNeeds?.('asc_juveWin') ? JUVE_QUEST_WIN_SHIFT : 0;
+    const questWin = this.questNeeds?.('asc_juveWin', 'emp_juveWin') ? JUVE_QUEST_WIN_SHIFT : 0;
     if (!j?.started && !questWin) return { ...JUVE_BASE_PROBS };
     const s = j?.started ? this.getJuveStrength() : 0;
     let win = JUVE_BASE_PROBS.win + 0.025 * s + questWin;
@@ -1146,13 +1146,18 @@ export const lifeMethods = {
       presidentAt: JUVE_CLUB.presidentAt,
       canStadium: j.stake >= JUVE_CLUB.presidentAt && Boolean(nextStadium),
       stadiumPct: stadium,
-      nextStadium: nextStadium ? { ...nextStadium, price: this.getScaledPrice(nextStadium.base) } : null,
-      signings: JUVE_SIGNINGS.map((s) => ({ ...s, price: this.getScaledPrice(s.base), owned: j.signings.includes(s.id) })),
+      nextStadium: nextStadium ? { ...nextStadium, price: this._juveClubPrice(nextStadium.base) } : null,
+      signings: JUVE_SIGNINGS.map((s) => ({ ...s, price: this._juveClubPrice(s.base), owned: j.signings.includes(s.id) })),
       tactics: JUVE_TACTICS,
       weekDividend: this._juveDividendFor(j.weekWins),
       seasonMatches: JUVE_CLUB.seasonMatches,
       scudettoPoints: JUVE_CLUB.scudettoPoints,
     };
+  },
+
+  /** Prezzi di mercato e stadio (v5.121.0: l'Epoca della Juve li alza). */
+  _juveClubPrice(base) {
+    return Math.round(this.getScaledPrice(base) * (this.getEmpireJuveCostMult?.() || 1));
   },
 
   getJuveSharePrice() {
@@ -1208,7 +1213,7 @@ export const lifeMethods = {
     if (!s || j.signings.includes(id)) return { ok: false };
     if (j.stake < JUVE_CLUB.signAt) return { ok: false, message: `Per il mercato servono almeno il ${JUVE_CLUB.signAt}% delle quote.` };
     if (j.signWeek === this.getWeekNumber()) return { ok: false, message: 'Un acquisto a settimana: il mercato riapre lunedì.' };
-    const price = this.getScaledPrice(s.base);
+    const price = this._juveClubPrice(s.base);
     if (!this.canAfford(price)) return { ok: false, message: `Ti servono ${formatNum(price)} €.` };
     this.money -= price;
     j.signings.push(id);
@@ -1228,7 +1233,7 @@ export const lifeMethods = {
     const next = JUVE_STADIUM[j.stadium];
     if (!next) return { ok: false };
     if (j.stake < JUVE_CLUB.presidentAt) return { ok: false, message: 'Lo stadio lo rifà solo il Presidente.' };
-    const price = this.getScaledPrice(next.base);
+    const price = this._juveClubPrice(next.base);
     if (!this.canAfford(price)) return { ok: false, message: `Ti servono ${formatNum(price)} €.` };
     this.money -= price;
     j.stadium += 1;
@@ -1246,7 +1251,9 @@ export const lifeMethods = {
     if (!j?.started || j.stake <= 0) return 0;
     const stadium = JUVE_STADIUM.slice(0, j.stadium).reduce((a, s) => Math.max(a, s.pct), 0);
     const owner = j.stake >= 100 ? JUVE_CLUB.ownerDividendMult : 1;
-    return Math.round(this.getScaledPrice(JUVE_CLUB.weekBase) * (j.stake / 100) * (1 + stadium / 100) * (1 + JUVE_CLUB.winBonus * (weekWins || 0)) * owner);
+    // v5.121.0: Juve in Champions (Impero) e Curva Sud della Plancia
+    const empire = this.getEmpireJuveDividendMult?.() || 1;
+    return Math.round(this.getScaledPrice(JUVE_CLUB.weekBase) * (j.stake / 100) * (1 + stadium / 100) * (1 + JUVE_CLUB.winBonus * (weekWins || 0)) * owner * empire);
   },
 
   _juvePayDividends() {

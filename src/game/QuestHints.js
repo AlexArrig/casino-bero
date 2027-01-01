@@ -47,6 +47,11 @@ const HINTS = {
   emp_mealWin: { hint: '📱 Menù › indovina il piatto della Friggitora (le serie valgono di più)', targets: ['app:menu'] },
   emp_friggitora: { hint: '📱 Menù › ogni piatto indovinato dà esperienza alla Friggitora, anche le carte del set Cucina', targets: ['app:menu'] },
   emp_triplete: { hint: '📱 Menù › indovina Pranzo, Merenda e Cena nello stesso giorno', targets: ['app:menu'] },
+  emp_juveStake: { hint: '📱 Juve Club › compra le quote (5% alla volta)', targets: ['app:juveClub'] },
+  emp_juveOwner: { hint: '📱 Juve Club › compra le quote fino al 100%', targets: ['app:juveClub'] },
+  emp_juveStadium: { hint: '📱 Juve Club › Stadio (da Presidente, 51%)', targets: ['app:juveClub'] },
+  emp_juve: { hint: '📺 Camera del Berò · TV quando gioca la Juve (se non c’è una partita arriva un’amichevole)' },
+  emp_juveWin: { hint: '📺 Camera del Berò · TV quando gioca la Juve (conta quando vince)' },
   emp_buy: { hint: '📱 🏛️ Impero: compra l’acquisto con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
   // Prove a rotazione (v5.97.0)
   asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },

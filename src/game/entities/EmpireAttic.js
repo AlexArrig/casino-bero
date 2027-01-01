@@ -279,6 +279,28 @@ export function buildEmpireAttic(zone, root) {
   frTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 5.1);
   up.add(frTrophy);
   trophies.friggitoria = frTrophy;
+  // Coppa d'oro della Champions (v5.121.0) sul terzo piedistallo
+  const juTrophy = new THREE.Group();
+  const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.08, 16), darkM);
+  cupBase.position.y = 0.04;
+  juTrophy.add(cupBase);
+  const cupStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.16, 12), goldM);
+  cupStem.position.y = 0.16;
+  juTrophy.add(cupStem);
+  const cupBowl = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.03, 0), new THREE.Vector2(0.12, 0.06), new THREE.Vector2(0.15, 0.2), new THREE.Vector2(0.14, 0.26)], 20), goldM);
+  cupBowl.position.y = 0.24;
+  juTrophy.add(cupBowl);
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 16), goldM);
+    ear.position.set(s * 0.17, 0.38, 0);
+    juTrophy.add(ear);
+  }
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.131, 0.131, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 }));
+  stripe.position.y = 0.05;
+  juTrophy.add(stripe);
+  juTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 6.9);
+  up.add(juTrophy);
+  trophies.juve = juTrophy;
 
   // Porta d'oro per scendere
   goldDoor(

@@ -1,5 +1,6 @@
 // 🏛️ L'Impero del Maffucci (v5.118.0, Fase 1 di docs/impero-del-maffucci.md): solo dati.
 // Fase 2 (v5.119.0): XII l'IP di Marika, con la rendita del Lunedì. Fase 3 (v5.120.0): XIII le Friggitorie, con l'incasso dei piatti.
+// Fase 4 (v5.121.0): XIV la Juve in Champions, con i dividendi doppi.
 // Dal grado XI il Berò, diventato Il Maffucci, allarga l'impero: un acquisto per grado (XI il Maffucci,
 // XII l'IP, XIII le Friggitorie, XIV la Juve, XV la Versilia). Ogni acquisto è una fila di capitoli:
 // chiuderli tutti è la Prova dell'Impero del grado. Gli id non si riusano mai.
@@ -22,7 +23,11 @@ export const EMPIRE_BRANCHES = {
   maffucci: { id: 'maffucci', icon: '🌿', name: 'Serre del Padrone', perLevel: 2, max: 10, effect: 'dudu', text: 'piante dei Dudu (fuori dalla quota)' },
   ip: { id: 'ip', icon: '⛽', name: 'Pompe dell’IP', perLevel: 10, max: 10, effect: 'ipRent', text: 'sulla rendita dell’IP del Lunedì' },
   friggitoria: { id: 'friggitoria', icon: '🍳', name: 'Locali in Versilia', perLevel: 10, max: 10, effect: 'franchise', text: 'sull’incasso dei locali' },
+  juve: { id: 'juve', icon: '📣', name: 'Curva Sud', perLevel: 10, max: 10, effect: 'juveDividend', text: 'sui dividendi della Juve' },
 };
+
+/** ⭐ Juve in Champions (v5.121.0): dividendi della Juve × `dividendMult` dopo l'acquisto. */
+export const JUVE_CHAMPIONS = { dividendMult: 2 };
 
 /** 🍳 Incasso delle Friggitorie (v5.120.0): per ogni piatto indovinato, fino a `perDay` al giorno, getScaledReward(base) × (1 + Locali in Versilia). */
 export const FRANCHISE_INCOME = { base: 2500, perDay: 3 };
@@ -33,6 +38,7 @@ export const IP_RENT = { base: 40000, weekday: 'Lunedì' };
 /**
  * Requisiti dei capitoli: `stat` = contatore dell'acquisto (trackEmpire), `n` quantità;
  * `kind: 'king'` = essere Il Maffucci; `kind: 'npc'` = livello di un NPC (`npc`, `n`);
+ * `kind: 'juveStake'` = quote della Juve (`n` %), `kind: 'juveStadium'` = livello dello stadio;
  * `kind: 'buy'` = l'acquisto vero (soldi + 👔 dal pulsante).
  */
 export const EMPIRE_ACQUISITIONS = [
@@ -208,6 +214,61 @@ export const EMPIRE_ACQUISITIONS = [
       },
     ],
   },
+  {
+    level: 14,
+    id: 'juve',
+    icon: '⚫',
+    name: 'La Juve in Champions',
+    title: 'Padrone della Juve',
+    owned: 'La Juve è in Champions',
+    perk: 'i dividendi della Juve doppi, per sempre',
+    story: 'La Juventus del Berò gioca già, ma il Padrone del Maffucci vuole di più: tutta la società, lo stadio rifatto e le notti di Champions. Il mister è pronto, la Curva pure.',
+    price: 5000000,
+    influence: 8,
+    chapters: [
+      {
+        num: 1,
+        icon: '🎩',
+        name: 'Il Presidente',
+        story: 'Prima la maggioranza delle quote, poi in tribuna a vedere la squadra: un Presidente le partite le guarda tutte.',
+        rewardEuro: 20000,
+        reqs: [
+          { key: 'emp_juveStake', kind: 'juveStake', n: 51, label: 'Arriva al {n}% delle quote della Juve (📱 Juve Club)' },
+          { key: 'emp_juve', stat: 'juve', n: 2, label: 'Guarda {n} partite della Juve' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🏟️',
+        name: 'Lo stadio del Padrone',
+        story: 'Maxischermi, luci LED e una vittoria da far vedere agli sponsor della Champions.',
+        rewardEuro: 30000,
+        reqs: [
+          { key: 'emp_juveStadium', kind: 'juveStadium', n: 2, label: 'Rifai lo stadio fino al livello {n}' },
+          { key: 'emp_juveWin', stat: 'juveWin', n: 1, label: 'Guarda {n} vittoria della Juve' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '💯',
+        name: 'La Juve al 100%',
+        story: 'L’ultima quota ce l’ha un vecchio socio di Torino. Il Berò la compra, e la Plancia prepara i soldi per l’Europa.',
+        rewardEuro: 40000,
+        reqs: [
+          { key: 'emp_juveOwner', kind: 'juveStake', n: 100, label: 'Compra il {n}% della Juve' },
+          { key: 'emp_invest', stat: 'invest', n: 2, label: 'Investi {n} 👔 Influenza nella Plancia' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '⭐',
+        name: 'Le notti di Champions',
+        story: 'L’iscrizione alla Champions la firma il Berò in persona, con la sciarpa della Curva al collo. La musica parte, lo stadio canta.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Porta la Juve in Champions dalla Plancia (app 🏛️ Impero)' }],
+      },
+    ],
+  },
 ];
 
 /** Acquisto del grado (null se il grado non ne ha ancora uno: lì vale la Prova della Serra). */
@@ -225,6 +286,6 @@ export const PLANCIA_PLACES = [
   { id: 'maffucci', acq: 'maffucci', icon: '🏭', name: 'Il Maffucci', x: 0.62, y: 0.6 },
   { id: 'ip', acq: 'ip', icon: '⛽', name: 'IP', x: 0.5, y: 0.44 },
   { id: 'friggitoria', acq: 'friggitoria', icon: '🍳', name: 'Friggitorie', x: 0.36, y: 0.66 },
-  { id: 'juve', acq: 'juve', icon: '⚫', name: 'Juventus', x: 0.82, y: 0.2 },
+  { id: 'juve', acq: 'juve', icon: '⚽', name: 'Juventus', x: 0.82, y: 0.2 },
   { id: 'versilia', acq: 'versilia', icon: '🏝️', name: 'Versilia', x: 0.3, y: 0.3 },
 ];

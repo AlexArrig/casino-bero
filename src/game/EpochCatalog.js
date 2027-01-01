@@ -74,6 +74,15 @@ export const EPOCH_RULES = {
     weekInfluenceMax: 2,
     powerUpMult: 1.5,
   },
+  juve: {
+    id: 'juve',
+    icon: '📣',
+    name: 'La Curva',
+    text: 'Ogni vittoria della Juve guardata dà 👔 Influenza (fino a 2 a settimana), ma mercato e stadio costano la metà in più.',
+    winInfluence: 1,
+    weekInfluenceMax: 2,
+    clubCostMult: 1.5,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
@@ -160,6 +169,16 @@ export const EPOCHS = [
     rules: ['franchising'],
     color: 0xf97316,
     rewards: ['🍳 L’incasso delle Friggitorie per ogni piatto indovinato', '🏆 La padella d’oro nell’Attico', '🏷️ Titolo Re del Fritto'],
+  },
+  {
+    level: 14,
+    id: 'juve',
+    icon: '⚫',
+    name: 'L’Epoca della Juve',
+    title: 'Padrone della Juve',
+    rules: ['juve'],
+    color: 0xe5e7eb,
+    rewards: ['⭐ I dividendi della Juve doppi per sempre', '🏆 La coppa d’oro nell’Attico', '🏷️ Titolo Padrone della Juve'],
   },
 ];
 

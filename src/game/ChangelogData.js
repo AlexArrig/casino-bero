@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.120.0';
+export const APP_VERSION = '5.121.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.120.0',
+    version: '5.121.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '⚫ L’Impero del Maffucci: grado XIV, la Juve in Champions',
+    changes: [
+      '⚫ Grado 🔱 XIV: comincia L’Epoca della Juve. Ogni vittoria della Juve guardata dà 👔 Influenza (fino a 2 a settimana), ma mercato e stadio costano la metà in più.',
+      '🏛️ Prova dell’Impero del XIV: 4 capitoli per portare la Juve in Champions. Diventa Presidente, rifai lo stadio, compra la Juve al 100% e firma l’iscrizione.',
+      '💶 Con la Juve in Champions i dividendi della Juventus del Berò raddoppiano, per sempre.',
+      '🗺️ Nuovo ramo della Plancia: Curva Sud, +10% sui dividendi della Juve a livello.',
+      '🏆 Nell’Attico del Padrone arriva la coppa d’oro.',
+    ],
+  },
+  {
+    version: '5.120.0',
     date: '1 Gennaio 2027',
     title: '🍳 L’Impero del Maffucci: grado XIII, le Friggitorie del Berò',
     changes: [
