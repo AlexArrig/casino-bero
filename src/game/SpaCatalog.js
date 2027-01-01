@@ -105,6 +105,14 @@ export const SPA_TAKEOVER = {
   pactMorale: 5,
 };
 
+/** 🏙️ Finale (XXV, v6.3.0): Maffucci S.p.A. compra Serre Globali ed entra nell'S&P 500. Premi per sempre. */
+export const SPA_FINALE = {
+  titleId: 'spa_president',
+  titleLabel: '🏙️ Presidente di Maffucci S.p.A.',
+  dividendMult: 2,
+  passivePct: 5, // fuori dal tetto, come il finale dell'Impero
+};
+
 /** Righe del TG della Borsa (niente cifre vere). */
 export const SPA_NEWS = {
   up: ['A New York l’S&P 500 oggi sale e MAFF va dietro.', 'I Dudu festeggiano davanti al tabellone: MAFF verde.', 'Al bar di Times Square si parla di una serra italiana.'],
@@ -336,6 +344,64 @@ export const SPA_TRIALS = [
         story: 'Il Berò firma: la maggioranza resta in Versilia. Serre Globali rivende le sue quote sul mercato, con un biglietto: «Non finisce qui».',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma e respingi la scalata (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 25,
+    arc: 'spa',
+    id: 'gruppo',
+    icon: '🏙️',
+    name: 'Maffucci S.p.A. nell’S&P 500',
+    owned: 'Maffucci S.p.A. è nell’S&P 500',
+    buyVerb: 'Firma',
+    finale: true,
+    perk: 'il maxischermo di Times Square sul tetto della Sede',
+    story: 'Serre Globali è in ginocchio: ha perso la Versilia, la scalata, perfino il camion con le casse. A New York si parla di un titolo piccolo e verde che non smette di salire.',
+    price: 25000000,
+    influence: 20,
+    chapters: [
+      {
+        num: 1,
+        icon: '🗺️',
+        name: 'Tutta la Versilia',
+        story: 'Sulla mappa della Sede il grigio resiste solo in un parcheggio di Massarosa.',
+        rewardEuro: 80000,
+        reqs: [
+          { key: 'spa_market', kind: 'market', n: 75, label: 'Porta la quota di mercato a {n} su 100' },
+          { key: 'spa_campaign', stat: 'campaign', n: 3, label: 'Fai {n} campagne' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📈',
+        name: 'Il titolo che vola',
+        story: 'Al TG di Wall Street dicono “MAFF” due volte in una sera. Dudu Uno registra tutto.',
+        rewardEuro: 90000,
+        reqs: [
+          { key: 'spa_price', kind: 'spaPrice', n: 140, label: 'Porta MAFF a {n} punti' },
+          { key: 'spa_dividend', stat: 'dividend', n: 2, label: 'Incassa {n} dividendi di MAFF la Domenica' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🪑',
+        name: 'L’ultima assemblea',
+        story: 'I soci votano all’unanimità, con le mani sporche di terra: “Compriamo Serre Globali.”',
+        rewardEuro: 100000,
+        reqs: [
+          { key: 'spa_assembly', stat: 'assembly', n: 2, label: 'Tieni {n} assemblee dei soci' },
+          { key: 'reb_morale', kind: 'morale', n: 90, label: 'Porta il Morale dei Dudu a {n}' },
+          { key: 'emp_council', stat: 'council', n: 3, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Times Square',
+        story: 'L’ultima firma: Serre Globali diventa del Maffucci, e MAFF entra nell’S&P 500.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma l’acquisto di Serre Globali (app 🏛️ Impero)' }],
       },
     ],
   },

@@ -309,8 +309,8 @@ export function buildSpaHQ(zone, root, originX = 500) {
   }
   spots.sort((a, b) => a.o - b.o);
   let mapKey = '';
-  const drawMap = (market) => {
-    const key = String(market);
+  const drawMap = (market, president = false) => {
+    const key = `${market}|${president}`;
     if (key === mapKey) return;
     mapKey = key;
     const g = mapCanvas.getContext('2d');
@@ -340,7 +340,7 @@ export function buildSpaHQ(zone, root, originX = 500) {
     g.fillText(`MAFFUCCI ${market}`, 16, MH - 20);
     g.fillStyle = '#cbd5e1';
     g.textAlign = 'right';
-    g.fillText(`SERRE GLOBALI ${100 - market}`, MW - 16, MH - 20);
+    g.fillText(`${president ? 'ALTRI' : 'SERRE GLOBALI'} ${100 - market}`, MW - 16, MH - 20);
     mapTex.needsUpdate = true;
   };
   // 🏆 Pezzo del XXIII: cornice d’oro intorno alla mappa
@@ -389,6 +389,43 @@ export function buildSpaHQ(zone, root, originX = 500) {
   pieces.scalata = safe;
   zone._col(D.minX + 2.65, D.minX + 3.75, D.doorZ + 2.95, D.doorZ + 4.05, { isActive: () => group.visible && safe.visible });
 
+  // 📺 Pezzo del XXV (finale): il maxischermo di Times Square sul tetto, verso l’ingresso (−X); disegnato una volta, solo emissivo
+  const tsTex = flatTex(1024, 384, (g) => {
+    const grad = g.createLinearGradient(0, 0, 1024, 0);
+    grad.addColorStop(0, '#052e16');
+    grad.addColorStop(1, '#0c4a6e');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1024, 384);
+    g.strokeStyle = '#facc15';
+    g.lineWidth = 10;
+    g.strokeRect(10, 10, 1004, 364);
+    g.fillStyle = '#facc15';
+    g.textAlign = 'center';
+    g.font = 'bold 54px sans-serif';
+    g.fillText('TIMES SQUARE · NEW YORK', 512, 80);
+    g.fillStyle = '#f8fafc';
+    g.font = 'bold 118px sans-serif';
+    g.fillText('MAFFUCCI S.p.A.', 512, 210);
+    g.fillStyle = '#4ade80';
+    g.font = 'bold 66px sans-serif';
+    g.fillText('MAFF ▲  ·  S&P 500', 512, 310);
+  });
+  const screenGroup = new THREE.Group();
+  const ts = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.375), new THREE.MeshStandardMaterial({ map: tsTex, emissive: 0xffffff, emissiveMap: tsTex, emissiveIntensity: 0.75 }));
+  ts.rotation.y = -Math.PI / 2;
+  screenGroup.add(ts);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.6, 9.3), mat(0x0f172a, { metalness: 0.6, roughness: 0.4 }));
+  back.position.x = 0.15;
+  screenGroup.add(back);
+  for (const z of [-3.6, 3.6]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.4, 0.2), mat(0x1e293b, { metalness: 0.7 }));
+    leg.position.set(0.15, -2.4, z);
+    screenGroup.add(leg);
+  }
+  screenGroup.position.set(D.minX + 2.2, D.h + 2.5, D.doorZ);
+  group.add(screenGroup);
+  pieces.gruppo = screenGroup;
+
   // Collider dei muri (porta a Ovest)
   col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
   col(D.minX - 0.15, D.minX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);
@@ -408,7 +445,7 @@ export function buildSpaHQ(zone, root, originX = 500) {
       if (open) drawBoard(s);
       sala.visible = (gs?.ascensionLevel || 0) >= 22 && Boolean(s?.listed);
       mapMesh.visible = s?.market != null;
-      if (mapMesh.visible) drawMap(s.market);
+      if (mapMesh.visible) drawMap(s.market, Boolean(s.president));
       const done = gs?.empire?.acq || {};
       for (const [id, p] of Object.entries(pieces)) p.visible = Boolean(done[id]?.done);
       return s;

@@ -37,4 +37,4 @@ Nessun requisito 🔴.
 
 ## Dal grado XXV
 
-Finché non c’è la Fase 5: nessuna Prova nuova, torna la Prova della Serra, Epoche a giro da `grado − 21`. Serre Globali non compra più.
+Vedi `ascensione-25.md` (v6.3.0).

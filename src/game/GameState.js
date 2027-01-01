@@ -2386,7 +2386,8 @@ export class GameState {
       this.getCardBonus('passive') +
       this.getPatronBlessingBonus().passivePct +
       this.getGrandMasterPassivePct() +
-      (this.getEmpireFinalePassivePct?.() || 0) // 🌅 finale dell'Impero (v5.122.0)
+      (this.getEmpireFinalePassivePct?.() || 0) + // 🌅 finale dell'Impero (v5.122.0)
+      (this.getSpaFinalePassivePct?.() || 0) // 🏙️ finale di Maffucci S.p.A. (v6.3.0)
     ); // Carte complete (v5.70.0) · Letto King +5% (v5.59.0) · Benedizione del Patron (v5.81.0) fuori dal tetto
   }
 

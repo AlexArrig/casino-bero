@@ -159,6 +159,14 @@ export const EPOCH_RULES = {
     sharePriceMult: 1.5,
     fairMult: 1.1,
   },
+  gruppo: {
+    id: 'gruppo',
+    icon: '🏙️',
+    name: 'Il Gruppo',
+    text: 'Le campagne rendono una volta e mezza, ma Serre Globali gioca il tutto per tutto e attacca più forte.',
+    campaignGainMult: 1.5,
+    attackMult: 1.25,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -174,6 +182,8 @@ const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
 const EMPIRE_RULE_ORDER = ['padrone', 'ip', 'franchising', 'juve', 'versilia'];
 /** Dal XXI (v5.127.0): regole della Ribellione nel giro, a gradi alterni con quelle dell'Impero. */
 const REBELLION_RULE_ORDER = ['sindacato', 'contratto', 'concorrenza', 'tutti', 'cooperativa'];
+/** Regole di Maffucci S.p.A. (XXI–XXV), nel giro dal XXVI. */
+const SPA_RULE_ORDER = ['borsa', 'soci', 'mercato', 'scalata', 'gruppo'];
 
 /** Epoche fisse VI–X. color = colore del Sigillo del Patron e dei temi. */
 export const EPOCHS = [
@@ -369,6 +379,16 @@ export const EPOCHS = [
     color: 0xdc2626,
     rewards: ['⚔️ La scalata di Serre Globali e il patto dei soci', '🏷️ Titolo Difensore della Maggioranza', '🔐 La cassaforte delle azioni nella Sede della S.p.A.'],
   },
+  {
+    level: 25,
+    id: 'gruppo',
+    icon: '🏙️',
+    name: 'L’Epoca del Gruppo',
+    title: 'Signore di Wall Street',
+    rules: ['gruppo'],
+    color: 0xfacc15,
+    rewards: ['🏙️ Maffucci S.p.A. nell’S&P 500 e Serre Globali del Maffucci', '🏷️ Titolo Signore di Wall Street', '📺 Il maxischermo di Times Square sul tetto della Sede'],
+  },
 ];
 
 /** Primo grado con un'Epoca. */
@@ -380,9 +400,10 @@ export function getEpochFor(level = 0) {
   if (lv < EPOCH_MIN_LEVEL) return null;
   const fixed = EPOCHS.find((e) => e.level === lv);
   if (fixed) return fixed;
-  const k = lv - 21; // dal XXI, dopo la Ribellione
+  // dal XXVI, dopo Maffucci S.p.A. (v6.3.0): una regola di sempre + a turno una dell'Impero, della Ribellione o della S.p.A.
+  const k = lv - 26;
   const a = RULE_ORDER[((k % 5) + 5) % 5];
-  const b = (((k % 2) + 2) % 2 === 0 ? EMPIRE_RULE_ORDER : REBELLION_RULE_ORDER)[((k % 5) + 5) % 5];
+  const b = [EMPIRE_RULE_ORDER, REBELLION_RULE_ORDER, SPA_RULE_ORDER][((k % 3) + 3) % 3][((k % 5) + 5) % 5];
   const colors = [0x22d3ee, 0x4ade80, 0xfb923c, 0xa855f7, 0xfacc15];
   return {
     level: lv,

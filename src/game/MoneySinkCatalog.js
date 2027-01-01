@@ -349,6 +349,8 @@ export function getVipTitleById(id) {
   if (id === 'empire_dream') return { id, label: '🌅 Il Berò dei Sogni', price: 0 };
   // v5.127.0: titolo del finale della Ribellione dei Dudu
   if (id === 'dudu_coop') return { id, label: '🌿 Socio della Cooperativa', price: 0 };
+  // v6.3.0: titolo del finale di Maffucci S.p.A.
+  if (id === 'spa_president') return { id, label: '🏙️ Presidente di Maffucci S.p.A.', price: 0 };
   return VIP_TITLES.find((t) => t.id === id) || CALENDAR_TITLES.find((t) => t.id === id) || null;
 }
 

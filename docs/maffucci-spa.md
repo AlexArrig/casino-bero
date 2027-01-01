@@ -81,4 +81,4 @@ Palazzo di vetro dove c’era l’ufficio vendite di Serre Globali, davanti al p
 | 2 | XXII · dividendi ai soci, sala dei soci, assemblea | ✔️ v6.0.0 |
 | 3 | XXIII · quota di mercato, campagne, attacchi, mappa del mercato | ✔️ v6.1.0 |
 | 4 | XXIV · aumento di capitale, la scalata, patto dei soci, cassaforte | ✔️ v6.2.0 |
-| 5 | XXV · finale e giro dal XXVI | da fare |
+| 5 | XXV · finale (Serre Globali del Maffucci, S&P 500, Presidente), giro dal XXVI | ✔️ v6.3.0: completo |

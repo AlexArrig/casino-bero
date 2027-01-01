@@ -1,9 +1,22 @@
-export const APP_VERSION = '6.2.0';
+export const APP_VERSION = '6.3.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.2.0',
+    version: '6.3.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🏙️ Maffucci S.p.A.: grado XXV, il finale nell’S&P 500',
+    changes: [
+      '🏙️ Grado 🔱 XXV, L’Epoca del Gruppo: l’ultima battaglia con Serre Globali. Le campagne rendono una volta e mezza, ma Serre Globali gioca il tutto per tutto.',
+      '✍️ La Prova finale: tutta la Versilia, MAFF a 140, l’ultima assemblea dei soci e la firma che compra Serre Globali (+4 🪙).',
+      '🗽 Il finale: Maffucci S.p.A. entra nell’S&P 500 e il suo nome si accende sui maxischermi di Times Square. La Friggitora suona la campanella di Wall Street.',
+      '👑 Per sempre: titolo 🏙️ Presidente di Maffucci S.p.A., dividendo della Domenica ×2 e +5% di bonus passivo. Serre Globali ora è del Maffucci: niente più attacchi.',
+      '📺 Sul tetto della Sede arriva il maxischermo di Times Square.',
+      '♾️ Dal grado XXVI le Epoche tornano a giro: una regola di sempre più, a turno, una dell’Impero, della Ribellione o della S.p.A.',
+    ],
+  },
+  {
+    version: '6.2.0',
     date: '1 Gennaio 2027',
     title: '⚔️ Maffucci S.p.A.: grado XXIV, La scalata',
     changes: [

@@ -3,7 +3,7 @@
 // `gameState.spa` = { bellRung, bellDay, price, history[], shares, okStreak, hqSeen, news } (salvato, tenuto tra
 // Prestigio e Ascensione). Un'operazione al giorno in todayFlags.spaTrade. Il prezzo cambia solo a nuovo giorno.
 import { formatNum } from './utils/MoneyFormat.js';
-import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY, MARKET_SHARE, SPA_CAMPAIGNS, SG_ATTACKS, SPA_TAKEOVER } from './SpaCatalog.js';
+import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY, MARKET_SHARE, SPA_CAMPAIGNS, SG_ATTACKS, SPA_TAKEOVER, SPA_FINALE } from './SpaCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -142,7 +142,7 @@ export const spaMethods = {
   _spaDividend() {
     const S = MAFF_STOCK;
     const s = this._spa();
-    return Math.round(this.getScaledReward(S.dividendBase) * (s.shares / (s.base || S.beroStart)) * (s.price / S.start) * this._spaRule('dividendMult'));
+    return Math.round(this.getScaledReward(S.dividendBase) * (s.shares / (s.base || S.beroStart)) * (s.price / S.start) * this._spaRule('dividendMult') * (this.isSpaPresident() ? SPA_FINALE.dividendMult : 1));
   },
 
   _spaSharePrice() {
@@ -264,6 +264,7 @@ export const spaMethods = {
       shares: s.shares,
       coop: s.coop,
       takeover: this._spaTakeoverStatus(),
+      president: this.isSpaPresident() ? { dividendMult: SPA_FINALE.dividendMult, passivePct: SPA_FINALE.passivePct } : null,
       news: s.news,
       okStreak: s.okStreak,
       dividend: s.bellRung ? this._spaDividend() : 0,
@@ -332,12 +333,12 @@ export const spaMethods = {
 
   /** Bilancio della Domenica: Serre Globali attacca, la Serra in quota e i Dudu contenti riprendono mercato. */
   _spaMarketWeek(ok) {
-    if (this.getSpaMarket() == null) return;
+    if (this.getSpaMarket() == null || this.isSpaPresident()) return; // 🏙️ Serre Globali ora è del Maffucci
     const M = MARKET_SHARE;
     const s = this._spa();
     const [lo, hi] = M.attack;
     let loss = lo + Math.random() * (hi - lo);
-    loss *= this._epochRule?.('mercato')?.attackMult || 1;
+    loss *= (this._epochRule?.('mercato')?.attackMult || 1) * (this._epochRule?.('gruppo')?.attackMult || 1);
     if (this.questNeeds?.('spa_market')) loss *= M.questAttackMult;
     loss = Math.max(1, Math.round(loss));
     s.market = Math.max(M.min, s.market - loss);
@@ -372,7 +373,7 @@ export const spaMethods = {
       else if (cost.euro && !this.canAfford(cost.euro)) why = 'non hai abbastanza soldi';
       else if (cost.medals && (this.capo?.medals || 0) < cost.medals) why = 'non hai abbastanza Medaglie';
       else if (cost.influence && (this.capo?.influence || 0) < cost.influence) why = 'non hai abbastanza Influenza';
-      return { id: c.id, icon: c.icon, name: c.name, text: c.text, gain: c.gain, cost: cost.label, done, can: !why, why };
+      return { id: c.id, icon: c.icon, name: c.name, text: c.text, gain: Math.round(c.gain * (this._epochRule?.('gruppo')?.campaignGainMult || 1)), cost: cost.label, done, can: !why, why };
     });
   },
 
@@ -392,7 +393,7 @@ export const spaMethods = {
     const s = this._spa();
     if (!s.campWeek || typeof s.campWeek !== 'object') s.campWeek = {};
     s.campWeek[c.id] = this.capo?.weekIndex || 0;
-    const add = this._spaMarketAdd(c.gain);
+    const add = this._spaMarketAdd(Math.round(c.gain * (this._epochRule?.('gruppo')?.campaignGainMult || 1)));
     this.trackEmpire?.('campaign');
     this._emit('sound', 'win');
     this.notify(`${c.icon} ${c.name} · ${c.text} Quota di mercato +${add}: ora ${s.market} su 100.`, 'win');
@@ -482,6 +483,36 @@ export const spaMethods = {
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };
+  },
+
+  /** 🏙️ Finale della S.p.A. fatto (XXV): per sempre. */
+  isSpaPresident() {
+    return Boolean(this.isEmpireAcquired?.('gruppo'));
+  },
+
+  /** 🏙️ Bonus passivo del finale, fuori dal tetto (in getPassiveBonusPct). */
+  getSpaFinalePassivePct() {
+    return this.isSpaPresident() ? SPA_FINALE.passivePct : 0;
+  },
+
+  /** 🏙️ Finale (da buyEmpireAcquisition, arc 'spa'): Serre Globali è del Maffucci, MAFF entra nell'S&P 500. */
+  _spaFinale() {
+    if (!Array.isArray(this.vipTitles)) this.vipTitles = [];
+    if (!this.vipTitles.includes(SPA_FINALE.titleId)) this.vipTitles.push(SPA_FINALE.titleId);
+    this.activeVipTitle = SPA_FINALE.titleId;
+    const s = this._spa();
+    s.sg = 0;
+    if (s.market != null) s.market = MARKET_SHARE.max;
+    s.news = 'MAFF entra nell’S&P 500. Serre Globali non c’è più.';
+    this._logProgress?.('spaFinale');
+    this._emit('sound', 'champions');
+    this._emit('confetti');
+    this._lifeEvent?.({
+      kind: 'spaFinale',
+      icon: '🏙️',
+      title: 'Maffucci S.p.A. nell’S&P 500',
+      text: `New York, Times Square, le dieci di sera. Su tutti i maxischermi, uno dopo l’altro, compare la stessa scritta verde: MAFFUCCI S.p.A. · S&P 500. Sotto, tra i taxi gialli, venti Dudu in polo della serra si abbracciano. La Friggitora, venuta apposta in aereo con la vestaglia buona, sale sul palco di Wall Street e suona la campanella così forte che si stacca il batacchio. Serre Globali adesso è del Maffucci: il suo direttore ha chiesto un posto, e ${duduName(1)} lo ha messo ad annaffiare i gerani, con calma, uno alla volta. Il Berò guarda i maxischermi, poi il telefono: la Juve ha pareggiato. “Va bene lo stesso.” Titolo 🏙️ Presidente di Maffucci S.p.A., dividendo della Domenica ×${SPA_FINALE.dividendMult} e +${SPA_FINALE.passivePct}% di bonus passivo per sempre.`,
+    });
   },
 
   /** Entrare nella Sede della S.p.A. (3D). */

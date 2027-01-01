@@ -62,7 +62,7 @@ function marketHtml(gs, s) {
       <div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:6px 0;background:#334155">
         <div style="width:${s.market}%;background:#16a34a" title="Maffucci S.p.A."></div><div style="flex:1;background:#64748b" title="Serre Globali"></div>
       </div>
-      <small>🌿 Maffucci S.p.A. ${s.market} · 🏢 Serre Globali ${100 - s.market}. Ogni Domenica Serre Globali attacca; una settimana in quota e i Dudu contenti riprendono mercato.${gs.hasEpochRule?.('mercato') ? ' 📊 Epoca del Mercato: campagne a metà prezzo, attacchi più forti.' : ''}</small>
+      <small>🌿 Maffucci S.p.A. ${s.market} · 🏢 ${s.president ? 'piccoli vivai' : 'Serre Globali'} ${100 - s.market}. ${s.president ? 'Serre Globali ora è del Maffucci: niente più attacchi.' : 'Ogni Domenica Serre Globali attacca; una settimana in quota e i Dudu contenti riprendono mercato.'}${gs.hasEpochRule?.('gruppo') ? ' 🏙️ Epoca del Gruppo: campagne ×1,5, attacchi più forti.' : ''}${gs.hasEpochRule?.('mercato') ? ' 📊 Epoca del Mercato: campagne a metà prezzo, attacchi più forti.' : ''}</small>
       ${s.attack ? `<br><small>Ultima Domenica: ${esc(s.attack)} (−${s.attackLoss}${s.marketGain ? `, +${s.marketGain}` : ''})</small>` : ''}
       ${camps}
     </div>`;
@@ -82,9 +82,10 @@ export function spaViewHtml(gs) {
       <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
   }
   const t = s.trade;
+  const pres = s.president ? `<div class="morning-subcard" style="border:1px solid #facc15">🏙️ <strong>Presidente di Maffucci S.p.A.</strong>: MAFF è nell’S&amp;P 500 e Serre Globali è del Maffucci. Dividendo della Domenica ×${s.president.dividendMult} e +${s.president.passivePct}% di bonus passivo per sempre.</div>` : '';
   const arrow = s.change > 0 ? '▲' : s.change < 0 ? '▼' : '■';
   const tone = s.change > 0 ? '#22c55e' : s.change < 0 ? '#ef4444' : '#94a3b8';
-  return `<div class="morning-subcard spa-quote">
+  return `${pres}<div class="morning-subcard spa-quote">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
         <strong style="font-size:1.15em">📈 ${esc(s.ticker)} · Maffucci S.p.A.</strong>
         <span style="font-size:1.35em;font-weight:800">${pts(s.price)} <small style="color:${tone}">${arrow} ${s.change > 0 ? '+' : ''}${pts(s.change)}%</small></span>
