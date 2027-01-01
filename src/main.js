@@ -1029,7 +1029,7 @@ async function bootstrap() {
     },
     onMoonCapsule: () => leaveMoonToVersilia(),
     onMoonSleep: () => openMaffucci({ type: 'dream', dreamStep: 'awaken' }), // 🌅 (v6.9.0)
-    onDreamHall: () => openMaffucci({ type: 'dream' }),
+    onDreamHall: () => openMaffucci({ type: 'dream', dreamStep: 'hall' }),
     onLunarSite: () => {
       const r = gameState.buildMissilePart();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');

@@ -10,6 +10,37 @@ function playText(sec) {
   return h ? `${formatNum(h)} h ${m} min` : `${m} min`;
 }
 
+const tabsHtml = (step) => `<div class="stake-row" style="margin-bottom:8px">
+    <button type="button" class="stake-btn ${step === 'deja' ? 'active' : ''}" data-action="dream-step" data-id="deja">💭 Déjà‑vu</button>
+    <button type="button" class="stake-btn ${step === 'hall' ? 'active' : ''}" data-action="dream-step" data-id="hall">🔮 Sala dei Sogni</button>
+  </div>`;
+
+function dejaHtml(gs) {
+  const st = gs.getDreamStatus();
+  const list = gs.getDejaVuList();
+  const early = st.count > 0 && list.some((d) => d.early);
+  const rows = list
+    .map((d) => {
+      const stars = `${'●'.repeat(d.level)}${'○'.repeat(d.max - d.level)}`;
+      const btn = d.cost == null
+        ? '<small>✔️ Al massimo</small>'
+        : `<button type="button" class="stake-btn ${d.can ? 'active' : ''}" data-action="dream-buy" data-id="${d.id}" ${d.can ? '' : 'disabled'}>${d.level ? 'Potenzia' : 'Ricorda'} · ${formatNum(d.cost)} 💭</button>`;
+      return `<div class="morning-subcard">
+        <div style="display:flex;gap:8px;align-items:center"><span style="font-size:1.5em">${d.icon}</span>
+          <div style="flex:1"><strong>${esc(d.name)}</strong> <small>${stars}</small>
+          ${d.now ? `<br><small>Ora: ${esc(d.now)}</small>` : ''}
+          ${d.next ? `<br><small>${d.level ? 'Poi' : 'Dà'}: ${esc(d.next)}</small>` : ''}
+          ${d.start ? `<br><small style="opacity:.75">${d.early ? '⚡ Comprato adesso vale già da questo sogno' : '🌅 Vale dal prossimo Risveglio'}</small>` : ''}</div>
+          <div>${btn}</div></div></div>`;
+    })
+    .join('');
+  return `${tabsHtml('deja')}
+    <div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}${st.spent ? ` <small>(spesi ${formatNum(st.spent)})</small>` : ''}<br>
+      <small>Il Berò si ricorda delle cose del sogno. I déjà‑vu restano per sempre e accorciano la strada; le quote dei giochi non cambiano.${early ? ' Nella prima settimana di un sogno quelli d’inizio giro valgono subito.' : ''}</small></div>
+    ${rows}
+    <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
+}
+
 function hallHtml(gs) {
   const st = gs.getDreamStatus();
   const rows = st.hall.length
@@ -23,8 +54,8 @@ function hallHtml(gs) {
         )
         .join('')
     : '<div class="maffucci-line">Ancora nessun sogno finito. Il primo si chiude sulla Luna, dopo l’Ascensione XXX: sul lettino accanto al modulo del Missile Maffucci.</div>';
-  return `<div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}<br>
-      <small>Si guadagnano a ogni Risveglio. Presto serviranno per i déjà‑vu: piccoli vantaggi che restano per sempre.</small></div>
+  return `${tabsHtml('hall')}<div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}<br>
+      <small>Si guadagnano a ogni Risveglio e si spendono nei déjà‑vu.</small></div>
     <div class="morning-subcard">🛏️ <strong>Questo sogno</strong>: ${formatNum(st.runDays)} giorni finora</div>
     ${rows}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
@@ -54,5 +85,6 @@ function confirmHtml(gs) {
 export function dreamViewHtml(gs, step = 'hall') {
   if (step === 'awaken') return awakenHtml(gs);
   if (step === 'confirm') return confirmHtml(gs);
+  if (step === 'deja') return dejaHtml(gs);
   return hallHtml(gs);
 }

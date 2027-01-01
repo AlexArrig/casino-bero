@@ -131,8 +131,9 @@ export class MaffucciModal {
     }
     if (v.type === 'dream') {
       // 🌅 Il Risveglio (v6.9.0): Sala dei Sogni, riepilogo e conferma
-      const sub = v.dreamStep === 'hall' || !v.dreamStep ? '🔮 Sala dei Sogni' : '🌅 Il Risveglio';
-      this._sheet('💭 Sogni del Berò', sub, dreamViewHtml(gs, v.dreamStep || 'hall'));
+      const step = v.dreamStep || (gs.getDreamStatus().count ? 'deja' : 'hall');
+      const sub = step === 'hall' ? '🔮 Sala dei Sogni' : step === 'deja' ? '💭 Déjà‑vu' : '🌅 Il Risveglio';
+      this._sheet('💭 Sogni del Berò', sub, dreamViewHtml(gs, step));
       return;
     }
     if (v.type === 'moon') {
@@ -670,6 +671,11 @@ export class MaffucciModal {
     }
     if (action === 'dream-step') {
       this.view.dreamStep = data.id;
+      this.render();
+      return;
+    }
+    if (action === 'dream-buy') {
+      this.gameState.buyDejaVu(data.id);
       this.render();
       return;
     }

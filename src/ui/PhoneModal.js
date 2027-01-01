@@ -723,7 +723,7 @@ export class PhoneModal {
       // 🌅 Il Risveglio (v6.9.0): dal grado XXX o dopo il primo risveglio
       dream: gs.getDreamStatus?.()?.open ? (() => {
         const d = gs.getDreamStatus();
-        return { id: 'dream', icon: '💭', label: 'Sogni', sub: d.count ? `🔮 ${formatNum(d.count)} · ${formatNum(d.memories)} 💭` : '🌅 sulla Luna', badge: '' };
+        return { id: 'dream', icon: '💭', label: 'Sogni', sub: d.count ? `🔮 ${formatNum(d.count)} · ${formatNum(d.memories)} 💭` : '🌅 sulla Luna', badge: gs.getDejaVuList?.().some((x) => x.can) ? '!' : '' };
       })() : null,
       // 🌕 Maffucci Lunare (v6.4.0): dal grado XXVI, da Presidente
       moon: gs.isMoonOpen?.() ? (() => {

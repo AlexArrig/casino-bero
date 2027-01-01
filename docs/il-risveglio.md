@@ -40,6 +40,23 @@ Maffucci Lunare finisce col Berò sulla Luna. Il gioco si chiama *Il Sogno di Vi
 
 ### 💭 Ricordi e déjà‑vu (v6.10.0)
 
+Fatto così (costi in Ricordi per livello):
+
+| Déjà‑vu | Livelli | Effetto |
+|---|---|---|
+| 💶 Salvadanaio del sogno | 3 · 6 · 10 | +50 / 100 / 200% di soldi di partenza a ogni giro nuovo |
+| 📖 Storia già vista | 4 · 7 · 11 | giorni minimi dei capitoli −10 / 20 / 30% |
+| 🎮 Mani che ricordano | 4 · 7 · 11 | rank dei giochi dal 10 / 20 / 30% delle partite del sogno prima |
+| 🛵 Chiavi nel cassetto | 4 | Liberty dal giorno 1 (anche dopo Prestigio e Ascensione) |
+| 🤝 Facce note | 5 · 8 | amici già conosciuti / al Lv.2 |
+| 📒 Sapori già sentiti | 6 | il Ricettario ricorda i piatti del sogno prima |
+| 🃏 Carte in tasca | 5 · 8 | 1 / 3 copie di ogni carta |
+| 🌿 La serra la conosco | 8 | arco del Maffucci dal grado III |
+
+Tutto al massimo costa 101 Ricordi (un Risveglio ne dà 10–30). Quelli d’inizio giro valgono dal Risveglio dopo, o subito se comprati nella prima settimana del sogno.
+
+Idea di partenza:
+
 Circa 8 vantaggi permanenti a livelli, pagati in Ricordi, che accorciano il giro senza toccare le quote: indizio in più sul primo pasto, soldi di partenza, giorni dei capitoli più corti, rank dei giochi che ripartono in parte, Liberty in garage dal giorno 1, amici già conosciuti, arco del Maffucci che apre prima, una carta a set. Obiettivo: un giro coi déjà‑vu al massimo dura tra metà e due terzi del primo.
 
 ### 🌀 Sogni strani (v6.11.0)
@@ -60,7 +77,7 @@ Al terzo risveglio il Berò capisce di sognare: capitolo segreto con tre scelte 
 |---|---|---|---|
 | 0 | con la 1 | questo documento | ✔️ v6.9.0 |
 | 1 | v6.9.0 | Il Risveglio: lettino, riepilogo e conferma, copia, reset, scena, titolo, Ricordi, Sala dei Sogni, app 💭 Sogni | ✔️ v6.9.0 |
-| 2 | v6.10.0 | Ricordi e déjà‑vu | |
+| 2 | v6.10.0 | Ricordi e déjà‑vu | ✔️ v6.10.0 |
 | 3 | v6.11.0 | Sogni strani | |
 | 4 | v6.12.0 | Il mondo si ricorda | |
 | 5 | v6.13.0 | Il Sogno Lucido, classifica, obiettivi | |

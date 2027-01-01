@@ -1,9 +1,21 @@
-export const APP_VERSION = '6.9.0';
+export const APP_VERSION = '6.10.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.9.0',
+    version: '6.10.0',
     tag: 'ATTUALE',
+    date: '2 Gennaio 2027',
+    title: '💭 I déjà‑vu: i Ricordi del sogno si spendono',
+    changes: [
+      '💭 Nell’app Sogni c’è la scheda Déjà‑vu: 8 vantaggi permanenti a livelli, pagati coi Ricordi dei Risvegli. Restano per sempre.',
+      '💶 Salvadanaio del sogno (più soldi di partenza a ogni giro), 📖 Storia già vista (capitoli con meno giorni), 🎮 Mani che ricordano (i rank dei giochi ripartono da una parte di quelli del sogno prima).',
+      '🛵 Chiavi nel cassetto (il Liberty dal giorno 1), 🤝 Facce note (amici già conosciuti), 📒 Sapori già sentiti (il Ricettario si ricorda), 🃏 Carte in tasca (tieni le carte), 🌿 La serra la conosco (il Maffucci apre al grado III).',
+      '⚡ Quelli d’inizio giro, comprati nella prima settimana di un sogno, valgono subito; sennò dal prossimo Risveglio.',
+      '🎲 Le quote dei giochi non cambiano: i déjà‑vu accorciano solo la strada.',
+    ],
+  },
+  {
+    version: '6.9.0',
     date: '2 Gennaio 2027',
     title: '🌅 Il Risveglio: era tutto un sogno (dopo l’Ascensione XXX)',
     changes: [

@@ -947,7 +947,8 @@ export class GameState {
   /** Giorni minimi della storia: le Chiavi della Versilia li riducono del 30%. */
   getStoryDaysMultiplier() {
     const keys = this.hasPatronPurchase('versilia_crown') ? 0.6 : this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
-    return keys * Math.max(0.4, 1 + this.getLegendBonus('storyDays') / 100);
+    // 💭 déjà‑vu Storia già vista (v6.10.0)
+    return keys * Math.max(0.4, 1 + (this.getLegendBonus('storyDays') - (this.getDejaValue?.('storia') || 0)) / 100);
   }
 
   getStoryStat(key) {
@@ -3284,7 +3285,7 @@ export class GameState {
     const nextTheme =
       nextAsc === 1 ? 'gold_marble' : nextAsc === 2 ? 'cyber_versilia' : this.houseTheme || 'gold_marble';
     const nextEconMult = getAscensionEconomyMultiplier(nextAsc);
-    const startCash = Math.round(1500 * nextEconMult);
+    const startCash = Math.round(1500 * nextEconMult * (1 + (this.getDejaValue?.('salvadanaio') || 0) / 100));
 
     this._logProgress('ascension', { to: nextAsc });
     const kept = {
@@ -3344,6 +3345,7 @@ export class GameState {
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
     this._applySaveObject(kept, true);
+    if (this.getDejaLevel?.('chiavi')) this.scooterOwned = true; // 💭 Chiavi nel cassetto (v6.10.0)
     this._emit('sound', 'jackpot');
     this._emit('confetti');
     this._emit('unlocksChanged');
@@ -3869,7 +3871,8 @@ export class GameState {
   isMaffucciArcOpen() {
     // v5.50.0: aperto a tutti dall'Ascensione V (devSim resta solo per chi ha il flag dev).
     const m = this.maffucci || this._sanitizeMaffucci(null);
-    return (this.ascensionLevel || 0) >= MAFFUCCI_MIN_ASCENSION || Boolean(this.devMode && m.devSim);
+    const minAsc = this.getDejaValue?.('serra') || MAFFUCCI_MIN_ASCENSION; // 💭 La serra la conosco (v6.10.0)
+    return (this.ascensionLevel || 0) >= minAsc || Boolean(this.devMode && m.devSim);
   }
 
   shouldShowMaffucciCall() {
@@ -5968,7 +5971,7 @@ export class GameState {
     const ascEcon = getAscensionEconomyMultiplier(this.ascensionLevel || 0);
     // Leggenda del Patron: 🪙 dell'Editto chiuso, soldi di partenza delle Reliquie, nuova scelta.
     const actPts = Math.max(0, Math.round(this.getLegendBonus('actPts')));
-    const startCashMult = 1 + Math.max(0, this.getLegendBonus('startCash')) / 100;
+    const startCashMult = 1 + (Math.max(0, this.getLegendBonus('startCash')) + (this.getDejaValue?.('salvadanaio') || 0)) / 100;
     const closedEdict = this.legend?.edict ? getEdictById(this.legend.edict) : null;
     this._logProgress('prestige', { to: nextStars });
     const kept = {
@@ -6028,6 +6031,7 @@ export class GameState {
       avatarEquipped: { ...(this.avatarEquipped || DEFAULT_AVATAR_EQUIPPED) },
     };
     this._applySaveObject(kept, true);
+    if (this.getDejaLevel?.('chiavi')) this.scooterOwned = true; // 💭 Chiavi nel cassetto (v6.10.0)
     // Yacht di Viareggio (Prova del Mare): si riparte col Liberty e la Jeep già pagata.
     if (this.hasPatronPurchase('viareggio_yacht')) {
       this.scooterOwned = true;
