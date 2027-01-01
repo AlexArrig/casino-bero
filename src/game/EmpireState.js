@@ -11,9 +11,13 @@ import {
   EMPIRE_BRANCHES,
   EMPIRE_ACQUISITIONS,
   PLANCIA_PLACES,
+  IP_RENT,
   empireAcquisitionFor,
   getEmpireAcquisition,
 } from './EmpireCatalog.js';
+
+/** Contatori che arrivano da trackStory (gli altri li conta trackEmpire dove serve). */
+const STORY_STATS = new Set(['ipVisit']);
 
 export function createDefaultEmpire() {
   return { acq: {}, invest: {} };
@@ -36,6 +40,8 @@ export function sanitizeEmpire(raw) {
       doneAsc: int(s.doneAsc),
     };
   }
+  // Epoca dell'IP (v5.119.0): 👔 dalle colazioni, al massimo `weekInfluenceMax` a settimana
+  if (src.ipWeek && typeof src.ipWeek === 'object') out.ipWeek = { w: int(src.ipWeek.w), n: int(src.ipWeek.n) };
   const inv = src.invest && typeof src.invest === 'object' ? src.invest : {};
   for (const b of Object.values(EMPIRE_BRANCHES)) if (int(inv[b.id])) out.invest[b.id] = Math.min(b.max, int(inv[b.id]));
   return out;
@@ -70,6 +76,10 @@ export const empireMethods = {
     if (req.kind === 'king') {
       const done = Boolean(this.isCapoKing?.());
       return { key: req.key, label: req.label, progress: done ? '1/1' : '0/1', done };
+    }
+    if (req.kind === 'npc') {
+      const lv = this.getNpcLevel?.(req.npc) || 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `Lv.${Math.min(lv, req.n)}/${req.n}`, done: lv >= req.n };
     }
     if (req.kind === 'buy') {
       const done = Boolean(st.done);
@@ -131,6 +141,50 @@ export const empireMethods = {
     this._saveLocal?.();
   },
 
+  /** Dai contatori della storia (trackStory): conta le chiavi che l'acquisto in corso usa come `stat`. */
+  _empireOnStory(key, amount = 1) {
+    const cur = this.getEmpireCurrentAcquisition();
+    if (cur && !this.isEmpireAcquired(cur.id) && STORY_STATS.has(key) && cur.chapters.some((c) => c.reqs.some((r) => r.stat === key))) this.trackEmpire(key, amount);
+    // Epoca dell'IP: la colazione da Marika dà 👔 Influenza
+    const rule = key === 'ipVisit' ? this._epochRule?.('ip') : null;
+    if (rule) {
+      const w = this.getWeekNumber?.() || 0;
+      if (!this.empire.ipWeek || this.empire.ipWeek.w !== w) this.empire.ipWeek = { w, n: 0 };
+      if (this.empire.ipWeek.n < rule.weekInfluenceMax) {
+        this.empire.ipWeek.n += 1;
+        this.capo.influence = (this.capo.influence || 0) + rule.coffeeInfluence;
+        this.notify(`⛽ Epoca dell’IP: Marika ti racconta gli affari della pompa, +${rule.coffeeInfluence} 👔 Influenza (${this.empire.ipWeek.n}/${rule.weekInfluenceMax} questa settimana).`, 'win');
+      }
+    }
+  },
+
+  /** ⛽ Rendita dell'IP: dal nuovo giorno, ogni Lunedì, se l'IP è tuo. */
+  getIpRent() {
+    if (!this.isEmpireAcquired('ip')) return 0;
+    return Math.round(this.getScaledReward(IP_RENT.base) * (1 + this.getEmpireBranchPct('ipRent') / 100));
+  },
+  _empireNewDay() {
+    if (!this.isEmpireAcquired('ip') || this.weekdayName !== IP_RENT.weekday) return;
+    const rent = this.getIpRent();
+    if (rent <= 0) return;
+    this.money += rent;
+    this.totalWon += rent;
+    this._emit('chipsChange', { chips: this.money, delta: rent });
+    this.notify(`⛽ Rendita dell’IP: Marika ti ha girato la tua parte della settimana, +${formatNum(rent)} €.`, 'win');
+  },
+
+  /** Epoca dell'IP: ogni viaggio al Maffucci costa il pieno. */
+  _empireFuelFee() {
+    const rule = this._epochRule?.('ip');
+    if (!rule) return 0;
+    const fee = Math.min(this.money, this.getScaledPrice(rule.fuelBase));
+    if (fee <= 0) return 0;
+    this.money -= fee;
+    this._emit('chipsChange', { chips: this.money, delta: -fee });
+    this.notify(`⛽ Epoca dell’IP: il pieno per il Maffucci lo paghi tu, −${formatNum(fee)} €.`, 'info');
+    return fee;
+  },
+
   /** Passa i capitoli fatti (l'ultimo si chiude solo comprando). */
   _checkEmpireChapter() {
     const cur = this.getEmpireCurrentAcquisition();
@@ -181,10 +235,10 @@ export const empireMethods = {
     this._lifeEvent?.({
       kind: 'empire',
       icon: cur.icon,
-      title: `${cur.name} è tuo!`,
-      text: `${cur.chapters[cur.chapters.length - 1].story} Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e il trofeo nell’Attico. Sulla Plancia dell’Attico si accende un punto nuovo.`,
+      title: `${cur.owned || `${cur.name} è tuo`}!`,
+      text: `${cur.chapters[cur.chapters.length - 1].story} Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || 'il trofeo nell’Attico'}. Sulla Plancia dell’Attico si accende un punto nuovo.`,
     });
-    this.notify(`${cur.icon} ${cur.name} è tuo! Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
+    this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };
@@ -230,13 +284,13 @@ export const empireMethods = {
     const cur = this.getEmpireCurrentAcquisition();
     if (!cur) return null;
     const s = this.getEmpireAcquisitionStatus(cur.id);
-    const reqs = s.done ? [{ key: 'emp_buy', label: `${cur.name} è tuo`, progress: '1/1', done: true }] : s.reqs.map((r) => ({ ...r, label: `Cap.${s.chapter.num}/${s.total} · ${r.label}`, place: null }));
+    const reqs = s.done ? [{ key: 'emp_buy', label: cur.owned || `${cur.name} è tuo`, progress: '1/1', done: true }] : s.reqs.map((r) => ({ ...r, label: `Cap.${s.chapter.num}/${s.total} · ${r.label}`, place: null }));
     return {
       id: `trial_empire_${cur.id}`,
       name: `La Prova dell’Impero · ${cur.name}`,
       icon: '🏛️',
       story: cur.story,
-      perk: `+${EMPIRE_TRIAL_POINTS} 🪙, il trofeo nell’Attico e un punto acceso sulla Plancia`,
+      perk: `+${EMPIRE_TRIAL_POINTS} 🪙, ${cur.perk || 'il trofeo nell’Attico'} e un punto acceso sulla Plancia`,
       reqs,
       done: s.done,
       allMet: s.done,

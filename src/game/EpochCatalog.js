@@ -56,6 +56,15 @@ export const EPOCH_RULES = {
     weekProfitMult: 2,
     weekInfluence: 1,
   },
+  ip: {
+    id: 'ip',
+    icon: '⛽',
+    name: 'Il Pieno dell’IP',
+    text: 'La colazione da Marika dà 👔 Influenza (fino a 2 a settimana), ma ogni viaggio al Maffucci il pieno lo paghi tu.',
+    coffeeInfluence: 1,
+    weekInfluenceMax: 2,
+    fuelBase: 2000,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
@@ -122,6 +131,16 @@ export const EPOCHS = [
     rules: ['padrone'],
     color: 0xf59e0b,
     rewards: ['🏙️ L’Attico del Padrone sopra gli uffici del Maffucci', '🏷️ Titolo Padrone del Maffucci'],
+  },
+  {
+    level: 12,
+    id: 'ip',
+    icon: '⛽',
+    name: 'L’Epoca dell’IP',
+    title: 'Socio dell’IP',
+    rules: ['ip'],
+    color: 0xe11d48,
+    rewards: ['⛽ La rendita dell’IP ogni Lunedì', '🏆 La pompa d’oro nell’Attico', '🏷️ Titolo Socio dell’IP'],
   },
 ];
 

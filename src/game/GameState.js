@@ -282,7 +282,7 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 /** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
-export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia'];
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch'];
 /**
  * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
  * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS
@@ -815,6 +815,7 @@ export class GameState {
     if (!this.ascStats || typeof this.ascStats !== 'object') this.ascStats = {};
     this.ascStats[key] = (Number(this.ascStats[key]) || 0) + amount;
     if (key === 'emote' || key === 'tv' || key === 'radio') this._dailyOnStory?.(key);
+    this._empireOnStory?.(key, amount); // 🏛️ Impero (v5.119.0)
     // v5.67.0: il Quest Log si aggiorna subito (prima le emote restavano indietro fino al prossimo evento).
     if (!this._storyFlushQueued) {
       this._storyFlushQueued = true;
@@ -3947,6 +3948,7 @@ export class GameState {
     this.maffucci.arrived += 1;
     this.markMaffucciCallSeen();
     this.advanceClock(this.getMaffucciTravelMin());
+    this._empireFuelFee?.(); // Epoca dell'IP (v5.119.0)
     this._checkMaffucciChapter();
     if (this.isCapoActive()) this._capoTrackPresence(this.currentMinutes, this.currentMinutes);
     this._saveLocal();
@@ -6532,7 +6534,7 @@ export class GameState {
     if (!this.isHouseboundByCrash?.()) return false;
     if (this.todayFlags?.marikaVisitDone || this.todayFlags?.q8CoffeeToday) return false;
     if (this.dayPhase === DayPhase.MORNING || this.atMaffucci || this.isSleepyTime()) return false;
-    if (this.questNeeds('story_ipVisit', 'asc_ipVisit', 'npc_marika')) return true;
+    if (this.questNeeds('story_ipVisit', 'asc_ipVisit', 'npc_marika', 'emp_ipVisit', 'emp_marika')) return true;
     // senza missione passa lo stesso ogni tanto: estratto una volta al giorno
     if (this.todayFlags.marikaRoll == null) this.todayFlags.marikaRoll = Math.random() < MARIKA_RANDOM_CHANCE;
     return Boolean(this.todayFlags.marikaRoll);
@@ -6587,6 +6589,7 @@ export class GameState {
 
     this.money -= cost;
     this.todayFlags.q8GoldScratchToday = true;
+    this.trackEmpire?.('ipScratch'); // 🏛️ Impero (v5.119.0)
     this.markGameplayAction();
     this.recordActivityCategory('versilia');
     this.addNpcXp('marika', 24);
@@ -9871,6 +9874,7 @@ export class GameState {
     this.juveMatch = this._juveMatchForDay(this.dayNumber);
     this.friendBirthday = computeFriendBirthdayEvent(this.dayNumber, this.runSeed);
     this._lifeNewDay(); // v5.59.0: amici che passano, dividendi della Juve
+    this._empireNewDay?.(); // ⛽ rendita dell'IP il Lunedì (v5.119.0)
 
     // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();

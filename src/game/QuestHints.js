@@ -41,6 +41,9 @@ const HINTS = {
   emp_invest: { hint: '📱 🏛️ Impero: investi 👔 Influenza nella Plancia', targets: ['app:empire', 'act:empire-invest'] },
   emp_season: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione', targets: ['app:serra'] },
   emp_council: { hint: '📱 🌿 Serra › 🏛️ Consiglio: rispondi bene alle domande della Domenica', targets: ['app:serra'] },
+  emp_ipVisit: { hint: '📱 Luoghi › IP da Marika › Caffè da Marika (bloccato in casa: viene lei in Camera)', targets: ['app:ip', 'act:q8-coffee'] },
+  emp_marika: { hint: '⛽ Marika: caffè all’IP, Gratta e Vinci d’Oro, merenda e carte del set IP', targets: ['app:ip'] },
+  emp_ipScratch: { hint: '📱 Luoghi › IP da Marika › Gratta e Vinci d’Oro (1 al giorno)', targets: ['app:ip', 'act:q8-scratch'] },
   emp_buy: { hint: '📱 🏛️ Impero: compra l’acquisto con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
   // Prove a rotazione (v5.97.0)
   asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },

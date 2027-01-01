@@ -236,6 +236,28 @@ export function buildEmpireAttic(zone, root) {
     up.add(p);
     emptyPeds.push(p);
   }
+  // Pompa d'oro dell'IP (v5.119.0) sul primo piedistallo libero
+  const ipTrophy = new THREE.Group();
+  const redM = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.6, roughness: 0.4 });
+  const pumpBody = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.46, 0.2), goldM);
+  pumpBody.position.y = 0.23;
+  ipTrophy.add(pumpBody);
+  const pumpTop = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.24), redM);
+  pumpTop.position.y = 0.51;
+  ipTrophy.add(pumpTop);
+  const pumpScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.1), new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xfacc15, emissiveIntensity: 0.5 }));
+  pumpScreen.position.set(0, 0.34, 0.101);
+  ipTrophy.add(pumpScreen);
+  const hose = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 20, Math.PI * 1.3), darkM);
+  hose.position.set(0.17, 0.22, 0);
+  hose.rotation.y = Math.PI / 2;
+  ipTrophy.add(hose);
+  const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.05), goldM);
+  nozzle.position.set(0.18, 0.36, 0.05);
+  ipTrophy.add(nozzle);
+  ipTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 3.3);
+  up.add(ipTrophy);
+  trophies.ip = ipTrophy;
 
   // Porta d'oro per scendere
   goldDoor(
@@ -392,7 +414,7 @@ export function buildEmpireAttic(zone, root) {
       }
     } else if (cur?.done) {
       g.fillStyle = '#86efac';
-      g.fillText(`${cur.acq.icon} ${cur.acq.name} è tuo!`, rx + 6, 182);
+      g.fillText(`${cur.acq.icon} ${cur.acq.owned || `${cur.acq.name} è tuo`}!`, rx + 6, 182);
       g.fillStyle = '#cbd5e1';
       g.fillText('Il prossimo acquisto', rx + 6, 222);
       g.fillText('arriva col grado dopo.', rx + 6, 248);

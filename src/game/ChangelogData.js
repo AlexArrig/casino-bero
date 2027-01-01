@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.118.0';
+export const APP_VERSION = '5.119.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.118.0',
+    version: '5.119.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '⛽ L’Impero del Maffucci: grado XII, l’IP di Marika',
+    changes: [
+      '⛽ Grado 🔱 XII: comincia L’Epoca dell’IP. La colazione da Marika dà 👔 Influenza (fino a 2 a settimana), ma ogni viaggio al Maffucci il pieno lo paghi tu.',
+      '🏛️ Prova dell’Impero del XII: 4 capitoli per diventare socio di Marika e comprare l’IP. Colazioni, Marika al Lv.4, Gratta e Vinci d’Oro, settimane della Serra e Consiglio, poi la firma al bancone.',
+      '💶 Rendita dell’IP: con l’IP tuo, ogni Lunedì Marika ti gira la tua parte. Dura per sempre e cresce col grado.',
+      '🗺️ Nuovo ramo della Plancia: Pompe dell’IP, +10% sulla rendita a livello.',
+      '🏆 Nell’Attico del Padrone arriva la pompa d’oro dell’IP.',
+    ],
+  },
+  {
+    version: '5.118.0',
     date: '1 Gennaio 2027',
     title: '🏛️ L’Impero del Maffucci: grado XI, compra il Maffucci',
     changes: [

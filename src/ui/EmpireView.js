@@ -18,7 +18,7 @@ export function empireViewHtml(gs) {
   if (cur) {
     const plan = `<details class="capo-plan"><summary>${cur.acq.icon} Tutto l’acquisto · ${cur.plan.filter((c) => c.state === 'done').length}/${cur.plan.length} capitoli</summary>${cur.plan.map((c) => `<div class="capo-plan-row ${c.state}"><span>${c.state === 'done' ? '✅' : c.state === 'now' ? '▶️' : '🔒'} Cap.${c.num} · ${c.icon} ${esc(c.name)}</span></div>`).join('')}</details>`;
     const chapter = cur.done
-      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.name)}</strong> è tuo! Trofeo nell’Attico e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>`
+      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! Trofeo nell’Attico e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>`
       : `<div class="maffucci-chapter">
           <div class="maffucci-ch-title">🏛️ Cap.${cur.chapter.num}/${cur.total} · ${cur.chapter.icon} ${esc(cur.chapter.name)}</div>
           <div class="maffucci-line">${esc(cur.chapter.story)}</div>
@@ -38,12 +38,15 @@ export function empireViewHtml(gs) {
       </div>`
     )
     .join('');
+  const rent = gs.getIpRent?.() || 0;
+  const rentHtml = rent ? `<div class="morning-subcard">⛽ Rendita dell’IP: <strong>+${formatNum(rent)} €</strong> ogni Lunedì (Pompe dell’IP comprese).</div>` : '';
   const owned = st.owned.length ? `<div class="morning-subcard">🏛️ Acquisti fatti: ${st.places.filter((p) => p.lit).map((p) => `${p.icon} ${esc(p.name)}`).join(' · ')}</div>` : '';
   const dev = gs.devMode && cur && !cur.done ? '<button type="button" class="btn-secondary" data-action="empire-dev-skip">🧪 Dev: completa il capitolo dell’Impero</button>' : '';
-  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}.</div>
+  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}.</div>
     ${curHtml}
     <div class="morning-subcard"><strong>🗺️ Rami della Plancia</strong><br><small>L’Influenza investita resta per sempre.</small></div>
     ${branches}
+    ${rentHtml}
     ${owned}
     ${dev}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;

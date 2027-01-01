@@ -58,7 +58,7 @@ Il padrone allarga l'impero, un acquisto per grado. Ogni grado ha un'Epoca fissa
 |---|---|---|
 | 0 | Questo documento, tetto al Prestigio 5, Influenza dalle Stagioni dopo Il Maffucci | ✔️ v5.117.0 |
 | 1 | `EmpireCatalog.js` (dati), `EmpireState.js` (`empireMethods` in GameState), salvataggio `empire` tenuto tra Prestigio e Ascensione, Prova dell'Impero, Epoca XI, Attico con la Plancia, app 🏛️ Impero (vista `empire` del MaffucciModal da `ui/EmpireView.js`), Da Fare, indizi in `QuestHints.js`. Missioni in `docs/missioni/ascensione-11.md` | ✔️ v5.118.0 |
-| 2 | XII · IP | da fare |
+| 2 | XII · L’IP di Marika: 4 capitoli (colazioni, Marika Lv.4, Gratta d’Oro, settimane, Consiglio), Epoca “Il Pieno dell’IP”, ramo ⛽ Pompe dell’IP, rendita ogni Lunedì, pompa d’oro nell’Attico. Missioni in `docs/missioni/ascensione-12.md` | ✔️ v5.119.0 |
 | 3 | XIII · Friggitoria | da fare |
 | 4 | XIV · Juve | da fare |
 | 5 | XV · Versilia, finale, giro dal XVI | da fare |
