@@ -117,6 +117,14 @@ export const EPOCH_RULES = {
     strikeProdMult: 0.5,
     leafletLossMult: 1.5,
   },
+  cooperativa: {
+    id: 'cooperativa',
+    icon: '🌿',
+    name: 'La Cooperativa',
+    text: 'Le richieste dei Dudu accolte valgono di più (Morale +15 invece di +10), ma la Festa in serra costa 2 🎖️ in più.',
+    demandGainMult: 1.5,
+    partyMedalsExtra: 2,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -130,6 +138,8 @@ export const EPOCH_RULES = {
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
 /** Dal XVI (v5.122.0): una regola di prima + una dell'Impero, così l'Influenza continua a servire. */
 const EMPIRE_RULE_ORDER = ['padrone', 'ip', 'franchising', 'juve', 'versilia'];
+/** Dal XXI (v5.127.0): regole della Ribellione nel giro, a gradi alterni con quelle dell'Impero. */
+const REBELLION_RULE_ORDER = ['sindacato', 'contratto', 'concorrenza', 'tutti', 'cooperativa'];
 
 /** Epoche fisse VI–X. color = colore del Sigillo del Patron e dei temi. */
 export const EPOCHS = [
@@ -275,6 +285,16 @@ export const EPOCHS = [
     color: 0xdc2626,
     rewards: ['🪧 Il picchetto del Berò davanti a Serre Globali', '🏷️ Titolo Berò dei Dudu', '🚩 Lo striscione della serra unita nella Casa dei Dudu'],
   },
+  {
+    level: 20,
+    id: 'cooperativa',
+    icon: '🌿',
+    name: 'L’Epoca della Cooperativa',
+    title: 'Socio fondatore',
+    rules: ['cooperativa'],
+    color: 0x16a34a,
+    rewards: ['🌿 La Cooperativa dei Dudu: niente più scioperi e +10% di piante per sempre', '🏷️ Titoli Socio fondatore e Socio della Cooperativa', '🪧 La targa della Cooperativa sulla Casa dei Dudu'],
+  },
 ];
 
 /** Primo grado con un'Epoca. */
@@ -286,8 +306,9 @@ export function getEpochFor(level = 0) {
   if (lv < EPOCH_MIN_LEVEL) return null;
   const fixed = EPOCHS.find((e) => e.level === lv);
   if (fixed) return fixed;
-  const a = RULE_ORDER[(lv - 16) % RULE_ORDER.length];
-  const b = EMPIRE_RULE_ORDER[(lv - 16) % EMPIRE_RULE_ORDER.length];
+  const k = lv - 21; // dal XXI, dopo la Ribellione
+  const a = RULE_ORDER[((k % 5) + 5) % 5];
+  const b = (((k % 2) + 2) % 2 === 0 ? EMPIRE_RULE_ORDER : REBELLION_RULE_ORDER)[((k % 5) + 5) % 5];
   const colors = [0x22d3ee, 0x4ade80, 0xfb923c, 0xa855f7, 0xfacc15];
   return {
     level: lv,
@@ -296,7 +317,7 @@ export function getEpochFor(level = 0) {
     name: `L’Epoca ${toRomanSmall(lv)}`,
     title: `Patron dell’Epoca ${toRomanSmall(lv)}`,
     rules: [a, b],
-    color: colors[(lv - 16) % colors.length],
+    color: colors[((k % colors.length) + colors.length) % colors.length],
     rewards: [`🏷️ Titolo Patron dell’Epoca ${toRomanSmall(lv)}`],
   };
 }

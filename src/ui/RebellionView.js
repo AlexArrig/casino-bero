@@ -37,7 +37,7 @@ export function rebellionBoxHtml(gs) {
   return `<div class="morning-subcard reb-morale">
       <div class="capo-eye ${r.mood.tone}"><span class="capo-eye-icon">${r.mood.icon}</span><div><strong>${esc(r.mood.label)}</strong><small>Morale dei Dudu</small></div></div>
       <div class="maffucci-bar"><div style="width:${r.morale}%"></div></div>
-      <small>${r.happy ? `😊 Contenti: +${r.happyPct}% di piante. ` : ''}${r.fatigue > 0 ? 'Ogni giorno si stancano un po’.' : 'Con l’Aumento non si stancano più.'}${r.raise ? ` 💶 Aumento Lv.${r.raise}: utili della settimana un po’ più bassi.` : ''}</small>
+      ${r.coop ? `<small>🌿 <strong>Cooperativa dei Dudu:</strong> niente più scioperi e +${r.coop.prodPct}% di piante per sempre.</small><br>` : ''}<small>${r.happy ? `😊 Contenti: +${r.happyPct}% di piante. ` : ''}${r.fatigue > 0 ? 'Ogni giorno si stancano un po’.' : 'Con l’Aumento non si stancano più.'}${r.raise ? ` 💶 Aumento Lv.${r.raise}: utili della settimana un po’ più bassi.` : ''}</small>
     </div>
     ${strike}
     ${r.giant?.offer ? `<div class="morning-subcard capo-recall">💼 <strong>L’offerta di ${esc(r.giant.name)}:</strong> ${formatNum(r.giant.offer.amount)} € per il Maffucci, i Dudu compresi.<br><small>Dudu Uno guarda il Berò. Nessuno dice niente.</small>

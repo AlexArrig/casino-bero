@@ -118,6 +118,14 @@ export const UNITED_PICKET = {
   ],
 };
 
+/** 🌿 Finale della Ribellione (v5.127.0): la Cooperativa dei Dudu. */
+export const COOP_FINALE = {
+  titleId: 'dudu_coop',
+  titleLabel: '🌿 Socio della Cooperativa',
+  /** Piante in più per sempre (solo con `levels`: fuori dalla quota). */
+  prodPct: 10,
+};
+
 /** Prove della Ribellione: una per grado, stesso motore della Prova dell'Impero. */
 export const REBELLION_TRIALS = [
   {
@@ -347,6 +355,65 @@ export const REBELLION_TRIALS = [
         story: 'Serre Globali chiude l’ufficio vendite e se ne va. Sul muro della Casa dei Dudu i Dudu appendono lo striscione, con la firma del Berò in mezzo alle loro.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma lo striscione della serra unita (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 20,
+    arc: 'rebellion',
+    id: 'cooperativa',
+    icon: '🌿',
+    name: 'La Cooperativa dei Dudu',
+    title: 'Socio della Cooperativa',
+    owned: 'La Cooperativa dei Dudu è nata',
+    buyVerb: 'Firma',
+    perk: 'la targa della Cooperativa sulla Casa dei Dudu',
+    finale: true,
+    story: 'Serre Globali se n’è andata, ma i Dudu hanno capito una cosa: la serra funziona meglio quando è anche loro. Dudu Uno arriva con un quaderno pieno di conti: una Cooperativa, venti soci e un Berò. Tutti alla pari.',
+    price: 10000000,
+    influence: 15,
+    chapters: [
+      {
+        num: 1,
+        icon: '🪑',
+        name: 'L’assemblea',
+        story: 'Nella Casa dei Dudu c’è una sedia in più, in prima fila. È per il Berò.',
+        rewardEuro: 40000,
+        reqs: [
+          { key: 'reb_house', stat: 'house', n: 1, label: 'Vai all’assemblea nella Casa dei Dudu' },
+          { key: 'reb_morale', kind: 'morale', n: 85, label: 'Porta il Morale dei Dudu a {n}' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📜',
+        name: 'Lo statuto',
+        story: 'Ogni articolo dello statuto è una richiesta dei Dudu. Il Berò le legge tutte, una per una.',
+        rewardEuro: 50000,
+        reqs: [
+          { key: 'reb_demand', stat: 'demand', n: 3, label: 'Accogli {n} richieste dei Dudu (📱 🌿 Serra)' },
+          { key: 'reb_happyWeek', stat: 'happyWeek', n: 2, label: 'Chiudi {n} settimane con il Morale a 70 o più' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🏛️',
+        name: 'L’ultimo Consiglio',
+        story: 'Il Consiglio del Maffucci si riunisce per l’ultima volta come lo conoscevano tutti. In fondo alla sala, venti Dudu in giacca.',
+        rewardEuro: 60000,
+        reqs: [
+          { key: 'reb_morale', kind: 'morale', n: 90, label: 'Porta il Morale dei Dudu a {n}' },
+          { key: 'emp_weekOk', stat: 'weekOk', n: 2, label: 'Chiudi {n} settimane della Serra in quota' },
+          { key: 'emp_council', stat: 'council', n: 3, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'La firma',
+        story: 'Ventuno firme in fondo allo statuto. Dudu Uno è il presidente, il Berò è socio alla pari, e la Friggitora arriva con la torta.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma la Cooperativa dei Dudu (app 🏛️ Impero)' }],
       },
     ],
   },

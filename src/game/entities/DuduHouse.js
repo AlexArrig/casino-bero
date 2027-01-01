@@ -341,6 +341,26 @@ export function buildDuduHouse(zone, root, originX = 500) {
   group.add(banner);
   pieces.unita = banner;
 
+  // 🪧 La targa della Cooperativa (XX): fuori, accanto alla porta, guarda +X. Tela disegnata una volta sola.
+  const coopTex = flatTex(256, 128, (g) => {
+    g.fillStyle = '#14532d';
+    g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = '#facc15';
+    g.lineWidth = 6;
+    g.strokeRect(6, 6, 244, 116);
+    g.fillStyle = '#fef9c3';
+    g.textAlign = 'center';
+    g.font = 'bold 24px serif';
+    g.fillText('COOPERATIVA', 128, 46);
+    g.fillText('DEI DUDU', 128, 76);
+    g.font = '15px serif';
+    g.fillText('21 soci alla pari', 128, 104);
+  });
+  const coop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 1.4), new THREE.MeshStandardMaterial({ map: coopTex, emissive: 0xffffff, emissiveMap: coopTex, emissiveIntensity: 0.5 }));
+  coop.position.set(D.maxX + 0.1, 1.9, D.doorZ + 2.0);
+  group.add(coop);
+  pieces.cooperativa = coop;
+
   // 🏢 Ufficio vendite di Serre Globali (XIX): davanti al parcheggio, verso gli uffici. Porta verso −X.
   const G = GIANT_OFFICE;
   const office = new THREE.Group();

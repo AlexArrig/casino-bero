@@ -75,11 +75,11 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 | XVII | 1 Aumento Lv.2 · 1 richiesta accolta · 2 settimana chiusa col Morale ≥ 70 · Festa · 3 3 richieste in tutto · 2 settimane in quota · Consiglio · 4 firma il contratto | 🤝 L'Epoca del Contratto: Aumenti −30% sugli utili, Pizza ×2 | il contratto incorniciato |
 | XVIII | 1 rispondi a 2 volantini · 20 Dudu · 2 2 settimane col Morale ≥ 60 · Stagione · 3 rifiuta l'offerta del gigante · Consiglio · 4 firma il patto | 🏢 L'Epoca della Concorrenza: Morale −2 al giorno in più, piante +15% (solo con `levels`) | volantino strappato incorniciato |
 | XIX | 1 picchetto davanti all'ufficio vendite di Serre Globali · Morale 70 · 2 3 picchetti in tutto · 2 richieste accolte · 3 Morale 80 · 2 settimane in quota · Consiglio · 4 firma lo striscione | ✊ L'Epoca Tutti Insieme: in sciopero la produzione va a metà invece che a zero, ma i volantini pesano di più | striscione della serra unita |
-| XX | 1 Morale 90 · Aumento Lv.5 · 2 ultimo Consiglio · 20 Dudu · 3 firma la Cooperativa | 🌿 L'Epoca della Cooperativa | **finale** |
+| XX | 1 assemblea nella Casa · Morale 85 · 2 3 richieste accolte · 2 settimane col Morale ≥ 70 · 3 Morale 90 · 2 settimane in quota · 3 domande del Consiglio · 4 firma la Cooperativa | 🌿 L'Epoca della Cooperativa: richieste accolte +15 invece di +10, Festa 2 🎖️ in più | **finale** (targa della Cooperativa) |
 
 **Finale (XX):** scena "La Cooperativa dei Dudu" (Dudu Uno presidente, il Berò socio alla pari, la Friggitora con la torta), titolo per sempre 🌿 **Socio della Cooperativa**, +10% di piante per sempre (con `levels`), niente più scioperi. Ultima riga: Serre Globali S.p.A. tornerà.
 
-**Dal XXI:** giro delle Epoche da `grado − 21` (regole di prima, dell'Impero e della Ribellione), niente Prova nuova, torna la Prova della Serra.
+**Dal XXI:** giro delle Epoche da `grado − 21`: una regola di prima (`RULE_ORDER`) più, a gradi alterni, una dell'Impero (`EMPIRE_RULE_ORDER`) o della Ribellione (`REBELLION_RULE_ORDER`). Niente Prova nuova, torna la Prova della Serra.
 
 ## 7. Zona 3D: Casa dei Dudu
 
@@ -98,6 +98,6 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 | 2 | XVII · il contratto (richieste, Aumento a livelli) | ✔️ v5.124.0 |
 | 3 | XVIII · il gigante (volantini, offerta da rifiutare) | ✔️ v5.125.0 |
 | 4 | XIX · la serra unita (picchetto davanti agli uffici del gigante) | ✔️ v5.126.0 |
-| 5 | XX · finale della Cooperativa e giro dal XXI | da fare |
+| 5 | XX · finale della Cooperativa e giro dal XXI | ✔️ v5.127.0 |
 
 Ogni fase è una versione a sé con il suo `docs/missioni/ascensione-NN.md` (✅/🟡/🔴 e la forzatura di ogni requisito a fortuna). I minigiochi non si toccano: `node tools/balance-sim.mjs` deve uscire con 0.

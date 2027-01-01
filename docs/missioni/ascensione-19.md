@@ -33,10 +33,9 @@ Si chiude firmando lo striscione: +4 🪙 e lo striscione nella Casa dei Dudu. M
 
 Nessun requisito 🔴.
 
-## Dal grado XX (fino alla Fase 5)
+## Dal grado XX
 
-- Morale, scioperi, richieste e volantini restano; il picchetto davanti a Serre Globali anche, se lo striscione non è firmato.
-- Epoche a giro come prima (indice `(grado − 16) % 5`).
+Vedi `ascensione-20.md`: la Cooperativa dei Dudu, finale della Ribellione.
 
 ## Sistemato in passato
 

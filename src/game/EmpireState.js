@@ -344,7 +344,7 @@ export const empireMethods = {
       text: `${cur.chapters[cur.chapters.length - 1].story} ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || arc.trophy}.${cur.arc === 'rebellion' ? '' : ' Sulla Plancia dell’Attico si accende un punto nuovo.'}${this._empireNextText()}`,
     });
     this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
-    if (cur.finale) this._empireFinale();
+    if (cur.finale) (cur.arc === 'rebellion' ? this._rebellionFinale?.() : this._empireFinale());
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };

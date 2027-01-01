@@ -4,7 +4,7 @@
 // (salvato, tenuto tra Prestigio e Ascensione). I limiti di un giorno stanno in todayFlags (rebPizza, rebPause),
 // quelli di una settimana usano capo.weekIndex, che continua anche dopo un Prestigio.
 import { formatNum } from './utils/MoneyFormat.js';
-import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, GIANT, UNITED_PICKET, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
+import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, GIANT, UNITED_PICKET, COOP_FINALE, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -62,7 +62,8 @@ export const rebellionMethods = {
   _rebProdMult() {
     if (!this.isRebellionOpen()) return 1;
     const rival = this._epochRule?.('concorrenza')?.duduProdMult || 1; // 🏢 Epoca della Concorrenza (v5.125.0)
-    return (this._reb().morale >= DUDU_MORALE.happyAt ? 1 + DUDU_MORALE.happyProd : 1) * rival;
+    const coop = this.isDuduCoop() ? 1 + COOP_FINALE.prodPct / 100 : 1; // 🌿 Cooperativa per sempre (v5.127.0)
+    return (this._reb().morale >= DUDU_MORALE.happyAt ? 1 + DUDU_MORALE.happyProd : 1) * rival * coop;
   },
 
   /** Produzione dei Dudu di oggi (in _capoDayDelta): 0 in sciopero, metà con la pausa. */
@@ -128,6 +129,7 @@ export const rebellionMethods = {
     if (r.strike) return;
     this._rollDuduDemand();
     this._rollGiant();
+    if (this.isDuduCoop()) return; // 🌿 con la Cooperativa niente più scioperi
     const m = r.morale;
     let chance = m <= 0 ? 1 : m < DUDU_MORALE.strikeBelow ? (1 - m / DUDU_MORALE.strikeBelow) * DUDU_MORALE.strikeChanceMax : 0;
     if (this.questNeeds?.('reb_picket', 'reb_strike')) chance = Math.max(chance, DUDU_STRIKE.questChance);
@@ -185,7 +187,7 @@ export const rebellionMethods = {
       if (cost.influence) this.capo.influence -= cost.influence;
       if (d.kind === 'pause') this.todayFlags.rebPause = true;
       if (d.kind === 'best') this.assignCapoBestTasks?.();
-      r.morale = clamp(r.morale + DUDU_DEMAND.acceptGain);
+      r.morale = clamp(r.morale + Math.round(DUDU_DEMAND.acceptGain * (this._epochRule?.('cooperativa')?.demandGainMult || 1)));
       this.trackEmpire?.('demand');
       this._emit('sound', 'win');
       this.notify(`📝 ${d.icon} ${d.name}: richiesta accolta. ${duduName(1)} la segna sul quaderno con un sorriso.`, 'win');
@@ -202,7 +204,36 @@ export const rebellionMethods = {
 
 /** 🏢 Serre Globali: volantini e offerta (dal XVIII). */
   isGiantHere() {
-    return this.isRebellionOpen() && (this.ascensionLevel || 0) >= GIANT.minAscension;
+    return this.isRebellionOpen() && (this.ascensionLevel || 0) >= GIANT.minAscension && !this.isDuduCoop();
+  },
+
+  /** 🌿 La Cooperativa dei Dudu è nata (finale del XX, v5.127.0): vale per sempre. */
+  isDuduCoop() {
+    return Boolean(this.empire?.acq?.cooperativa?.done);
+  },
+
+  _rebPartyMedals() {
+    return DUDU_MORALE.actions.party.medals + (this._epochRule?.('cooperativa')?.partyMedalsExtra || 0);
+  },
+
+  /** 🌿 Finale della Ribellione: titolo per sempre, fine degli scioperi e la scena della Cooperativa. */
+  _rebellionFinale() {
+    if (!Array.isArray(this.vipTitles)) this.vipTitles = [];
+    if (!this.vipTitles.includes(COOP_FINALE.titleId)) this.vipTitles.push(COOP_FINALE.titleId);
+    this.activeVipTitle = COOP_FINALE.titleId;
+    const r = this._reb();
+    r.strike = null;
+    r.leaflet = null;
+    r.offer = null;
+    this._logProgress?.('rebellionFinale');
+    this._emit('sound', 'champions');
+    this._emit('confetti');
+    this._lifeEvent?.({
+      kind: 'rebellionFinale',
+      icon: '🌿',
+      title: 'La Cooperativa dei Dudu',
+      text: `Nella Casa dei Dudu non c’è più posto nemmeno in piedi. ${duduName(1)}, presidente, legge lo statuto col megafono, anche se sono tutti a due metri. Il Berò firma per ultimo, socio alla pari, e venti Dudu applaudono. Dalla porta entra la Friggitora con una torta a tre piani: “Per i miei ragazzi. E per te, Berò.” Titolo 🌿 Socio della Cooperativa, niente più scioperi e +${COOP_FINALE.prodPct}% di piante per sempre. Sul tavolo, sotto la torta, c’è una lettera con un logo che conoscete: Serre Globali S.p.A. “Ci rivedremo. Il mercato è grande.” Dudu Uno la piega in quattro e sorride: “Che vengano. Stavolta siamo una società anche noi.”`,
+    });
   },
 
   _rollGiant() {
@@ -309,7 +340,7 @@ export const rebellionMethods = {
       { ...A.pizza, cost: `${formatNum(this._rebPizzaPrice())} €`, can: !this.todayFlags.rebPizza && this.canAfford(this._rebPizzaPrice()), done: Boolean(this.todayFlags.rebPizza), why: this.todayFlags.rebPizza ? 'già offerta oggi' : '' },
       { ...A.pause, cost: 'metà piante oggi', can: !strike && !this.todayFlags.rebPause, done: Boolean(this.todayFlags.rebPause), why: this.todayFlags.rebPause ? 'già data oggi' : strike ? 'sono in sciopero' : '' },
       { ...A.raise, cost: `utili −${Math.round(A.raise.profitCut * (this._epochRule?.('contratto')?.raiseCutMult || 1) * 100)}%`, can: r.raise < A.raise.max && r.raiseWeek !== w, done: r.raiseWeek === w, why: r.raise >= A.raise.max ? 'al massimo' : r.raiseWeek === w ? 'uno a settimana' : '', level: r.raise },
-      { ...A.party, cost: `${A.party.medals} 🎖️`, can: r.partyWeek !== w && (this.capo?.medals || 0) >= A.party.medals, done: r.partyWeek === w, why: r.partyWeek === w ? 'una a settimana' : '' },
+      { ...A.party, cost: `${this._rebPartyMedals()} 🎖️`, can: r.partyWeek !== w && (this.capo?.medals || 0) >= this._rebPartyMedals(), done: r.partyWeek === w, why: r.partyWeek === w ? 'una a settimana' : '' },
     ];
     const opt = (byPhone) =>
       DUDU_STRIKE.options.map((o) => {
@@ -330,6 +361,7 @@ export const rebellionMethods = {
       strike: strike ? { ...r.strike, picket: opt(false), phone: opt(true) } : null,
       demand: this._demandStatus(),
       giant: this._giantStatus(),
+      coop: this.isDuduCoop() ? { prodPct: COOP_FINALE.prodPct } : null,
       united: this._unitedStatus(),
       leader: duduName(1),
     };
@@ -360,8 +392,9 @@ export const rebellionMethods = {
       r.raiseWeek = w;
     } else if (id === 'party') {
       if (r.partyWeek === w) return { ok: false, message: 'Una Festa a settimana.' };
-      if ((this.capo?.medals || 0) < a.medals) return { ok: false, message: `Servono ${a.medals} 🎖️ Medaglie.` };
-      this.capo.medals -= a.medals;
+      const pm = this._rebPartyMedals();
+      if ((this.capo?.medals || 0) < pm) return { ok: false, message: `Servono ${pm} 🎖️ Medaglie.` };
+      this.capo.medals -= pm;
       r.partyWeek = w;
     }
     r.morale = clamp(r.morale + a.gain);

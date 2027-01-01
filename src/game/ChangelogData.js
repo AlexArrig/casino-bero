@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.126.0';
+export const APP_VERSION = '5.127.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.126.0',
+    version: '5.127.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🌿 La Ribellione dei Dudu: grado XX, La Cooperativa dei Dudu (finale)',
+    changes: [
+      '🌿 Grado 🔱 XX: comincia L’Epoca della Cooperativa. Le richieste dei Dudu accolte alzano di più il Morale, ma la Festa in serra costa qualche Medaglia in più.',
+      '✍️ L’ultima Prova della Ribellione: l’assemblea, lo statuto, l’ultimo Consiglio e la firma della Cooperativa (+4 🪙).',
+      '🎂 Il finale: Dudu Uno presidente, il Berò socio alla pari e la Friggitora con la torta. Titolo 🌿 Socio della Cooperativa, niente più scioperi e +10% di piante per sempre.',
+      '🪧 Sulla Casa dei Dudu arriva la targa della Cooperativa.',
+      '♾️ Dal grado XXI le Epoche tornano a giro: una regola di sempre più, a gradi alterni, una dell’Impero o della Ribellione.',
+    ],
+  },
+  {
+    version: '5.126.0',
     date: '1 Gennaio 2027',
     title: '✊ La Ribellione dei Dudu: grado XIX, La serra unita',
     changes: [
