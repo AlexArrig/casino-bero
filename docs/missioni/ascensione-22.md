@@ -26,7 +26,7 @@ Si chiude firmando il bilancio: +4 🪙 e l’assegno gigante del primo dividend
 | 3 · L’assemblea dei soci | Tieni 2 assemblee dei soci | ⚠️→✅ | Una a settimana; da casa in videochiamata se non si può viaggiare; `spa_assembly` accorcia l’incidente col Liberty. |
 | 3 | Porta il Morale dei Dudu a 80 | ✅ | Come sopra. |
 | 3 | Rispondi bene a 2 domande del Consiglio | ✅ | Un Consiglio a settimana. |
-| 4 · Il bilancio | Firma il bilancio (prezzo scalato + 15 👔) | ✅ | Prezzo base 14.000.000 €. |
+| 4 · Il bilancio | Firma il bilancio (prezzo scalato + 9 👔, dalla v6.3.1) | ✅ | Prezzo base 14.000.000 €. |
 
 Nessun requisito 🔴.
 

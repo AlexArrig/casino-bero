@@ -1,9 +1,21 @@
-export const APP_VERSION = '6.3.0';
+export const APP_VERSION = '6.3.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.3.0',
+    version: '6.3.1',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🛠️ Maffucci S.p.A.: Influenza e rifiniture',
+    changes: [
+      '👔 Le firme della S.p.A. costano meno Influenza: 8, 9, 10, 11 e 13 👔 dal grado XXI al XXV (prima 15–20), il patto dei soci 3 (prima 5). Senza altre fonti di 👔 si restava fermi mesi ad aspettare.',
+      '💶 Ogni dividendo di MAFF della Domenica dà anche +1 👔 Influenza.',
+      '♾️ Dal grado XXVI le Epoche a giro usano solo regole che fanno ancora qualcosa: niente più Sindacato e Tutti Insieme (dopo la Cooperativa non ci sono scioperi) né Mercato e Gruppo (da Presidente non ci sono attacchi).',
+      '📣 Da Presidente di Maffucci S.p.A. le campagne spariscono (costavano senza dare niente), e quando la quota di mercato è al massimo il messaggio lo dice invece di segnare punti finti.',
+      '⚔️ La scalata di Serre Globali vale solo al grado XXIV: chi era già oltre non se la trova addosso per sempre.',
+    ],
+  },
+  {
+    version: '6.3.0',
     date: '1 Gennaio 2027',
     title: '🏙️ Maffucci S.p.A.: grado XXV, il finale nell’S&P 500',
     changes: [

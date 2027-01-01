@@ -127,6 +127,9 @@ export const spaMethods = {
     this.money += div;
     this.totalWon += div;
     s.dividends += 1;
+    // 👔 v6.3.1: il dividendo dà anche Influenza, l’unica fonte nuova della S.p.A.
+    const inf = MAFF_STOCK.dividendInfluence || 0;
+    if (inf && this.capo) this.capo.influence = (this.capo.influence || 0) + inf;
     this._emit('chipsChange', { chips: this.money, delta: div });
     this.trackEmpire?.('dividend');
     let coop = '';
@@ -136,7 +139,7 @@ export const spaMethods = {
       this.rebellion.morale = Math.min(100, (this.rebellion.morale || 0) + gain);
       coop = ` · la Cooperativa dei Dudu incassa il suo, Morale +${gain}`;
     }
-    this.notify(`💶 Dividendo di ${MAFF_STOCK.ticker}: la settimana è in quota e Maffucci S.p.A. paga i soci · +${formatNum(div)} €${coop}`, 'win');
+    this.notify(`💶 Dividendo di ${MAFF_STOCK.ticker}: la settimana è in quota e Maffucci S.p.A. paga i soci · +${formatNum(div)} €${inf ? ` e +${inf} 👔` : ''}${coop}`, 'win');
   },
 
   _spaDividend() {
@@ -326,9 +329,9 @@ export const spaMethods = {
     const M = MARKET_SHARE;
     const s = this._spa();
     const slow = Math.max(0.4, 1 - Math.max(0, s.market - M.start) / 60);
-    const add = Math.max(1, Math.round(points * slow));
-    s.market = Math.min(M.max, s.market + add);
-    return add;
+    const before = s.market;
+    s.market = Math.min(M.max, s.market + Math.max(1, Math.round(points * slow)));
+    return s.market - before; // v6.3.1: il guadagno vero (al massimo non si sale più)
   },
 
   /** Bilancio della Domenica: Serre Globali attacca, la Serra in quota e i Dudu contenti riprendono mercato. */
@@ -361,7 +364,7 @@ export const spaMethods = {
   },
 
   _spaCampaignsStatus() {
-    if (this.getSpaMarket() == null) return null;
+    if (this.getSpaMarket() == null || this.isSpaPresident()) return null; // 🏙️ da Presidente non servono più (v6.3.1)
     const s = this._spa();
     const w = this.capo?.weekIndex || 0;
     return SPA_CAMPAIGNS.map((c) => {
@@ -396,7 +399,7 @@ export const spaMethods = {
     const add = this._spaMarketAdd(Math.round(c.gain * (this._epochRule?.('gruppo')?.campaignGainMult || 1)));
     this.trackEmpire?.('campaign');
     this._emit('sound', 'win');
-    this.notify(`${c.icon} ${c.name} · ${c.text} Quota di mercato +${add}: ora ${s.market} su 100.`, 'win');
+    this.notify(`${c.icon} ${c.name} · ${c.text} ${add ? `Quota di mercato +${add}` : 'Quota di mercato già al massimo'}: ora ${s.market} su 100.`, 'win');
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };
@@ -404,7 +407,8 @@ export const spaMethods = {
 
   /** ⚔️ La scalata di Serre Globali è in corso (XXIV, dopo la quotazione, finché non è respinta). */
   _spaTakeoverActive() {
-    return (this.ascensionLevel || 0) >= SPA_TAKEOVER.minAscension && this.isSpaListed() && !this.isEmpireAcquired?.('scalata');
+    // v6.3.1: solo al grado XXIV (chi era già oltre quando è uscita la S.p.A. non ha la Prova della scalata)
+    return (this.ascensionLevel || 0) === SPA_TAKEOVER.minAscension && this.isSpaListed() && !this.isEmpireAcquired?.('scalata');
   },
 
   /** Aumento di capitale (una volta, al primo sguardo dal XXIV) e quote di Serre Globali tornate al mercato a scalata respinta. */
@@ -419,7 +423,7 @@ export const spaMethods = {
       s.shares = Math.max(s.base, Math.round(s.shares * d));
       this.notify(`⚔️ Aumento di capitale: Maffucci S.p.A. mette azioni nuove sul mercato per comprare le serre della Versilia. Ora il Berò ha il ${s.shares}%, la Cooperativa il ${s.coop}% (il dividendo resta uguale). Attenti: qualcuno sta comprando.`, 'warn');
     }
-    if (s.sg > 0 && this.isEmpireAcquired?.('scalata')) s.sg = 0;
+    if (s.sg > 0 && (this.isEmpireAcquired?.('scalata') || (this.ascensionLevel || 0) > SPA_TAKEOVER.minAscension)) s.sg = 0;
   },
 
   /** Nuovo giorno: Serre Globali compra qualche quota libera, fino al tetto. */

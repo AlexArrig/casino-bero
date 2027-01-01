@@ -180,10 +180,11 @@ export const EPOCH_RULES = {
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
 /** Dal XVI (v5.122.0): una regola di prima + una dell'Impero, così l'Influenza continua a servire. */
 const EMPIRE_RULE_ORDER = ['padrone', 'ip', 'franchising', 'juve', 'versilia'];
-/** Dal XXI (v5.127.0): regole della Ribellione nel giro, a gradi alterni con quelle dell'Impero. */
-const REBELLION_RULE_ORDER = ['sindacato', 'contratto', 'concorrenza', 'tutti', 'cooperativa'];
-/** Regole di Maffucci S.p.A. (XXI–XXV), nel giro dal XXVI. */
-const SPA_RULE_ORDER = ['borsa', 'soci', 'mercato', 'scalata', 'gruppo'];
+/**
+ * v6.3.1: nel giro dal XXVI solo le regole che fanno ancora qualcosa dopo i finali: con la Cooperativa non ci sono
+ * scioperi né volantini (niente Sindacato e Tutti Insieme), da Presidente niente campagne né attacchi (niente Mercato e Gruppo).
+ */
+const LATE_RULE_LISTS = [EMPIRE_RULE_ORDER, ['contratto', 'concorrenza', 'cooperativa'], ['borsa', 'soci', 'scalata']];
 
 /** Epoche fisse VI–X. color = colore del Sigillo del Patron e dei temi. */
 export const EPOCHS = [
@@ -403,7 +404,8 @@ export function getEpochFor(level = 0) {
   // dal XXVI, dopo Maffucci S.p.A. (v6.3.0): una regola di sempre + a turno una dell'Impero, della Ribellione o della S.p.A.
   const k = lv - 26;
   const a = RULE_ORDER[((k % 5) + 5) % 5];
-  const b = [EMPIRE_RULE_ORDER, REBELLION_RULE_ORDER, SPA_RULE_ORDER][((k % 3) + 3) % 3][((k % 5) + 5) % 5];
+  const list = LATE_RULE_LISTS[((k % 3) + 3) % 3];
+  const b = list[Math.floor(Math.max(0, k) / 3) % list.length];
   const colors = [0x22d3ee, 0x4ade80, 0xfb923c, 0xa855f7, 0xfacc15];
   return {
     level: lv,

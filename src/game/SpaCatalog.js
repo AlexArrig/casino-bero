@@ -28,7 +28,8 @@ export const MAFF_STOCK = {
   minShares: 40, // le quote della quotazione restano del Berò: si vendono solo quelle comprate (niente soldi gratis)
   shareBase: 200000, // prezzo base di una quota dell'1% (× getScaledPrice, × prezzo / 100)
   fee: 0.02,
-  dividendBase: 20000, // dividendo base della Domenica con il 40% e il titolo a 100
+  dividendBase: 20000,
+  dividendInfluence: 1, // 👔 a ogni dividendo incassato (v6.3.1) // dividendo base della Domenica con il 40% e il titolo a 100
 };
 
 /** 🔔 La campanella di Wall Street: un volo a New York, una volta sola. */
@@ -101,7 +102,7 @@ export const SPA_TAKEOVER = {
   sgMax: 40, // tetto: restano sempre quote libere per riprendersi la maggioranza
   majority: 51,
   coopSellMorale: 70, // senza patto, con il Morale sotto, un Dudu stanco vende una quota la Domenica
-  pactInfluence: 5,
+  pactInfluence: 3,
   pactMorale: 5,
 };
 
@@ -134,7 +135,7 @@ export const SPA_TRIALS = [
     perk: 'il tabellone di MAFF nella Sede della S.p.A.',
     story: 'Dudu Uno apre la lettera di Serre Globali sul tavolo della Cooperativa: “Il mercato è grande.” Allora ci si va, nel mercato. Il Maffucci diventa una S.p.A. e si quota a Wall Street, con i Dudu soci e il Berò in giacca.',
     price: 12000000,
-    influence: 15,
+    influence: 8, // v6.3.1: prima 15 (senza altre fonti di 👔 si restava fermi mesi)
     chapters: [
       {
         num: 1,
@@ -187,7 +188,7 @@ export const SPA_TRIALS = [
     perk: 'l’assegno gigante del primo dividendo nella sala dei soci',
     story: 'A Wall Street MAFF c’è, adesso deve crescere e pagare. Dudu Uno ha già fatto i conti: ogni Domenica in quota, una parte va ai soci. Anche alla Cooperativa.',
     price: 14000000,
-    influence: 15,
+    influence: 9, // v6.3.1: prima 15 (senza altre fonti di 👔 si restava fermi mesi)
     chapters: [
       {
         num: 1,
@@ -244,7 +245,7 @@ export const SPA_TRIALS = [
     perk: 'la mappa del mercato della Versilia nella Sede',
     story: 'Serre Globali non ha dimenticato. Ogni Domenica manda un camion, un cartellone, uno sconto finto. Il Maffucci risponde con le piante vere.',
     price: 16000000,
-    influence: 15,
+    influence: 10, // v6.3.1: prima 15 (senza altre fonti di 👔 si restava fermi mesi)
     chapters: [
       {
         num: 1,
@@ -301,7 +302,7 @@ export const SPA_TRIALS = [
     perk: 'la cassaforte delle azioni nella Sede',
     story: 'L’aumento di capitale porta i soldi per le serre nuove, e azioni nuove sul mercato. Serre Globali le compra una a una, di nascosto, con società dai nomi strani.',
     price: 18000000,
-    influence: 15,
+    influence: 11, // v6.3.1: prima 15 (senza altre fonti di 👔 si restava fermi mesi)
     chapters: [
       {
         num: 1,
@@ -359,7 +360,7 @@ export const SPA_TRIALS = [
     perk: 'il maxischermo di Times Square sul tetto della Sede',
     story: 'Serre Globali è in ginocchio: ha perso la Versilia, la scalata, perfino il camion con le casse. A New York si parla di un titolo piccolo e verde che non smette di salire.',
     price: 25000000,
-    influence: 20,
+    influence: 13, // v6.3.1: prima 20 (senza altre fonti di 👔 si restava fermi mesi)
     chapters: [
       {
         num: 1,

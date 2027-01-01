@@ -80,3 +80,7 @@ Una soluzione unica per 3, 4 e 5: **accorciare l’incidente quando una missione
 - Il Babbo arriva solo in Cucina e in Sala Giochi (`z < 4,5`): chi sta sempre in Camera non lo vede. Non è un blocco, ma l’indizio della missione può dirlo.
 - Durante l’incidente col Liberty si può ancora andare al Maffucci (`travelToMaffucci` non controlla l’incidente), mentre IP e Versilia no. Non blocca niente, ma è incoerente.
 - La bolletta ENEL della storia aspetta un saldo di almeno 1,5 × la bolletta: con il saldo a zero il requisito aspetta finché non si guadagna.
+
+## 12. Influenza della S.p.A. (v6.3.1)
+
+Dal XXI l’unica fonte di 👔 erano le Stagioni chiuse (circa 7 a Mandato, una ventina di settimane), ma le firme XXI–XXV e il patto ne chiedevano 85: chiusi i capitoli si restava fermi mesi. Ora 8/9/10/11/13 + patto 3 = 54, e ogni dividendo di MAFF dà +1 👔. Regola: un arco nuovo che spende 👔 deve avere la sua fonte di 👔.

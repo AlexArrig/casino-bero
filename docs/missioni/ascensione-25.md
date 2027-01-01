@@ -21,7 +21,7 @@ Si chiude firmando l’acquisto di Serre Globali: +4 🪙, il maxischermo di Tim
 | 3 · L’ultima assemblea | Tieni 2 assemblee | ⚠️→✅ | In videochiamata se non si può viaggiare. |
 | 3 | Porta il Morale dei Dudu a 90 | ✅ | Come al XX. |
 | 3 | Rispondi bene a 3 domande del Consiglio | ✅ | Un Consiglio a settimana. |
-| 4 · Times Square | Firma (prezzo scalato + 20 👔) | ✅ | Prezzo base 25.000.000 €. |
+| 4 · Times Square | Firma (prezzo scalato + 13 👔, dalla v6.3.1) | ✅ | Prezzo base 25.000.000 €. |
 
 Nessun requisito 🔴.
 
@@ -35,4 +35,4 @@ Nessun requisito 🔴.
 
 ## Dal grado XXVI
 
-Nessuna Prova nuova: torna la Prova della Serra. Epoche a giro con `k = grado − 26`: una regola di sempre (`RULE_ORDER[k % 5]`) + a turno una dell’Impero, della Ribellione o della S.p.A. (`[EMPIRE, REBELLION, SPA][k % 3][k % 5]`). Esempi: XXVI mare + Padrone, XXVII Dudu + Contratto, XXVIII Friggitora + Mercato, XXIX Polpo + Juve, XXX Re + Cooperativa, XXXI mare + Borsa.
+Nessuna Prova nuova: torna la Prova della Serra. Epoche a giro con `k = grado − 26`: una regola di sempre (`RULE_ORDER[k % 5]`) + a turno una dell’Impero, della Ribellione o della S.p.A. (`[EMPIRE, REBELLION, SPA][k % 3][k % 5]`). Dalla v6.3.1 nel giro solo regole che fanno ancora qualcosa dopo i finali (`LATE_RULE_LISTS`: niente Sindacato, Tutti Insieme, Mercato e Gruppo). Esempi: XXVI mare + Padrone, XXVII Dudu + Contratto, XXVIII Friggitora + Borsa, XXIX Polpo + IP, XXX Re + Concorrenza, XXXI mare + Soci.

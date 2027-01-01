@@ -29,7 +29,7 @@ Si chiude firmando il bilancio della guerra: +4 🪙 e la cornice d’oro intorn
 | 3 · La Versilia è verde | Porta la quota di mercato a 70 | 🟡 | Attacco a metà con la missione; in prova 75 dopo due settimane. |
 | 3 | Porta MAFF a 115 punti | 🟡 | Forzato dal requisito `spaPrice` (in prova 4 giorni). |
 | 3 | Rispondi bene a 2 domande del Consiglio | ✅ | Un Consiglio a settimana. |
-| 4 · Il bilancio della guerra | Firma (prezzo scalato + 15 👔) | ✅ | Prezzo base 16.000.000 €. |
+| 4 · Il bilancio della guerra | Firma (prezzo scalato + 10 👔, dalla v6.3.1) | ✅ | Prezzo base 16.000.000 €. |
 
 Nessun requisito 🔴.
 

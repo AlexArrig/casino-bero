@@ -19,7 +19,7 @@ Si apre da Il Maffucci (`isSpaOpen`: grado ≥ 21, Capo e `isCapoKing`), come l�
 | 2 | Compra 2 quote di MAFF | ✅ | Un’operazione al giorno, dopo la campanella: due giorni. |
 | 3 · Il primo bilancio | Chiudi 2 settimane della Serra in quota | ✅ | Come al XI. |
 | 3 | Incassa 1 dividendo di MAFF la Domenica | ✅ | Arriva a ogni settimana in quota dopo la campanella: le settimane sopra lo danno. |
-| 4 · La quotazione | Firma la quotazione (prezzo scalato + 15 👔) | ✅ | Prezzo base 12.000.000 €. |
+| 4 · La quotazione | Firma la quotazione (prezzo scalato + 8 👔, dalla v6.3.1) | ✅ | Prezzo base 12.000.000 €. |
 
 Nessun requisito 🔴.
 
