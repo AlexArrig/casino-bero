@@ -35,8 +35,8 @@ const HINTS = {
   asc_capoSeason: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione del Capo', targets: ['app:serra'] },
   // 🏛️ Impero del Maffucci (v5.118.0)
   emp_king: { hint: '📱 🌿 Serra: chiudi 2 Mandati da Capo (Stagione d’Oro compresa)', targets: ['app:serra'] },
-  emp_attic: { hint: '🌱 Maffucci: 1° piano degli uffici, ascensore d’oro del Padrone', targets: ['app:empire'] },
-  emp_plancia: { hint: '🏙️ Attico del Padrone: guarda la Plancia dell’Impero sul muro Nord', targets: ['app:empire'] },
+  emp_attic: { hint: '🚗 Garage › Vai al Maffucci › negli uffici prendi l’ascensore fino al 1° piano › porta d’oro in fondo al corridoio', targets: ['app:empire'] },
+  emp_plancia: { hint: '🏙️ Attico del Padrone (porta d’oro al 1° piano del Maffucci): avvicinati alla mappa sul muro e premi E', targets: ['app:empire'] },
   emp_weekOk: { hint: '📱 🌿 Serra: chiudi le settimane in quota', targets: ['app:serra'] },
   emp_invest: { hint: '📱 🏛️ Impero: investi 👔 Influenza nella Plancia', targets: ['app:empire', 'act:empire-invest'] },
   emp_season: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione', targets: ['app:serra'] },

@@ -222,7 +222,8 @@ export const lifeMethods = {
   useMaffucciElevator(goingUp) {
     if (!this.atMaffucci) return { ok: false };
     let punched = false;
-    if (goingUp && !this.leaveType && Math.random() < ELEVATOR_PUNCH.chance) {
+    // v5.121.1: niente pugno mentre una missione chiede di salire all'Attico
+    if (goingUp && !this.leaveType && !this.questNeeds?.('emp_attic', 'emp_plancia') && Math.random() < ELEVATOR_PUNCH.chance) {
       punched = true;
       this._applyLifeInjury(ELEVATOR_PUNCH.days);
       this._lifeEvent({

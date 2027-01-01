@@ -17,6 +17,7 @@ import {
   empireAcquisitionFor,
   getEmpireAcquisition,
 } from './EmpireCatalog.js';
+import { toRoman } from './AscensionCatalog.js';
 
 /** Contatori che arrivano da trackStory (gli altri li conta trackEmpire dove serve). */
 const STORY_STATS = new Set(['ipVisit', 'mealWin', 'triplete', 'juve', 'juveWin']);
@@ -296,7 +297,7 @@ export const empireMethods = {
       kind: 'empire',
       icon: cur.icon,
       title: `${cur.owned || `${cur.name} è tuo`}!`,
-      text: `${cur.chapters[cur.chapters.length - 1].story} Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || 'il trofeo nell’Attico'}. Sulla Plancia dell’Attico si accende un punto nuovo.`,
+      text: `${cur.chapters[cur.chapters.length - 1].story} Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || 'il trofeo nell’Attico'}. Sulla Plancia dell’Attico si accende un punto nuovo.${this._empireNextText()}`,
     });
     this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
     this._saveLocal?.();
@@ -337,6 +338,20 @@ export const empireMethods = {
   },
   markPlanciaSeen() {
     this.trackEmpire('plancia');
+  },
+
+  /** 🧭 Cosa fare dopo l'acquisto del grado (v5.121.1): Prestigio fino al 5, Prove del Patron, poi il grado dopo. */
+  _empireNextText() {
+    const n = this.getEmpireNextStep();
+    const what = n.next ? `${n.next.icon} ${n.next.name}` : 'il prossimo capitolo dell’Impero';
+    return n.canAscend ? ` Adesso puoi salire al grado 🔱 ${toRoman(n.level)}: lì ti aspetta ${what}.` : ` Adesso: porta il Prestigio fino al ${n.maxStars} (sei al ${n.stars}) e chiudi le Prove del Patron, poi sali al grado 🔱 ${toRoman(n.level)}, dove ti aspetta ${what}.`;
+  },
+  getEmpireNextStep() {
+    const lv = this.ascensionLevel || 0;
+    const next = empireAcquisitionFor(lv + 1);
+    const stars = this.prestigeStars || 0;
+    const trials = (this.getPatronTrialStatuses?.() || []).filter((t) => !this.hasPatronPurchase?.(t.itemId)).length;
+    return { level: lv + 1, next, stars, maxStars: 5, trials, canAscend: Boolean(this.canAscend?.()) };
   },
 
   /** 🏛️ Prova dell'Impero: stessa forma della Prova della Serra (HUD e Carriera la mostrano uguale). */

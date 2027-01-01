@@ -1,9 +1,20 @@
-export const APP_VERSION = '5.121.0';
+export const APP_VERSION = '5.121.1';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.121.0',
+    version: '5.121.1',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🧭 Impero più chiaro: cosa fare dopo l’acquisto',
+    changes: [
+      '🧭 Nell’app 🏛️ Impero, finito l’acquisto del grado, c’è la scheda “E adesso?”: Prestigio fino al 5, Prove del Patron e l’acquisto che ti aspetta al grado dopo.',
+      '🏛️ Anche il messaggio dell’acquisto dice qual è il passo successivo.',
+      '🗺️ Indizi più chiari per l’Attico: Garage, Vai al Maffucci, ascensore fino al 1° piano e porta d’oro in fondo al corridoio.',
+      '🛗 Finché una missione chiede di salire all’Attico, l’ascensore del Maffucci non ti fa più rompere la mano.',
+    ],
+  },
+  {
+    version: '5.121.0',
     date: '1 Gennaio 2027',
     title: '⚫ L’Impero del Maffucci: grado XIV, la Juve in Champions',
     changes: [

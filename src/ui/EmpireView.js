@@ -1,6 +1,6 @@
 // 🏛️ App Impero (v5.118.0): vista 'empire' del MaffucciModal (dati da gameState.getEmpireStatus()).
 import { formatNum } from '../game/utils/MoneyFormat.js';
-import { toRoman } from '../game/AscensionCatalog.js';
+import { toRoman, ASCENSION_MIN_PRESTIGE } from '../game/AscensionCatalog.js';
 import { EMPIRE_MIN_ASCENSION, EMPIRE_TRIAL_POINTS } from '../game/EmpireCatalog.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -17,8 +17,16 @@ export function empireViewHtml(gs) {
   let curHtml = '<div class="morning-subcard">Nessun acquisto a questo grado: l’Impero cresce col grado dopo.</div>';
   if (cur) {
     const plan = `<details class="capo-plan"><summary>${cur.acq.icon} Tutto l’acquisto · ${cur.plan.filter((c) => c.state === 'done').length}/${cur.plan.length} capitoli</summary>${cur.plan.map((c) => `<div class="capo-plan-row ${c.state}"><span>${c.state === 'done' ? '✅' : c.state === 'now' ? '▶️' : '🔒'} Cap.${c.num} · ${c.icon} ${esc(c.name)}</span></div>`).join('')}</details>`;
+    const nx = cur.done ? gs.getEmpireNextStep?.() : null;
+    const nextHtml = nx
+      ? `<div class="maffucci-chapter"><div class="maffucci-ch-title">🧭 E adesso?</div>
+          <div class="maffucci-req ${nx.stars >= ASCENSION_MIN_PRESTIGE ? 'done' : ''}">${nx.stars >= ASCENSION_MIN_PRESTIGE ? '✅' : '⬜'} Porta il Prestigio fino al ${ASCENSION_MIN_PRESTIGE} <span>(${nx.stars}/${ASCENSION_MIN_PRESTIGE})</span><br><small>📱 Capitoli: chiudi gli Atti e prendi le stelle</small></div>
+          <div class="maffucci-req ${nx.trials ? '' : 'done'}">${nx.trials ? '⬜' : '✅'} Chiudi le Prove del Patron <span>(${nx.trials ? `ne mancano ${nx.trials}` : 'fatte'})</span><br><small>📱 Capitoli › Ascensione › Prove</small></div>
+          <div class="maffucci-req ${nx.canAscend ? 'done' : ''}">${nx.canAscend ? '✅' : '⬜'} Sali al grado 🔱 ${toRoman(nx.level)}${nx.next ? `: lì comincia ${nx.next.icon} ${esc(nx.next.name)}` : ''}</div>
+        </div>`
+      : '';
     const chapter = cur.done
-      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! Trofeo nell’Attico e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>`
+      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! Trofeo nell’Attico e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>${nextHtml}`
       : `<div class="maffucci-chapter">
           <div class="maffucci-ch-title">🏛️ Cap.${cur.chapter.num}/${cur.total} · ${cur.chapter.icon} ${esc(cur.chapter.name)}</div>
           <div class="maffucci-line">${esc(cur.chapter.story)}</div>
