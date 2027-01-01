@@ -1011,6 +1011,8 @@ export class World {
       onCapoOffice: (kind) => this.callbacks.onCapoOffice?.(kind),
       onElevator: (dir) => this.callbacks.onMaffucciElevator?.(dir),
       onStatue: () => this.callbacks.onFriggitoraStatue?.(),
+      onEmpireElevator: (dir) => this.callbacks.onEmpireElevator?.(dir),
+      onPlancia: () => this.callbacks.onPlancia?.(),
     });
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup, friggitoraTemplate: this._extras?._momGroup });
     this.root.add(this._maffucci.group);

@@ -1,5 +1,6 @@
 import { MAFFUCCI_CALL, MAFFUCCI_COUNCIL_SPEECH, MAFFUCCI_CHAPTERS, MAFFUCCI_TRAVEL_MIN } from '../game/MaffucciCatalog.js';
 import { capoRecallText } from './CapoText.js';
+import { empireViewHtml } from './EmpireView.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
@@ -104,6 +105,12 @@ export class MaffucciModal {
     if (!this.isOpen) return;
     const gs = this.gameState;
     const v = this.view;
+    if (v.type === 'empire') {
+      // 🏛️ App Impero (v5.118.0)
+      const cur = gs.getEmpireCurrentAcquisition?.();
+      this._sheet('🏛️ Impero del Maffucci', cur ? `${cur.icon} ${esc(cur.name)}` : '🏛️ Impero del Maffucci', empireViewHtml(gs));
+      return;
+    }
     if (v.type === 'call') {
       const lines = MAFFUCCI_CALL.text;
       const shown = lines.slice(0, v.step + 1);
@@ -498,6 +505,14 @@ export class MaffucciModal {
   _onAction(action, data) {
     if (action === 'close') {
       this.close();
+      return;
+    }
+    if (action === 'empire-buy' || action === 'empire-invest' || action === 'empire-dev-skip') {
+      const gs = this.gameState;
+      const r = action === 'empire-buy' ? gs.buyEmpireAcquisition() : action === 'empire-invest' ? gs.investEmpire(data.id) : (gs.devEmpireSkipChapter(), { ok: true });
+      if (r?.message && !r.ok) gs.notify(r.message, 'error');
+      this.callbacks.onCapoChanged?.();
+      this.render();
       return;
     }
     if (action === 'next') {

@@ -47,7 +47,8 @@ Il padrone allarga l'impero, un acquisto per grado. Ogni grado ha un'Epoca fissa
 ## 4. Zona 3D: l'Attico del Padrone
 
 - Secondo piano degli uffici del Maffucci, con l'ascensore che c'è già (`UPSTAIRS`, `floorY`, collider con `floor: 2`), costruito solo con la zona (`_ensureMaffucci`).
-- **Plancia dell'Impero**: mappa della Versilia su canvas che si accende a ogni acquisto, ridisegnata solo con `screenReady`, bagliori con `CanvasGlow` (niente `shadowBlur` a ciclo).
+- **Plancia dell'Impero**: mappa della Versilia su canvas che si accende a ogni acquisto, ridisegnata solo quando cambia qualcosa (0,1 ms); il punto in corso pulsa con un anello 3D, così la tela non va alla scheda video a ciclo.
+- Fatto nella v5.118.0 (`entities/EmpireAttic.js`): porta d'oro sul muro Ovest del 1° piano (z −5) → Attico a `floorY` 7,95 (`Player.floorLevel` 2), pareti di vetro a Sud e a Est, scrivania del Padrone, insegna sul tetto, un piedistallo per acquisto (trofeo d'oro quando è tuo).
 - Un pezzo d'arredo o trofeo per acquisto, solo emissivi, nessuna luce nuova.
 - Un richiamo in casa: insegna del Maffucci in Camera.
 
@@ -56,7 +57,7 @@ Il padrone allarga l'impero, un acquisto per grado. Ogni grado ha un'Epoca fissa
 | Fase | Contenuto | Stato |
 |---|---|---|
 | 0 | Questo documento, tetto al Prestigio 5, Influenza dalle Stagioni dopo Il Maffucci | ✔️ v5.117.0 |
-| 1 | `EmpireCatalog.js` (dati), `EmpireState.js` (`empireMethods` in GameState), salvataggio `empire` tenuto tra Prestigio e Ascensione, Prova dell'Impero, Epoca XI, Attico con la Plancia, app 🏛️ Impero (`EmpireModal`, a richiesta), Quest Log, Da Fare, indizi in `QuestHints.js` | da fare |
+| 1 | `EmpireCatalog.js` (dati), `EmpireState.js` (`empireMethods` in GameState), salvataggio `empire` tenuto tra Prestigio e Ascensione, Prova dell'Impero, Epoca XI, Attico con la Plancia, app 🏛️ Impero (vista `empire` del MaffucciModal da `ui/EmpireView.js`), Da Fare, indizi in `QuestHints.js`. Missioni in `docs/missioni/ascensione-11.md` | ✔️ v5.118.0 |
 | 2 | XII · IP | da fare |
 | 3 | XIII · Friggitoria | da fare |
 | 4 | XIV · Juve | da fare |

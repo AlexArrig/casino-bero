@@ -1,6 +1,7 @@
 // Epoche dell'Ascensione (v5.96.0, Fase 2 del piano in docs/progressione-endgame.md):
 // dal grado VI ogni grado ha un nome, un titolo, una regola obbligatoria (come un Patto, ma una per
-// grado) e dei premi che restano per sempre. Dal grado XI le regole tornano a giro, due insieme.
+// grado) e dei premi che restano per sempre. Dal grado XI l'Impero del Maffucci (un'Epoca fissa a grado dove c'è);
+// nei gradi ancora senza Epoca fissa le regole tornano a giro, due insieme.
 // Niente percentuali di probabilità nei testi.
 
 /** Regole dei gradi: gli effetti veri stanno in GameState (hasEpochRule). */
@@ -44,6 +45,16 @@ export const EPOCH_RULES = {
     text: 'La Corte resta sempre aperta agli amici, ma il Consiglio fa domande più dure.',
     courtAlwaysOpen: true,
     councilPowerAdd: 1,
+  },
+  // 🏛️ Impero del Maffucci (v5.118.0): regole dei gradi XI–XV, una per acquisto (docs/impero-del-maffucci.md).
+  padrone: {
+    id: 'padrone',
+    icon: '🏭',
+    name: 'Bilancio del Padrone',
+    text: 'Le settimane della Serra in quota rendono il doppio e danno 👔 Influenza, ma la quota sale di un quinto.',
+    quotaMult: 1.2,
+    weekProfitMult: 2,
+    weekInfluence: 1,
   },
 };
 
@@ -100,6 +111,17 @@ export const EPOCHS = [
     rules: ['king'],
     color: 0xfacc15,
     rewards: ['🏛️ Tema della casa “Reggia d’Avorio”', '👑 Aura della Corona', '🏷️ Titolo Re dei Re'],
+  },
+  // Impero del Maffucci (v5.118.0): gradi XI–XV fissi, uno per acquisto. Finché un grado non ha la sua Epoca vale quella a giro.
+  {
+    level: 11,
+    id: 'padrone',
+    icon: '🏭',
+    name: 'L’Epoca del Padrone',
+    title: 'Padrone del Maffucci',
+    rules: ['padrone'],
+    color: 0xf59e0b,
+    rewards: ['🏙️ L’Attico del Padrone sopra gli uffici del Maffucci', '🏷️ Titolo Padrone del Maffucci'],
   },
 ];
 

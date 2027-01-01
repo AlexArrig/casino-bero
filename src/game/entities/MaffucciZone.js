@@ -475,6 +475,7 @@ export class MaffucciZone {
 
   /** Dudu visibili, al loro lavoro, e colleghi andati via (uno a ogni Dudu assunto). */
   syncCapo(gameState) {
+    this._attic?.sync(gameState); // 🏙️ Attico del Padrone (v5.118.0)
     if (!this._dudus) return;
     const active = gameState?.isCapoActive?.();
     const list = active ? gameState.capo?.dudus || [] : [];
@@ -775,6 +776,7 @@ export class MaffucciZone {
     if (this._councilDoor) this._councilDoor.visible = ch < 5;
     if (this._crank) this._crank.rotation.x += dt * 0.6;
     updateMaffucciLife(this._life, dt, this._time, gameState?.currentMinutes);
+    this._attic?.update(dt, playerPos);
     // Le persone si girano verso di te quando sei vicino.
     const ox = MAFFUCCI_ORIGIN.x;
     for (const npc of this._people) {

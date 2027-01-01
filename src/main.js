@@ -45,6 +45,7 @@ import { AVIATOR_RULES } from './game/GameBalance.js';
 import { getRoyalPref, setRoyalPref } from './ui/GameSheetFit.js';
 import { StoryEventModal } from './ui/StoryEventModal.js';
 import { UPSTAIRS } from './game/entities/MaffucciLife.js';
+import { ATTIC } from './game/entities/EmpireAttic.js';
 import { MAFFUCCI_ORIGIN } from './game/entities/MaffucciZone.js';
 import { formatNum } from './game/utils/MoneyFormat.js';
 import { LIFE_GAMES_OPEN } from './game/LifeCatalog.js';
@@ -885,6 +886,21 @@ async function bootstrap() {
       }
       if (goingUp) player.teleportTo(MAFFUCCI_ORIGIN.x + UPSTAIRS.upX - 1.6, UPSTAIRS.elevatorZ, Math.PI / 2, UPSTAIRS.floorY);
       else player.teleportTo(MAFFUCCI_ORIGIN.x + UPSTAIRS.downX - 1.4, UPSTAIRS.elevatorZ, Math.PI / 2, 0);
+    },
+    // 🏙️ Attico del Padrone (v5.118.0): ascensore d'oro dal 1° piano e Plancia dell'Impero
+    onEmpireElevator: (dir) => {
+      if (!gameState.atMaffucci) return;
+      if (dir === 'up') {
+        player.teleportTo(MAFFUCCI_ORIGIN.x + ATTIC.doorX + 1.5, ATTIC.doorZ, -Math.PI / 2, ATTIC.floorY);
+        gameState.advanceClock(2);
+        gameState.enterEmpireAttic();
+      } else {
+        player.teleportTo(MAFFUCCI_ORIGIN.x + ATTIC.doorX + 1.5, ATTIC.doorZ, -Math.PI / 2, UPSTAIRS.floorY);
+      }
+    },
+    onPlancia: () => {
+      gameState.markPlanciaSeen();
+      openMaffucci({ type: 'empire' });
     },
     onFriggitoraStatue: () => {
       const r = gameState.visitFriggitoraStatue();
@@ -1766,6 +1782,7 @@ async function bootstrap() {
       else if (app === 'sleep') handleBedInteraction();
       else if (app === 'dev' && gameState.devMode) openMaffucci({ type: 'dev' });
       else if (app === 'serra' && gameState.isCapoActive()) openMaffucci({ type: 'serra' });
+      else if (app === 'empire') openMaffucci({ type: 'empire' }); // 🏛️ Impero del Maffucci (v5.118.0)
     },
   });
   phoneModal.init();
@@ -1850,6 +1867,7 @@ async function bootstrap() {
           gameState.notify('📺 Segui il waypoint e premi [E] davanti alla TV in Camera del Berò!', 'info');
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
+        else if (action === 'empire') openMaffucci({ type: 'empire' });
         else if (action === 'friend') {
           const visit = gameState.getFriendVisit?.();
           const where = gameState._friendWhere || 'Cucina';

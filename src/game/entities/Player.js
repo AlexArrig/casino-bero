@@ -121,7 +121,7 @@ export class Player {
   /** "Va' qui" del Quest Log: davanti a un gioco, già girato verso di lui. */
   /** Piano su cui stai: 0 a terra, 1 al piano di sopra. */
   get floorLevel() {
-    return this.floorY > 1 ? 1 : 0;
+    return this.floorY > 6 ? 2 : this.floorY > 1 ? 1 : 0; // 2 = Attico del Padrone (v5.118.0)
   }
 
   teleportTo(x, z, yaw, floorY = 0) {

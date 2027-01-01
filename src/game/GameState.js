@@ -221,6 +221,7 @@ import {
   MANDATE_FIXED_KEYS,
 } from './CapoCatalog.js';
 import { formatNum } from './utils/MoneyFormat.js';
+import { empireMethods, sanitizeEmpire } from './EmpireState.js';
 import { lifeMethods } from './LifeState.js';
 import { kitchenFaultMethods } from './KitchenFaultState.js';
 import { tvQuizMethods } from './TvQuizState.js';
@@ -281,7 +282,7 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 /** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
-export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller'];
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia'];
 /**
  * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
  * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS
@@ -908,6 +909,9 @@ export class GameState {
    * 3 settimane, quasi quanto un'Ascensione ai gradi alti: così ogni grado ha la sua Stagione.
    */
   getSerraTrialStatus() {
+    // v5.118.0: dal grado XI, dove c'è un acquisto dell'Impero, la Prova è quella dell'Impero (stessa forma).
+    const empireTrial = this.getEmpireTrialStatus?.();
+    if (empireTrial) return empireTrial;
     if ((this.ascensionLevel || 0) < SERRA_TRIAL.minAscension) return null;
     const isCapo = Boolean(this.maffucci?.isCapo);
     const seasons = this.getAscStat('capoSeason');
@@ -1088,6 +1092,7 @@ export class GameState {
     this.patronBlessings = Math.max(0, Math.round(Number(saved?.patronBlessings) || 0));
     // v5.98.0: Costellazione del Patron { lit: {coppia: lato}, changedAsc } e Gran Maestro { gioco: premi presi }.
     this.constellation = this._sanitizeConstellation(saved?.constellation);
+    this.empire = sanitizeEmpire(saved?.empire); // 🏛️ Impero del Maffucci (v5.118.0)
     this.grandMaster = {};
     for (const [k, v] of Object.entries(saved?.grandMaster || {})) {
       const n = Math.max(0, Math.min(GRAND_MASTER.ranks.length, Math.floor(Number(v) || 0)));
@@ -1326,6 +1331,7 @@ export class GameState {
     this._ensureJuveFriendly();
     this._ensureCapoStarted();
     this._ensureInfluenceRetro();
+    this._checkEmpireChapter();
     } else if (typeof setTimeout === 'function') {
       setTimeout(() => {
         this._ensureQuestBill();
@@ -1333,6 +1339,7 @@ export class GameState {
     this._ensureJuveFriendly();
     this._ensureCapoStarted();
         this._ensureInfluenceRetro();
+        this._checkEmpireChapter();
         this._ensureSurpriseParty();
       }, 2500);
     }
@@ -1432,6 +1439,7 @@ export class GameState {
       patronBlessings: this.patronBlessings,
       constellation: this.constellation,
       grandMaster: this.grandMaster,
+      empire: this.empire,
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -3256,6 +3264,7 @@ export class GameState {
       patronBlessings: this.patronBlessings || 0,
       constellation: this.constellation,
       grandMaster: this.grandMaster,
+      empire: this.empire,
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -3627,6 +3636,8 @@ export class GameState {
         if (t.reqs.some((r) => want.has(r.key) && !r.check(this))) return true;
       }
     }
+    const emp = this.getEmpireCurrentAcquisition?.(); // v5.118.0: capitolo in corso dell'Impero
+    if (emp && !this.isEmpireAcquired(emp.id) && this.getEmpireAcquisitionStatus(emp.id).reqs.some((r) => !r.done && want.has(r.key))) return true;
     return false;
   }
 
@@ -4259,7 +4270,8 @@ export class GameState {
     if (levels && this.getCardBonus('serra') > 0) total *= 1.05; // Espansione della Serra completa (v5.70.0): fuori dalla quota
     const duduEpoch = this._epochRule('dudu'); // Epoca dei Dudu (v5.96.0): fuori dalla quota
     if (levels && duduEpoch) total *= duduEpoch.duduProdMult;
-    if (levels) total *= Math.max(0.5, 1 + this.getLegendBonus('dudu') / 100); // Reliquia Mitica e Costellazione (v5.98.0): fuori dalla quota
+    if (levels) total *= Math.max(0.5, 1 + this.getLegendBonus('dudu') / 100);
+    if (levels) total *= 1 + (this.getEmpireBranchPct?.('dudu') || 0) / 100; // Plancia dell'Impero (v5.118.0): fuori dalla quota // Reliquia Mitica e Costellazione (v5.98.0): fuori dalla quota
     return Math.round(total);
   }
 
@@ -4273,7 +4285,8 @@ export class GameState {
 
   _computeCapoWeekQuota() {
     const c = this.capo;
-    return capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, this.getCapoDuduProduction({ best: true, levels: false }));
+    const q = capoWeekQuota(c?.weekIndex || 0, c?.mandate || 1, this.getCapoDuduProduction({ best: true, levels: false }));
+    return Math.round(q * (this._epochRule('padrone')?.quotaMult || 1)); // Epoca del Padrone (v5.118.0): quota più alta
   }
 
   _fixCapoWeekQuota() {
@@ -4722,6 +4735,7 @@ export class GameState {
     const calm = c.suspicion < CAPO_SUSPICION.calm;
     let profit = 0;
     let medals = 0;
+    let weekInfluence = 0;
     if (ok) {
       const ratio = Math.min(1.5, c.weekProd / Math.max(1, quota));
       const team = 1 + CAPO_WEEK_PROFIT_PER_DUDU * Math.max(0, c.dudus.length - 1);
@@ -4730,6 +4744,14 @@ export class GameState {
       );
       medals = recall ? 0 : CAPO_WEEK_MEDALS;
       this._capoStat('weeksOk');
+      // Epoca del Padrone (v5.118.0): utili × 2 e 👔 Influenza a ogni settimana in quota.
+      const padrone = this._epochRule('padrone');
+      if (padrone) {
+        profit = Math.round(profit * padrone.weekProfitMult);
+        this.capo.influence = (this.capo.influence || 0) + padrone.weekInfluence;
+        weekInfluence = padrone.weekInfluence;
+      }
+      this.trackEmpire?.('weekOk');
     } else {
       c.suspicion = Math.min(100, c.suspicion + 15);
     }
@@ -4759,7 +4781,7 @@ export class GameState {
     this._emit('capoWeek', c.lastWeek);
     this.notify(
       ok
-        ? `🌿 Settimana in quota (${formatNum(c.lastWeek.prod)}/${formatNum(quota)} piante)! Utili della Serra +${formatNum(profit)} €${medals ? ` · +${medals} 🎖️` : ''}${recall ? ' · ⚠️ Richiamo del Consiglio: utili dimezzati' : ''}`
+        ? `🌿 Settimana in quota (${formatNum(c.lastWeek.prod)}/${formatNum(quota)} piante)! Utili della Serra +${formatNum(profit)} €${medals ? ` · +${medals} 🎖️` : ''}${weekInfluence ? ` · +${weekInfluence} 👔` : ''}${recall ? ' · ⚠️ Richiamo del Consiglio: utili dimezzati' : ''}`
         : `🥀 Quota mancata (${formatNum(c.lastWeek.prod)}/${formatNum(quota)} piante): il Consiglio non è contento e il Sospetto sale.`,
       ok ? 'win' : 'error'
     );
@@ -4881,7 +4903,9 @@ export class GameState {
     // v5.117.0: da Il Maffucci ogni Stagione dà 👔 Influenza (chiamata prima della promozione: la Stagione che ti fa Il Maffucci non conta).
     const inf = this.isCapoKing() ? (finale ? EMPIRE_INFLUENCE.gold : EMPIRE_INFLUENCE.season) : 0;
     if (inf) this.capo.influence = (this.capo.influence || 0) + inf;
-    this.notify(`🌿 Stagione chiusa: +${pts} 🪙 Punti Patron${inf ? ` e +${inf} 👔 Influenza` : ''}${(this.ascensionLevel || 0) >= SERRA_TRIAL.minAscension ? ' · Prova della Serra completata' : ''}!`, 'win');
+    const empireNow = this.getEmpireCurrentAcquisition?.();
+    this.notify(`🌿 Stagione chiusa: +${pts} 🪙 Punti Patron${inf ? ` e +${inf} 👔 Influenza` : ''}${!empireNow && (this.ascensionLevel || 0) >= SERRA_TRIAL.minAscension ? ' · Prova della Serra completata' : ''}!`, 'win');
+    this.trackEmpire?.('season');
   }
 
   /**
@@ -4958,6 +4982,7 @@ export class GameState {
         if (after && before && after.rank > before.rank) {
           this.notify(after.rank >= 3 ? `${after.icon} Il Maffucci adesso è tuo: sei IL MAFFUCCI, il padrone di tutto!` : `${after.icon} Promosso: da ${before.name} a ${after.name}! Sopra di te c’è solo Il Maffucci.`, 'win');
           this._logProgress('capoRank', { r: after.rank });
+          if (after.rank >= 3) queueMicrotask(() => this._checkEmpireChapter?.()); // v5.118.0: Cap.1 dell'Impero
         }
       } else if (seasonDone) this._advanceCapoSeason();
     }
@@ -5105,6 +5130,7 @@ export class GameState {
     if (win) {
       k.wins += 1;
       this.trackStory('councilWin');
+      this.trackEmpire?.('council');
       c.medals += COUNCIL_RESULT.winMedals;
       c.suspicion = Math.max(0, c.suspicion + COUNCIL_RESULT.winSuspicion);
       this._capoStat('councilWins');
@@ -5921,6 +5947,7 @@ export class GameState {
       patronBlessings: this.patronBlessings || 0,
       constellation: this.constellation,
       grandMaster: this.grandMaster,
+      empire: this.empire,
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
@@ -10647,6 +10674,7 @@ Object.assign(GameState.prototype, tvQuizMethods);
 Object.assign(GameState.prototype, dailyMethods);
 Object.assign(GameState.prototype, guideMethods);
 Object.assign(GameState.prototype, cardMethods);
+Object.assign(GameState.prototype, empireMethods); // 🏛️ Impero del Maffucci (v5.118.0)
 
 // ✉️ Posta del PC (v5.66.0)
 Object.assign(GameState.prototype, {

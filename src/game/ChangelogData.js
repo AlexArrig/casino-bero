@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.117.0';
+export const APP_VERSION = '5.118.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.117.0',
+    version: '5.118.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🏛️ L’Impero del Maffucci: grado XI, compra il Maffucci',
+    changes: [
+      '🏭 Grado 🔱 XI: comincia L’Epoca del Padrone. Le settimane della Serra in quota rendono il doppio e danno 👔 Influenza, ma la quota sale di un quinto.',
+      '🏛️ Nuova Prova dell’Impero al posto della Prova della Serra: 5 capitoli per comprare tutto il Maffucci (serre, uffici, parcheggio e muletto) con soldi e 👔. Alla fine +4 🪙 Punti Patron.',
+      '🏙️ L’Attico del Padrone: al 1° piano degli uffici del Maffucci c’è un ascensore d’oro che porta all’Attico, con pareti di vetro sulla serra, la scrivania del Padrone e un piedistallo per ogni acquisto.',
+      '🗺️ La Plancia dell’Impero: la mappa della Versilia sul muro dell’Attico si accende a ogni acquisto. Qui investi l’Influenza nelle Serre del Padrone (+2% piante a livello, per sempre).',
+      '📱 Nuova app 🏛️ Impero nel telefono, voce nel Da Fare e indizi per ogni passo.',
+    ],
+  },
+  {
+    version: '5.117.0',
     date: '1 Gennaio 2027',
     title: '👔 Arriva l’Influenza: si prepara l’Impero del Maffucci',
     changes: [

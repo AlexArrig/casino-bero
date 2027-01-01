@@ -64,7 +64,7 @@ const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '�
 
 // Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
 // 'serra' (v5.46.0) compare solo da Capo della Serra.
-const PHONE_ROOT_APPS = ['serra', 'juveClub', 'menu', 'calls', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
+const PHONE_ROOT_APPS = ['serra', 'empire', 'juveClub', 'menu', 'calls', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, NPC, Eventi', apps: ['chapters', 'recipes', 'npcs', 'events', 'social', 'ledger'] },
@@ -707,6 +707,12 @@ export class PhoneModal {
       juveClub: gs.isJuveClubUnlocked?.() ? (() => {
         const j = gs.getJuveClubStatus();
         return { id: 'juveClub', icon: '⚫', label: 'Juventus', sub: `${j.role.icon} ${j.stake}%`, badge: j.canSign ? 'MERCATO' : '' };
+      })() : null,
+      // 🏛️ Impero del Maffucci (v5.118.0): dal grado XI
+      empire: gs.isEmpireOpen?.() ? (() => {
+        const st = gs.getEmpireStatus();
+        const cur = st?.current;
+        return { id: 'empire', icon: '🏛️', label: 'Impero', sub: cur ? (cur.done ? `${cur.acq.icon} tuo · 👔 ${st.influence}` : `Cap.${cur.chapter.num}/${cur.total} · 👔 ${st.influence}`) : `👔 ${st?.influence || 0}`, badge: cur?.canBuy ? 'COMPRA!' : st?.branches?.some((b) => b.canInvest) ? '👔' : '' };
       })() : null,
       serra: gs.isCapoActive?.() ? (() => {
         const st = gs.getCapoStatus();

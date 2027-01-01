@@ -33,6 +33,15 @@ const GARAGE = '🚙 Garage (a Est della Cucina)';
 const HINTS = {
   // Prova della Serra (v5.94.0)
   asc_capoSeason: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione del Capo', targets: ['app:serra'] },
+  // 🏛️ Impero del Maffucci (v5.118.0)
+  emp_king: { hint: '📱 🌿 Serra: chiudi 2 Mandati da Capo (Stagione d’Oro compresa)', targets: ['app:serra'] },
+  emp_attic: { hint: '🌱 Maffucci: 1° piano degli uffici, ascensore d’oro del Padrone', targets: ['app:empire'] },
+  emp_plancia: { hint: '🏙️ Attico del Padrone: guarda la Plancia dell’Impero sul muro Nord', targets: ['app:empire'] },
+  emp_weekOk: { hint: '📱 🌿 Serra: chiudi le settimane in quota', targets: ['app:serra'] },
+  emp_invest: { hint: '📱 🏛️ Impero: investi 👔 Influenza nella Plancia', targets: ['app:empire', 'act:empire-invest'] },
+  emp_season: { hint: '📱 🌿 Serra: chiudi i capitoli della Stagione', targets: ['app:serra'] },
+  emp_council: { hint: '📱 🌿 Serra › 🏛️ Consiglio: rispondi bene alle domande della Domenica', targets: ['app:serra'] },
+  emp_buy: { hint: '📱 🏛️ Impero: compra l’acquisto con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
   // Prove a rotazione (v5.97.0)
   asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },
   asc_drink: { hint: '📱 Carriera › Amici › Bevi qualcosa insieme', targets: ['app:npcs'] },

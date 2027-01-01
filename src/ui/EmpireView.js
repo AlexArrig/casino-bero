@@ -1,0 +1,50 @@
+// 🏛️ App Impero (v5.118.0): vista 'empire' del MaffucciModal (dati da gameState.getEmpireStatus()).
+import { formatNum } from '../game/utils/MoneyFormat.js';
+import { toRoman } from '../game/AscensionCatalog.js';
+import { EMPIRE_MIN_ASCENSION, EMPIRE_TRIAL_POINTS } from '../game/EmpireCatalog.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export function empireViewHtml(gs) {
+  const st = gs.getEmpireStatus?.();
+  const influence = gs.getEmpireInfluence?.() || 0;
+  if (!st) {
+    return `<div class="morning-subcard">🏛️ L’Impero del Maffucci si apre al grado 🔱 ${toRoman(EMPIRE_MIN_ASCENSION)}: da Il Maffucci allarghi l’impero, un acquisto per grado.</div>
+      <div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci.</div>
+      <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
+  }
+  const cur = st.current;
+  let curHtml = '<div class="morning-subcard">Nessun acquisto a questo grado: l’Impero cresce col grado dopo.</div>';
+  if (cur) {
+    const plan = `<details class="capo-plan"><summary>${cur.acq.icon} Tutto l’acquisto · ${cur.plan.filter((c) => c.state === 'done').length}/${cur.plan.length} capitoli</summary>${cur.plan.map((c) => `<div class="capo-plan-row ${c.state}"><span>${c.state === 'done' ? '✅' : c.state === 'now' ? '▶️' : '🔒'} Cap.${c.num} · ${c.icon} ${esc(c.name)}</span></div>`).join('')}</details>`;
+    const chapter = cur.done
+      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.name)}</strong> è tuo! Trofeo nell’Attico e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>`
+      : `<div class="maffucci-chapter">
+          <div class="maffucci-ch-title">🏛️ Cap.${cur.chapter.num}/${cur.total} · ${cur.chapter.icon} ${esc(cur.chapter.name)}</div>
+          <div class="maffucci-line">${esc(cur.chapter.story)}</div>
+          ${cur.reqs.map((r) => `<div class="maffucci-req ${r.done ? 'done' : ''}">${r.done ? '✅' : '⬜'} ${esc(r.label)} <span>(${esc(r.progress)})</span>${!r.done && r.hint ? `<br><small>${esc(r.hint)}</small>` : ''}</div>`).join('')}
+        </div>`;
+    const buy = cur.buyReady
+      ? `<button type="button" class="btn-primary big-tap-btn" data-action="empire-buy" ${cur.canBuy ? '' : 'disabled'}>${cur.acq.icon} Compra ${esc(cur.acq.name)} · ${formatNum(cur.price)} € + ${cur.acq.influence} 👔</button>
+         ${cur.canBuy ? '' : `<small style="display:block;text-align:center">Hai ${formatNum(gs.money)} € e ${formatNum(influence)} 👔</small>`}`
+      : '';
+    curHtml = `<div class="morning-subcard"><strong>${cur.acq.icon} ${esc(cur.acq.name)}</strong> · Prova dell’Impero del grado<br><small>${esc(cur.acq.story)}</small></div>${plan}${chapter}${buy}`;
+  }
+  const branches = st.branches
+    .map(
+      (b) => `<div class="morning-subcard capo-priv">
+        <div><strong>${b.icon} ${esc(b.name)}</strong> · Lv.${b.level}/${b.max}<br><small>+${b.perLevel}% ${esc(b.text)} a livello · ora +${b.pct}%</small></div>
+        ${b.level >= b.max ? '<span class="capo-dudu-lv max">MAX</span>' : `<button type="button" class="stake-btn" data-action="empire-invest" data-id="${b.id}" ${b.canInvest ? '' : 'disabled'}>${b.open ? '1 👔' : '🔒'}</button>`}
+      </div>`
+    )
+    .join('');
+  const owned = st.owned.length ? `<div class="morning-subcard">🏛️ Acquisti fatti: ${st.places.filter((p) => p.lit).map((p) => `${p.icon} ${esc(p.name)}`).join(' · ')}</div>` : '';
+  const dev = gs.devMode && cur && !cur.done ? '<button type="button" class="btn-secondary" data-action="empire-dev-skip">🧪 Dev: completa il capitolo dell’Impero</button>' : '';
+  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}.</div>
+    ${curHtml}
+    <div class="morning-subcard"><strong>🗺️ Rami della Plancia</strong><br><small>L’Influenza investita resta per sempre.</small></div>
+    ${branches}
+    ${owned}
+    ${dev}
+    <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
+}

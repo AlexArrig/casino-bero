@@ -937,6 +937,13 @@ export class HUD {
         const req = capo.reqs.find((r) => !r.done);
         if (req) items.push({ action: 'capo', label: `👑 Capo · ${req.label} (${req.progress})`, tone: 'gold', key: 'X' });
       }
+      // 🏛️ Impero del Maffucci (v5.118.0): capitolo in corso dell'acquisto del grado
+      const emp = gameState.getEmpireStatus?.()?.current;
+      if (emp && !emp.done) {
+        const req = emp.reqs.find((r) => !r.done);
+        if (emp.canBuy) items.unshift({ action: 'empire', label: `🏛️ Impero · Compra ${emp.acq.name}!`, tone: 'win', key: '' });
+        else if (req) items.push({ action: 'empire', label: `🏛️ Impero · ${req.label} (${req.progress})`, tone: 'gold', key: '' });
+      }
       const maff = gameState.getMaffucciStatus?.();
       if (maff && !maff.done) {
         const req = maff.reqs.find((r) => !r.done);

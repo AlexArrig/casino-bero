@@ -1,5 +1,7 @@
 # Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0 e v5.108.2)
 
+> **v5.118.0:** grado XI in `ascensione-11.md`: la Prova dell’Impero (🏭 Il Maffucci) sostituisce la Prova della Serra, nessun 🔴; Attico e Plancia accorciano l’incidente col Liberty come Gratta d’Oro e lavaggio.
+>
 > **v5.108.2:** trovato da un tester un blocco che l’analisi non aveva visto (punto 10): in malattia, infortunio o incidente il mattino offre solo “Resta a casa”, quindi niente Mossa del Giaguaro, ferie e scelte del Capo per tutto il riposo. Corretto.
 >
 > **Stato v5.106.0:** tutti i 9 punti qui sotto sono corretti. L’unico ⚠️ rimasto è la Prova del Mare con il Sospetto al massimo, che si sblocca da sola con un turno in serra (e ora le Vacanze lo dicono). I file per grado mostrano già i gradi dopo le correzioni.
