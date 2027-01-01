@@ -1,9 +1,20 @@
-export const APP_VERSION = '6.10.0';
+export const APP_VERSION = '6.11.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.10.0',
+    version: '6.11.0',
     tag: 'ATTUALE',
+    date: '2 Gennaio 2027',
+    title: '🌀 I Sogni strani: regole pazze, più Ricordi',
+    changes: [
+      '🌀 Al Risveglio puoi scegliere dei Sogni strani per il sogno dopo: valgono per tutto il giro e alzano i Ricordi che porterai al Risveglio successivo.',
+      '👨 Il Babbo sempre in casa, 🧾 Bollette pazze, 💸 Il Negozio caro, 🕵️ Sospetto a mille, 🐙 Polpo nervoso, ✊ Dudu permalosi, 📖 Sogno lungo, 🏖️ Vacanze care: ognuno dà dal +15% al +25% di Ricordi, e si sommano.',
+      '🎲 Sono facoltativi e non toccano mai le quote dei giochi.',
+      '🕰️ Nell’HUD, accanto al giorno, 🌀 con quanti Sogni strani hai in questo sogno; nell’app Sogni l’elenco, e nella Sala dei Sogni quelli di ogni giro.',
+    ],
+  },
+  {
+    version: '6.10.0',
     date: '2 Gennaio 2027',
     title: '💭 I déjà‑vu: i Ricordi del sogno si spendono',
     changes: [

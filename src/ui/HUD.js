@@ -582,7 +582,9 @@ export class HUD {
         const calTxt = gameState.calendarEvent ? ` · ${gameState.calendarEvent.shortLabel}` : '';
         const flowTxt = gameState.isFlowActive?.() ? ' · 🔥FLOW' : '';
         const acTxt = gameState.isAcHeaterActive?.() ? ' · 🌡️32°C' : '';
-        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${calTxt}${flowTxt}${acTxt}${leaveTxt}`;
+        const dreamMuts = gameState.dream?.mutators?.length || 0;
+        const dreamTxt = dreamMuts ? ` · 🌀${dreamMuts}` : ''; // Sogni strani (v6.11.0)
+        this._elements.clockDay.textContent = `G${gameState.dayNumber} · ${dayName}${mercTxt}${calTxt}${flowTxt}${acTxt}${dreamTxt}${leaveTxt}`;
       }
       this._elements.dayBadge.classList.toggle('sleepy', Boolean(sleepy));
       this._elements.dayBadge.classList.toggle('mercoldi', Boolean(isMercoldi && !sleepy));

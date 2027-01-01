@@ -1,6 +1,6 @@
 // 🌅 Il Risveglio (v6.9.0): stato e metodi, mescolati in GameState come moonMethods.
 // `gameState.dream` = { count, memories, spent, perks, hall [giri], runDays, runPlay0 } (salvato, dentro ogni `kept`).
-import { DREAM_MIN_ASCENSION, DREAM_BACKUP_KEY, DREAM_MEMORIES, DREAM_TITLE, DREAM_KEEPS, DREAM_LOSES, DREAM_WAKE_LINES, DEJA_VU, DEJA_EARLY_DAYS, dejaVuById } from './DreamCatalog.js';
+import { DREAM_MIN_ASCENSION, DREAM_BACKUP_KEY, DREAM_MEMORIES, DREAM_TITLE, DREAM_KEEPS, DREAM_LOSES, DREAM_WAKE_LINES, DEJA_VU, DEJA_EARLY_DAYS, dejaVuById, dreamMutatorById, dreamMutatorMult } from './DreamCatalog.js';
 import { FRIENDS, FRIEND_LEVELS } from './FriendsCatalog.js';
 
 const HALL_MAX = 30;
@@ -12,6 +12,8 @@ function sanitizeLast(raw) {
   return { rankXp: map(src.rankXp), cards: map(src.cards), dishes: Array.isArray(src.dishes) ? src.dishes.filter((x) => typeof x === 'string').slice(0, 400) : [] };
 }
 
+const cleanMuts = (a) => [...new Set((Array.isArray(a) ? a : []).filter((id) => dreamMutatorById(id)))];
+
 export function sanitizeDream(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
@@ -20,7 +22,7 @@ export function sanitizeDream(raw) {
   const hall = (Array.isArray(src.hall) ? src.hall : [])
     .filter((h) => h && typeof h === 'object')
     .slice(-HALL_MAX)
-    .map((h) => ({ n: int(h.n), days: int(h.days), play: int(h.play), asc: int(h.asc), mem: int(h.mem), at: typeof h.at === 'string' ? h.at.slice(0, 10) : '' }));
+    .map((h) => ({ n: int(h.n), days: int(h.days), play: int(h.play), asc: int(h.asc), mem: int(h.mem), at: typeof h.at === 'string' ? h.at.slice(0, 10) : '', mut: cleanMuts(h.mut) }));
   return {
     count: int(src.count),
     memories: int(src.memories),
@@ -31,6 +33,7 @@ export function sanitizeDream(raw) {
     runPlay0: int(src.runPlay0),
     applied: Object.fromEntries(Object.entries(src.applied || {}).map(([k, v]) => [k, int(v)]).filter(([, v]) => v)),
     last: sanitizeLast(src.last),
+    mutators: cleanMuts(src.mutators),
   };
 }
 
@@ -47,7 +50,8 @@ export const dreamMethods = {
 
   getDreamMemoriesForRun() {
     const over = Math.max(0, (this.ascensionLevel || 0) - DREAM_MIN_ASCENSION);
-    return DREAM_MEMORIES.base + Math.min(DREAM_MEMORIES.overMax, over) * DREAM_MEMORIES.perAscensionOver;
+    const base = DREAM_MEMORIES.base + Math.min(DREAM_MEMORIES.overMax, over) * DREAM_MEMORIES.perAscensionOver;
+    return Math.round(base * dreamMutatorMult(this._dream().mutators)); // 🌀 Sogni strani (v6.11.0)
   },
 
   /** Si può svegliarsi: grado XXX, Missile partito, e si è sulla Luna. */
@@ -72,6 +76,16 @@ export const dreamMethods = {
       keeps: DREAM_KEEPS,
       loses: DREAM_LOSES,
     };
+  },
+
+/** 🌀 Dati del Sogno strano se è attivo in questo sogno, sennò null (v6.11.0). */
+  _dreamRule(id) {
+    return this.dream?.mutators?.includes(id) ? dreamMutatorById(id) : null;
+  },
+
+  getDreamMutators() {
+    const ids = this._dream().mutators;
+    return { ids, list: ids.map((id) => dreamMutatorById(id)), mult: dreamMutatorMult(ids) };
   },
 
   getDejaLevel(id) {
@@ -174,7 +188,7 @@ export const dreamMethods = {
   },
 
   /** 🌅 Il Risveglio: copia di sicurezza, voce nella Sala dei Sogni, Ricordi, reset col kept minimo. */
-  triggerAwakening() {
+  triggerAwakening(mutators = []) {
     const can = this.canAwaken();
     if (!can.ok) return { ok: false, message: can.why };
     try {
@@ -193,6 +207,7 @@ export const dreamMethods = {
       asc: this.ascensionLevel || 0,
       mem,
       at: new Date().toISOString().slice(0, 10),
+      mut: [...d.mutators],
     };
     const dream = sanitizeDream({
       ...d,
@@ -202,6 +217,7 @@ export const dreamMethods = {
       runDays: 0,
       runPlay0: playtime,
       applied: {},
+      mutators: cleanMuts(mutators),
       last: { rankXp: { ...(this.gameRankXp || {}) }, cards: { ...(this.cardCollection || {}) }, dishes: [...(this.discoveredDishes || [])] },
     });
     const titles = [...new Set([...(this.vipTitles || []), DREAM_TITLE.titleId])];

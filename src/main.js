@@ -817,7 +817,7 @@ async function bootstrap() {
     world.syncCapo(gameState);
   };
   // 🌅 Il Risveglio (v6.9.0): dissolvenza sulla Luna, reset, sveglia in Camera al giorno 1
-  const runAwakening = () => {
+  const runAwakening = (muts = []) => {
     if (!gameState.canAwaken?.().ok) return;
     input.exitPointerLock();
     input.resetInputs();
@@ -828,7 +828,7 @@ async function bootstrap() {
     document.body.appendChild(fade);
     requestAnimationFrame(() => fade.classList.add('on'));
     setTimeout(() => {
-      const r = gameState.triggerAwakening();
+      const r = gameState.triggerAwakening(muts);
       if (!r.ok) {
         fade.remove();
         if (r.message) gameState.notify(r.message, 'error');
@@ -1374,7 +1374,7 @@ async function bootstrap() {
     () => import('./ui/MaffucciModal.js').then((mod) => mod.MaffucciModal),
     (MaffucciModal) => {
       const m = new MaffucciModal(modalContainer, gameState, {
-      onAwaken: () => runAwakening(), // 🌅 Il Risveglio (v6.9.0)
+      onAwaken: (muts) => runAwakening(muts), // 🌅 Il Risveglio (v6.9.0)
       onClose: () => {
         if (maffucciQueue.length) {
           setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
@@ -2922,7 +2922,7 @@ async function bootstrap() {
         !gameState.isSleepyTime() &&
         player.position.z < 4.5 &&
         // Missione "Sfuggi al Babbo o all'INPS": il Babbo arriva in pochi secondi (sempre 1 volta al giorno).
-        Math.random() < dt * (gameState.questNeeds('dad') ? 0.2 : 0.021)
+        Math.random() < dt * (gameState.questNeeds('dad') ? 0.2 : 0.021 * (gameState._dreamRule?.('babbo')?.freqMult || 1))
       ) {
         gameState.triggerDadVisit();
       } else if (

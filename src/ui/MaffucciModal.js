@@ -133,7 +133,7 @@ export class MaffucciModal {
       // 🌅 Il Risveglio (v6.9.0): Sala dei Sogni, riepilogo e conferma
       const step = v.dreamStep || (gs.getDreamStatus().count ? 'deja' : 'hall');
       const sub = step === 'hall' ? '🔮 Sala dei Sogni' : step === 'deja' ? '💭 Déjà‑vu' : '🌅 Il Risveglio';
-      this._sheet('💭 Sogni del Berò', sub, dreamViewHtml(gs, step));
+      this._sheet('💭 Sogni del Berò', sub, dreamViewHtml(gs, step, v.dreamMuts || []));
       return;
     }
     if (v.type === 'moon') {
@@ -674,14 +674,23 @@ export class MaffucciModal {
       this.render();
       return;
     }
+    if (action === 'dream-mut') {
+      const sel = new Set(this.view.dreamMuts || []);
+      if (sel.has(data.id)) sel.delete(data.id);
+      else sel.add(data.id);
+      this.view.dreamMuts = [...sel];
+      this.render();
+      return;
+    }
     if (action === 'dream-buy') {
       this.gameState.buyDejaVu(data.id);
       this.render();
       return;
     }
     if (action === 'dream-awaken') {
+      const muts = [...(this.view.dreamMuts || [])];
       this.close();
-      this.callbacks.onAwaken?.();
+      this.callbacks.onAwaken?.(muts);
       return;
     }
     if (action === 'open-moon' || action === 'dev-moon-week' || action === 'moon-part' || action === 'dev-moon-part' || action === 'moon-interview' || action === 'moon-crew' || action === 'moon-train' || action === 'dev-moon-train' || action === 'moon-trip' || action === 'dev-moon-launch') {

@@ -61,6 +61,23 @@ Circa 8 vantaggi permanenti a livelli, pagati in Ricordi, che accorciano il giro
 
 ### 🌀 Sogni strani (v6.11.0)
 
+Fatto così: si scelgono nel riepilogo del Risveglio e valgono per tutto il sogno dopo; i Ricordi di quel sogno sono × (1 + somma dei pesi).
+
+| Sogno strano | Peso | Effetto |
+|---|---|---|
+| 👨 Il Babbo sempre in casa | +25% | Babbo tre volte più spesso, non si arrende dal Prestigio 4 |
+| 🧾 Bollette pazze | +20% | bollette della corrente e bollo della Jeep doppi |
+| 💸 Il Negozio caro | +15% | Power-Up ×1,5 |
+| 🕵️ Sospetto a mille | +20% | aumenti del Sospetto del Capo ×1,5 |
+| 🐙 Polpo nervoso | +15% | PolpoCoin si muove ×1,5 |
+| ✊ Dudu permalosi | +20% | fatica del Morale +1 al giorno (dal XVI) |
+| 📖 Sogno lungo | +25% | giorni minimi dei capitoli +25% |
+| 🏖️ Vacanze care | +15% | vacanze e gite ×2 |
+
+Tutti insieme: Ricordi ×2,55. Missioni: nessun vicolo cieco nuovo (il Sospetto al massimo si abbassa col turno in serra; le altre regole rendono solo le cose più care o più lente). «La Friggitora in ferie», «Solo Liberty» e «Sonno pesante» sono rimasti fuori: la Sala VIP chiede la Jeep e la nanna anticipata rischia di tagliare le serate (Juve, quiz del Giovedì).
+
+Idea di partenza:
+
 Modificatori scelti al Risveglio, per tutto il giro, che moltiplicano i Ricordi del giro dopo: la Friggitora in ferie, il Babbo sempre in casa, solo Liberty, bollette pazze, sonno pesante, Sospetto a mille, Polpo nervoso, Dudu permalosi. Mai sulle quote dei minigiochi; ognuno controllato sulle missioni.
 
 ### 🧠 Il mondo si ricorda (v6.12.0)
@@ -78,6 +95,6 @@ Al terzo risveglio il Berò capisce di sognare: capitolo segreto con tre scelte 
 | 0 | con la 1 | questo documento | ✔️ v6.9.0 |
 | 1 | v6.9.0 | Il Risveglio: lettino, riepilogo e conferma, copia, reset, scena, titolo, Ricordi, Sala dei Sogni, app 💭 Sogni | ✔️ v6.9.0 |
 | 2 | v6.10.0 | Ricordi e déjà‑vu | ✔️ v6.10.0 |
-| 3 | v6.11.0 | Sogni strani | |
+| 3 | v6.11.0 | Sogni strani | ✔️ v6.11.0 |
 | 4 | v6.12.0 | Il mondo si ricorda | |
 | 5 | v6.13.0 | Il Sogno Lucido, classifica, obiettivi | |

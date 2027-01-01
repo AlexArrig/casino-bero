@@ -1,6 +1,7 @@
 // 🌅 Il Risveglio (v6.9.0): viste `dream` del MaffucciModal. step 'hall' = Sala dei Sogni, 'awaken' = riepilogo,
 // 'confirm' = ultima conferma. Il reset lo fa main.js (dissolvenza, poi gameState.triggerAwakening()).
 import { formatNum } from '../game/utils/MoneyFormat.js';
+import { DREAM_MUTATORS, dreamMutatorById, dreamMutatorMult } from '../game/DreamCatalog.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -8,6 +9,16 @@ function playText(sec) {
   const h = Math.floor(sec / 3600);
   const m = Math.round((sec % 3600) / 60);
   return h ? `${formatNum(h)} h ${m} min` : `${m} min`;
+}
+
+const multText = (m) => `×${String(Math.round(m * 100) / 100).replace('.', ',')}`;
+const mutIcons = (ids) => ids.map((id) => dreamMutatorById(id)?.icon || '').join('');
+
+/** Riga coi Sogni strani del sogno in corso (v6.11.0). */
+function currentMutsHtml(gs) {
+  const m = gs.getDreamMutators?.();
+  if (!m?.ids.length) return '';
+  return `<div class="morning-subcard">🌀 <strong>Sogni strani di questo sogno</strong> · Ricordi ${multText(m.mult)}<br><small>${m.list.map((x) => `${x.icon} ${esc(x.name)}`).join(' · ')}</small></div>`;
 }
 
 const tabsHtml = (step) => `<div class="stake-row" style="margin-bottom:8px">
@@ -37,6 +48,7 @@ function dejaHtml(gs) {
   return `${tabsHtml('deja')}
     <div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}${st.spent ? ` <small>(spesi ${formatNum(st.spent)})</small>` : ''}<br>
       <small>Il Berò si ricorda delle cose del sogno. I déjà‑vu restano per sempre e accorciano la strada; le quote dei giochi non cambiano.${early ? ' Nella prima settimana di un sogno quelli d’inizio giro valgono subito.' : ''}</small></div>
+    ${currentMutsHtml(gs)}
     ${rows}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
 }
@@ -49,7 +61,7 @@ function hallHtml(gs) {
           (h) => `<div class="morning-subcard" style="display:flex;gap:10px;align-items:center">
             <span style="font-size:1.6em">🔮</span>
             <div style="flex:1"><strong>${formatNum(h.n)}° sogno</strong>${h.at ? ` · <small>${esc(h.at.split('-').reverse().join('/'))}</small>` : ''}<br>
-            <small>${formatNum(h.days)} giorni · ${playText(h.play)} di gioco · arrivato al grado 🔱 ${formatNum(h.asc)} · +${formatNum(h.mem)} 💭</small></div>
+            <small>${formatNum(h.days)} giorni · ${playText(h.play)} di gioco · arrivato al grado 🔱 ${formatNum(h.asc)} · +${formatNum(h.mem)} 💭${h.mut?.length ? ` · 🌀 ${mutIcons(h.mut)}` : ''}</small></div>
           </div>`,
         )
         .join('')
@@ -57,11 +69,21 @@ function hallHtml(gs) {
   return `${tabsHtml('hall')}<div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}<br>
       <small>Si guadagnano a ogni Risveglio e si spendono nei déjà‑vu.</small></div>
     <div class="morning-subcard">🛏️ <strong>Questo sogno</strong>: ${formatNum(st.runDays)} giorni finora</div>
+    ${currentMutsHtml(gs)}
     ${rows}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
 }
 
-function awakenHtml(gs) {
+function mutPickHtml(sel) {
+  const rows = DREAM_MUTATORS.map((m) => {
+    const on = sel.includes(m.id);
+    return `<button type="button" class="stake-btn ${on ? 'active' : ''}" data-action="dream-mut" data-id="${m.id}" style="width:100%;text-align:left;margin:3px 0">${on ? '☑️' : '⬜'} ${m.icon} <strong>${esc(m.name)}</strong> <small>+${Math.round(m.weight * 100)}% 💭</small><br><small>${esc(m.text)}</small></button>`;
+  }).join('');
+  return `<div class="morning-subcard">🌀 <strong>Sogni strani del prossimo sogno</strong> · Ricordi ${multText(dreamMutatorMult(sel))}<br>
+      <small>Facoltativi: cambiano le regole per tutto il sogno dopo (mai le quote dei giochi) e alzano i Ricordi che porterai al Risveglio dopo.</small>${rows}</div>`;
+}
+
+function awakenHtml(gs, sel = []) {
   const p = gs.getAwakeningPreview();
   const list = (items) => items.map((t) => `<li>${esc(t)}</li>`).join('');
   return `<div class="morning-subcard" style="border:1px solid #fbbf24">🌅 <strong>Il Risveglio</strong><br>
@@ -70,21 +92,23 @@ function awakenHtml(gs) {
       <small>Finisce nella Sala dei Sogni in Camera. Ricordi che guadagni: <strong>+${formatNum(p.memories)} 💭</strong> (ne hai ${formatNum(p.totalMemories)}).</small></div>
     <div class="morning-subcard">✅ <strong>Resta</strong><ul style="margin:4px 0 0 18px;padding:0">${list(p.keeps)}</ul></div>
     <div class="morning-subcard">🔄 <strong>Si azzera</strong><ul style="margin:4px 0 0 18px;padding:0">${list(p.loses)}</ul></div>
+    ${p.can.ok ? mutPickHtml(sel) : ''}
     ${p.can.ok ? '<button type="button" class="stake-btn active" data-action="dream-step" data-id="confirm" style="width:100%">🌅 Voglio svegliarmi</button>' : `<div class="maffucci-line">${esc(p.can.why)}</div>`}
     <button type="button" class="btn-secondary" data-action="close">Resto nel sogno</button>`;
 }
 
-function confirmHtml(gs) {
+function confirmHtml(gs, sel = []) {
   const p = gs.getAwakeningPreview();
+  const mutLine = sel.length ? `<br><small>🌀 Sogni strani: ${sel.map((id) => dreamMutatorById(id)?.name).join(', ')} (Ricordi ${multText(dreamMutatorMult(sel))}).</small>` : '';
   return `<div class="morning-subcard" style="border:1px solid #ef4444">⚠️ <strong>Sicuro?</strong><br>
-      <small>Si riparte dal giorno 1 con 150 €: gradi, Maffucci, Impero, S.p.A. e Luna si azzerano. Restano i Ricordi, la Sala dei Sogni, obiettivi, titoli e Armadio. Non si torna indietro dal gioco.</small></div>
+      <small>Si riparte dal giorno 1 con 150 €: gradi, Maffucci, Impero, S.p.A. e Luna si azzerano. Restano i Ricordi, la Sala dei Sogni, obiettivi, titoli e Armadio. Non si torna indietro dal gioco.</small>${mutLine}</div>
     <button type="button" class="stake-btn active" data-action="dream-awaken" style="width:100%">🌅 Sì, mi sveglio (${formatNum(p.next)}° risveglio)</button>
     <button type="button" class="btn-secondary" data-action="dream-step" data-id="awaken">↩️ Ci ripenso</button>`;
 }
 
-export function dreamViewHtml(gs, step = 'hall') {
-  if (step === 'awaken') return awakenHtml(gs);
-  if (step === 'confirm') return confirmHtml(gs);
+export function dreamViewHtml(gs, step = 'hall', sel = []) {
+  if (step === 'awaken') return awakenHtml(gs, sel);
+  if (step === 'confirm') return confirmHtml(gs, sel);
   if (step === 'deja') return dejaHtml(gs);
   return hallHtml(gs);
 }

@@ -64,3 +64,20 @@ export const DEJA_VU = [
     text: (v) => `L’arco del Maffucci apre al grado ${['', 'I', 'II', 'III'][v]} invece del V` },
 ];
 export const dejaVuById = (id) => DEJA_VU.find((d) => d.id === id) || null;
+
+/**
+ * 🌀 Sogni strani (v6.11.0): si scelgono al Risveglio e valgono per tutto il sogno dopo. Cambiano le regole fuori dai
+ * minigiochi (mai le quote) e alzano i Ricordi di quel sogno: × (1 + somma dei `weight`). id mai riusati.
+ */
+export const DREAM_MUTATORS = [
+  { id: 'babbo', icon: '👨', name: 'Il Babbo sempre in casa', text: 'Il Babbo passa tre volte più spesso e non si arrende mai, neanche dal Prestigio 4', weight: 0.25, freqMult: 3 },
+  { id: 'bollette', icon: '🧾', name: 'Bollette pazze', text: 'Bollette della corrente e bollo della Jeep doppi', weight: 0.2, billMult: 2 },
+  { id: 'negozio', icon: '💸', name: 'Il Negozio caro', text: 'I Power-Up del Negozio costano una volta e mezza', weight: 0.15, priceMult: 1.5 },
+  { id: 'sospetto', icon: '🕵️', name: 'Sospetto a mille', text: 'Il Sospetto del Capo sale una volta e mezza', weight: 0.2, suspicionMult: 1.5 },
+  { id: 'polpo', icon: '🐙', name: 'Polpo nervoso', text: 'Il PolpoCoin si muove una volta e mezza', weight: 0.15, swingMult: 1.5 },
+  { id: 'dudu', icon: '✊', name: 'Dudu permalosi', text: 'Dal grado XVI il Morale dei Dudu cala di più ogni giorno', weight: 0.2, fatigueExtra: 1 },
+  { id: 'lungo', icon: '📖', name: 'Sogno lungo', text: 'Giorni minimi dei capitoli +25%', weight: 0.25, storyDaysMult: 1.25 },
+  { id: 'vacanze', icon: '🏖️', name: 'Vacanze care', text: 'Vacanze e gite costano il doppio', weight: 0.15, vacationMult: 2 },
+];
+export const dreamMutatorById = (id) => DREAM_MUTATORS.find((m) => m.id === id) || null;
+export const dreamMutatorMult = (ids = []) => 1 + ids.reduce((s, id) => s + (dreamMutatorById(id)?.weight || 0), 0);

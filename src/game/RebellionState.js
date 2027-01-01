@@ -97,7 +97,7 @@ export const rebellionMethods = {
   },
 
   _rebFatigue() {
-    const extra = (this._epochRule?.('sindacato')?.fatigueExtra || 0) + (this._epochRule?.('concorrenza')?.fatigueExtra || 0);
+    const extra = (this._epochRule?.('sindacato')?.fatigueExtra || 0) + (this._epochRule?.('concorrenza')?.fatigueExtra || 0) + (this._dreamRule?.('dudu')?.fatigueExtra || 0);
     return DUDU_MORALE.fatigue + extra - DUDU_MORALE.actions.raise.perDay * this._reb().raise;
   },
 

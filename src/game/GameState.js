@@ -948,7 +948,8 @@ export class GameState {
   getStoryDaysMultiplier() {
     const keys = this.hasPatronPurchase('versilia_crown') ? 0.6 : this.hasPatronPurchase('versilia_keys') ? 0.7 : 1;
     // 💭 déjà‑vu Storia già vista (v6.10.0)
-    return keys * Math.max(0.4, 1 + (this.getLegendBonus('storyDays') - (this.getDejaValue?.('storia') || 0)) / 100);
+    const longDream = this._dreamRule?.('lungo')?.storyDaysMult || 1; // 🌀 Sogno lungo (v6.11.0)
+    return keys * longDream * Math.max(0.4, 1 + (this.getLegendBonus('storyDays') - (this.getDejaValue?.('storia') || 0)) / 100);
   }
 
   getStoryStat(key) {
@@ -1808,7 +1809,7 @@ export class GameState {
   }
 
   getPowerUpPrice(basePrice) {
-    const raw = Math.round(this.getScaledPrice(basePrice || 0) * (this._epochRule('franchising')?.powerUpMult || 1)); // Epoca del Franchising (v5.120.0)
+    const raw = Math.round(this.getScaledPrice(basePrice || 0) * (this._epochRule('franchising')?.powerUpMult || 1) * (this._dreamRule?.('negozio')?.priceMult || 1)); // Epoca del Franchising (v5.120.0), 🌀 Negozio caro (v6.11.0)
     const disc = Boolean(this.todayFlags?.friendFx?.walterDiscount || this.isFriendInHouse?.('walter'));
     return disc ? Math.round(raw * 0.8) : raw;
   }
@@ -2675,7 +2676,7 @@ export class GameState {
   /** Vacanze e gite: prezzo scalato, la metà in più nell'Epoca del Mare. */
   getVacationPrice(base) {
     const fleet = this.hasPatronPurchase('viareggio_fleet') ? 0.5 : 1; // Flotta di Viareggio (v5.97.0)
-    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1) * (this._epochRule('versilia')?.vacationPriceMult || 1) * fleet);
+    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1) * (this._epochRule('versilia')?.vacationPriceMult || 1) * fleet * (this._dreamRule?.('vacanze')?.vacationMult || 1)); // 🌀 Vacanze care (v6.11.0)
   }
 
   getAscensionLabel() {
@@ -3487,6 +3488,8 @@ export class GameState {
       const calmPct = Math.min(50, Math.max(0, this.getLegendBonus('bossCalm') || 0));
       const totalRed = Math.min(75, serraPct + calmPct);
       if (totalRed > 0) delta = Math.max(1, Math.round(delta * (1 - totalRed / 100)));
+      const mad = this._dreamRule?.('sospetto'); // 🌀 Sospetto a mille (v6.11.0)
+      if (mad) delta = Math.round(delta * mad.suspicionMult);
     }
     const before = this.bossSuspicion ?? BOSS_SUSPICION.start;
     this.bossSuspicion = Math.max(0, Math.min(BOSS_SUSPICION.max, before + delta));
@@ -7589,13 +7592,13 @@ export class GameState {
       this.roomUpgrades.length +
       this.endgameUpgrades.filter((id) => getEndgameUpgradeById(id)?.room3d).length;
     const acExtra = this.isAcHeaterActive() ? AC_HEATER_POWERUP.weeklyBillExtra : 0;
-    const base = 120 + pcRoomCount * 90 + acExtra;
+    const base = (120 + pcRoomCount * 90 + acExtra) * (this._dreamRule?.('bollette')?.billMult || 1); // 🌀 Bollette pazze (v6.11.0)
     return this.hasActivePact('wild_market') ? base * 2 : base;
   }
 
   getWeeklyJeepBill() {
     if (!this.jeep.owned || this.hasPatronTalent('tax_exempt')) return 0;
-    const base = 450 + this.jeep.tuningParts.length * 60;
+    const base = (450 + this.jeep.tuningParts.length * 60) * (this._dreamRule?.('bollette')?.billMult || 1);
     return this.hasActivePact('wild_market') ? base * 2 : base;
   }
 
@@ -8163,6 +8166,8 @@ export class GameState {
 
     const polpoEpoch = this._epochRule('polpo'); // Epoca del Polpo (v5.96.0): il mercato si muove di più
     if (polpoEpoch) pctChange *= polpoEpoch.polpoSwingMult;
+    const polpoDream = this._dreamRule?.('polpo'); // 🌀 Polpo nervoso (v6.11.0)
+    if (polpoDream) pctChange *= polpoDream.swingMult;
 
     if (prev > 420 && pctChange > 0) {
       pctChange = Math.max(0.11, pctChange * 0.55);
@@ -9407,7 +9412,7 @@ export class GameState {
   triggerDadVisit() {
     // A Prestigio 4 il Babbo si arrende (tranne col Patto Babbo Furia), ma torna finché la
     // missione "Sfuggi al Babbo o all'INPS" è da fare: altrimenti servirebbe per forza la malattia.
-    if (this.hasPrestige(4) && !this.hasActivePact('dad_fury') && !this.questNeeds('dad')) return false;
+    if (this.hasPrestige(4) && !this.hasActivePact('dad_fury') && !this.questNeeds('dad') && !this._dreamRule?.('babbo')) return false;
     if (this.dadAlert.active || this.inpsAlert.active || this.todayFlags.dadTriggeredToday) {
       return false;
     }
