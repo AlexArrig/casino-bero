@@ -552,6 +552,9 @@ export const CAPO_NEXT_SEASON_TEXT = '👑 Hai chiuso il Mandato: il prossimo si
  * Gerarchia della serra (v5.101.0): Berò < Capo Operaio < Capo della Serra < Il Maffucci.
  * A fine arco del Maffucci si è Capo Operaio; ogni Mandato chiuso è un gradino, fino a Il Maffucci (il padrone).
  */
+/** v5.117.0: Influenza 👔 = risorsa dell'Impero del Maffucci (docs/impero-del-maffucci.md), data dalle Stagioni chiuse da Il Maffucci. */
+export const EMPIRE_INFLUENCE = { season: 1, gold: 3 };
+
 export const CAPO_RANKS = [
   { rank: 1, id: 'operaio', icon: '👷', name: 'Capo Operaio', label: 'CAPO OPERAIO' },
   { rank: 2, id: 'serra', icon: '🌿', name: 'Capo della Serra', label: 'CAPO DELLA SERRA' },

@@ -435,6 +435,7 @@ export class MaffucciModal {
       `${st.rank?.icon || '👷'} ${esc(st.rank?.name || 'Capo Operaio')} · Mandato ${toRoman(st.mandate)}`,
       '🌿 Serra del Maffucci',
       `${chapterBox}
+       ${st.influence || st.rank?.rank >= 3 ? `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(st.influence || 0)}</strong> · ogni Stagione chiusa da Il Maffucci ne dà ancora. Si spenderà nell’Impero del Maffucci, in arrivo.</div>` : ''}
        ${planBox}
        ${st.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
        ${st.canTravel ? `<button type="button" class="${st.windowNow || st.recallRisk?.fixable ? 'btn-primary' : 'btn-secondary'}" data-action="capo-travel">🚙 Vai al Maffucci</button>` : ''}

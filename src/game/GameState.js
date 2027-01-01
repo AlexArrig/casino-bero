@@ -127,6 +127,7 @@ import {
   getPrestigeTierByStars,
   NPC_PROFILES,
   RECIPE_MILESTONES,
+  MAX_PRESTIGE,
 } from './ExpansionCatalog.js';
 import { getMorningActivityById, morningActivitiesFor, MORNING_MINUTES } from './MorningCatalog.js';
 import { schedinaRoundFor, schedinaRound, serieAStandings, SCHEDINA_RULES } from './SchedinaEngine.js';
@@ -167,6 +168,7 @@ import {
   getMaffucciChapter,
 } from './MaffucciCatalog.js';
 import {
+  EMPIRE_INFLUENCE,
   CAPO_SEASONS,
   CAPO_TASKS,
   CAPO_RETIREMENTS,
@@ -1079,6 +1081,8 @@ export class GameState {
     this.progressionVersion = Number(saved?.progressionVersion) || 0;
     if (saved && this.progressionVersion < PROGRESSION_VERSION) this._migrateToFiveActs();
     this.progressionVersion = PROGRESSION_VERSION;
+    // v5.117.0: oltre il Prestigio 5 non si va (un bug lasciava rifare il Prestigio dopo l'Atto 5 invece di ascendere)
+    if (this.prestigeStars > MAX_PRESTIGE) this.prestigeStars = MAX_PRESTIGE;
     this.patronPoints = Math.max(0, Math.round(Number(saved?.patronPoints) || 0));
     this.patronTalents = Array.isArray(saved?.patronTalents) ? [...new Set(saved.patronTalents)] : [];
     this.patronBlessings = Math.max(0, Math.round(Number(saved?.patronBlessings) || 0));
@@ -1321,12 +1325,14 @@ export class GameState {
       this._ensureFamilyFuel();
     this._ensureJuveFriendly();
     this._ensureCapoStarted();
+    this._ensureInfluenceRetro();
     } else if (typeof setTimeout === 'function') {
       setTimeout(() => {
         this._ensureQuestBill();
         this._ensureFamilyFuel();
     this._ensureJuveFriendly();
     this._ensureCapoStarted();
+        this._ensureInfluenceRetro();
         this._ensureSurpriseParty();
       }, 2500);
     }
@@ -4136,6 +4142,8 @@ export class GameState {
         courtVisits: int(today.courtVisits),
       },
       courtOpen: Boolean(src.courtOpen),
+      influence: int(src.influence), // v5.117.0: 👔 Influenza per l'Impero del Maffucci
+      influenceRetro: Boolean(src.influenceRetro),
       privileges: (() => {
         const out = {};
         const o = src.privileges && typeof src.privileges === 'object' ? src.privileges : {};
@@ -4821,6 +4829,7 @@ export class GameState {
       rares: this.getCapoRareDudus(),
       king: this.isCapoKing(),
       rank: this.getCapoRank(),
+      influence: this.capo?.influence || 0,
     };
   }
 
@@ -4869,7 +4878,30 @@ export class GameState {
     const pts = finale ? SERRA_TRIAL.goldPoints : SERRA_TRIAL.seasonPoints;
     this.patronPoints = (this.patronPoints || 0) + pts;
     this._logProgress('season', { s: season?.id || 0, mand: this.capo?.mandate || 1 });
-    this.notify(`🌿 Stagione chiusa: +${pts} 🪙 Punti Patron${(this.ascensionLevel || 0) >= SERRA_TRIAL.minAscension ? ' · Prova della Serra completata' : ''}!`, 'win');
+    // v5.117.0: da Il Maffucci ogni Stagione dà 👔 Influenza (chiamata prima della promozione: la Stagione che ti fa Il Maffucci non conta).
+    const inf = this.isCapoKing() ? (finale ? EMPIRE_INFLUENCE.gold : EMPIRE_INFLUENCE.season) : 0;
+    if (inf) this.capo.influence = (this.capo.influence || 0) + inf;
+    this.notify(`🌿 Stagione chiusa: +${pts} 🪙 Punti Patron${inf ? ` e +${inf} 👔 Influenza` : ''}${(this.ascensionLevel || 0) >= SERRA_TRIAL.minAscension ? ' · Prova della Serra completata' : ''}!`, 'win');
+  }
+
+  /**
+   * v5.117.0: Influenza delle Stagioni chiuse da Il Maffucci prima che esistesse (una volta, dal registro della progressione:
+   * le Stagioni dopo l'ultima promozione a Il Maffucci, quella d'Oro vale di più).
+   */
+  _ensureInfluenceRetro() {
+    const c = this.capo;
+    if (!c || c.influenceRetro || !this.isCapoActive()) return;
+    c.influenceRetro = true;
+    if (!this.isCapoKing()) return;
+    const log = Array.isArray(this.progressLog) ? this.progressLog : [];
+    let from = -1;
+    log.forEach((e, i) => { if (e?.k === 'capoRank' && Number(e.r) >= 3) from = i; });
+    if (from < 0) return;
+    let gain = 0;
+    for (const e of log.slice(from + 1)) if (e?.k === 'season') gain += Number(e.s) === CAPO_SEASONS.length ? EMPIRE_INFLUENCE.gold : EMPIRE_INFLUENCE.season;
+    if (!gain) return;
+    c.influence = (c.influence || 0) + gain;
+    this.notify(`👔 Le Stagioni chiuse da Il Maffucci valgono Influenza: +${gain} 👔. Si spenderà nell’Impero del Maffucci.`, 'win');
   }
 
   _openNextCapoMandate() {
@@ -5811,7 +5843,8 @@ export class GameState {
   }
 
   canPrestige() {
-    return this.claimedChapters.includes('cap5');
+    // v5.117.0: al Prestigio 5 l'Atto chiuso porta all'Ascensione, non a un sesto Prestigio
+    return (this.prestigeStars || 0) < MAX_PRESTIGE && this.claimedChapters.includes('cap5');
   }
 
   /** Premi pronti da riscattare: capitoli, traguardi del Ricettario e sfide settimanali. */

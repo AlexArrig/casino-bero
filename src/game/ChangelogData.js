@@ -1,9 +1,18 @@
-export const APP_VERSION = '5.116.2';
+export const APP_VERSION = '5.117.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.116.2',
+    version: '5.117.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '👔 Arriva l’Influenza: si prepara l’Impero del Maffucci',
+    changes: [
+      '👔 Nuova risorsa: l’Influenza. Da quando sei Il Maffucci ogni Stagione della Serra chiusa ne dà 1, la Stagione d’Oro 3. Chi è già Il Maffucci riceve subito quella delle Stagioni chiuse finora. Si vede nell’app Serra e si spenderà nell’Impero del Maffucci, i gradi dall’XI al XV che arrivano nelle prossime versioni.',
+      '⭐ Corretto: al Prestigio 5, chiuso l’ultimo capitolo, il gioco lasciava fare un sesto Prestigio invece di portare all’Ascensione. Ora si va sempre all’Ascensione, e chi era oltre il 5 torna al 5.',
+    ],
+  },
+  {
+    version: '5.116.2',
     date: '31 Dicembre 2026',
     title: '🛠️ Via gli scatti lunghi della 5.116.1',
     changes: [
