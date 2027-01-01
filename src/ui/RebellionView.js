@@ -40,6 +40,10 @@ export function rebellionBoxHtml(gs) {
       <small>${r.happy ? `😊 Contenti: +${r.happyPct}% di piante. ` : ''}${r.fatigue > 0 ? 'Ogni giorno si stancano un po’.' : 'Con l’Aumento non si stancano più.'}${r.raise ? ` 💶 Aumento Lv.${r.raise}: utili della settimana un po’ più bassi.` : ''}</small>
     </div>
     ${strike}
+    ${r.giant?.offer ? `<div class="morning-subcard capo-recall">💼 <strong>L’offerta di ${esc(r.giant.name)}:</strong> ${formatNum(r.giant.offer.amount)} € per il Maffucci, i Dudu compresi.<br><small>Dudu Uno guarda il Berò. Nessuno dice niente.</small>
+        <button type="button" class="stake-btn active" data-action="reb-refuse" style="width:100%;margin-top:6px">✋ Il Maffucci non è in vendita</button></div>` : ''}
+    ${r.giant?.leaflet ? `<div class="morning-subcard reb-leaflet">📄 <strong>Volantino di ${esc(r.giant.name)}:</strong> “${esc(r.giant.leaflet.text)}”
+        <button type="button" class="stake-btn active" data-action="reb-leaflet" style="width:100%;margin-top:6px">🗣️ Spiega ai Dudu cosa c’è dietro</button></div>` : ''}
     ${
       r.demand
         ? `<div class="morning-subcard reb-demand">📝 <strong>Richiesta di ${esc(r.leader)}:</strong> ${r.demand.icon} ${esc(r.demand.name)}<br><small>${esc(r.demand.text)}</small>

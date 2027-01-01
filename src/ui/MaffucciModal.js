@@ -647,10 +647,10 @@ export class MaffucciModal {
       if (r.ok) this.close();
       return;
     }
-    if (action === 'reb-action' || action === 'reb-strike' || action === 'reb-demand' || action === 'dev-dudu-strike') {
+    if (action === 'reb-action' || action === 'reb-strike' || action === 'reb-demand' || action === 'reb-leaflet' || action === 'reb-refuse' || action === 'dev-dudu-strike') {
       // ✊ Ribellione dei Dudu (v5.123.0)
       const gs = this.gameState;
-      const r = action === 'reb-action' ? gs.doDuduMoraleAction(data.id) : action === 'reb-strike' ? gs.resolveDuduStrike(data.id, { byPhone: data.phone === '1' }) : action === 'reb-demand' ? gs.answerDuduDemand(data.id === 'yes') : gs.devDuduStrike();
+      const r = action === 'reb-action' ? gs.doDuduMoraleAction(data.id) : action === 'reb-strike' ? gs.resolveDuduStrike(data.id, { byPhone: data.phone === '1' }) : action === 'reb-demand' ? gs.answerDuduDemand(data.id === 'yes') : action === 'reb-leaflet' ? gs.answerGiantLeaflet() : action === 'reb-refuse' ? gs.refuseGiantOffer() : gs.devDuduStrike();
       if (r?.message && !r.ok) gs.notify(r.message, 'error');
       this.callbacks.onCapoChanged?.();
       if (action === 'reb-strike' && r?.ok && this.view.type === 'picket') this.close();

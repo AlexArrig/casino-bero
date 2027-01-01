@@ -4,7 +4,7 @@
 // (salvato, tenuto tra Prestigio e Ascensione). I limiti di un giorno stanno in todayFlags (rebPizza, rebPause),
 // quelli di una settimana usano capo.weekIndex, che continua anche dopo un Prestigio.
 import { formatNum } from './utils/MoneyFormat.js';
-import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
+import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, GIANT, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -27,6 +27,11 @@ export function sanitizeRebellion(raw) {
     demand: src.demand && typeof src.demand === 'object' && DUDU_DEMAND.list.some((d) => d.id === src.demand.id) ? { id: src.demand.id, day: int(src.demand.day) } : null,
     demandDay: int(src.demandDay),
     lastDemand: typeof src.lastDemand === 'string' ? src.lastDemand.slice(0, 16) : '',
+    // 🏢 Serre Globali (v5.125.0): volantino e offerta in attesa
+    leaflet: src.leaflet && typeof src.leaflet === 'object' ? { i: int(src.leaflet.i) % GIANT.leaflets.length, day: int(src.leaflet.day) } : null,
+    offer: src.offer && typeof src.offer === 'object' ? { day: int(src.offer.day) } : null,
+    offersRefused: int(src.offersRefused),
+    leafletDay: int(src.leafletDay),
   };
 }
 
@@ -56,7 +61,8 @@ export const rebellionMethods = {
   /** Piante in più con i Dudu contenti (in getCapoDuduProduction, solo con `levels`: fuori dalla quota). */
   _rebProdMult() {
     if (!this.isRebellionOpen()) return 1;
-    return this._reb().morale >= DUDU_MORALE.happyAt ? 1 + DUDU_MORALE.happyProd : 1;
+    const rival = this._epochRule?.('concorrenza')?.duduProdMult || 1; // 🏢 Epoca della Concorrenza (v5.125.0)
+    return (this._reb().morale >= DUDU_MORALE.happyAt ? 1 + DUDU_MORALE.happyProd : 1) * rival;
   },
 
   /** Produzione dei Dudu di oggi (in _capoDayDelta): 0 in sciopero, metà con la pausa. */
@@ -84,12 +90,14 @@ export const rebellionMethods = {
   _rebWeekReset() {
     const r = this._reb();
     if (this.isRebellionOpen() && r.morale >= DUDU_MORALE.happyAt) this.trackEmpire?.('happyWeek'); // 😊 settimana serena (v5.124.0)
+    if (this.isRebellionOpen() && r.morale >= 60) this.trackEmpire?.('steadyWeek'); // 🧱 settimana salda (v5.125.0)
     r.strikeWeek = this._weekIdx();
     r.strikeDays = 0;
   },
 
   _rebFatigue() {
-    return DUDU_MORALE.fatigue + (this._epochRule?.('sindacato')?.fatigueExtra || 0) - DUDU_MORALE.actions.raise.perDay * this._reb().raise;
+    const extra = (this._epochRule?.('sindacato')?.fatigueExtra || 0) + (this._epochRule?.('concorrenza')?.fatigueExtra || 0);
+    return DUDU_MORALE.fatigue + extra - DUDU_MORALE.actions.raise.perDay * this._reb().raise;
   },
 
   /** A ogni giorno chiuso (da _capoCloseDay, prima del bilancio della settimana). */
@@ -119,6 +127,7 @@ export const rebellionMethods = {
     const r = this._reb();
     if (r.strike) return;
     this._rollDuduDemand();
+    this._rollGiant();
     const m = r.morale;
     let chance = m <= 0 ? 1 : m < DUDU_MORALE.strikeBelow ? (1 - m / DUDU_MORALE.strikeBelow) * DUDU_MORALE.strikeChanceMax : 0;
     if (this.questNeeds?.('reb_picket', 'reb_strike')) chance = Math.max(chance, DUDU_STRIKE.questChance);
@@ -191,6 +200,74 @@ export const rebellionMethods = {
     return { ok: true };
   },
 
+/** 🏢 Serre Globali: volantini e offerta (dal XVIII). */
+  isGiantHere() {
+    return this.isRebellionOpen() && (this.ascensionLevel || 0) >= GIANT.minAscension;
+  },
+
+  _rollGiant() {
+    if (!this.isGiantHere()) return;
+    const r = this._reb();
+    const day = this.dayNumber || 1;
+    if (!r.leaflet && r.leafletDay !== day && (this.questNeeds?.('reb_leaflet') || Math.random() < GIANT.leafletChance)) {
+      r.leaflet = { i: Math.floor(Math.random() * GIANT.leaflets.length), day };
+      r.leafletDay = day;
+      r.morale = clamp(r.morale - GIANT.leafletLoss);
+      this.notify(`📄 Un volantino di ${GIANT.name} gira tra i Dudu: il Morale scende. Rispondi dall’app 🌿 Serra.`, 'info');
+    }
+    if (!r.offer && this.questNeeds?.('reb_refuse')) {
+      r.offer = { day };
+      this._lifeEvent?.({
+        kind: 'giantOffer',
+        icon: '💼',
+        title: `L’offerta di ${GIANT.name}`,
+        text: `Il direttore di ${GIANT.name} scende dal furgone nero con un assegno: ${formatNum(this.getScaledPrice(GIANT.offer.base))} € per il Maffucci, i Dudu compresi. “Li teniamo tutti, promesso.” Dudu Uno guarda il Berò. La risposta si dà dall’app 🌿 Serra.`,
+      });
+    }
+  },
+
+  _giantStatus() {
+    if (!this.isGiantHere()) return null;
+    const r = this._reb();
+    return {
+      name: GIANT.name,
+      leaflet: r.leaflet ? { text: GIANT.leaflets[r.leaflet.i] || GIANT.leaflets[0] } : null,
+      offer: r.offer ? { amount: this.getScaledPrice(GIANT.offer.base) } : null,
+    };
+  },
+
+  /** Rispondi al volantino: il Berò spiega ai Dudu cosa c'è dietro. */
+  answerGiantLeaflet() {
+    const r = this._reb();
+    if (!this.isGiantHere() || !r.leaflet) return { ok: false, message: 'Nessun volantino da smontare.' };
+    const answer = GIANT.answers[(r.leaflet.i + (this.dayNumber || 0)) % GIANT.answers.length];
+    r.leaflet = null;
+    r.morale = clamp(r.morale + GIANT.leafletAnswerGain);
+    this.trackEmpire?.('leaflet');
+    this._emit('sound', 'win');
+    this.notify(`📄 Il Berò legge il volantino ad alta voce e dice: “${answer}” I Dudu lo strappano.`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** Rifiuta l'offerta di Serre Globali (non si può accettare: il Berò sta con i Dudu). */
+  refuseGiantOffer() {
+    const r = this._reb();
+    if (!this.isGiantHere() || !r.offer) return { ok: false, message: 'Nessuna offerta sul tavolo.' };
+    r.offer = null;
+    r.offersRefused += 1;
+    r.morale = clamp(r.morale + GIANT.offer.refuseGain);
+    this.capo.influence = (this.capo.influence || 0) + GIANT.offer.refuseInfluence;
+    this.trackEmpire?.('refuse');
+    this._emit('sound', 'missionPassed');
+    this._emit('confetti');
+    this.notify(`💼 “Il Maffucci non è in vendita.” Il Berò strappa l’assegno di ${GIANT.name} e venti Dudu applaudono · +${GIANT.offer.refuseInfluence} 👔`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
   _startDuduStrike() {
     const r = this._reb();
     const reason = DUDU_STRIKE.reasons[Math.floor(Math.random() * DUDU_STRIKE.reasons.length)];
@@ -222,6 +299,8 @@ export const rebellionMethods = {
     if (!this.isRebellionOpen()) return null;
     const r = this._reb();
     if (!r.demandDay && !r.strike) this._rollDuduDemand(); // la prima richiesta arriva subito
+    // il volantino della missione arriva subito (uno al giorno), l'offerta appena il capitolo la chiede
+    if (this.isGiantHere() && ((!r.leaflet && r.leafletDay !== (this.dayNumber || 1) && this.questNeeds?.('reb_leaflet')) || (!r.offer && this.questNeeds?.('reb_refuse')))) this._rollGiant();
     const A = DUDU_MORALE.actions;
     const w = this._weekIdx();
     const mood = moraleLabel(r.morale);
@@ -250,6 +329,7 @@ export const rebellionMethods = {
       actions,
       strike: strike ? { ...r.strike, picket: opt(false), phone: opt(true) } : null,
       demand: this._demandStatus(),
+      giant: this._giantStatus(),
       leader: duduName(1),
     };
   },

@@ -76,6 +76,31 @@ export const DUDU_DEMAND = {
   ],
 };
 
+/** 🏢 Serre Globali S.p.A. (v5.125.0, dal XVIII): azienda inventata che vuole comprare il Maffucci. */
+export const GIANT = {
+  name: 'Serre Globali S.p.A.',
+  minAscension: 18,
+  /** Volantini: a ogni nuovo giorno con questa probabilità (con la missione sempre), Morale −loss; rispondere lo rende. */
+  leafletChance: 0.2,
+  leafletLoss: 6,
+  leafletAnswerGain: 6,
+  leaflets: [
+    'Cari operai, da noi il caffè è gratis e nessuno vi chiede la quota. Firmate qui.',
+    'Perché lavorare per un Berò che dorme fino a mezzogiorno? Serre Globali vi offre un futuro.',
+    'Premi di produzione, serre con l’aria condizionata e un bonus di benvenuto. Chiamateci.',
+    'Il Maffucci è piccolo. Il mondo è grande. Serre Globali S.p.A.: pensate in grande.',
+    'Chi passa con noi entro Domenica riceve un cappellino. E una stretta di mano dal direttore.',
+  ],
+  /** Il Berò risponde ai Dudu: la verità dietro il volantino. */
+  answers: [
+    'Il caffè è gratis perché la macchinetta la pagano togliendola dalla busta paga.',
+    'Nelle loro serre ci sono i robot: gli operai li tengono sei mesi, poi li mandano a casa.',
+    'Il bonus di benvenuto lo restituisci se te ne vai prima di cinque anni. È scritto piccolo, in fondo.',
+  ],
+  /** L'offerta per il Maffucci: si può solo rifiutare (il Berò sta con i Dudu). */
+  offer: { base: 90000000, refuseGain: 15, refuseInfluence: 2 },
+};
+
 /** Prove della Ribellione: una per grado, stesso motore della Prova dell'Impero. */
 export const REBELLION_TRIALS = [
   {
@@ -190,6 +215,63 @@ export const REBELLION_TRIALS = [
         story: 'Nella Casa dei Dudu, sulle panche, venti Dudu in piedi. Dudu Uno legge il contratto ad alta voce, il Berò firma, e per la prima volta la serra applaude il padrone.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il contratto dei Dudu (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 18,
+    arc: 'rebellion',
+    id: 'gigante',
+    icon: '🏢',
+    name: 'Arriva il gigante',
+    title: 'Scudo della Serra',
+    owned: 'Il patto della serra è firmato',
+    buyVerb: 'Firma',
+    perk: 'il volantino strappato, incorniciato nella Casa dei Dudu',
+    story: 'Una mattina sul cancello del Maffucci c’è un furgone nero lucido: Serre Globali S.p.A. Vogliono comprare tutto, la serra, il nome, i Dudu. Prima provano con i volantini, poi con un assegno. Il Berò deve tenere unita la serra.',
+    price: 7000000,
+    influence: 10,
+    chapters: [
+      {
+        num: 1,
+        icon: '📄',
+        name: 'I volantini',
+        story: 'Sotto ogni vaso c’è un volantino di Serre Globali. I Dudu li leggono in pausa, e qualcuno comincia a pensarci.',
+        rewardEuro: 30000,
+        reqs: [
+          { key: 'reb_leaflet', stat: 'leaflet', n: 2, label: 'Rispondi a {n} volantini di Serre Globali (📱 🌿 Serra)' },
+          { key: 'emp_dudus', kind: 'dudus', n: 20, label: 'Tieni la serra a {n} Dudu' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🧱',
+        name: 'Tenere duro',
+        story: 'Serre Globali aspetta che i Dudu si stanchino. Il Berò deve fare in modo che non succeda.',
+        rewardEuro: 40000,
+        reqs: [
+          { key: 'reb_steadyWeek', stat: 'steadyWeek', n: 2, label: 'Chiudi {n} settimane della Serra con il Morale a 60 o più' },
+          { key: 'emp_season', stat: 'season', n: 1, label: 'Chiudi {n} Stagione da Il Maffucci' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '💼',
+        name: 'L’offerta',
+        story: 'Il direttore di Serre Globali arriva con un assegno da capogiro. Venti Dudu guardano il Berò in silenzio.',
+        rewardEuro: 50000,
+        reqs: [
+          { key: 'reb_refuse', stat: 'refuse', n: 1, label: 'Rifiuta l’offerta di Serre Globali (📱 🌿 Serra)' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Il patto della serra',
+        story: 'Nella Casa dei Dudu il Berò strappa l’assegno davanti a tutti. Dudu Uno attacca al muro il primo volantino, strappato anche lui. Sotto, venti firme e una in più: quella del Berò.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il patto della serra (app 🏛️ Impero)' }],
       },
     ],
   },

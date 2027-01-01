@@ -940,7 +940,9 @@ export class HUD {
       // ✊ Sciopero dei Dudu (v5.123.0): in cima, finché non si tratta
       const reb = gameState.getRebellionStatus?.();
       if (reb?.strike) items.unshift({ action: 'capo', label: `✊ Sciopero dei Dudu: ${gameState.atMaffucci ? `parla con ${reb.leader} al picchetto` : `vai al picchetto o chiama ${reb.leader}`}`, tone: 'win', key: 'X' });
-      else if (reb?.demand) items.push({ action: 'capo', label: `📝 Richiesta dei Dudu: ${reb.demand.name}`, tone: 'gold', key: 'X' });
+      if (reb?.giant?.offer) items.unshift({ action: 'capo', label: `💼 Offerta di ${reb.giant.name}: rispondi ai Dudu`, tone: 'win', key: 'X' });
+      if (reb?.giant?.leaflet) items.push({ action: 'capo', label: '📄 Volantino di Serre Globali tra i Dudu', tone: 'gold', key: 'X' });
+      if (!reb?.strike && reb?.demand) items.push({ action: 'capo', label: `📝 Richiesta dei Dudu: ${reb.demand.name}`, tone: 'gold', key: 'X' });
       if (!reb?.strike && reb && reb.morale < 30) items.push({ action: 'capo', label: `${reb.mood.icon} I Dudu: ${reb.mood.label.toLowerCase()} · alza il Morale`, tone: 'gold', key: 'X' });
       // 🏛️ Impero del Maffucci (v5.118.0): capitolo in corso dell'acquisto del grado
       const emp = gameState.getEmpireStatus?.()?.current;

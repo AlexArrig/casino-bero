@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.124.0';
+export const APP_VERSION = '5.125.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.124.0',
+    version: '5.125.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🏢 La Ribellione dei Dudu: grado XVIII, Arriva il gigante',
+    changes: [
+      '🏢 Grado 🔱 XVIII: comincia L’Epoca della Concorrenza. Con Serre Globali S.p.A. alle porte i Dudu si stancano prima, ma lavorano più forte.',
+      '📄 Nuovi: i volantini di Serre Globali girano tra i Dudu e abbassano il Morale. Dall’app 🌿 Serra il Berò spiega cosa c’è dietro, e i Dudu li strappano.',
+      '💼 L’offerta di Serre Globali: un assegno da capogiro per il Maffucci. C’è una risposta sola.',
+      '✍️ La Prova della Ribellione del gigante: i volantini, tenere duro, l’offerta e il patto della serra (+4 🪙).',
+      '🖼️ Nella Casa dei Dudu arriva il volantino strappato, incorniciato accanto al contratto.',
+    ],
+  },
+  {
+    version: '5.124.0',
     date: '1 Gennaio 2027',
     title: '🤝 La Ribellione dei Dudu: grado XVII, Il contratto',
     changes: [

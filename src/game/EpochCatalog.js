@@ -109,6 +109,14 @@ export const EPOCH_RULES = {
     raiseCutMult: 0.7,
     pizzaPriceMult: 2,
   },
+  concorrenza: {
+    id: 'concorrenza',
+    icon: '🏢',
+    name: 'La Concorrenza',
+    text: 'Con Serre Globali alle porte i Dudu si stancano prima (Morale −2 in più al giorno), ma lavorano più forte: +15% di piante.',
+    fatigueExtra: 2,
+    duduProdMult: 1.15,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
@@ -238,6 +246,16 @@ export const EPOCHS = [
     rules: ['contratto'],
     color: 0xf59e0b,
     rewards: ['📝 Le richieste dei Dudu', '🏷️ Titolo Socio in trattativa', '🖼️ Il contratto incorniciato nella Casa dei Dudu'],
+  },
+  {
+    level: 18,
+    id: 'concorrenza',
+    icon: '🏢',
+    name: 'L’Epoca della Concorrenza',
+    title: 'Scudo della Serra',
+    rules: ['concorrenza'],
+    color: 0x64748b,
+    rewards: ['📄 I volantini di Serre Globali', '🏷️ Titolo Scudo della Serra', '🖼️ Il volantino strappato nella Casa dei Dudu'],
   },
 ];
 

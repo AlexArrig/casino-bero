@@ -29,7 +29,6 @@ Si chiude firmando il contratto: +4 🪙 e il contratto incorniciato nella Casa 
 
 Nessun requisito 🔴.
 
-## Dal grado XVIII (fino alle Fasi 3–5)
+## Dal grado XVIII
 
-- Morale, scioperi e richieste restano, senza Prova nuova: la Prova della Serra torna al posto della Prova dell’Impero.
-- Epoche a giro come prima (indice `(grado − 16) % 5`).
+Vedi `ascensione-18.md`: arriva Serre Globali S.p.A.

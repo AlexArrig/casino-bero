@@ -73,7 +73,7 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 |---|---|---|---|
 | XVI | 1 entra nella Casa dei Dudu · Morale 60 · 2 risolvi uno sciopero al picchetto · 1 Pizza · 3 1 settimana in quota · 2 domande del Consiglio · 4 firma l'accordo | 📣 L'Epoca del Sindacato: +1 👔 a sciopero risolto in persona, Morale −1 al giorno in più | bacheca sindacale nella Casa |
 | XVII | 1 Aumento Lv.2 · 1 richiesta accolta · 2 settimana chiusa col Morale ≥ 70 · Festa · 3 3 richieste in tutto · 2 settimane in quota · Consiglio · 4 firma il contratto | 🤝 L'Epoca del Contratto: Aumenti −30% sugli utili, Pizza ×2 | il contratto incorniciato |
-| XVIII | 1 leggi i volantini (eventi) · Morale ≥ 60 per 2 settimane · 2 20 Dudu · Stagione · 3 rifiuta l'offerta del gigante · Consiglio · 4 firma | 🏢 L'Epoca della Concorrenza: Morale −2 al giorno in più, piante +15% (solo con `levels`) | volantino strappato incorniciato |
+| XVIII | 1 rispondi a 2 volantini · 20 Dudu · 2 2 settimane col Morale ≥ 60 · Stagione · 3 rifiuta l'offerta del gigante · Consiglio · 4 firma il patto | 🏢 L'Epoca della Concorrenza: Morale −2 al giorno in più, piante +15% (solo con `levels`) | volantino strappato incorniciato |
 | XIX | 1 picchetto davanti agli uffici del gigante (×2) · 2 Morale 80 · investi 👔 · 3 settimane in quota · Consiglio · 4 firma | ✊ L'Epoca Tutti Insieme: con Morale ≥ 70 gli scioperi non fermano la produzione | striscione della serra unita |
 | XX | 1 Morale 90 · Aumento Lv.5 · 2 ultimo Consiglio · 20 Dudu · 3 firma la Cooperativa | 🌿 L'Epoca della Cooperativa | **finale** |
 
@@ -96,7 +96,7 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 | 0 | Questo documento | ✔️ |
 | 1 | Morale, azioni, sciopero, picchetto, telefonata a Dudu Uno, Casa dei Dudu base, Prova ed Epoca del XVI | ✔️ v5.123.0 |
 | 2 | XVII · il contratto (richieste, Aumento a livelli) | ✔️ v5.124.0 |
-| 3 | XVIII · il gigante (volantini, offerta da rifiutare) | da fare |
+| 3 | XVIII · il gigante (volantini, offerta da rifiutare) | ✔️ v5.125.0 |
 | 4 | XIX · la serra unita (picchetto davanti agli uffici del gigante) | da fare |
 | 5 | XX · finale della Cooperativa e giro dal XXI | da fare |
 
