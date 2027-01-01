@@ -1,7 +1,7 @@
 // 🌅 Il Risveglio (v6.9.0): viste `dream` del MaffucciModal. step 'hall' = Sala dei Sogni, 'awaken' = riepilogo,
 // 'confirm' = ultima conferma. Il reset lo fa main.js (dissolvenza, poi gameState.triggerAwakening()).
 import { formatNum } from '../game/utils/MoneyFormat.js';
-import { DREAM_MUTATORS, dreamMutatorById, dreamMutatorMult } from '../game/DreamCatalog.js';
+import { DREAM_MUTATORS, dreamMutatorById, dreamMutatorMult, DREAM_LUCID } from '../game/DreamCatalog.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -19,6 +19,30 @@ function currentMutsHtml(gs) {
   const m = gs.getDreamMutators?.();
   if (!m?.ids.length) return '';
   return `<div class="morning-subcard">🌀 <strong>Sogni strani di questo sogno</strong> · Ricordi ${multText(m.mult)}<br><small>${m.list.map((x) => `${x.icon} ${esc(x.name)}`).join(' · ')}</small></div>`;
+}
+
+/** ✨ Sogno Lucido (v6.13.0): invito in cima, scelta, e poi il ricordo della scelta. */
+function lucidCardHtml(gs) {
+  const l = gs.getLucidStatus?.();
+  if (!l) return '';
+  if (l.open) return `<button type="button" class="stake-btn active" data-action="dream-step" data-id="lucid" style="width:100%;margin-bottom:8px">✨ C’è qualcosa di strano in questo sogno…</button>`;
+  if (l.choice) return `<div class="morning-subcard">✨ <strong>Sogno Lucido</strong>: ${l.choice.icon} ${esc(l.choice.label)}</div>`;
+  return '';
+}
+
+function lucidHtml(gs) {
+  const l = gs.getLucidStatus();
+  if (!l.open) return hallHtml(gs);
+  return `<div class="morning-subcard" style="border:1px solid #a78bfa">✨ <strong>Il Sogno Lucido</strong><br><small>${esc(DREAM_LUCID.intro)}</small></div>
+    ${DREAM_LUCID.choices.map((c) => `<button type="button" class="stake-btn" data-action="dream-lucid" data-id="${c.id}" style="width:100%;margin:4px 0">${c.icon} ${esc(c.label)}</button>`).join('')}
+    <small style="opacity:.75">Si sceglie una volta sola. Non cambia il gioco: è come finisce la storia.</small>
+    <button type="button" class="btn-secondary" data-action="dream-step" data-id="deja">↩️ Non ancora</button>`;
+}
+
+export function lucidDoneHtml(choice) {
+  return `<div class="morning-subcard" style="border:1px solid #a78bfa">${choice.icon} <strong>${esc(choice.label)}</strong><br><small>${esc(choice.text)}</small></div>
+    <div class="morning-subcard">✨ Titolo <strong>${esc(DREAM_LUCID.label)}</strong></div>
+    <button type="button" class="btn-secondary" data-action="dream-step" data-id="hall">🔮 Alla Sala dei Sogni</button>`;
 }
 
 const tabsHtml = (step) => `<div class="stake-row" style="margin-bottom:8px">
@@ -45,7 +69,7 @@ function dejaHtml(gs) {
           <div>${btn}</div></div></div>`;
     })
     .join('');
-  return `${tabsHtml('deja')}
+  return `${lucidCardHtml(gs)}${tabsHtml('deja')}
     <div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}${st.spent ? ` <small>(spesi ${formatNum(st.spent)})</small>` : ''}<br>
       <small>Il Berò si ricorda delle cose del sogno. I déjà‑vu restano per sempre e accorciano la strada; le quote dei giochi non cambiano.${early ? ' Nella prima settimana di un sogno quelli d’inizio giro valgono subito.' : ''}</small></div>
     ${currentMutsHtml(gs)}
@@ -66,7 +90,7 @@ function hallHtml(gs) {
         )
         .join('')
     : '<div class="maffucci-line">Ancora nessun sogno finito. Il primo si chiude sulla Luna, dopo l’Ascensione XXX: sul lettino accanto al modulo del Missile Maffucci.</div>';
-  return `${tabsHtml('hall')}<div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}<br>
+  return `${lucidCardHtml(gs)}${tabsHtml('hall')}<div class="morning-subcard">💭 <strong>Ricordi</strong>: ${formatNum(st.memories)}<br>
       <small>Si guadagnano a ogni Risveglio e si spendono nei déjà‑vu.</small></div>
     <div class="morning-subcard">🛏️ <strong>Questo sogno</strong>: ${formatNum(st.runDays)} giorni finora</div>
     ${currentMutsHtml(gs)}
@@ -110,5 +134,6 @@ export function dreamViewHtml(gs, step = 'hall', sel = []) {
   if (step === 'awaken') return awakenHtml(gs, sel);
   if (step === 'confirm') return confirmHtml(gs, sel);
   if (step === 'deja') return dejaHtml(gs);
+  if (step === 'lucid') return lucidHtml(gs);
   return hallHtml(gs);
 }

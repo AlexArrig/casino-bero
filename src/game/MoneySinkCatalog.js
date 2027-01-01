@@ -355,6 +355,7 @@ export function getVipTitleById(id) {
   if (id === 'rich_first') return { id, label: '🥇 L’uomo più ricco del mondo', price: 0 };
   // v6.8.0: finale di Maffucci Lunare
   // v6.9.0: Il Risveglio
+  if (id === 'dream_lucid') return { id, label: '✨ Il Berò Lucido', price: 0 };
   if (id === 'dream_awake') return { id, label: '🌅 Il Berò che si è svegliato', price: 0 };
   if (id === 'moon_bero') return { id, label: '🌕 Il Berò della Luna', price: 0 };
   return VIP_TITLES.find((t) => t.id === id) || CALENDAR_TITLES.find((t) => t.id === id) || null;

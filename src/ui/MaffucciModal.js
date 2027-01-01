@@ -6,7 +6,7 @@ import { toRoman } from '../game/AscensionCatalog.js';
 import { rebellionBoxHtml, picketViewHtml } from './RebellionView.js';
 import { spaViewHtml } from './SpaView.js';
 import { lunarViewHtml } from './LunarView.js';
-import { dreamViewHtml } from './DreamView.js';
+import { dreamViewHtml, lucidDoneHtml } from './DreamView.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
@@ -132,8 +132,12 @@ export class MaffucciModal {
     }
     if (v.type === 'dream') {
       // 🌅 Il Risveglio (v6.9.0): Sala dei Sogni, riepilogo e conferma
-      const step = v.dreamStep || (gs.getDreamStatus().count ? 'deja' : 'hall');
-      const sub = step === 'hall' ? '🔮 Sala dei Sogni' : step === 'deja' ? '💭 Déjà‑vu' : '🌅 Il Risveglio';
+      const step = v.dreamStep || (gs.getLucidStatus?.().open ? 'lucid' : gs.getDreamStatus().count ? 'deja' : 'hall');
+      if (v.lucidChoice) {
+        this._sheet('💭 Sogni del Berò', '✨ Il Sogno Lucido', lucidDoneHtml(v.lucidChoice));
+        return;
+      }
+      const sub = step === 'hall' ? '🔮 Sala dei Sogni' : step === 'deja' ? '💭 Déjà‑vu' : step === 'lucid' ? '✨ Il Sogno Lucido' : '🌅 Il Risveglio';
       this._sheet('💭 Sogni del Berò', sub, dreamViewHtml(gs, step, v.dreamMuts || []));
       return;
     }
@@ -673,6 +677,13 @@ export class MaffucciModal {
     }
     if (action === 'dream-step') {
       this.view.dreamStep = data.id;
+      this.view.lucidChoice = null;
+      this.render();
+      return;
+    }
+    if (action === 'dream-lucid') {
+      const r = this.gameState.chooseLucid(data.id);
+      if (r.ok) this.view.lucidChoice = r.choice;
       this.render();
       return;
     }

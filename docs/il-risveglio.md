@@ -90,6 +90,10 @@ Dal secondo giro cambiano testi e scene chiave (campo `deja` accanto al testo di
 
 ### ✨ Il Sogno Lucido (v6.13.0)
 
+Fatto così: dal terzo risveglio l’app 💭 Sogni si apre sul Sogno Lucido; tre finali (🌙 resto nel sogno, ☀️ mi sveglio davvero, 🚀 porto la Friggitora sulla Luna), una volta sola, titolo ✨ Il Berò Lucido. Classifica 💭 Sogni (risvegli, poi meno giorni fino alla Luna). Obiettivi: Era tutto un sogno, Il Berò Lucido, Sogni molto strani (4+ Sogni strani in un giro), Sogno veloce (meno di 150 giorni). Sala dei Sogni: anello viola per i giri coi Sogni strani, stella d’oro col Sogno Lucido.
+
+Idea di partenza:
+
 Al terzo risveglio il Berò capisce di sognare: capitolo segreto con tre scelte e titolo ✨ Il Berò Lucido. Classifica dei sogni (colonne D1 `dream_count` e `dream_best`), obiettivi, Sala dei Sogni completa.
 
 ## Fasi
@@ -101,4 +105,4 @@ Al terzo risveglio il Berò capisce di sognare: capitolo segreto con tre scelte 
 | 2 | v6.10.0 | Ricordi e déjà‑vu | ✔️ v6.10.0 |
 | 3 | v6.11.0 | Sogni strani | ✔️ v6.11.0 |
 | 4 | v6.12.0 | Il mondo si ricorda | ✔️ v6.12.0 |
-| 5 | v6.13.0 | Il Sogno Lucido, classifica, obiettivi | |
+| 5 | v6.13.0 | Il Sogno Lucido, classifica, obiettivi | ✔️ v6.13.0 |

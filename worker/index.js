@@ -109,6 +109,9 @@ async function ensureEndgameColumns(db) {
     'ALTER TABLE leaderboard ADD COLUMN capo_season INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE leaderboard ADD COLUMN gm_tiers INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE weekly_seed_scores ADD COLUMN challenge_done INTEGER NOT NULL DEFAULT 0',
+    // v6.13.0: classifica dei sogni (risvegli e giro più corto fino alla Luna)
+    'ALTER TABLE leaderboard ADD COLUMN dream_count INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE leaderboard ADD COLUMN dream_best INTEGER NOT NULL DEFAULT 0',
   ];
   for (const sql of cols) {
     try {
@@ -249,11 +252,15 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
   const capoSeason = isCapo ? (save.capo?.mandateDone ? 6 : Math.max(1, Math.min(5, Math.round(Number(save.capo?.season) || 1)))) : 0;
   const gmTiers = Object.values(save.grandMaster && typeof save.grandMaster === 'object' ? save.grandMaster : {})
     .reduce((s, v) => s + Math.max(0, Math.min(4, Math.round(Number(v) || 0))), 0);
+  // v6.13.0: sogni (Il Risveglio): risvegli e meno giorni di un giro finito sulla Luna (0 = nessuno).
+  const dreamCount = Math.max(0, Math.min(9999, Math.round(Number(save.dream?.count) || 0)));
+  const dreamDays = (Array.isArray(save.dream?.hall) ? save.dream.hall : []).map((h) => Math.round(Number(h?.days) || 0)).filter((d) => d > 0 && d < 100000);
+  const dreamBest = dreamDays.length ? Math.min(...dreamDays) : 0;
 
   await db
     .prepare(
-      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, capo_mandate, capo_season, gm_tiers, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13, ?14, ?15, ?12)
+      `INSERT INTO leaderboard (user_id, username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, capo_mandate, capo_season, gm_tiers, dream_count, dream_best, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13, ?14, ?15, ?16, ?17, ?12)
        ON CONFLICT(user_id) DO UPDATE SET
          username = excluded.username,
          money = excluded.money,
@@ -268,6 +275,8 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
          capo_mandate = excluded.capo_mandate,
          capo_season = excluded.capo_season,
          gm_tiers = excluded.gm_tiers,
+         dream_count = excluded.dream_count,
+         dream_best = excluded.dream_best,
          updated_at = excluded.updated_at`
     )
     .bind(
@@ -285,7 +294,9 @@ async function upsertLeaderboardRow(db, userId, username, save, now) {
       now,
       capoMandate,
       capoSeason,
-      gmTiers
+      gmTiers,
+      dreamCount,
+      dreamBest
     )
     .run();
 
@@ -1487,10 +1498,11 @@ export default {
         else if (sortParam === 'giaguaro') orderBy = 'giaguaro_count DESC, money DESC';
         else if (sortParam === 'serra') orderBy = 'capo_mandate DESC, capo_season DESC, ascension_level DESC';
         else if (sortParam === 'maestro') orderBy = 'gm_tiers DESC, ascension_level DESC, money DESC';
+        else if (sortParam === 'sogni') orderBy = 'dream_count DESC, CASE WHEN dream_best > 0 THEN dream_best ELSE 999999 END ASC, ascension_level DESC';
 
         const { results } = await db
           .prepare(
-            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, capo_mandate, capo_season, gm_tiers
+            `SELECT username, money, days_off, giaguaro_count, has_jeep, day_number, achievements_count, vip_title, prestige_stars, ascension_level, capo_mandate, capo_season, gm_tiers, dream_count, dream_best
              FROM leaderboard
              ORDER BY ${orderBy}
              LIMIT 25`
@@ -1514,6 +1526,8 @@ export default {
             capoMandate: r.capo_mandate || 0,
             capoSeason: r.capo_season || 0,
             gmTiers: r.gm_tiers || 0,
+            dreamCount: r.dream_count || 0,
+            dreamBest: r.dream_best || 0,
           })),
         });
       }

@@ -1,6 +1,6 @@
 // 🌅 Il Risveglio (v6.9.0): stato e metodi, mescolati in GameState come moonMethods.
 // `gameState.dream` = { count, memories, spent, perks, hall [giri], runDays, runPlay0 } (salvato, dentro ogni `kept`).
-import { DREAM_MIN_ASCENSION, DREAM_BACKUP_KEY, DREAM_MEMORIES, DREAM_TITLE, DREAM_KEEPS, DREAM_LOSES, DREAM_WAKE_LINES, DEJA_VU, DEJA_EARLY_DAYS, dejaVuById, dreamMutatorById, dreamMutatorMult, DEJA_LINES } from './DreamCatalog.js';
+import { DREAM_MIN_ASCENSION, DREAM_BACKUP_KEY, DREAM_MEMORIES, DREAM_TITLE, DREAM_KEEPS, DREAM_LOSES, DREAM_WAKE_LINES, DEJA_VU, DEJA_EARLY_DAYS, dejaVuById, dreamMutatorById, dreamMutatorMult, DEJA_LINES, DREAM_LUCID } from './DreamCatalog.js';
 import { FRIENDS, FRIEND_LEVELS } from './FriendsCatalog.js';
 
 const HALL_MAX = 30;
@@ -34,6 +34,7 @@ export function sanitizeDream(raw) {
     applied: Object.fromEntries(Object.entries(src.applied || {}).map(([k, v]) => [k, int(v)]).filter(([, v]) => v)),
     last: sanitizeLast(src.last),
     mutators: cleanMuts(src.mutators),
+    lucid: DREAM_LUCID.choices.some((c) => c.id === src.lucid) ? src.lucid : null,
   };
 }
 
@@ -94,6 +95,28 @@ export const dreamMethods = {
     const lines = DEJA_LINES[key];
     if (!n || !lines) return '';
     return lines[Math.min(n, lines.length) - 1].replace('{n}', String(n + 1));
+  },
+
+/** ✨ Sogno Lucido (v6.13.0): aperto dal terzo risveglio, finché non si sceglie. */
+  getLucidStatus() {
+    const d = this._dream();
+    return { open: d.count >= DREAM_LUCID.minCount && !d.lucid, done: d.lucid, choice: DREAM_LUCID.choices.find((c) => c.id === d.lucid) || null };
+  },
+
+  chooseLucid(id) {
+    const d = this._dream();
+    const choice = DREAM_LUCID.choices.find((c) => c.id === id);
+    if (!choice || d.count < DREAM_LUCID.minCount || d.lucid) return { ok: false };
+    d.lucid = id;
+    this.vipTitles = [...new Set([...(this.vipTitles || []), DREAM_LUCID.titleId])];
+    this.activeVipTitle = DREAM_LUCID.titleId;
+    this._logProgress?.('lucid', { c: id });
+    this.notify?.(`✨ Il Sogno Lucido: ${choice.icon} ${choice.label}. Titolo ${DREAM_LUCID.label}.`, 'win');
+    this._emit('unlocksChanged');
+    this._checkAchievements?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true, choice };
   },
 
   getDejaLevel(id) {
@@ -264,8 +287,9 @@ export const dreamMethods = {
       text:
         n === 1
           ? `Il soffitto della Camera, il PC ancora acceso. Dalla Cucina, la voce della Friggitora: ${line} Il Berò si tocca la faccia: niente casco, niente polvere grigia. Il Maffucci, i Dudu, la Borsa, la Luna… era tutto un sogno. Eppure se li ricorda. +${mem} 💭 Ricordi, e il titolo ${DREAM_TITLE.label}. Sulla mensola della Camera c’è una palla di neve che ieri non c’era. Nell’app 💭 Sogni i Ricordi diventano déjà‑vu: se li compri in questa prima settimana, valgono già da adesso.`
-          : `Di nuovo il soffitto della Camera, di nuovo la Friggitora: ${line} Il Berò sorride: stavolta lo sapeva. +${mem} 💭 Ricordi. Sulla mensola della Sala dei Sogni c’è una palla di neve in più, e i déjà‑vu sono già al loro posto.`,
+          : `Di nuovo il soffitto della Camera, di nuovo la Friggitora: ${line} Il Berò sorride: stavolta lo sapeva. +${mem} 💭 Ricordi. Sulla mensola della Sala dei Sogni c’è una palla di neve in più, e i déjà‑vu sono già al loro posto.${n === DREAM_LUCID.minCount ? ' Ma qualcosa è diverso: il Berò si pizzica il braccio, e non fa male. Apri l’app 💭 Sogni.' : ''}`,
     });
+    this._checkAchievements?.();
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true, n, memories: mem };

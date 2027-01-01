@@ -144,3 +144,35 @@ export const DEJA_LINES = {
     '«Lo so che lo sai. Ma indovina lo stesso.»',
   ],
 };
+
+/**
+ * ✨ Il Sogno Lucido (v6.13.0): dal terzo risveglio il Berò capisce di sognare. Una scelta, una volta sola, nell'app
+ * 💭 Sogni; dà il titolo `titleId`. Niente contenuti di gioco nuovi: è una chiusura di storia.
+ */
+export const DREAM_LUCID = {
+  minCount: 3,
+  titleId: 'dream_lucid',
+  label: '✨ Il Berò Lucido',
+  intro:
+    'Il Berò si pizzica il braccio. Non fa male. La Friggitora in Cucina ripete la stessa frase del primo sogno, parola per parola. Dudu Uno, in un angolo della Camera che prima non c’era, lo saluta con la mano. Il Berò capisce: sta sognando. E stavolta può scegliere.',
+  choices: [
+    {
+      id: 'stay',
+      icon: '🌙',
+      label: 'Resto nel sogno',
+      text: 'Il Berò si risistema il cuscino. «Se è un sogno, è il mio. E me lo tengo.» Da qualche parte, sulla Luna, una bandiera sventola anche senza vento. I sogni continuano: la Sala dei Sogni si accende di una stella.',
+    },
+    {
+      id: 'wake',
+      icon: '☀️',
+      label: 'Mi sveglio davvero',
+      text: 'Il Berò apre gli occhi. Stesso soffitto, stesso PC acceso, stessa Friggitora che urla che è pronto. Forse non era un sogno. Forse era solo la vita, vista dalla Luna. Il Berò sorride, e va a vedere cosa c’è da mangiare.',
+    },
+    {
+      id: 'friggi',
+      icon: '🚀',
+      label: 'Porto la Friggitora sulla Luna',
+      text: 'Il Berò prende la Friggitora per mano: «Vieni, ti faccio vedere una cosa.» Il Missile Maffucci parte dalla Cucina, tra le padelle. Sulla Luna la Friggitora si guarda intorno, si sistema il grembiule e dice: «Bello. Ma chi cucina, quassù?»',
+    },
+  ],
+};

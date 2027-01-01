@@ -1,9 +1,21 @@
-export const APP_VERSION = '6.12.0';
+export const APP_VERSION = '6.13.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.12.0',
+    version: '6.13.0',
     tag: 'ATTUALE',
+    date: '2 Gennaio 2027',
+    title: '✨ Il Sogno Lucido, la classifica dei sogni e gli obiettivi',
+    changes: [
+      '✨ Al terzo Risveglio il Berò capisce di sognare: nell’app 💭 Sogni c’è il Sogno Lucido, con tre finali a scelta (resto nel sogno, mi sveglio davvero, porto la Friggitora sulla Luna) e il titolo ✨ Il Berò Lucido.',
+      '🏆 Nuova classifica 💭 Sogni nel Social: prima chi si è svegliato più volte, poi chi è arrivato sulla Luna in meno giorni.',
+      '🎖️ Quattro obiettivi nuovi: Era tutto un sogno, Il Berò Lucido, Sogni molto strani (4 Sogni strani in un giro), Sogno veloce (Luna in meno di 150 giorni).',
+      '🔮 Sala dei Sogni completa: anello viola per i sogni fatti con i Sogni strani, e una stella d’oro dopo il Sogno Lucido.',
+      '🌅 Con questa versione Il Risveglio è completo.',
+    ],
+  },
+  {
+    version: '6.12.0',
     date: '2 Gennaio 2027',
     title: '🧠 Il mondo si ricorda: déjà‑vu nelle scene',
     changes: [

@@ -1308,6 +1308,8 @@ export class World {
       base.position.y = 0.025;
       globe.add(base);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.008, 6, 18), new THREE.MeshStandardMaterial({ color: colors[i], emissive: colors[i], emissiveIntensity: 0.8 }));
+      globe.userData.ring = ring;
+      globe.userData.baseColor = colors[i];
       ring.rotation.x = Math.PI / 2;
       ring.position.y = 0.05;
       globe.add(ring);
@@ -1331,6 +1333,12 @@ export class World {
       getPrompt: (gs, isTouch = false) => (isTouch ? '🔮 Sala dei Sogni' : '[E] o [Click] 🔮 Guarda la Sala dei Sogni'),
       interact: () => this.callbacks.onDreamHall?.(),
     };
+    // ✨ Stella del Sogno Lucido (v6.13.0) sopra la targa
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xfbbf24, emissiveIntensity: 1.1 }));
+    star.position.set(0.78, 1.95, -0.08);
+    star.visible = false;
+    g.add(star);
+    this._dreamStar = star;
     this._dreamHallHit = hit;
     g.visible = false;
     this.root.add(g);
@@ -1391,9 +1399,16 @@ export class World {
     if (!this._dreamHall) return;
     const on = n > 0;
     this._dreamHall.visible = on;
+    // v6.13.0: le ultime 8 palle di neve; anello viola per i sogni con Sogni strani, stella col Sogno Lucido
+    const hall = (gameState?.dream?.hall || []).slice(-8);
     this._dreamGlobes.forEach((gl, i) => {
       gl.visible = i < Math.min(8, n);
+      const weird = (hall[i]?.mut?.length || 0) > 0;
+      const c = weird ? 0xa855f7 : gl.userData.baseColor;
+      gl.userData.ring.material.color.setHex(c);
+      gl.userData.ring.material.emissive.setHex(c);
     });
+    if (this._dreamStar) this._dreamStar.visible = Boolean(gameState?.dream?.lucid);
     const list = this.interactableMeshes;
     const idx = list.indexOf(this._dreamHallHit);
     if (on && idx < 0) list.push(this._dreamHallHit);

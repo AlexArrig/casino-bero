@@ -136,7 +136,11 @@ export class SocialModal {
                               : '—'
                             : this.sort === 'maestro'
                               ? `🎖️ ${entry.gmTiers || 0}`
-                              : `${formatNum(entry.money)} €`;
+                              : this.sort === 'sogni'
+                                ? entry.dreamCount
+                                  ? `💭 ${formatNum(entry.dreamCount)} · 🏁 ${formatNum(entry.dreamBest)} giorni`
+                                  : '—'
+                                : `${formatNum(entry.money)} €`;
                 const ascHtml =
                   (entry.ascensionLevel || 0) > 0
                     ? `<span class="lb-vip-pill" style="background:rgba(56,232,255,0.22);border-color:#38e8ff;color:#e0f7ff">🔱 ${toRoman(entry.ascensionLevel)}</span>`
@@ -188,6 +192,7 @@ export class SocialModal {
         ['giaguaro', '🐆 Giaguari', 'Quante volte è riuscita la Mossa del Giaguaro.'],
         ['serra', '🌿 Serra', 'Capi della Serra: Mandato, poi Stagione.'],
         ['maestro', '🎖️ Maestri', 'Premi Gran Maestro presi nei giochi (rank 15, 20, 25, 30).'],
+        ['sogni', '💭 Sogni', 'Risvegli dalla Luna, poi il sogno più corto (meno giorni fino alla Luna).'],
       ];
       const sortInfo = SORTS.find(([id]) => id === this.sort) || SORTS[0];
       const myIdx = myUser ? this.entries.findIndex((e) => e.username.toLowerCase() === myUser.toLowerCase()) : -1;
