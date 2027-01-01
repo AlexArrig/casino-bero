@@ -28,6 +28,29 @@ function chartHtml(history) {
     </svg>`;
 }
 
+/** 📊 Quota di mercato contro Serre Globali e campagne (dal XXIII, v6.1.0). */
+function marketHtml(gs, s) {
+  if (s.market == null) return '';
+  const low = s.market < s.marketLow;
+  const camps = (s.campaigns || [])
+    .map(
+      (c) => `<div class="spa-camp" style="display:flex;gap:8px;align-items:center;margin-top:6px">
+        <span style="font-size:1.3em">${c.icon}</span>
+        <div style="flex:1"><strong>${esc(c.name)}</strong> <small>· +${c.gain} di quota</small><br><small>${c.done ? '✔️ Fatta questa settimana' : c.can ? esc(c.text) : `Per ora ${esc(c.why)}`}</small></div>
+        ${c.done ? '' : `<button type="button" class="stake-btn${c.can ? ' active' : ''}" data-action="spa-campaign" data-id="${c.id}" ${c.can ? '' : 'disabled'}>${esc(c.cost)}</button>`}
+      </div>`,
+    )
+    .join('');
+  return `<div class="morning-subcard spa-market">📊 <strong>Quota di mercato in Versilia</strong>${low ? ' <span style="color:#f87171">· Serre Globali avanza!</span>' : ''}
+      <div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:6px 0;background:#334155">
+        <div style="width:${s.market}%;background:#16a34a" title="Maffucci S.p.A."></div><div style="flex:1;background:#64748b" title="Serre Globali"></div>
+      </div>
+      <small>🌿 Maffucci S.p.A. ${s.market} · 🏢 Serre Globali ${100 - s.market}. Ogni Domenica Serre Globali attacca; una settimana in quota e i Dudu contenti riprendono mercato.${gs.hasEpochRule?.('mercato') ? ' 📊 Epoca del Mercato: campagne a metà prezzo, attacchi più forti.' : ''}</small>
+      ${s.attack ? `<br><small>Ultima Domenica: ${esc(s.attack)} (−${s.attackLoss}${s.marketGain ? `, +${s.marketGain}` : ''})</small>` : ''}
+      ${camps}
+    </div>`;
+}
+
 export function spaViewHtml(gs) {
   const s = gs.getSpaStatus?.();
   if (!s) return '<div class="maffucci-line">📈 Maffucci S.p.A. nasce dal grado 🔱 XXI, da Il Maffucci.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>';
@@ -66,7 +89,8 @@ export function spaViewHtml(gs) {
       <small>Più quote hai e più sale MAFF, più è alto. Settimane in quota di fila: ${s.okStreak} · dividendi incassati: ${s.dividends}.${gs.hasEpochRule?.('borsa') ? ' 🔔 Epoca della Borsa: dividendi ×1,5.' : ''}${s.coopDiv ? ` 🤝 Anche la Cooperativa incassa il suo: Morale dei Dudu +${gs.hasEpochRule?.('soci') ? 6 : 3}.` : ''}</small></div>
     ${s.assembly ? `<div class="morning-subcard">🪑 <strong>Assemblea dei soci</strong><br><small>${s.assembly.done ? 'Tenuta questa settimana: la prossima dalla settimana dopo.' : s.assembly.here ? 'Sei al Maffucci: la sala dei soci è nella Sede della S.p.A., al tavolo lungo.' : s.assembly.remote ? 'Oggi non puoi andare al Maffucci: tienila in videochiamata.' : 'Una a settimana, nella sala dei soci della Sede, al Maffucci.'}</small>
         ${s.assembly.can ? `<button type="button" class="stake-btn active" data-action="spa-assembly" data-id="${s.assembly.here ? 'here' : 'remote'}" style="width:100%;margin-top:6px">${s.assembly.here ? '🪑 Apri l’assemblea' : '📱 Assemblea in videochiamata'}</button>` : s.assembly.done ? '' : `<small>Per ora ${esc(s.assembly.why)}.</small>`}</div>` : ''}
-    <small class="capo-legend">📊 MAFF sale con le settimane in quota di fila e con i Dudu contenti, e scende quando la Serra va male.</small>
+    ${marketHtml(gs, s)}
+    <small class="capo-legend">📊 MAFF sale con le settimane in quota di fila e con i Dudu contenti${s.market != null ? ' e con la quota di mercato' : ''}, e scende quando la Serra va male.</small>
     ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-spa-day">🧪 Simula un giorno di Borsa</button>' : ''}
     ${foot}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;

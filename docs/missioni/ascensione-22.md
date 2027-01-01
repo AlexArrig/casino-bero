@@ -32,4 +32,4 @@ Nessun requisito 🔴.
 
 ## Dal grado XXIII
 
-Finché non c’è la Fase 3: nessuna Prova nuova, torna la Prova della Serra, Epoche a giro da `grado − 21`. Dividendi della Cooperativa e assemblee restano.
+Vedi `ascensione-23.md` (v6.1.0).

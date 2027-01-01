@@ -79,6 +79,6 @@ Palazzo di vetro dove c’era l’ufficio vendite di Serre Globali, davanti al p
 | 0 | documento | ✔️ v5.128.0 |
 | 1 | XXI · titolo `MAFF`, campanella, Sede col tabellone, Epoca della Borsa | ✔️ v5.128.0 |
 | 2 | XXII · dividendi ai soci, sala dei soci, assemblea | ✔️ v6.0.0 |
-| 3 | XXIII · quota di mercato, campagne, attacchi | da fare |
+| 3 | XXIII · quota di mercato, campagne, attacchi, mappa del mercato | ✔️ v6.1.0 |
 | 4 | XXIV · la scalata, patto dei soci | da fare |
 | 5 | XXV · finale e giro dal XXVI | da fare |

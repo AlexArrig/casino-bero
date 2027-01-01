@@ -55,6 +55,39 @@ export const SPA_ASSEMBLY = {
   ],
 };
 
+/**
+ * 📊 Quota di mercato contro Serre Globali (dal XXIII, v6.1.0): punti su 100 del mercato delle piante della Versilia.
+ * Sale con le settimane in quota e con le campagne, scende con gli attacchi della Domenica. Muove il valore giusto di MAFF.
+ */
+export const MARKET_SHARE = {
+  minAscension: 23,
+  start: 50,
+  min: 20, // niente vicoli ciechi: sotto non scende
+  max: 90,
+  weekGain: 4, // settimana in quota
+  moraleGain: 2, // Morale dei Dudu ≥ 70 al bilancio
+  attack: [2, 5], // punti tolti da Serre Globali a ogni bilancio
+  questAttackMult: 0.5, // con una missione sulla quota l'attacco è più debole
+  priceWeight: 0.006, // valore giusto × (1 + 0,006 × (quota − 50))
+  lowWarn: 30,
+};
+
+/** 📣 Campagne del Berò: una a settimana per tipo, punti di quota subito. */
+export const SPA_CAMPAIGNS = [
+  { id: 'ads', icon: '📣', name: 'Pubblicità in TV', text: 'Uno spot al TG Versilia: il Berò tra le piante, la Friggitora che dice «Maffucci, e basta».', euro: 80000, gain: 4 },
+  { id: 'fast', icon: '🚚', name: 'Consegne veloci', text: 'I Dudu consegnano in giornata col Traigo e il furgone. Serre Globali ci mette una settimana.', medals: 2, gain: 3 },
+  { id: 'bio', icon: '🌱', name: 'Piante bio', text: 'Niente concimi strani, solo piante vere. Un cartello nuovo in ogni vivaio della Versilia.', influence: 1, gain: 5 },
+];
+
+/** 🏢 Attacchi di Serre Globali al bilancio della Domenica (solo testo; i punti li dà MARKET_SHARE.attack). */
+export const SG_ATTACKS = [
+  'Serre Globali taglia i prezzi delle stelle di Natale: mezze piante, mezzo prezzo, mezze foglie.',
+  'Un camion di Serre Globali gira per la Versilia con le casse a tutto volume e le piante di plastica.',
+  'Serre Globali regala un vaso a chi compra tre gerani. I vasi si rompono al primo innaffio.',
+  'Cartelloni di Serre Globali sull’Aurelia: «Perché annaffiare? Le nostre non muoiono mai». Sono finte.',
+  'Serre Globali apre un punto vendita accanto all’IP. Marika dice che il caffè lì fa schifo.',
+];
+
 /** Righe del TG della Borsa (niente cifre vere). */
 export const SPA_NEWS = {
   up: ['A New York l’S&P 500 oggi sale e MAFF va dietro.', 'I Dudu festeggiano davanti al tabellone: MAFF verde.', 'Al bar di Times Square si parla di una serra italiana.'],
@@ -172,6 +205,63 @@ export const SPA_TRIALS = [
         story: 'Il Berò firma il bilancio da mandare agli azionisti. In fondo, a penna, Dudu Uno aggiunge: “Grazie a tutti.”',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il bilancio di Maffucci S.p.A. (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 23,
+    arc: 'spa',
+    id: 'prezzi',
+    icon: '📊',
+    name: 'La guerra dei prezzi',
+    owned: 'Maffucci S.p.A. ha più mercato di Serre Globali',
+    buyVerb: 'Firma',
+    perk: 'la mappa del mercato della Versilia nella Sede',
+    story: 'Serre Globali non ha dimenticato. Ogni Domenica manda un camion, un cartellone, uno sconto finto. Il Maffucci risponde con le piante vere.',
+    price: 16000000,
+    influence: 15,
+    chapters: [
+      {
+        num: 1,
+        icon: '📣',
+        name: 'Il primo spot',
+        story: 'Sulla mappa della Versilia metà dei vivai sono verdi, metà grigi. Dudu Uno prende un pennarello verde.',
+        rewardEuro: 50000,
+        reqs: [
+          { key: 'spa_campaign', stat: 'campaign', n: 2, label: 'Fai {n} campagne (📱 📈 Borsa)' },
+          { key: 'spa_market', kind: 'market', n: 55, label: 'Porta la quota di mercato a {n} su 100' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🚚',
+        name: 'Piante vere',
+        story: 'I clienti tornano. Uno porta indietro una pianta di plastica di Serre Globali e chiede scusa al geranio.',
+        rewardEuro: 60000,
+        reqs: [
+          { key: 'spa_campaign', stat: 'campaign', n: 5, label: 'Fai {n} campagne in tutto' },
+          { key: 'emp_weekOk', stat: 'weekOk', n: 2, label: 'Chiudi {n} settimane della Serra in quota' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🗺️',
+        name: 'La Versilia è verde',
+        story: 'Sulla mappa il grigio è quasi sparito. A Serre Globali restano i parcheggi.',
+        rewardEuro: 70000,
+        reqs: [
+          { key: 'spa_market', kind: 'market', n: 70, label: 'Porta la quota di mercato a {n} su 100' },
+          { key: 'spa_price', kind: 'spaPrice', n: 115, label: 'Porta MAFF a {n} punti' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Il bilancio della guerra',
+        story: 'Il Berò firma il bilancio: più mercato, più piante, nessuna di plastica.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il bilancio della guerra dei prezzi (app 🏛️ Impero)' }],
       },
     ],
   },

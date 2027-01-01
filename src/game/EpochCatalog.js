@@ -143,6 +143,14 @@ export const EPOCH_RULES = {
     coopMoraleMult: 2,
     feeMult: 2,
   },
+  mercato: {
+    id: 'mercato',
+    icon: '📊',
+    name: 'Il Mercato',
+    text: 'Le campagne costano la metà, ma Serre Globali attacca più forte ogni Domenica.',
+    campaignCostMult: 0.5,
+    attackMult: 1.5,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -332,6 +340,16 @@ export const EPOCHS = [
     rules: ['soci'],
     color: 0x059669,
     rewards: ['🤝 Il dividendo della Cooperativa dei Dudu', '🏷️ Titolo Azionista del Maffucci', '🪑 La sala dei soci nella Sede della S.p.A.'],
+  },
+  {
+    level: 23,
+    id: 'mercato',
+    icon: '📊',
+    name: 'L’Epoca del Mercato',
+    title: 'Padrone del Mercato',
+    rules: ['mercato'],
+    color: 0x16a34a,
+    rewards: ['📊 La quota di mercato contro Serre Globali', '🏷️ Titolo Padrone del Mercato', '🗺️ La mappa del mercato della Versilia nella Sede'],
   },
 ];
 

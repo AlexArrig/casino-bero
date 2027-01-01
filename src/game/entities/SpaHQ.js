@@ -285,6 +285,77 @@ export function buildSpaHQ(zone, root, originX = 500) {
   group.add(cheque);
   pieces.dividendo = cheque;
 
+  // 🗺️ XXIII: mappa del mercato della Versilia sulla vetrata Sud (guarda −Z), ridisegnata solo quando cambia la quota
+  const MW = 512;
+  const MH = 320;
+  const mapCanvas = document.createElement('canvas');
+  mapCanvas.width = MW;
+  mapCanvas.height = MH;
+  const mapTex = new THREE.CanvasTexture(mapCanvas);
+  mapTex.colorSpace = THREE.SRGBColorSpace;
+  const mapMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.25), new THREE.MeshStandardMaterial({ map: mapTex, emissive: 0xffffff, emissiveMap: mapTex, emissiveIntensity: 0.55 }));
+  mapMesh.position.set(45, 2.3, D.maxZ - 0.12);
+  mapMesh.rotation.y = Math.PI;
+  mapMesh.visible = false;
+  group.add(mapMesh);
+  // vivai della Versilia: posti fissi lungo la costa, in un ordine fisso (i primi N sono del Maffucci)
+  const spots = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 60; i += 1) {
+    const t = rnd();
+    const coast = 90 + t * 330;
+    spots.push({ x: coast + rnd() * 70 - 20, y: 60 + t * 190 + rnd() * 20 - 10, o: rnd() });
+  }
+  spots.sort((a, b) => a.o - b.o);
+  let mapKey = '';
+  const drawMap = (market) => {
+    const key = String(market);
+    if (key === mapKey) return;
+    mapKey = key;
+    const g = mapCanvas.getContext('2d');
+    g.fillStyle = '#0c4a6e';
+    g.fillRect(0, 0, MW, MH);
+    g.fillStyle = '#1e293b';
+    g.beginPath();
+    g.moveTo(MW, 0);
+    g.lineTo(150, 0);
+    g.lineTo(60, MH);
+    g.lineTo(MW, MH);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#f8fafc';
+    g.font = 'bold 24px sans-serif';
+    g.textAlign = 'left';
+    g.fillText("MERCATO DELLA VERSILIA", 16, 34);
+    const mine = Math.round((market / 100) * spots.length);
+    spots.forEach((p, i) => {
+      g.fillStyle = i < mine ? '#22c55e' : '#94a3b8';
+      g.beginPath();
+      g.arc(p.x + 40, p.y, 7, 0, Math.PI * 2);
+      g.fill();
+    });
+    g.font = 'bold 22px sans-serif';
+    g.fillStyle = '#22c55e';
+    g.fillText(`MAFFUCCI ${market}`, 16, MH - 20);
+    g.fillStyle = '#cbd5e1';
+    g.textAlign = 'right';
+    g.fillText(`SERRE GLOBALI ${100 - market}`, MW - 16, MH - 20);
+    mapTex.needsUpdate = true;
+  };
+  // 🏆 Pezzo del XXIII: cornice d’oro intorno alla mappa
+  const mapFrame = new THREE.Group();
+  const goldM = mat(0xd4a017, { metalness: 0.7, roughness: 0.3, emissive: 0x3b2a00 });
+  for (const [w, h, x, y] of [[3.8, 0.1, 0, 1.17], [3.8, 0.1, 0, -1.17], [0.1, 2.44, 1.85, 0], [0.1, 2.44, -1.85, 0]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), goldM);
+    bar.position.set(x, y, 0);
+    mapFrame.add(bar);
+  }
+  mapFrame.position.copy(mapMesh.position);
+  mapFrame.position.z -= 0.02;
+  group.add(mapFrame);
+  pieces.prezzi = mapFrame;
+
   // Collider dei muri (porta a Ovest)
   col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
   col(D.minX - 0.15, D.minX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);
@@ -303,6 +374,8 @@ export function buildSpaHQ(zone, root, originX = 500) {
       group.visible = open;
       if (open) drawBoard(s);
       sala.visible = (gs?.ascensionLevel || 0) >= 22 && Boolean(s?.listed);
+      mapMesh.visible = s?.market != null;
+      if (mapMesh.visible) drawMap(s.market);
       const done = gs?.empire?.acq || {};
       for (const [id, p] of Object.entries(pieces)) p.visible = Boolean(done[id]?.done);
       return s;

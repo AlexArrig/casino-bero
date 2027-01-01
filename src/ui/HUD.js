@@ -946,13 +946,16 @@ export class HUD {
       if (reb?.giant?.leaflet) items.push({ action: 'capo', label: '📄 Volantino di Serre Globali tra i Dudu', tone: 'gold', key: 'X' });
       if (!reb?.strike && reb?.demand) items.push({ action: 'capo', label: `📝 Richiesta dei Dudu: ${reb.demand.name}`, tone: 'gold', key: 'X' });
       if (!reb?.strike && reb && reb.morale < 30) items.push({ action: 'capo', label: `${reb.mood.icon} I Dudu: ${reb.mood.label.toLowerCase()} · alza il Morale`, tone: 'gold', key: 'X' });
+      // 📊 Quota di mercato bassa contro Serre Globali (v6.1.0)
+      const spaSt = gameState.getSpaStatus?.();
+      if (spaSt?.market != null && spaSt.market < spaSt.marketLow) items.push({ action: 'spa', label: `📊 Serre Globali si prende il mercato: ${spaSt.market} su 100 · fai una campagna`, tone: 'gold', key: '' });
       // 🏛️ Impero del Maffucci (v5.118.0): capitolo in corso dell'acquisto del grado
       const emp = gameState.getEmpireStatus?.()?.current;
       if (emp && !emp.done) {
         const req = emp.reqs.find((r) => !r.done);
         const arc = empireArcText(emp.acq); // ✊ Ribellione: «Firma» (v5.126.0)
         if (emp.canBuy) items.unshift({ action: 'empire', label: `${arc.tag} · ${arc.verb} ${emp.acq.name}!`, tone: 'win', key: '' });
-        else if (req) items.push({ action: /^spa_(bell|buy|price|assembly)$/.test(req.key) ? 'spa' : 'empire', label: `${arc.tag} · ${req.label} (${req.progress})`, tone: 'gold', key: '' }); // 📈 la Borsa apre la sua app (v5.128.0)
+        else if (req) items.push({ action: /^spa_(bell|buy|price|assembly|campaign|market)$/.test(req.key) ? 'spa' : 'empire', label: `${arc.tag} · ${req.label} (${req.progress})`, tone: 'gold', key: '' }); // 📈 la Borsa apre la sua app (v5.128.0)
       }
       const maff = gameState.getMaffucciStatus?.();
       if (maff && !maff.done) {

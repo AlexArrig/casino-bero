@@ -1,9 +1,21 @@
-export const APP_VERSION = '6.0.0';
+export const APP_VERSION = '6.1.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.0.0',
+    version: '6.1.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '📊 Maffucci S.p.A.: grado XXIII, La guerra dei prezzi',
+    changes: [
+      '📊 Grado 🔱 XXIII, L’Epoca del Mercato: Serre Globali torna all’attacco e si combatte per il mercato delle piante della Versilia. Le campagne costano la metà, ma gli attacchi sono più forti.',
+      '🗺️ Nuova quota di mercato nell’app 📈 Borsa: Maffucci S.p.A. contro Serre Globali, su 100. Più mercato hai, più sale MAFF.',
+      '📣 Tre campagne, una a settimana per tipo: Pubblicità in TV (euro), Consegne veloci (🎖️) e Piante bio (👔).',
+      '🏢 Ogni Domenica Serre Globali attacca con sconti finti, camion e piante di plastica; una settimana della Serra in quota e i Dudu contenti riprendono mercato.',
+      '✍️ La Prova della S.p.A. del XXIII: le campagne, la quota a 70, MAFF a 115 e la firma del bilancio della guerra (+4 🪙). Nella Sede compare la mappa del mercato della Versilia, con la cornice d’oro a Prova finita.',
+    ],
+  },
+  {
+    version: '6.0.0',
     date: '1 Gennaio 2027',
     title: '🎉 Versione 6: Maffucci S.p.A., grado XXII, Il primo dividendo',
     changes: [

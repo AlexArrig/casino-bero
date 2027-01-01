@@ -3,7 +3,7 @@
 // `gameState.spa` = { bellRung, bellDay, price, history[], shares, okStreak, hqSeen, news } (salvato, tenuto tra
 // Prestigio e Ascensione). Un'operazione al giorno in todayFlags.spaTrade. Il prezzo cambia solo a nuovo giorno.
 import { formatNum } from './utils/MoneyFormat.js';
-import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY } from './SpaCatalog.js';
+import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY, MARKET_SHARE, SPA_CAMPAIGNS, SG_ATTACKS } from './SpaCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -25,6 +25,12 @@ export function sanitizeSpa(raw) {
     news: typeof src.news === 'string' ? src.news.slice(0, 120) : '',
     dividends: int(src.dividends),
     assemblyWeek: Number.isFinite(Number(src.assemblyWeek)) ? Math.floor(Number(src.assemblyWeek)) : -1, // 🪑 v6.0.0
+    // 📊 v6.1.0: quota di mercato (null finché non arriva il XXIII), campagne della settimana, ultimo attacco
+    market: Number.isFinite(Number(src.market)) && src.market !== null ? Math.max(MARKET_SHARE.min, Math.min(MARKET_SHARE.max, Math.round(Number(src.market)))) : null,
+    campWeek: src.campWeek && typeof src.campWeek === 'object' ? Object.fromEntries(SPA_CAMPAIGNS.map((c) => [c.id, Number.isFinite(Number(src.campWeek[c.id])) ? Math.floor(Number(src.campWeek[c.id])) : -1])) : {},
+    attack: typeof src.attack === 'string' ? src.attack.slice(0, 160) : '',
+    attackLoss: int(src.attackLoss),
+    marketGain: int(src.marketGain),
   };
 }
 
@@ -61,6 +67,8 @@ export const spaMethods = {
     const morale = this.isRebellionOpen?.() ? this.getDuduMorale() : 60;
     if (morale >= S.moraleHigh) fair *= S.moraleHighMult;
     else if (morale < S.moraleLow) fair *= S.moraleLowMult;
+    const market = this.getSpaMarket();
+    if (market != null) fair *= 1 + MARKET_SHARE.priceWeight * (market - MARKET_SHARE.start);
     return fair;
   },
 
@@ -100,6 +108,7 @@ export const spaMethods = {
     if (!this.isSpaOpen()) return;
     const s = this._spa();
     s.okStreak = ok ? Math.min(MAFF_STOCK.weekMax, s.okStreak + 1) : 0;
+    this._spaMarketWeek(ok);
     if (!ok || !s.bellRung) return;
     const div = this._spaDividend();
     if (div <= 0) return;
@@ -247,6 +256,12 @@ export const spaMethods = {
       fee: Math.round(this._spaFee() * 100),
       coopDiv: (this.ascensionLevel || 0) >= SPA_COOP_DIV.minAscension,
       assembly: this._spaAssemblyStatus(),
+      market: this.getSpaMarket(),
+      marketLow: MARKET_SHARE.lowWarn,
+      attack: this._spa().attack,
+      attackLoss: this._spa().attackLoss,
+      marketGain: this._spa().marketGain,
+      campaigns: this._spaCampaignsStatus(),
       hqSeen: s.hqSeen,
     };
   },
@@ -276,6 +291,95 @@ export const spaMethods = {
     const line = SPA_ASSEMBLY.lines[(this.capo?.weekIndex || 0) % SPA_ASSEMBLY.lines.length];
     this._emit('sound', 'win');
     this.notify(`🪑 Assemblea dei soci${remote ? ' in videochiamata' : ''}: ${line} Morale dei Dudu +${SPA_ASSEMBLY.morale}.`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** 📊 Quota di mercato contro Serre Globali (dal XXIII, dopo la quotazione); null prima. */
+  getSpaMarket() {
+    if ((this.ascensionLevel || 0) < MARKET_SHARE.minAscension || !this.isSpaListed()) return null;
+    const s = this._spa();
+    if (s.market == null) s.market = MARKET_SHARE.start;
+    return s.market;
+  },
+
+  /** Punti che entrano: più la quota è alta, meno rende conquistarne altra. */
+  _spaMarketAdd(points) {
+    const M = MARKET_SHARE;
+    const s = this._spa();
+    const slow = Math.max(0.4, 1 - Math.max(0, s.market - M.start) / 60);
+    const add = Math.max(1, Math.round(points * slow));
+    s.market = Math.min(M.max, s.market + add);
+    return add;
+  },
+
+  /** Bilancio della Domenica: Serre Globali attacca, la Serra in quota e i Dudu contenti riprendono mercato. */
+  _spaMarketWeek(ok) {
+    if (this.getSpaMarket() == null) return;
+    const M = MARKET_SHARE;
+    const s = this._spa();
+    const [lo, hi] = M.attack;
+    let loss = lo + Math.random() * (hi - lo);
+    loss *= this._epochRule?.('mercato')?.attackMult || 1;
+    if (this.questNeeds?.('spa_market')) loss *= M.questAttackMult;
+    loss = Math.max(1, Math.round(loss));
+    s.market = Math.max(M.min, s.market - loss);
+    let gain = 0;
+    if (ok) gain += M.weekGain;
+    if (this.isRebellionOpen?.() && this.getDuduMorale() >= 70) gain += M.moraleGain;
+    const added = gain ? this._spaMarketAdd(gain) : 0;
+    s.attack = SG_ATTACKS[Math.floor(Math.random() * SG_ATTACKS.length)];
+    s.attackLoss = loss;
+    s.marketGain = added;
+    this.notify(`🏢 ${s.attack} Quota di mercato −${loss}${added ? `, la Serra ne riprende +${added}` : ''}: ora ${s.market} su 100.`, s.market < M.lowWarn ? 'warn' : 'info');
+  },
+
+  _spaCampaignCost(c) {
+    const mult = this._epochRule?.('mercato')?.campaignCostMult || 1;
+    if (c.euro) return { euro: Math.round(this.getScaledPrice(c.euro) * mult), label: `${formatNum(Math.round(this.getScaledPrice(c.euro) * mult))} €` };
+    if (c.medals) { const n = Math.max(1, Math.ceil(c.medals * mult)); return { medals: n, label: `${n} 🎖️` }; }
+    const n = Math.max(1, Math.ceil(c.influence * mult));
+    return { influence: n, label: `${n} 👔` };
+  },
+
+  _spaCampaignsStatus() {
+    if (this.getSpaMarket() == null) return null;
+    const s = this._spa();
+    const w = this.capo?.weekIndex || 0;
+    return SPA_CAMPAIGNS.map((c) => {
+      const cost = this._spaCampaignCost(c);
+      const done = s.campWeek?.[c.id] === w;
+      let why = '';
+      if (done) why = 'fatta questa settimana';
+      else if (this.dayPhase === 'MORNING') why = 'prima finisci la routine del mattino';
+      else if (cost.euro && !this.canAfford(cost.euro)) why = 'non hai abbastanza soldi';
+      else if (cost.medals && (this.capo?.medals || 0) < cost.medals) why = 'non hai abbastanza Medaglie';
+      else if (cost.influence && (this.capo?.influence || 0) < cost.influence) why = 'non hai abbastanza Influenza';
+      return { id: c.id, icon: c.icon, name: c.name, text: c.text, gain: c.gain, cost: cost.label, done, can: !why, why };
+    });
+  },
+
+  /** 📣 Una campagna: una a settimana per tipo, punti di quota subito. */
+  doSpaCampaign(id) {
+    const c = SPA_CAMPAIGNS.find((x) => x.id === id);
+    const st = this._spaCampaignsStatus()?.find((x) => x.id === id);
+    if (!c || !st) return { ok: false, message: 'Le campagne contro Serre Globali si aprono dal grado XXIII, dopo la quotazione.' };
+    if (!st.can) return { ok: false, message: `Per ora no: ${st.why}.` };
+    const cost = this._spaCampaignCost(c);
+    if (cost.euro) {
+      this.money -= cost.euro;
+      this._emit('chipsChange', { chips: this.money, delta: -cost.euro });
+    }
+    if (cost.medals) this.capo.medals -= cost.medals;
+    if (cost.influence) this.capo.influence -= cost.influence;
+    const s = this._spa();
+    if (!s.campWeek || typeof s.campWeek !== 'object') s.campWeek = {};
+    s.campWeek[c.id] = this.capo?.weekIndex || 0;
+    const add = this._spaMarketAdd(c.gain);
+    this.trackEmpire?.('campaign');
+    this._emit('sound', 'win');
+    this.notify(`${c.icon} ${c.name} · ${c.text} Quota di mercato +${add}: ora ${s.market} su 100.`, 'win');
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };

@@ -104,6 +104,11 @@ export const empireMethods = {
       const have = this.isSpaListed?.() ? this._spa().price : 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${formatNum(Math.floor(Math.min(have, req.n)))}/${formatNum(req.n)}`, done: have >= req.n };
     }
+    if (req.kind === 'market') {
+      // 📊 quota di mercato contro Serre Globali (v6.1.0)
+      const have = this.getSpaMarket?.() || 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
+    }
     if (req.kind === 'dudus') {
       const have = this.capo?.dudus?.length || 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
