@@ -33,4 +33,4 @@ Nessun requisito 🔴.
 
 ## Dal grado XXII
 
-Finché non c’è la Fase 2: nessuna Prova nuova, torna la Prova della Serra, Epoche a giro da `grado − 21`. MAFF continua a muoversi e a pagare dividendi.
+Vedi `ascensione-22.md` (v6.0.0).

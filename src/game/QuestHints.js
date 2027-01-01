@@ -71,6 +71,7 @@ const HINTS = {
   spa_buy: { hint: '📱 📈 Borsa › 📈 Compra 1% (un’operazione al giorno)', targets: ['app:spa', 'act:spa-buy'] },
   spa_dividend: { hint: '📱 🌿 Serra: chiudi la settimana in quota, la Domenica arriva il dividendo di MAFF', targets: ['app:serra'] },
   spa_price: { hint: '📱 📈 Borsa: MAFF sale con le settimane in quota di fila e i Dudu contenti', targets: ['app:spa'] },
+  spa_assembly: { hint: '🚗 Garage › Vai al Maffucci › Sede della S.p.A.: il tavolo della sala dei soci (una a settimana; da infortunato, dall’app 📈 Borsa)', targets: ['app:spa', 'act:spa-assembly'] },
   reb_picket: { hint: '🚗 Garage › Vai al Maffucci › davanti all’ingresso della serra parla con Dudu Uno al megafono (lo sciopero arriva presto)', targets: ['app:serra'] },
   emp_trip: { hint: '📱 Vacanze: una gita in giornata o una vacanza', targets: ['app:vacations'] },
   emp_buy: { hint: '📱 🏛️ Impero: compra (o firma) con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },

@@ -60,10 +60,12 @@ export function spaViewHtml(gs) {
         <button type="button" class="stake-btn active" data-action="spa-buy" ${t.canBuy ? '' : 'disabled'}>📈 Compra 1%<br><small>${formatNum(t.buyCost)} €</small></button>
         <button type="button" class="stake-btn" data-action="spa-sell" ${t.canSell ? '' : 'disabled'}>📉 Vendi 1%<br><small>${formatNum(t.sellGain)} €</small></button>
       </div>
-      <small>${t.traded ? '✔️ Operazione di oggi fatta: la prossima domani.' : 'Un’operazione al giorno, commissione compresa. Il prezzo cambia a ogni nuovo giorno.'}${!t.canBuy && !t.traded && t.whyBuy ? ` Comprare: ${esc(t.whyBuy)}.` : ''}</small>
+      <small>${t.traded ? '✔️ Operazione di oggi fatta: la prossima domani.' : `Un’operazione al giorno, commissione del ${s.fee}% compresa. Il prezzo cambia a ogni nuovo giorno.`}${!t.canBuy && !t.traded && t.whyBuy ? ` Comprare: ${esc(t.whyBuy)}.` : ''}</small>
     </div>
     <div class="morning-subcard">💶 <strong>Dividendo della Domenica</strong>: ${formatNum(s.dividend)} € se la settimana della Serra chiude in quota.<br>
-      <small>Più quote hai e più sale MAFF, più è alto. Settimane in quota di fila: ${s.okStreak} · dividendi incassati: ${s.dividends}.${gs.hasEpochRule?.('borsa') ? ' 🔔 Epoca della Borsa: dividendi ×1,5.' : ''}</small></div>
+      <small>Più quote hai e più sale MAFF, più è alto. Settimane in quota di fila: ${s.okStreak} · dividendi incassati: ${s.dividends}.${gs.hasEpochRule?.('borsa') ? ' 🔔 Epoca della Borsa: dividendi ×1,5.' : ''}${s.coopDiv ? ` 🤝 Anche la Cooperativa incassa il suo: Morale dei Dudu +${gs.hasEpochRule?.('soci') ? 6 : 3}.` : ''}</small></div>
+    ${s.assembly ? `<div class="morning-subcard">🪑 <strong>Assemblea dei soci</strong><br><small>${s.assembly.done ? 'Tenuta questa settimana: la prossima dalla settimana dopo.' : s.assembly.here ? 'Sei al Maffucci: la sala dei soci è nella Sede della S.p.A., al tavolo lungo.' : s.assembly.remote ? 'Oggi non puoi andare al Maffucci: tienila in videochiamata.' : 'Una a settimana, nella sala dei soci della Sede, al Maffucci.'}</small>
+        ${s.assembly.can ? `<button type="button" class="stake-btn active" data-action="spa-assembly" data-id="${s.assembly.here ? 'here' : 'remote'}" style="width:100%;margin-top:6px">${s.assembly.here ? '🪑 Apri l’assemblea' : '📱 Assemblea in videochiamata'}</button>` : s.assembly.done ? '' : `<small>Per ora ${esc(s.assembly.why)}.</small>`}</div>` : ''}
     <small class="capo-legend">📊 MAFF sale con le settimane in quota di fila e con i Dudu contenti, e scende quando la Serra va male.</small>
     ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-spa-day">🧪 Simula un giorno di Borsa</button>' : ''}
     ${foot}

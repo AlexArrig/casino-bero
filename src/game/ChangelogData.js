@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.128.0';
+export const APP_VERSION = '6.0.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.128.0',
+    version: '6.0.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🎉 Versione 6: Maffucci S.p.A., grado XXII, Il primo dividendo',
+    changes: [
+      '🎉 Si passa alla versione 6: dopo 128 versioni della 5, il Casinò Berò ricomincia a contare da qui.',
+      '💶 Grado 🔱 XXII, L’Epoca dei Soci: il dividendo della Domenica alza di più il Morale dei Dudu, ma comprare e vendere MAFF costa il doppio di commissione.',
+      '🤝 Dal XXII anche la Cooperativa dei Dudu incassa il suo dividendo: a ogni Domenica in quota i Dudu sono più contenti.',
+      '🪑 Nella Sede della S.p.A. c’è la sala dei soci: una volta a settimana si tiene l’assemblea al tavolo lungo (o in videochiamata dall’app 📈 Borsa, se oggi non puoi andare al Maffucci).',
+      '✍️ La Prova della S.p.A. del XXII: MAFF sopra 110, i dividendi ai soci, due assemblee e la firma del bilancio (+4 🪙). A Prova finita, l’assegno gigante del primo dividendo appeso nella Sede.',
+    ],
+  },
+  {
+    version: '5.128.0',
     date: '1 Gennaio 2027',
     title: '📈 Maffucci S.p.A.: grado XXI, La quotazione a Wall Street',
     changes: [

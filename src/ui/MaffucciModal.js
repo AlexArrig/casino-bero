@@ -654,7 +654,7 @@ export class MaffucciModal {
       if (r.ok) this.close();
       return;
     }
-    if (action === 'spa-bell' || action === 'spa-buy' || action === 'spa-sell' || action === 'dev-spa-day' || action === 'open-spa') {
+    if (action === 'spa-bell' || action === 'spa-buy' || action === 'spa-sell' || action === 'dev-spa-day' || action === 'open-spa' || action === 'spa-assembly') {
       // 📈 Maffucci S.p.A. (v5.128.0)
       const gs = this.gameState;
       if (action === 'open-spa') {
@@ -662,7 +662,7 @@ export class MaffucciModal {
         this.render();
         return;
       }
-      const r = action === 'spa-bell' ? gs.ringSpaBell() : action === 'spa-buy' ? gs.buySpaShare() : action === 'spa-sell' ? gs.sellSpaShare() : gs.devSpaDay();
+      const r = action === 'spa-assembly' ? gs.holdSpaAssembly({ remote: data.id === 'remote' }) : action === 'spa-bell' ? gs.ringSpaBell() : action === 'spa-buy' ? gs.buySpaShare() : action === 'spa-sell' ? gs.sellSpaShare() : gs.devSpaDay();
       if (r?.message && !r.ok) gs.notify(r.message, 'error');
       this.callbacks.onCapoChanged?.();
       if (action === 'spa-bell' && r?.ok) this.close();

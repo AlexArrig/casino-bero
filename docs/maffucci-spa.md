@@ -42,6 +42,12 @@ Stato in `gameState.spa` (salvato, tenuto tra Prestigio e Ascensione).
 - **Dividendo della Domenica:** solo con la settimana in quota, `getScaledReward(base)` × quote / 40 × prezzo / 100.
 - **Perché non si sfrutta:** il prezzo cambia solo a nuovo giorno e quello di domani non si vede; commissione e un’operazione al giorno; non è un minigioco (RTP invariati).
 
+## 4 bis. 🤝 Soci e assemblea (dal XXII)
+
+A ogni dividendo anche la Cooperativa incassa il suo (Morale +3). Una volta a settimana si tiene l’assemblea dei soci al tavolo della sala dei soci, nella Sede (o in videochiamata se oggi non si può viaggiare): Morale +4.
+
+> Dalla Fase 2 il gioco è passato alla **v6.0.0**: 128 versioni della 5 erano troppe. Le fasi dopo sono v6.1.0, v6.2.0, v6.3.0.
+
 ## 5. 📊 Sfida con Serre Globali (dal XXIII)
 
 Quota di mercato `spa.market` (0–100, parte da 50). A ogni bilancio della Domenica Serre Globali attacca (testo) e toglie qualche punto; il Maffucci ne guadagna con la settimana in quota e il Morale alto. Campagne del Berò (📣 Pubblicità, 🚚 Consegne veloci, 🌱 Piante bio), una a settimana per tipo. Con una missione sulla quota l’attacco è più debole.
@@ -55,7 +61,7 @@ Serre Globali compra le quote del mercato (`spa.sgShares`). Sotto il 51% di Ber�
 | Grado | Epoca | Regola |
 |---|---|---|
 | XXI | 🔔 L’Epoca della Borsa | Il titolo si muove di più, ma i dividendi valgono una volta e mezza. |
-| XXII | 💶 L’Epoca dei Soci | Dividendi anche alla Cooperativa (Morale), commissione doppia. |
+| XXII | 💶 L’Epoca dei Soci | Il dividendo alza di più il Morale dei Dudu (+6 invece di +3), commissione doppia. |
 | XXIII | 📊 L’Epoca del Mercato | Campagne a metà prezzo, attacchi più forti. |
 | XXIV | ⚔️ L’Epoca della Scalata | Quote più care, valore giusto più alto. |
 | XXV | 🏙️ L’Epoca del Gruppo | (finale) |
@@ -72,7 +78,7 @@ Palazzo di vetro dove c’era l’ufficio vendite di Serre Globali, davanti al p
 |---|---|---|
 | 0 | documento | ✔️ v5.128.0 |
 | 1 | XXI · titolo `MAFF`, campanella, Sede col tabellone, Epoca della Borsa | ✔️ v5.128.0 |
-| 2 | XXII · dividendi ai soci, sala dei soci | da fare |
+| 2 | XXII · dividendi ai soci, sala dei soci, assemblea | ✔️ v6.0.0 |
 | 3 | XXIII · quota di mercato, campagne, attacchi | da fare |
 | 4 | XXIV · la scalata, patto dei soci | da fare |
 | 5 | XXV · finale e giro dal XXVI | da fare |

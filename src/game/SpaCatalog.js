@@ -38,6 +38,23 @@ export const SPA_BELL = {
   lastDepartureMin: 15 * 60,
 };
 
+/** 🤝 Dal XXII la Cooperativa dei Dudu incassa anche lei il suo dividendo: i Dudu sono più contenti. */
+export const SPA_COOP_DIV = { minAscension: 22, morale: 3 };
+
+/** 🪑 Assemblea dei soci nella Sede (dal XXII): una a settimana, in persona o da casa se oggi non si può viaggiare. */
+export const SPA_ASSEMBLY = {
+  minAscension: 22,
+  minutes: 40,
+  remoteMinutes: 15,
+  morale: 4,
+  lines: [
+    'Dudu Uno legge il bilancio ad alta voce. Applausi a ogni cifra, anche a quelle piccole.',
+    'Un Dudu chiede se con il dividendo si può comprare un’altra serra. Tutti votano sì, il Berò pure.',
+    'La Friggitora porta i panini. L’assemblea dura il doppio, nessuno si lamenta.',
+    'Si vota il colore della nuova moquette della Sede. Vince il verde serra, venti a uno.',
+  ],
+};
+
 /** Righe del TG della Borsa (niente cifre vere). */
 export const SPA_NEWS = {
   up: ['A New York l’S&P 500 oggi sale e MAFF va dietro.', 'I Dudu festeggiano davanti al tabellone: MAFF verde.', 'Al bar di Times Square si parla di una serra italiana.'],
@@ -98,6 +115,63 @@ export const SPA_TRIALS = [
         story: 'L’ultima firma, quella sul prospetto. Dudu Uno firma sotto, la Friggitora fa una foto col telefono.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma la quotazione di Maffucci S.p.A. (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 22,
+    arc: 'spa',
+    id: 'dividendo',
+    icon: '💶',
+    name: 'Il primo dividendo',
+    owned: 'Maffucci S.p.A. ha pagato i suoi soci',
+    buyVerb: 'Firma',
+    perk: 'l’assegno gigante del primo dividendo nella sala dei soci',
+    story: 'A Wall Street MAFF c’è, adesso deve crescere e pagare. Dudu Uno ha già fatto i conti: ogni Domenica in quota, una parte va ai soci. Anche alla Cooperativa.',
+    price: 14000000,
+    influence: 15,
+    chapters: [
+      {
+        num: 1,
+        icon: '📈',
+        name: 'La cedola',
+        story: 'Sul tabellone della Sede MAFF sale piano. I Dudu passano davanti e lo salutano.',
+        rewardEuro: 45000,
+        reqs: [
+          { key: 'spa_price', kind: 'spaPrice', n: 110, label: 'Porta MAFF a {n} punti (📱 📈 Borsa)' },
+          { key: 'reb_morale', kind: 'morale', n: 75, label: 'Porta il Morale dei Dudu a {n}' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '💶',
+        name: 'Ai soci',
+        story: 'Il primo bonifico della Cooperativa arriva di Domenica sera. Dudu Uno lo stampa e lo appende in serra.',
+        rewardEuro: 55000,
+        reqs: [
+          { key: 'spa_dividend', stat: 'dividend', n: 2, label: 'Incassa {n} dividendi di MAFF la Domenica' },
+          { key: 'spa_buy', stat: 'spaBuy', n: 2, label: 'Compra {n} quote di MAFF (📱 📈 Borsa)' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🪑',
+        name: 'L’assemblea dei soci',
+        story: 'Nella sala dei soci ci sono ventuno sedie. Ventuno soci, tutti alla pari.',
+        rewardEuro: 65000,
+        reqs: [
+          { key: 'spa_assembly', stat: 'assembly', n: 2, label: 'Tieni {n} assemblee dei soci nella Sede (una a settimana)' },
+          { key: 'reb_morale', kind: 'morale', n: 80, label: 'Porta il Morale dei Dudu a {n}' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Il bilancio',
+        story: 'Il Berò firma il bilancio da mandare agli azionisti. In fondo, a penna, Dudu Uno aggiunge: “Grazie a tutti.”',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il bilancio di Maffucci S.p.A. (app 🏛️ Impero)' }],
       },
     ],
   },

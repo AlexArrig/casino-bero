@@ -3,7 +3,7 @@
 // `gameState.spa` = { bellRung, bellDay, price, history[], shares, okStreak, hqSeen, news } (salvato, tenuto tra
 // Prestigio e Ascensione). Un'operazione al giorno in todayFlags.spaTrade. Il prezzo cambia solo a nuovo giorno.
 import { formatNum } from './utils/MoneyFormat.js';
-import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION } from './SpaCatalog.js';
+import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY } from './SpaCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -24,6 +24,7 @@ export function sanitizeSpa(raw) {
     hqSeen: Boolean(src.hqSeen),
     news: typeof src.news === 'string' ? src.news.slice(0, 120) : '',
     dividends: int(src.dividends),
+    assemblyWeek: Number.isFinite(Number(src.assemblyWeek)) ? Math.floor(Number(src.assemblyWeek)) : -1, // 🪑 v6.0.0
   };
 }
 
@@ -45,6 +46,11 @@ export const spaMethods = {
 
   _spaRule(key, fallback = 1) {
     return this._epochRule?.('borsa')?.[key] ?? fallback;
+  },
+
+  /** Commissione di compra e vendita (doppia nell’Epoca dei Soci). */
+  _spaFee() {
+    return MAFF_STOCK.fee * (this._epochRule?.('soci')?.feeMult || 1);
   },
 
   /** Valore giusto del titolo: settimane in quota di fila e Morale dei Dudu. */
@@ -102,7 +108,14 @@ export const spaMethods = {
     s.dividends += 1;
     this._emit('chipsChange', { chips: this.money, delta: div });
     this.trackEmpire?.('dividend');
-    this.notify(`💶 Dividendo di ${MAFF_STOCK.ticker}: la settimana è in quota e Maffucci S.p.A. paga i soci · +${formatNum(div)} €`, 'win');
+    let coop = '';
+    if ((this.ascensionLevel || 0) >= SPA_COOP_DIV.minAscension && this.isRebellionOpen?.()) {
+      // 🤝 dal XXII anche la Cooperativa incassa il suo dividendo (v6.0.0)
+      const gain = Math.round(SPA_COOP_DIV.morale * (this._epochRule?.('soci')?.coopMoraleMult || 1));
+      this.rebellion.morale = Math.min(100, (this.rebellion.morale || 0) + gain);
+      coop = ` · la Cooperativa dei Dudu incassa il suo, Morale +${gain}`;
+    }
+    this.notify(`💶 Dividendo di ${MAFF_STOCK.ticker}: la settimana è in quota e Maffucci S.p.A. paga i soci · +${formatNum(div)} €${coop}`, 'win');
   },
 
   _spaDividend() {
@@ -162,8 +175,8 @@ export const spaMethods = {
     const s = this._spa();
     const traded = Boolean(this.todayFlags?.spaTrade);
     const unit = this._spaSharePrice();
-    const buyCost = Math.round(unit * (1 + S.fee));
-    const sellGain = Math.round(unit * (1 - S.fee));
+    const buyCost = Math.round(unit * (1 + this._spaFee()));
+    const sellGain = Math.round(unit * (1 - this._spaFee()));
     const market = Math.max(0, 100 - S.coopShares - s.shares);
     let whyBuy = '';
     if (!s.bellRung) whyBuy = 'prima suona la campanella di Wall Street';
@@ -231,8 +244,41 @@ export const spaMethods = {
       dividend: s.bellRung ? this._spaDividend() : 0,
       dividends: s.dividends,
       trade: this._spaTradeStatus(),
+      fee: Math.round(this._spaFee() * 100),
+      coopDiv: (this.ascensionLevel || 0) >= SPA_COOP_DIV.minAscension,
+      assembly: this._spaAssemblyStatus(),
       hqSeen: s.hqSeen,
     };
+  },
+
+  /** 🪑 Assemblea dei soci (dal XXII): una a settimana, nella Sede o da casa se oggi non si può viaggiare. */
+  _spaAssemblyStatus() {
+    if ((this.ascensionLevel || 0) < SPA_ASSEMBLY.minAscension || !this.isSpaListed()) return null;
+    const done = this._spa().assemblyWeek === (this.capo?.weekIndex || 0);
+    const here = Boolean(this.atMaffucci);
+    const remote = !here && Boolean(this.isHouseboundByCrash?.() || this.isOnMedicalLeave?.() || !this.getMaffucciVehicles?.().length);
+    let why = '';
+    if (done) why = 'l’assemblea di questa settimana l’hai già tenuta';
+    else if (this.dayPhase === 'MORNING') why = 'prima finisci la routine del mattino';
+    else if (!here && !remote) why = 'vai al Maffucci, nella sala dei soci della Sede';
+    return { done, here, remote, can: !why, why };
+  },
+
+  holdSpaAssembly({ remote = false } = {}) {
+    const a = this._spaAssemblyStatus();
+    if (!a) return { ok: false, message: 'L’assemblea dei soci si tiene dal grado XXII, dopo la quotazione.' };
+    if (!a.can || (remote && !a.remote) || (!remote && !a.here)) return { ok: false, message: `Per ora no: ${a.why || 'non si può'}.` };
+    const s = this._spa();
+    s.assemblyWeek = this.capo?.weekIndex || 0;
+    if (this.isRebellionOpen?.()) this.rebellion.morale = Math.min(100, (this.rebellion.morale || 0) + SPA_ASSEMBLY.morale);
+    this.trackEmpire?.('assembly');
+    this.advanceClock?.(remote ? SPA_ASSEMBLY.remoteMinutes : SPA_ASSEMBLY.minutes);
+    const line = SPA_ASSEMBLY.lines[(this.capo?.weekIndex || 0) % SPA_ASSEMBLY.lines.length];
+    this._emit('sound', 'win');
+    this.notify(`🪑 Assemblea dei soci${remote ? ' in videochiamata' : ''}: ${line} Morale dei Dudu +${SPA_ASSEMBLY.morale}.`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
   },
 
   /** Entrare nella Sede della S.p.A. (3D). */

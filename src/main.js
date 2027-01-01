@@ -908,6 +908,10 @@ async function bootstrap() {
     // 📈 Maffucci S.p.A. (v5.128.0): Sede e tabellone di MAFF
     onSpaHq: () => gameState.enterSpaHq(),
     onSpaBoard: () => openMaffucci({ type: 'spa' }),
+    onSpaAssembly: () => {
+      const r = gameState.holdSpaAssembly();
+      if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
+    },
     onGiantOffice: () => {
       const r = gameState.joinUnitedPicket();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');

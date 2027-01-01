@@ -135,6 +135,14 @@ export const EPOCH_RULES = {
     dayCapMult: 1.5,
     dividendMult: 1.5,
   },
+  soci: {
+    id: 'soci',
+    icon: '💶',
+    name: 'I Soci',
+    text: 'Il dividendo della Domenica alza di più il Morale dei Dudu (+6 invece di +3), ma comprare e vendere MAFF costa il doppio di commissione.',
+    coopMoraleMult: 2,
+    feeMult: 2,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -314,6 +322,16 @@ export const EPOCHS = [
     rules: ['borsa'],
     color: 0x0ea5e9,
     rewards: ['📈 Il titolo MAFF e le quote di Maffucci S.p.A.', '🏷️ Titolo Quotato a Wall Street', '🏢 La Sede della S.p.A. col tabellone di MAFF'],
+  },
+  {
+    level: 22,
+    id: 'soci',
+    icon: '💶',
+    name: 'L’Epoca dei Soci',
+    title: 'Azionista del Maffucci',
+    rules: ['soci'],
+    color: 0x059669,
+    rewards: ['🤝 Il dividendo della Cooperativa dei Dudu', '🏷️ Titolo Azionista del Maffucci', '🪑 La sala dei soci nella Sede della S.p.A.'],
   },
 ];
 

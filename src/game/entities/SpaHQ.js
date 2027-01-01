@@ -217,6 +217,74 @@ export function buildSpaHQ(zone, root, originX = 500) {
   col(D.minX + 2.9, D.minX + 3.5, D.doorZ - 3.5, D.doorZ - 2.9);
   pieces.quotazione = bell;
 
+  // 🪑 XXII: la sala dei soci, un tavolo lungo al centro con 21 posti (visibile dal XXII, dopo la quotazione)
+  const sala = new THREE.Group();
+  const tableM = mat(0x78350f, { roughness: 0.5 });
+  box(sala, 3.2, 0.78, 1.4, 45, 0, 25, tableM);
+  box(sala, 3.26, 0.05, 1.46, 45, 0.78, 25, mat(0x14532d, { roughness: 0.9 }));
+  const chairM = mat(0x0f766e);
+  for (let i = 0; i < 4; i += 1) {
+    const x = 43.8 + i * 0.8;
+    for (const z of [23.9, 26.1]) {
+      box(sala, 0.46, 0.45, 0.46, x, 0, z, chairM);
+      box(sala, 0.46, 0.55, 0.08, x, 0.45, z + (z < 25 ? -0.22 : 0.22), chairM);
+    }
+  }
+  const salaTex = flatTex(256, 64, (g) => {
+    g.fillStyle = '#064e3b';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#ecfdf5';
+    g.font = 'bold 28px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('SALA DEI SOCI', 128, 42);
+  });
+  // due facce, così si legge dritto da tutti e due i lati
+  const salaSignM = new THREE.MeshStandardMaterial({ map: salaTex, emissive: 0xffffff, emissiveMap: salaTex, emissiveIntensity: 0.5 });
+  const salaSign = new THREE.Group();
+  for (const turn of [Math.PI / 2, -Math.PI / 2]) {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), salaSignM);
+    face.rotation.y = turn;
+    face.position.x = turn > 0 ? 0.005 : -0.005;
+    salaSign.add(face);
+  }
+  salaSign.position.set(45, 1.05, 25);
+  sala.add(salaSign);
+  const salaHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+  salaHit.position.set(45, 0.6, 25);
+  sala.add(salaHit);
+  group.add(sala);
+  zone._interact([salaHit, ...salaSign.children], {
+    stationType: 'spa_assembly',
+    name: 'Sala dei soci',
+    getPrompt: (gs, isTouch = false) => (isTouch ? '🪑 Assemblea dei soci' : '[E] o [Click] 🪑 Apri l’assemblea dei soci'),
+    interact: () => zone.callbacks.onSpaAssembly?.(),
+  });
+  zone._col(43.4, 46.6, 24.3, 25.7, { isActive: () => group.visible && sala.visible });
+  sala.visible = false;
+
+  // 💶 Pezzo del XXII: l’assegno gigante del primo dividendo, sulla vetrata Nord (guarda +Z)
+  const chequeTex = flatTex(512, 192, (g) => {
+    g.fillStyle = '#fefce8';
+    g.fillRect(0, 0, 512, 192);
+    g.strokeStyle = '#15803d';
+    g.lineWidth = 8;
+    g.strokeRect(8, 8, 496, 176);
+    g.fillStyle = '#14532d';
+    g.font = 'bold 30px serif';
+    g.fillText('MAFFUCCI S.p.A.', 28, 52);
+    g.font = '22px serif';
+    g.fillText('Ai soci della Cooperativa dei Dudu', 28, 92);
+    g.font = 'bold 40px serif';
+    g.fillText('IL PRIMO DIVIDENDO', 28, 146);
+    g.font = 'italic 20px serif';
+    g.textAlign = 'right';
+    g.fillText('firmato: il Berò · Dudu Uno', 484, 174);
+  });
+  const cheque = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.125), new THREE.MeshStandardMaterial({ map: chequeTex, emissive: 0xffffff, emissiveMap: chequeTex, emissiveIntensity: 0.45 }));
+  cheque.position.set(45, 2.5, D.minZ + 0.12);
+  group.add(cheque);
+  pieces.dividendo = cheque;
+
   // Collider dei muri (porta a Ovest)
   col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
   col(D.minX - 0.15, D.minX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);
@@ -234,6 +302,7 @@ export function buildSpaHQ(zone, root, originX = 500) {
       open = Boolean(s);
       group.visible = open;
       if (open) drawBoard(s);
+      sala.visible = (gs?.ascensionLevel || 0) >= 22 && Boolean(s?.listed);
       const done = gs?.empire?.acq || {};
       for (const [id, p] of Object.entries(pieces)) p.visible = Boolean(done[id]?.done);
       return s;
