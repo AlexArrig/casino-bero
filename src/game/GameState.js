@@ -746,6 +746,7 @@ export class GameState {
     // Maffucci (v5.35.0): flag dev dal server e posizione "al Maffucci" (non salvati).
     this.devMode = false;
     this.atMaffucci = false;
+    this.onMoon = false; // 🌕 sulla Luna (v6.8.0), non salvato
     this.maffucciVehicle = 'scooter';
 
     const saved = this._loadLocalSave();
@@ -2390,7 +2391,8 @@ export class GameState {
       this.getPatronBlessingBonus().passivePct +
       this.getGrandMasterPassivePct() +
       (this.getEmpireFinalePassivePct?.() || 0) + // 🌅 finale dell'Impero (v5.122.0)
-      (this.getSpaFinalePassivePct?.() || 0) // 🏙️ finale di Maffucci S.p.A. (v6.3.0)
+      (this.getSpaFinalePassivePct?.() || 0) + // 🏙️ finale di Maffucci S.p.A. (v6.3.0)
+      (this.getMoonFinalePassivePct?.() || 0) // 🌕 finale di Maffucci Lunare (v6.8.0)
     ); // Carte complete (v5.70.0) · Letto King +5% (v5.59.0) · Benedizione del Patron (v5.81.0) fuori dal tetto
   }
 
@@ -4288,6 +4290,7 @@ export class GameState {
     if (levels && duduEpoch) total *= duduEpoch.duduProdMult;
     if (levels) total *= Math.max(0.5, 1 + this.getLegendBonus('dudu') / 100);
     if (levels) total *= this._rebProdMult?.() || 1; // ✊ Dudu contenti (v5.123.0): fuori dalla quota
+    if (levels) total *= this._epochRule('luna')?.duduProdMult || 1; // 🌕 Epoca della Luna (v6.8.0): fuori dalla quota
     if (levels) total *= 1 + (this.getAstroProdPct?.() || 0) / 100; // 🧑‍🚀 Dudu astronauti (v6.7.0): fuori dalla quota
     if (levels) total *= 1 + (this.getEmpireBranchPct?.('dudu') || 0) / 100; // Plancia dell'Impero (v5.118.0): fuori dalla quota // Reliquia Mitica e Costellazione (v5.98.0): fuori dalla quota
     return Math.round(total);
@@ -9966,6 +9969,7 @@ export class GameState {
     this._ensureSurpriseParty();
     // Ci si risveglia sempre a casa.
     this.atMaffucci = false;
+    this.onMoon = false; // 🌕 anche dalla Luna (v6.8.0)
     this._checkAchievements();
 
     if (allNighterWakeMsg) {

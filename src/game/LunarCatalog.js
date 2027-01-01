@@ -135,6 +135,22 @@ export const ASTRO_DRILLS = [
   '🌊 Passeggiata lunare in piscina: {n} cammina sul fondo e saluta i bagnanti della Versilia.',
 ];
 
+/**
+ * 🌕 Finale (XXX, v6.8.0): la firma dell'ultima Prova dà il via al lancio dalla rampa del Maffucci, poi la Luna camminabile.
+ * Titolo per sempre, +5% di bonus passivo fuori dal tetto, e una gita sulla Luna al giorno (partenza entro le 18:00, +3 ore).
+ */
+export const MOON_FINALE = {
+  titleId: 'moon_bero',
+  label: '🌕 Il Berò della Luna',
+  passivePct: 5,
+};
+
+export const MOON_TRIP = {
+  minutes: 180,
+  lastDeparture: 18 * 60,
+  gravity: 4, // sulla Terra 18: sulla Luna si salta più in alto e si resta di più a mezz'aria
+};
+
 /** Prove della Luna (stessa forma degli acquisti dell'Impero, girano nel suo motore). */
 export const MOON_TRIALS = [
   {
@@ -363,6 +379,64 @@ export const MOON_TRIALS = [
         story: 'Tre contratti da astronauta, firmati sul cofano della Jeep. Sotto, in piccolo: «Rientro garantito per cena».',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma i contratti degli astronauti (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 30,
+    arc: 'moon',
+    id: 'luna',
+    icon: '🚀',
+    name: 'Il Missile Maffucci',
+    title: 'Il Berò della Luna',
+    owned: 'Il Missile Maffucci è partito per la Luna',
+    buyVerb: 'Lancia',
+    perk: 'il lancio dalla rampa del Maffucci e la Luna',
+    finale: true,
+    story: 'Dieci pezzi, tre astronauti, una rampa in mezzo al prato del Maffucci. Sulla Versilia la sera è limpida, e la Luna sembra più vicina del solito. «Dai, che ci siamo», dice la Friggitora, e per una volta non aggiunge altro.',
+    price: 50000000,
+    influence: 6,
+    chapters: [
+      {
+        num: 1,
+        icon: '🛡️',
+        name: 'Lo scudo e i paracadute',
+        story: 'Gli ultimi due pezzi: uno per arrivare, uno per tornare. Il Berò chiede a Dudu Uno quale dei due è più importante. «Il secondo», risponde lui. «La cena è alle otto.»',
+        rewardEuro: 190000,
+        reqs: [
+          { key: 'moon_missile', kind: 'missile', n: 10, label: 'Completa il Missile Maffucci: {n} pezzi (📱 🚀 Luna)' },
+          { key: 'moon_astro', kind: 'crew', n: 5, label: 'Porta tutti gli astronauti al livello {n}' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📰',
+        name: 'Il mondo guarda',
+        story: 'I giornali di tutto il mondo vogliono la data del lancio. Il Berò la dice a tutti, ma ogni volta diversa: così nessuno lo sveglia presto.',
+        rewardEuro: 200000,
+        reqs: [
+          { key: 'moon_interview', stat: 'interview', n: 2, label: 'Fai {n} interviste in copertina (📱 🚀 Luna)' },
+          { key: 'spa_dividend', stat: 'dividend', n: 2, label: 'Incassa {n} dividendi di MAFF la Domenica' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🌿',
+        name: 'Le prove generali',
+        story: 'La Serra deve andare avanti anche senza il Berò e tre Dudu. Il Consiglio approva, i Dudu che restano promettono di annaffiare anche i gerani della rampa.',
+        rewardEuro: 210000,
+        reqs: [
+          { key: 'reb_morale', kind: 'morale', n: 85, label: 'Porta il Morale dei Dudu a {n}' },
+          { key: 'emp_council', stat: 'council', n: 3, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🚀',
+        name: 'Il lancio',
+        story: 'Tre, due, uno. Dal prato del Maffucci il Missile Maffucci si alza su una colonna di fuoco, e la Versilia diventa piccola piccola.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Dai il via al lancio del Missile Maffucci (app 🏛️ Impero)' }],
       },
     ],
   },

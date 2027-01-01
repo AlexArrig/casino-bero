@@ -353,6 +353,8 @@ export function getVipTitleById(id) {
   if (id === 'spa_president') return { id, label: '🏙️ Presidente di Maffucci S.p.A.', price: 0 };
   // v6.6.0: il 1° posto della classifica dei più ricchi
   if (id === 'rich_first') return { id, label: '🥇 L’uomo più ricco del mondo', price: 0 };
+  // v6.8.0: finale di Maffucci Lunare
+  if (id === 'moon_bero') return { id, label: '🌕 Il Berò della Luna', price: 0 };
   return VIP_TITLES.find((t) => t.id === id) || CALENDAR_TITLES.find((t) => t.id === id) || null;
 }
 

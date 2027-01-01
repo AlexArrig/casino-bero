@@ -954,6 +954,7 @@ export class HUD {
       const moonSt = gameState.getMoonStatus?.();
       const moonMissile = moonSt?.missile;
       const moonInterview = moonSt?.interview;
+      if (moonSt?.trip?.can) items.push({ action: 'moon', label: '🌕 Gita sulla Luna di oggi (rampa del Maffucci)', tone: 'gold', key: '' }); // v6.8.0
       if (moonSt?.astro?.can) items.push({ action: 'moon', label: `🧑‍🚀 Addestramento di oggi: ${moonSt.astro.next.name}${moonSt.astro.remote ? ' (in videochiamata)' : ''}`, tone: 'gold', key: '' });
       if (moonInterview?.can) items.push({ action: 'moon', label: '📰 Intervista in copertina della settimana', tone: 'gold', key: '' });
       if (moonMissile?.can) items.push({ action: 'moon', label: `🚀 Pezzo del missile: ${moonMissile.next.icon} ${moonMissile.next.name}${moonMissile.remote ? ' (in videochiamata)' : ''}`, tone: 'gold', key: '' });

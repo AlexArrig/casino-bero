@@ -12,7 +12,7 @@ import { JEEP_AVENGER } from './ShopCatalog.js';
 import { buildJeepAvenger3D } from './entities/JeepAvengerBuilder.js';
 import { buildLiberty150S, applyLibertyLook } from './entities/LibertyBuilder.js';
 import { createHdBannerTexture } from './utils/BannerTextureBuilder.js';
-import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, buildPerson } from './entities/MaffucciZone.js';
+import { MaffucciZone, MAFFUCCI_BOUNDS, MAFFUCCI_ARRIVAL, MAFFUCCI_ORIGIN, buildPerson } from './entities/MaffucciZone.js';
 import { buildFriend } from './entities/FriendBuilder.js';
 import { createKaraokeTV } from './entities/KaraokeTV.js';
 import { FRIEND_AVATARS, MARIKA_LOOK, addFriendExtras, addCoupleHeart } from './entities/FriendStyles.js';
@@ -45,6 +45,7 @@ const FRIEND_WALK_EDGES = { A: ['B', 'C', 'E'], B: ['A', 'E'], C: ['A', 'E', 'D'
 import { FRIENDS } from './LifeCatalog.js';
 import { RoyalWing, ROYAL_DOOR } from './entities/RoyalWing.js';
 import { MaffucciRoute, MAFFUCCI_GATE } from './entities/MaffucciRoute.js';
+import { MoonZone, MOON_BOUNDS, MOON_ARRIVAL } from './entities/MoonZone.js';
 import { formatNum } from './utils/MoneyFormat.js';
 
 function createCarpetTexture() {
@@ -988,6 +989,7 @@ export class World {
     this._lastGameState = gameState;
     this._royal?.sync(gameState);
     this._maffucci?.syncCapo?.(gameState);
+    this._moonZone?.sync(gameState); // 🌕 equipaggio sulla Luna (v6.8.0)
   }
 
   _buildMaffucciZone() {
@@ -1023,6 +1025,7 @@ export class World {
       onLunarBase: () => this.callbacks.onLunarBase?.(),
       onAstroCenter: () => this.callbacks.onAstroCenter?.(),
       onAstroTrain: () => this.callbacks.onAstroTrain?.(),
+      onLaunchPad: () => this.callbacks.onLaunchPad?.(),
     });
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup, friggitoraTemplate: this._extras?._momGroup });
     this.root.add(this._maffucci.group);
@@ -1263,6 +1266,84 @@ export class World {
       this._drive = null;
       if (d.toMaffucci) this._maffucci?.setParkedVehicle(d.vehicle);
       d.onDone?.();
+      return false;
+    }
+    return true;
+  }
+
+  // === 🌕 LANCIO E LUNA (v6.8.0) ===
+  /** La Luna si costruisce al primo lancio, come il Maffucci. Niente luci nuove. */
+  _ensureMoon() {
+    if (this._moonZone) return;
+    this._moonZone = new MoonZone({ onMoonCapsule: () => this.callbacks.onMoonCapsule?.() });
+    this.root.add(this._moonZone.group);
+    this.interactableMeshes.push(...this._moonZone.interactableMeshes);
+    this._moonZone.group.visible = false;
+    if (this._lastGameState) this._moonZone.sync(this._lastGameState);
+  }
+
+  isOnMoon(pos) {
+    return Boolean(pos && pos.x < -1000);
+  }
+
+  getMoonArrival() {
+    this._ensureMoon();
+    if (this._lastGameState) this._moonZone.sync(this._lastGameState);
+    return MOON_ARRIVAL;
+  }
+
+  /** Conto alla rovescia e lancio dalla rampa del Maffucci: la telecamera segue il missile, poi dissolvenza. */
+  startMoonLaunch({ onDone } = {}) {
+    this._ensureMaffucci();
+    const base = this._maffucci?._lunarBase;
+    if (!base) {
+      onDone?.();
+      return false;
+    }
+    if (this._lastGameState) this._maffucci.syncCapo?.(this._lastGameState);
+    base.group.visible = true;
+    base.pieces.forEach((p) => {
+      p.visible = true;
+    });
+    this._launch = { t: -4.2, onDone, base, finishing: false };
+    this._ensureMoon(); // la Luna si prepara adesso, mentre si guarda il conto alla rovescia
+    return true;
+  }
+
+  skipMoonLaunch() {
+    if (this._launch) this._launch.finishing = true;
+  }
+
+  isLaunching() {
+    return Boolean(this._launch);
+  }
+
+  /** Per l'overlay: numero del conto alla rovescia e nero della dissolvenza (0–1). */
+  getLaunchHud() {
+    const l = this._launch;
+    if (!l) return null;
+    const count = l.t < 0 ? Math.min(3, Math.ceil(-l.t - 0.2)) : 0;
+    return { count, liftoff: l.t >= 0, fade: Math.max(0, Math.min(1, (l.t - 4.2) / 1.4)) };
+  }
+
+  updateMoonLaunch(dt, camera) {
+    const l = this._launch;
+    if (!l) return false;
+    l.t += dt;
+    const ox = MAFFUCCI_ORIGIN.x;
+    const y = l.base.setLaunch(l.t, dt);
+    if (camera) {
+      const shake = l.t > -1.2 && l.t < 2.5 ? 0.06 : 0;
+      // da terra, di tre quarti; quando il missile sale la telecamera si alza con lui e lo tiene in quadro
+      const rise = Math.max(0, y - 4);
+      camera.position.set(ox + l.base.pad.x - 24 + (Math.random() - 0.5) * shake, 3.5 + rise * 0.75 + (Math.random() - 0.5) * shake, l.base.pad.z - 14);
+      camera.lookAt(ox + l.base.pad.x, 10 + y, l.base.pad.z);
+    }
+    if (l.t > 5.8 || l.finishing) {
+      l.base.setLaunch(null);
+      this._launch = null;
+      if (this._lastGameState) this._maffucci?.syncCapo?.(this._lastGameState);
+      l.onDone?.();
       return false;
     }
     return true;
@@ -2651,6 +2732,26 @@ export class World {
 
   resolveCollisions(x, z, radius, floor = 0, feetY = null) {
     if (x > 300) this._ensureMaffucci();
+    if (x < -1000) {
+      // 🌕 Luna (v6.8.0)
+      this._ensureMoon();
+      const mb = MOON_BOUNDS;
+      let mx = Math.max(mb.minX + radius, Math.min(mb.maxX - radius, x));
+      let mz = Math.max(mb.minZ + radius, Math.min(mb.maxZ - radius, z));
+      for (const box of this._moonZone.colliders) {
+        const cx = Math.max(box.minX, Math.min(mx, box.maxX));
+        const cz = Math.max(box.minZ, Math.min(mz, box.maxZ));
+        const dx = mx - cx;
+        const dz = mz - cz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < radius * radius && d2 > 1e-6) {
+          const d = Math.sqrt(d2);
+          mx += (dx / d) * (radius - d);
+          mz += (dz / d) * (radius - d);
+        }
+      }
+      return { x: mx, z: mz };
+    }
     const inMaffucci = x > 300 && this._maffucci;
     const b = inMaffucci
       ? MAFFUCCI_BOUNDS
@@ -2783,7 +2884,13 @@ export class World {
     this._updateSlotJackpotBoard(dt, gameState);
     this._royal?.update(dt, playerPos);
     this._lastGameState = gameState;
-    this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive);
+    this._inMaffucci = this.isInMaffucci(playerPos) || Boolean(this._drive) || Boolean(this._launch);
+    this._onMoon = this.isOnMoon(playerPos) && !this._launch;
+    if (this._onMoon) this._ensureMoon();
+    if (this._moonZone) {
+      this._moonZone.group.visible = this._onMoon;
+      if (this._onMoon) this._moonZone.update(dt, playerPos);
+    }
     if (this._inMaffucci) this._ensureMaffucci();
     // v5.90.0: a casa Maffucci e strada (metà degli oggetti della scena) restano nascosti, così il
     // renderer non li attraversa a ogni fotogramma. Le loro luci sono copie in radice: niente ricompilazioni.
@@ -2832,6 +2939,13 @@ export class World {
       targetHemi = Math.max(targetHemi, 1.25);
       targetDir = Math.max(targetDir, 1.1);
     }
+    // 🌕 Sulla Luna: cielo nero, niente nebbia, luce bianca e forte (v6.8.0)
+    if (this._onMoon) {
+      this._targetBgColor.setHex(0x000000);
+      this._targetDirColor.setHex(0xffffff);
+      targetHemi = 0.85;
+      targetDir = 1.35;
+    }
     // Festa a sorpresa: casa al buio finché non entri in Cucina.
     if (gameState?.getSurprisePartyStage?.() === 'dark') {
       this._targetBgColor.setHex(0x030206);
@@ -2847,7 +2961,7 @@ export class World {
       this.scene.fog.color.lerp(this._targetBgColor, lerpRate);
       if (this.scene.fog.isFogExp2) {
         if (this._baseFogDensity == null) this._baseFogDensity = this.scene.fog.density;
-        const targetDensity = this._inMaffucci ? 0.0045 : this._baseFogDensity;
+        const targetDensity = this._onMoon ? 0.0012 : this._inMaffucci ? 0.0045 : this._baseFogDensity;
         this.scene.fog.density += (targetDensity - this.scene.fog.density) * Math.min(1, dt * 4);
       }
     }

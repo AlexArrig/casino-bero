@@ -137,6 +137,19 @@ export function buildLunarBase(zone, root, originX = 500) {
   group.add(rampa);
   pieces.push(rampa);
   zone._col(PX - 3.5, PX + 3.5, PZ - 3.5, PZ + 3.5, { isActive: () => visible() && rampa.visible });
+  // 🚀 Rampa interagibile (v6.8.0): dopo il finale, la gita sulla Luna di oggi
+  const padHit = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2, 7.4), new THREE.MeshBasicMaterial({ visible: false }));
+  padHit.position.set(PX, 1, PZ);
+  group.add(padHit);
+  zone._interact(padHit, {
+    stationType: 'lunar_pad',
+    name: 'Rampa del Missile Maffucci',
+    getPrompt: (gs, isTouch = false) =>
+      gs?.isMoonFinaleDone?.()
+        ? isTouch ? '🌕 Gita sulla Luna' : '[E] o [Click] 🌕 Parti per la Luna col Missile Maffucci'
+        : isTouch ? '🚀 Rampa di lancio' : '[E] o [Click] 🚀 Rampa: il Missile Maffucci parte con la Prova del grado XXX',
+    interact: () => zone.callbacks.onLaunchPad?.(),
+  });
   // 2 · torre di servizio (bianca e rossa), lampeggiante in cima
   const torre = new THREE.Group();
   const TX = PX + 5.2;
@@ -221,6 +234,77 @@ export function buildLunarBase(zone, root, originX = 500) {
   paracadute.add(chute);
   group.add(paracadute);
   pieces.push(paracadute);
+  // 🚀 Lancio (v6.8.0): dal motore in su il missile sta in un gruppo che si alza; fiamma e fumo solo durante il lancio
+  const lift = new THREE.Group();
+  group.add(lift);
+  for (const p of pieces.slice(2)) lift.add(p);
+  const flameM = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flameCoreM = new THREE.MeshBasicMaterial({ color: 0xfff7cc, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flame = new THREE.Group();
+  const f1 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 6, 16, 1, true), flameM);
+  f1.rotation.x = Math.PI;
+  f1.position.y = -1.4;
+  flame.add(f1);
+  const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.6, 3.5, 12, 1, true), flameCoreM);
+  f2.rotation.x = Math.PI;
+  f2.position.y = -0.2;
+  flame.add(f2);
+  flame.position.set(PX, 1.6, PZ);
+  flame.visible = false;
+  lift.add(flame);
+  const smokeGeo = new THREE.SphereGeometry(1, 10, 8);
+  const smoke = [];
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0xe5e7eb, transparent: true, opacity: 0, depthWrite: false }));
+    m.visible = false;
+    m.userData = { age: 99, vx: 0, vz: 0 };
+    group.add(m);
+    smoke.push(m);
+  }
+  let smokeAcc = 0;
+  let smokeNext = 0;
+  /** t = secondi dalla partenza (null = fermo sulla rampa). Restituisce la quota del missile. */
+  const setLaunch = (t, dt = 0) => {
+    if (t == null) {
+      lift.position.y = 0;
+      flame.visible = false;
+      for (const m of smoke) m.visible = false;
+      return 0;
+    }
+    const ignite = t > -1.2;
+    const rise = Math.max(0, t);
+    lift.position.y = 0.5 * 3.4 * rise * rise;
+    flame.visible = ignite;
+    if (ignite) {
+      const k = 0.85 + Math.random() * 0.3;
+      flame.scale.set(k, (rise > 0 ? 1.4 : 0.7) * k + Math.min(1.5, rise * 0.4), k);
+      smokeAcc += dt;
+      while (smokeAcc > 0.05 && lift.position.y < 40) {
+        smokeAcc -= 0.05;
+        const m = smoke[smokeNext++ % smoke.length];
+        const a = Math.random() * Math.PI * 2;
+        m.userData = { age: 0, vx: Math.cos(a) * (2 + Math.random() * 3), vz: Math.sin(a) * (2 + Math.random() * 3) };
+        m.position.set(PX, 0.8 + Math.min(lift.position.y, 6), PZ);
+        m.visible = true;
+      }
+    }
+    for (const m of smoke) {
+      if (!m.visible) continue;
+      const u = m.userData;
+      u.age += dt;
+      if (u.age > 3.2) {
+        m.visible = false;
+        continue;
+      }
+      m.position.x += u.vx * dt;
+      m.position.z += u.vz * dt;
+      m.position.y += dt * 0.6;
+      const sc = 1 + u.age * 1.6;
+      m.scale.set(sc, sc * 0.75, sc);
+      m.material.opacity = 0.55 * (1 - u.age / 3.2);
+    }
+    return lift.position.y;
+  };
 
   // 🥇 Cartellone d'oro (v6.6.0, Prova 'primo' firmata): sul lato Est del piazzale, guarda il parcheggio (−X)
   const trophy = new THREE.Group();
@@ -383,6 +467,8 @@ export function buildLunarBase(zone, root, originX = 500) {
     group,
     pieces,
     trophy,
+    setLaunch,
+    pad: { x: PX, z: PZ },
     astro,
     /** Stato dalla partita (da MaffucciZone.syncCapo). */
     sync(gs) {

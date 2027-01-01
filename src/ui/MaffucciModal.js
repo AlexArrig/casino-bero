@@ -661,14 +661,14 @@ export class MaffucciModal {
       if (r.ok) this.close();
       return;
     }
-    if (action === 'open-moon' || action === 'dev-moon-week' || action === 'moon-part' || action === 'dev-moon-part' || action === 'moon-interview' || action === 'moon-crew' || action === 'moon-train' || action === 'dev-moon-train') {
+    if (action === 'open-moon' || action === 'dev-moon-week' || action === 'moon-part' || action === 'dev-moon-part' || action === 'moon-interview' || action === 'moon-crew' || action === 'moon-train' || action === 'dev-moon-train' || action === 'moon-trip' || action === 'dev-moon-launch') {
       // 🌕 Maffucci Lunare (v6.4.0)
       if (action === 'open-moon') {
         this.open({ type: 'moon' });
         return;
       }
       const gs = this.gameState;
-      const r = action === 'moon-crew' ? gs.setAstroCrew(data.id) : action === 'moon-train' ? gs.trainAstronaut({ remote: data.id === 'remote' }) : action === 'dev-moon-train' ? gs.devAstroTrain() : action === 'moon-interview' ? gs.giveRichInterview() : action === 'moon-part' ? gs.buildMissilePart({ remote: data.id === 'remote' }) : action === 'dev-moon-part' ? gs.devMissilePart() : gs.devMoonWeek();
+      const r = action === 'moon-trip' ? gs.startMoonTrip() : action === 'dev-moon-launch' ? gs.devMoonLaunch() : action === 'moon-crew' ? gs.setAstroCrew(data.id) : action === 'moon-train' ? gs.trainAstronaut({ remote: data.id === 'remote' }) : action === 'dev-moon-train' ? gs.devAstroTrain() : action === 'moon-interview' ? gs.giveRichInterview() : action === 'moon-part' ? gs.buildMissilePart({ remote: data.id === 'remote' }) : action === 'dev-moon-part' ? gs.devMissilePart() : gs.devMoonWeek();
       if (r?.message && !r.ok) this.gameState.notify(r.message, 'error');
       this.render();
       return;

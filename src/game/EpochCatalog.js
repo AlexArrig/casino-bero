@@ -191,6 +191,23 @@ export const EPOCH_RULES = {
     trainLevels: 2,
     trainMinutesMult: 2,
   },
+  luna: {
+    id: 'luna',
+    icon: '🌕',
+    name: 'La Luna',
+    text: 'Con la Luna piena i Dudu lavorano anche di sera: +10% di piante. Ma i pezzi del missile costano una volta e mezza.',
+    duduProdMult: 1.1,
+    partEuroMult: 1.5,
+  },
+  gita: {
+    id: 'gita',
+    icon: '🛸',
+    name: 'La Gita',
+    text: 'Ogni gita sulla Luna vale +1 👔 (fino a 2 a settimana), ma il viaggio dura il doppio.',
+    tripInfluence: 1,
+    tripWeekMax: 2,
+    tripMinutesMult: 2,
+  },
   gruppo: {
     id: 'gruppo',
     icon: '🏙️',
@@ -216,7 +233,7 @@ const EMPIRE_RULE_ORDER = ['padrone', 'ip', 'franchising', 'juve', 'versilia'];
  * v6.3.1: nel giro dal XXVI solo le regole che fanno ancora qualcosa dopo i finali: con la Cooperativa non ci sono
  * scioperi né volantini (niente Sindacato e Tutti Insieme), da Presidente niente campagne né attacchi (niente Mercato e Gruppo).
  */
-const LATE_RULE_LISTS = [EMPIRE_RULE_ORDER, ['contratto', 'concorrenza', 'cooperativa'], ['borsa', 'soci', 'scalata']];
+const LATE_RULE_LISTS = [EMPIRE_RULE_ORDER, ['contratto', 'concorrenza', 'cooperativa'], ['borsa', 'soci', 'scalata'], ['luna', 'gita']]; // v6.8.0: + la Luna (solo regole vive dopo il finale)
 
 /** Epoche fisse VI–X. color = colore del Sigillo del Patron e dei temi. */
 export const EPOCHS = [
@@ -462,6 +479,16 @@ export const EPOCHS = [
     color: 0x60a5fa,
     rewards: ['🧑‍🚀 I Dudu astronauti e l’addestramento', '🏷️ Titolo Istruttore di Volo', '🌀 Il centro di addestramento con la centrifuga alla base di lancio'],
   },
+  {
+    level: 30,
+    id: 'luna',
+    icon: '🌕',
+    name: 'L’Epoca della Luna',
+    title: 'Pioniere della Luna',
+    rules: ['luna'],
+    color: 0xe2e8f0,
+    rewards: ['🚀 Il lancio del Missile Maffucci e la Luna camminabile', '🌕 Titolo Il Berò della Luna, per sempre', '🏷️ Titolo Pioniere della Luna', '🛸 Una gita sulla Luna al giorno'],
+  },
 ];
 
 /** Primo grado con un'Epoca. */
@@ -473,11 +500,11 @@ export function getEpochFor(level = 0) {
   if (lv < EPOCH_MIN_LEVEL) return null;
   const fixed = EPOCHS.find((e) => e.level === lv);
   if (fixed) return fixed;
-  // dal XXVI, dopo Maffucci S.p.A. (v6.3.0): una regola di sempre + a turno una dell'Impero, della Ribellione o della S.p.A.
-  const k = lv - 26;
-  const a = RULE_ORDER[((k % 5) + 5) % 5];
-  const list = LATE_RULE_LISTS[((k % 3) + 3) % 3];
-  const b = list[Math.floor(Math.max(0, k) / 3) % list.length];
+  // dal XXXI, dopo Maffucci Lunare (v6.8.0): una regola di sempre + a turno una dell'Impero, della Ribellione, della S.p.A. o della Luna
+  const k = Math.max(0, lv - 31);
+  const a = RULE_ORDER[k % 5];
+  const list = LATE_RULE_LISTS[k % LATE_RULE_LISTS.length];
+  const b = list[Math.floor(k / LATE_RULE_LISTS.length) % list.length];
   const colors = [0x22d3ee, 0x4ade80, 0xfb923c, 0xa855f7, 0xfacc15];
   return {
     level: lv,

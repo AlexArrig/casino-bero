@@ -188,7 +188,7 @@ export class Player {
     }
 
     // 🧗 v5.111.0: in casa il "pavimento" può essere il piano di un oggetto (scrivania, letto, tavolo)
-    const atHome = this.position.x < 300 && this.floorY === 0;
+    const atHome = this.position.x < 300 && this.position.x > -1000 && this.floorY === 0; // 🌕 sulla Luna (x < −1000) niente mobili
     const base = atHome
       ? Math.max(this.floorY, this.world.getGroundHeight?.(this.position.x, this.position.z, this.radius, this.position.y) ?? 0)
       : this.floorY;

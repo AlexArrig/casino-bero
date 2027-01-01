@@ -45,6 +45,16 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 - **Influenza:** +1 👔 a livello salito, fino a 2 a settimana. Da primo in classifica, anche l’intervista in copertina vale +1 👔: i sorpassi sono finiti e l’arco ha ancora la sua fonte.
 - **Ritmo misurato:** capitoli in 14 giorni, 10 👔 in 3 settimane, anche addestrando un giorno sì e uno no.
 
+### 🌕 Il lancio e la Luna (XXX, v6.8.0)
+
+- **Finale:** la firma dell’ultima Prova (pulsante «Lancia») fa partire il Missile Maffucci dalla rampa del Maffucci: conto alla rovescia, fiamme, fumo, telecamera che sale col missile, dissolvenza. Si può saltare.
+- **La Luna:** una zona a parte, costruita al primo lancio e lontana da tutto. Suolo coi crateri, stelle, la Terra nel cielo, il modulo con la capsula, la bandiera del Maffucci, il geranio lunare sotto la cupola e i tre Dudu astronauti. Niente luci nuove: 93 oggetti, 1,15 ms di disegno.
+- **Gravità bassa:** 4 invece di 18, salti di quasi 5 metri (3 secondi in aria).
+- **Stato:** sulla Luna il Berò è come al Maffucci: niente Babbo, INPS né eventi. La capsula riporta al piazzale della base di lancio; dormendo ci si risveglia a casa.
+- **Premi:** titolo 🌕 Il Berò della Luna e +5% di bonus passivo fuori dal tetto, per sempre.
+- **Gite:** dopo il finale, una gita sulla Luna al giorno, partenza entro le 18:00, 3 ore, dalla rampa o dall’app 🚀 Luna.
+- **Influenza al XXX:** le fonti sono le interviste da primo in classifica e i dividendi (~6 👔 in 3 settimane): il lancio costa 6 👔.
+
 ## Filo della storia
 
 | Grado | Prova | Epoca fissa (regola) | Pezzo in 3D |
@@ -53,9 +63,9 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 | XXVII | 🌕 Nasce Maffucci Lunare | 🏗️ «Il Cantiere»: i pezzi costano metà delle Medaglie, ma un’ora di lavoro in più | base di lancio a Est del parcheggio: piazzale, cantiere, rampa, torre e missile a pezzi |
 | XXVIII | 🥇 L’uomo più ricco del mondo (titolo per sempre) | 📰 «La Copertina»: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio | serbatoi, primo e secondo stadio; cartellone d’oro alla base di lancio |
 | XXIX | 🧑‍🚀 Gli astronauti | 🧑‍🚀 «L’Addestramento»: ogni sessione vale due livelli, ma dura il doppio | centro di addestramento a Sud della base: centrifuga, hangar, astronauti col casco |
-| XXX | 🚀 Il Missile Maffucci (finale: lancio e Luna camminabile) | 🌕 «La Luna» | la Luna |
+| XXX | 🚀 Il Missile Maffucci (finale: lancio e Luna camminabile) | 🌕 «La Luna»: i Dudu fanno +10% di piante, ma i pezzi costano una volta e mezza | il lancio e la Luna |
 
-**Dal XXXI:** giro delle Epoche con `k = grado − 31`, con una lista della Luna in `LATE_RULE_LISTS` che contiene solo le regole ancora vive dopo il finale. Torna la Prova della Serra.
+**Dal XXXI:** giro delle Epoche con `k = grado − 31`: una regola di sempre più, a turno, una dell’Impero, della Ribellione, della S.p.A. o della Luna. La lista della Luna ha solo regole ancora vive dopo il finale: «La Luna» (+10% di piante) e «La Gita» (+1 👔 a gita sulla Luna, fino a 2 a settimana, ma il viaggio dura il doppio). Né «Il Cantiere» né «La Copertina» né «L’Addestramento» entrano: dopo il finale non farebbero niente. Torna la Prova della Serra.
 
 ## Codice
 
@@ -67,6 +77,8 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 - Requisiti `kind: 'richRank'` e `kind: 'missile'` in `_empireReq`; indizi `moon_*` in `QuestHints.js`.
 - `src/game/entities/LunarBase.js` (v6.5.0): `buildLunarBase(zone, root)` da `buildMaffucciLife` → `zone._lunarBase` { `sync`, `update`, `pieces` }; `LUNAR_BASE` = piazzale x 18–34, z 22–38 (locali), rampa a (27, 31), torre a x 32,2, baracca del cantiere a (21,5, 35) interagibile `lunar_site` → `onLunarSite` → `buildMissilePart()`; entrare nel piazzale → `onLunarBase` → `enterLunarBase()` (stat `moonSite`). 77 oggetti, ~0,2 ms di disegno guardandola dal parcheggio.
 
+- `src/game/entities/MoonZone.js` (v6.8.0): la Luna, `MOON_ORIGIN` x −3000; `World._ensureMoon`, `isOnMoon`, `startMoonLaunch`/`updateMoonLaunch`/`skipMoonLaunch`/`getLaunchHud`; in `main.js` `runMoonLaunch`, `leaveMoonToVersilia`, gravità a ogni fotogramma.
+
 ## Fasi
 
 | Fase | Versione | Contenuto | Stato |
@@ -76,4 +88,4 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 | 2 | v6.5.0 | XXVII: Maffucci Lunare, missile a pezzi, rampa e torre, «Il Cantiere» | ✔️ v6.5.0 |
 | 3 | v6.6.0 | XXVIII: 1° posto e titolo, interviste, stadi in 3D, cartellone d’oro, «La Copertina» | ✔️ v6.6.0 |
 | 4 | v6.7.0 | XXIX: Dudu astronauti, addestramento, centrifuga, «L’Addestramento» | ✔️ v6.7.0 |
-| 5 | v6.8.0 | XXX: conto alla rovescia, lancio, Luna camminabile, finale, giro dal XXXI | |
+| 5 | v6.8.0 | XXX: conto alla rovescia, lancio, Luna camminabile, finale, giro dal XXXI | ✔️ v6.8.0 |

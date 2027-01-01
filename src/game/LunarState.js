@@ -1,8 +1,8 @@
 // 🌕 Maffucci Lunare (v6.4.0): la classifica dei più ricchi del mondo (XXVI). Dalle Fasi dopo: missile, astronauti, Luna.
 // Mescolato in GameState con Object.assign. Dati in LunarCatalog.js, progetto in docs/maffucci-lunare.md.
-// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen, brand, interviewWeek, first, crew, astro, trainDay, lvWeek, centerSeen } (salvato, tenuto tra Prestigio e Ascensione).
+// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen, brand, interviewWeek, first, crew, astro, trainDay, lvWeek, centerSeen, finale, tripDay, trips } (salvato, tenuto tra Prestigio e Ascensione).
 import { formatNum } from './utils/MoneyFormat.js';
-import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS, RICH_INTERVIEW, RICH_FIRST, RICH_INTERVIEW_LINES, ASTRO, ASTRO_DRILLS } from './LunarCatalog.js';
+import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS, RICH_INTERVIEW, RICH_FIRST, RICH_INTERVIEW_LINES, ASTRO, ASTRO_DRILLS, MOON_FINALE, MOON_TRIP } from './LunarCatalog.js';
 import { duduName } from './CapoCatalog.js';
 import { ALL_EMPIRE_TRIALS } from './EmpireCatalog.js';
 import { MAFF_STOCK } from './SpaCatalog.js';
@@ -36,6 +36,10 @@ export function sanitizeMoon(raw) {
     trainDay: Number.isFinite(Number(src.trainDay)) ? Math.floor(Number(src.trainDay)) : -1,
     lvWeek: { w: Number.isFinite(Number(src.lvWeek?.w)) ? Math.floor(Number(src.lvWeek.w)) : -1, n: int(src.lvWeek?.n) },
     centerSeen: Boolean(src.centerSeen),
+    finale: Boolean(src.finale), // 🌕 il Missile Maffucci è partito (v6.8.0)
+    tripDay: Number.isFinite(Number(src.tripDay)) ? Math.floor(Number(src.tripDay)) : -1,
+    trips: int(src.trips),
+    tripWeek: { w: int(src.tripWeek?.w), n: int(src.tripWeek?.n) },
   };
 }
 
@@ -174,6 +178,101 @@ export const moonMethods = {
     return { ok: true };
   },
 
+  /** 🌕 Finale (da buyEmpireAcquisition, arc 'moon'): titolo, bonus e il via al lancio. La scena arriva sulla Luna. */
+  _moonFinale() {
+    const m = this._moon();
+    m.finale = true;
+    m.tripDay = this.dayNumber || 0; // la prima gita, oggi, è il lancio del finale
+    if (!Array.isArray(this.vipTitles)) this.vipTitles = [];
+    if (!this.vipTitles.includes(MOON_FINALE.titleId)) this.vipTitles.push(MOON_FINALE.titleId);
+    this.activeVipTitle = MOON_FINALE.titleId;
+    m.news = '🚀 Il Missile Maffucci è partito dalla Versilia.';
+    this._logProgress?.('moonFinale');
+    this._emit('moonLaunch', { finale: true });
+  },
+
+  /** 🌕 Bonus passivo del finale, fuori dal tetto (in getPassiveBonusPct). */
+  getMoonFinalePassivePct() {
+    return this._moon?.().finale ? MOON_FINALE.passivePct : 0;
+  },
+
+  isMoonFinaleDone() {
+    return Boolean(this.moon?.finale);
+  },
+
+  /** 🌕 Gita sulla Luna (dopo il finale): una al giorno, partenza entro le 18:00, +3 ore. */
+  _moonTripStatus() {
+    const m = this._moon();
+    if (!m.finale) return null;
+    let why = '';
+    if (this.onMoon) why = 'sei già sulla Luna';
+    else if (m.tripDay === (this.dayNumber || 0)) why = 'la gita di oggi l’hai già fatta: il Missile Maffucci riparte domani';
+    else if (this.dayPhase === 'MORNING') why = 'prima finisci la routine del mattino';
+    else if (this.isJuventusMatchActive?.()) why = 'gioca la Juve';
+    else if ((this.currentMinutes || 0) > MOON_TRIP.lastDeparture) why = 'l’ultimo lancio è alle 18:00';
+    return { can: !why, why, minutes: MOON_TRIP.minutes * (this._epochRule?.('gita')?.tripMinutesMult || 1), trips: m.trips || 0 };
+  },
+
+  startMoonTrip() {
+    const st = this._moonTripStatus();
+    if (!st) return { ok: false, message: 'Prima il Missile Maffucci deve partire la prima volta (grado XXX).' };
+    if (!st.can) return { ok: false, message: `Per ora no: ${st.why}.` };
+    const m = this._moon();
+    m.tripDay = this.dayNumber || 0;
+    this.advanceClock?.(st.minutes);
+    this._saveLocal?.();
+    this._emit('moonLaunch', { finale: false });
+    return { ok: true };
+  },
+
+  /** Atterraggio (da main.js, dopo la sequenza del lancio). Sulla Luna niente Babbo, INPS né eventi: come al Maffucci. */
+  landOnMoon({ finale = false } = {}) {
+    const m = this._moon();
+    this.onMoon = true;
+    this.atMaffucci = true;
+    m.trips = (m.trips || 0) + 1;
+    // 🛸 regola «La Gita»: +1 👔 a gita, fino a 2 a settimana
+    const gita = !finale && this._epochRule?.('gita');
+    let gitaInf = 0;
+    if (gita && this.capo) {
+      const w = this.capo.weekIndex || 0;
+      if (!m.tripWeek || m.tripWeek.w !== w) m.tripWeek = { w, n: 0 };
+      gitaInf = Math.max(0, Math.min(gita.tripInfluence, gita.tripWeekMax - m.tripWeek.n));
+      this.capo.influence = (this.capo.influence || 0) + gitaInf;
+      m.tripWeek.n += gitaInf;
+    }
+    this._emit('sound', finale ? 'champions' : 'win');
+    if (finale) {
+      this._emit('confetti');
+      this._lifeEvent?.({
+        kind: 'moonFinale',
+        icon: '🌕',
+        title: 'Il Berò sulla Luna',
+        text: `Il portellone si apre sul Mare della Tranquillità. Silenzio, polvere grigia, e in alto la Terra, blu e piccola: da qualche parte, lì sopra, c’è la Versilia. ${duduName(1)} pianta la bandiera del Maffucci, gli altri due astronauti il primo geranio lunare, sotto una cupola di vetro. In Cucina, a casa, la Friggitora guarda il lancio in TV con la vestaglia buona, e quando il Berò saluta la telecamera alza il mestolo. Il Berò fa un salto, poi un altro, più alto: «Qui il Babbo non arriva.» Titolo ${MOON_FINALE.label} e +${MOON_FINALE.passivePct}% di bonus passivo per sempre. Da domani, una gita sulla Luna al giorno dalla rampa del Maffucci.`,
+      });
+    } else {
+      this.notify(`🌕 Sulla Luna: salti lunghi e niente Babbo.${gitaInf ? ` La Gita: +${gitaInf} 👔.` : ''} Per tornare, la capsula del Missile Maffucci.`, 'info');
+    }
+    this._saveLocal?.();
+    this._emit('stateChange');
+  },
+
+  /** 🧪 Dev: lancio e Luna subito, senza contare la gita. */
+  devMoonLaunch() {
+    if (this.onMoon) return { ok: false, message: 'Sei già sulla Luna.' };
+    this._emit('moonLaunch', { finale: false });
+    return { ok: true };
+  },
+
+  leaveMoon() {
+    if (!this.onMoon) return { ok: false };
+    this.onMoon = false;
+    this.atMaffucci = true; // la capsula atterra sul piazzale della base di lancio
+    this.notify('🚀 La capsula rientra al Maffucci, sul piazzale della base di lancio. Il Missile Maffucci torna sulla rampa, pronto per la prossima gita.', 'info');
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
   /** 🧑‍🚀 Equipaggio e addestramento (dal XXIX). */
   _astroStatus() {
     if (!this.isMoonOpen() || (this.ascensionLevel || 0) < ASTRO.minAscension) return null;
@@ -191,7 +290,7 @@ export const moonMethods = {
     const step = rule?.trainLevels || 1;
     const mult = rule?.trainMinutesMult || 1;
     const done = m.trainDay === (this.dayNumber || 0);
-    const here = Boolean(this.atMaffucci);
+    const here = Boolean(this.atMaffucci) && !this.onMoon;
     const remote = !here && Boolean(this.isHouseboundByCrash?.() || this.isOnMedicalLeave?.() || !this.getMaffucciVehicles?.().length);
     let why = '';
     if (!full) why = 'prima scegli l’equipaggio';
@@ -347,6 +446,8 @@ export const moonMethods = {
       missile: this._missileStatus(),
       interview: this._interviewStatus(),
       astro: this._astroStatus(),
+      trip: this._moonTripStatus(),
+      finale: m.finale,
       first: m.first,
     };
   },
@@ -358,7 +459,7 @@ export const moonMethods = {
     const built = m.parts || 0;
     const next = MISSILE_PARTS[built] || null;
     const done = m.partWeek === (this.capo?.weekIndex || 0);
-    const here = Boolean(this.atMaffucci);
+    const here = Boolean(this.atMaffucci) && !this.onMoon;
     const remote = !here && Boolean(this.isHouseboundByCrash?.() || this.isOnMedicalLeave?.() || !this.getMaffucciVehicles?.().length);
     const cost = next ? this._missilePartCost(next) : null;
     let why = '';
@@ -375,7 +476,7 @@ export const moonMethods = {
   _missilePartCost(part) {
     const r = this._epochRule?.('cantiere');
     return {
-      euro: this.getScaledPrice(part.euro),
+      euro: this.getScaledPrice(part.euro) * (this._epochRule?.('luna')?.partEuroMult || 1),
       medals: Math.max(1, Math.ceil(part.medals * (r?.partMedalsMult || 1))),
       minutes: (r?.partExtraMinutes || 0),
     };

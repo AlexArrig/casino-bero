@@ -1,9 +1,23 @@
-export const APP_VERSION = '6.7.0';
+export const APP_VERSION = '6.8.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.7.0',
+    version: '6.8.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🌕 Maffucci Lunare: il Berò va sulla Luna (Ascensione XXX, finale)',
+    changes: [
+      '🚀 Prova della Luna al grado XXX: Il Missile Maffucci, in 4 capitoli (scudo termico e paracadute con gli astronauti al livello 5, due interviste e due dividendi, il Morale a 85 e il Consiglio, il lancio).',
+      '🔥 Il lancio dal prato del Maffucci: conto alla rovescia, fiamme, fumo e la telecamera che segue il Missile Maffucci fino al cielo. Si può saltare.',
+      '🌕 La Luna camminabile: il Mare della Tranquillità, la Terra nel cielo, la bandiera del Maffucci, il primo geranio lunare sotto la cupola e i tre Dudu astronauti. Gravità bassa: si salta più di quattro metri.',
+      '🏷️ Titolo per sempre 🌕 Il Berò della Luna e +5% di bonus passivo fuori dal tetto.',
+      '🛸 Dopo il finale, una gita sulla Luna al giorno (partenza entro le 18:00, 3 ore): dalla rampa del Maffucci o dall’app 🚀 Luna. Per tornare, la capsula riporta al piazzale della base di lancio.',
+      '🌕 L’Epoca della Luna al grado XXX: i Dudu fanno +10% di piante, ma i pezzi del missile costano una volta e mezza. Titolo Pioniere della Luna.',
+      '♾️ Dal grado XXXI le Epoche tornano a giro, con due regole nuove della Luna: «La Luna» e «La Gita» (+1 Influenza a gita sulla Luna, fino a 2 a settimana, ma il viaggio dura il doppio).',
+    ],
+  },
+  {
+    version: '6.7.0',
     date: '1 Gennaio 2027',
     title: '🧑‍🚀 Maffucci Lunare: i Dudu astronauti (Ascensione XXIX)',
     changes: [

@@ -17,6 +17,7 @@ import { MEAL_SLOTS } from './game/data/menuCatalog.js';
 import { GameState, GameMode, DayPhase } from './game/GameState.js';
 import { QUEST_PLACES } from './game/QuestHints.js';
 import { CAPO_INSPECTOR, ALIBI_DESK } from './game/CapoCatalog.js';
+import { MOON_TRIP } from './game/LunarCatalog.js';
 import { World, LIGHT_POOL_HIGH, LIGHT_POOL_BATTERY } from './game/World.js';
 import { Player } from './game/entities/Player.js';
 import { RemotePlayersManager, buildHoverboardMesh, HOVER_LIFT } from './game/entities/RemotePlayersManager.js';
@@ -749,6 +750,74 @@ async function bootstrap() {
     if (getSkipDrive()) world.skipMaffucciDrive();
   };
 
+  // 🌕 Lancio del Missile Maffucci e Luna (v6.8.0)
+  let launchOverlay = null;
+  let launchFinale = false;
+  let earthGravity = null;
+  const hideLaunchOverlay = () => {
+    launchOverlay?.remove();
+    launchOverlay = null;
+  };
+  const showLaunchOverlay = (finale) => {
+    hideLaunchOverlay();
+    launchOverlay = document.createElement('div');
+    launchOverlay.className = 'launch-overlay';
+    launchOverlay.innerHTML = `
+      <div class="launch-title">${finale ? '🚀 Il Missile Maffucci parte per la Luna' : '🌕 Gita sulla Luna'}</div>
+      <div class="launch-count" data-ref="count">3</div>
+      <div class="launch-fade" data-ref="fade"></div>
+      <button type="button" class="btn-secondary launch-skip">⏩ Salta</button>`;
+    launchOverlay.querySelector('.launch-skip').addEventListener('click', () => world.skipMoonLaunch());
+    document.body.appendChild(launchOverlay);
+  };
+  let lastLaunchCount = -1;
+  const updateLaunchOverlay = () => {
+    const h = world.getLaunchHud();
+    if (!h || !launchOverlay) return;
+    const c = launchOverlay.querySelector('[data-ref="count"]');
+    const txt = h.liftoff ? 'DECOLLO!' : String(h.count || '');
+    if (c && c.textContent !== txt) {
+      c.textContent = txt;
+      c.classList.toggle('go', h.liftoff);
+      if (!h.liftoff && h.count !== lastLaunchCount) sound.playClick?.();
+      if (h.liftoff && lastLaunchCount !== 0) {
+        sound.playGunshot?.(true);
+        gamepad?.rumble(900, 0.8, 0.9);
+      }
+      lastLaunchCount = h.liftoff ? 0 : h.count;
+    }
+    const fd = launchOverlay.querySelector('[data-ref="fade"]');
+    if (fd) fd.style.opacity = String(h.fade);
+  };
+  const runMoonLaunch = (finale) => {
+    if (world.isLaunching() || world.isDriving()) return;
+    launchFinale = Boolean(finale);
+    closeAllModals();
+    if (maffucciModal.isOpen) maffucciModal.close();
+    input.exitPointerLock();
+    input.resetInputs();
+    gameState.setMode(GameMode.MODAL);
+    lastLaunchCount = -1;
+    showLaunchOverlay(launchFinale);
+    world.startMoonLaunch({
+      onDone: () => {
+        hideLaunchOverlay();
+        const a = world.getMoonArrival();
+        player.teleportTo(a.x, a.z, a.yaw, 0);
+        player.pitch = 0.12;
+        gameState.landOnMoon({ finale: launchFinale });
+        resumeExploration();
+      },
+    });
+  };
+  const leaveMoonToVersilia = () => {
+    if (!gameState.leaveMoon().ok) return;
+    // si torna a piedi sul piazzale della base di lancio, al Maffucci
+    player.teleportTo(500 + 20, 25, -Math.PI / 2, 0);
+    world.syncCapo(gameState);
+  };
+  gameState.on('moonLaunch', ({ finale } = {}) => setTimeout(() => runMoonLaunch(finale), 60));
+
   const commitSleepToNextDay = () => {
     if (blockIfJuveLive()) {
       resumeExploration();
@@ -919,6 +988,15 @@ async function bootstrap() {
       const r = gameState.trainAstronaut();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
     },
+    onLaunchPad: () => {
+      if (!gameState.isMoonFinaleDone?.()) {
+        gameState.notify('🚀 Il Missile Maffucci parte con la Prova del grado XXX: la firma si fa nell’app 🏛️ Impero.', 'info');
+        return;
+      }
+      const r = gameState.startMoonTrip();
+      if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
+    },
+    onMoonCapsule: () => leaveMoonToVersilia(),
     onLunarSite: () => {
       const r = gameState.buildMissilePart();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
@@ -2651,7 +2729,7 @@ async function bootstrap() {
     gamepad?.update(dt, gameState.mode);
     const isPlaying = gameState.mode === GameMode.PLAYING;
     // v5.92.0: sotto schermate, pausa e menù (sfondo scuro e sfocato) la scena si ridisegna 12 volte al secondo
-    engine.renderInterval = isPlaying || world.isDriving() ? 0 : 1 / 12;
+    engine.renderInterval = isPlaying || world.isDriving() || world.isLaunching() ? 0 : 1 / 12;
     if (!document.hidden && (isPlaying || gameState.mode === GameMode.MODAL)) {
       gameState.addPlaytime(dt);
       playtimeUiAcc += dt;
@@ -2667,6 +2745,19 @@ async function bootstrap() {
       const move = { x: mv.x || driveTouch.x, z: mv.z || driveTouch.z };
       world.updateMaffucciDrive(dt, engine.camera, move, input.isSprinting());
       updateDriveOverlay(dt);
+    }
+    if (world.isLaunching()) {
+      world.updateMoonLaunch(dt, engine.camera);
+      updateLaunchOverlay();
+    }
+    // 🌕 Gravità bassa solo sulla Luna; chi ci resta dopo una nottata (o un ricarico) torna sulla Terra
+    {
+      if (earthGravity == null) earthGravity = player.gravity;
+      const onMoonPos = world.isOnMoon(player.position);
+      player.gravity = onMoonPos ? MOON_TRIP.gravity : earthGravity;
+      if (onMoonPos && !gameState.onMoon && !world.isLaunching()) {
+        player.teleportTo(12.6, -2.3, Math.PI / 2, 0);
+      } else if (!onMoonPos && gameState.onMoon && !world.isLaunching()) gameState.onMoon = false;
     }
     setScreenViewer(engine.camera, engine.scene, dt); // v5.100.0: schermi animati ridisegnati solo se in vista
     world.update(dt, gameState, player.position);

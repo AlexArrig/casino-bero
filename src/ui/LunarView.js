@@ -46,6 +46,14 @@ function interviewHtml(iv) {
     ${iv.can ? '<button type="button" class="stake-btn active" data-action="moon-interview" style="width:100%;margin-top:6px">🎤 Rilascia l’intervista</button>' : `<br><small>Per ora ${esc(iv.why)}.</small>`}</div>`;
 }
 
+/** 🌕 Dopo il finale: la gita sulla Luna di oggi (v6.8.0). */
+function tripHtml(t) {
+  if (!t) return '';
+  return `<div class="morning-subcard" style="border:1px solid #e2e8f0">🌕 <strong>Il Berò della Luna</strong> · ${formatNum(t.trips)} viaggi<br>
+    <small>Una gita sulla Luna al giorno dalla rampa del Maffucci: ${t.minutes / 60} ore, salti lunghi e niente Babbo. Si parte anche da qui, col telefono.</small>
+    ${t.can ? '<button type="button" class="stake-btn active" data-action="moon-trip" style="width:100%;margin-top:6px">🚀 Parti per la Luna</button>' : `<br><small>Per ora ${esc(t.why)}.</small>`}</div>`;
+}
+
 export function lunarViewHtml(gs) {
   const s = gs.getMoonStatus?.();
   if (!s) return '<div class="maffucci-line">🌕 Maffucci Lunare comincia dal grado 🔱 XXVI, da Presidente di Maffucci S.p.A.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>';
@@ -62,7 +70,7 @@ export function lunarViewHtml(gs) {
           </div>`,
     )
     .join('');
-  const paperoni = gs.hasEpochRule?.('paperoni') ? ' 💰 Epoca dei Paperoni: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio.' : gs.hasEpochRule?.('addestramento') ? ' 🧑‍🚀 Epoca dell’Addestramento: ogni sessione vale due livelli, ma dura il doppio.' : gs.hasEpochRule?.('copertina') ? ' 📰 Epoca della Copertina: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio.' : '';
+  const paperoni = gs.hasEpochRule?.('paperoni') ? ' 💰 Epoca dei Paperoni: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio.' : gs.hasEpochRule?.('addestramento') ? ' 🧑‍🚀 Epoca dell’Addestramento: ogni sessione vale due livelli, ma dura il doppio.' : gs.hasEpochRule?.('copertina') ? ' 📰 Epoca della Copertina: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio.' : gs.hasEpochRule?.('luna') ? ' 🌕 Epoca della Luna: i Dudu fanno +10% di piante, ma i pezzi del missile costano una volta e mezza.' : gs.hasEpochRule?.('gita') ? ' 🛸 La Gita: ogni gita sulla Luna vale +1 👔 (fino a 2 a settimana), ma dura il doppio.' : '';
   return `<div class="morning-subcard">💰 <strong>La posizione del Berò</strong>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px">
         <span style="font-size:1.6em;font-weight:800">${formatNum(s.rank)}° posto</span>
@@ -75,6 +83,7 @@ export function lunarViewHtml(gs) {
       <small>💶 Saldo ${formatNum(Math.round(w.liquid))} € · 📈 Quote di MAFF ${formatNum(Math.round(w.stake))} € · 🏛️ Acquisti e firme ${formatNum(Math.round(w.assets))} €.${paperoni}</small><br>
       <small>Sale con MAFF, con le quote comprate e con ogni firma. Spendere abbassa il patrimonio, ma il tuo meglio in classifica resta.</small>
     </div>
+    ${tripHtml(s.trip)}
     ${astroHtml(s.astro, gs.devMode)}
     ${interviewHtml(s.interview)}
     ${missileHtml(s.missile)}
@@ -83,6 +92,7 @@ export function lunarViewHtml(gs) {
     ${gs.isSpaOpen?.() ? '<button type="button" class="btn-secondary" data-action="open-spa">📈 Apri la Borsa di MAFF</button>' : ''}
     ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-moon-week">🧪 Simula una settimana della classifica</button>' : ''}
     ${gs.devMode && s.missile ? '<button type="button" class="btn-secondary" data-action="dev-moon-part">🧪 Un pezzo del missile subito</button>' : ''}
+    ${gs.devMode && s.missile ? '<button type="button" class="btn-secondary" data-action="dev-moon-launch">🧪 Prova il lancio e la Luna</button>' : ''}
     <small class="capo-legend">ℹ️ È un gioco: la classifica, i nomi e le cifre sono inventati.</small>
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
 }

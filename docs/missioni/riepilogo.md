@@ -100,3 +100,7 @@ Il 1° posto della classifica dipende da MAFF e dalle quote, e la Domenica i riv
 ## 16. Dudu astronauti (v6.7.0)
 
 Una sessione di addestramento al giorno al centro della base di lancio, come il missile: in videochiamata con un incidente, in malattia o senza mezzi, e con la missione del centro l’incidente dura 7 giorni (`moon_center` in `SCOOTER_CRASH_QUEST_KEYS`). Niente a fortuna. Il livello 3 per tutti chiede 9 livelli (5 sessioni con l’Epoca dell’Addestramento). L’Influenza viene dai livelli (fino a 2 a settimana), dai dividendi e dalle interviste da primo in classifica.
+
+## 17. Il lancio e la Luna (v6.8.0)
+
+Niente a fortuna. I due pezzi che mancano chiedono due settimane (uno a settimana, al cantiere o in videochiamata da infortunati). Gli astronauti arrivano di solito già al livello 5 dal XXIX; se no, una sessione al giorno. L’Influenza del lancio (6 👔) viene da interviste da primo e dividendi, circa 2 a settimana. Chi dorme sulla Luna si risveglia a casa; chi ricarica la pagina sulla Luna torna in garage.
