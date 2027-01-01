@@ -1,9 +1,21 @@
-export const APP_VERSION = '6.11.0';
+export const APP_VERSION = '6.12.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.11.0',
+    version: '6.12.0',
     tag: 'ATTUALE',
+    date: '2 Gennaio 2027',
+    title: '🧠 Il mondo si ricorda: déjà‑vu nelle scene',
+    changes: [
+      '💭 Dopo il primo Risveglio le scene chiave hanno una riga in più: il Berò (e non solo lui) si ricorda del sogno di prima.',
+      '📖 Negli Atti, 📞 nella chiamata del Maffucci, 👷 quando diventi Capo Operaio (Dudu Uno ti riconosce), ✊ nel primo sciopero, 🔔 alla campanella di Wall Street, 🥇 al primo posto, 🌕 sulla Luna e nei finali di Impero, Cooperativa e S.p.A.',
+      '👩‍🍳 La Friggitora, al tavolo dei piatti, ha un’aria di chi l’ha già vista.',
+      '🔁 Le frasi cambiano al secondo e dal terzo Risveglio in poi.',
+      '🖼️ Sopra la Sala dei Sogni, in Camera, compare una cartolina: «Saluti dalla Luna!», col numero del sogno.',
+    ],
+  },
+  {
+    version: '6.11.0',
     date: '2 Gennaio 2027',
     title: '🌀 I Sogni strani: regole pazze, più Ricordi',
     changes: [

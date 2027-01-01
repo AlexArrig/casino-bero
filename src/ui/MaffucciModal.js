@@ -124,6 +124,7 @@ export class MaffucciModal {
         '📞 Chiamata in arrivo · Maffucci',
         `📞 ${esc(MAFFUCCI_CALL.from)}`,
         `${shown.map((l) => `<div class="maffucci-line">“${esc(l)}”</div>`).join('')}
+         ${last && gs.dejaLine?.('maffucciCall') ? `<div class="morning-subcard">💭 ${esc(gs.dejaLine('maffucciCall'))}</div>` : ''}
          ${last ? `<div class="morning-subcard">🌱 <strong>Nuovo: il Maffucci.</strong> Vai in <strong>Garage</strong> e prendi il Liberty o la Jeep per andare alla serra.</div>` : ''}
          <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo subito (più o meno)!' : '…'}</button>`
       );
@@ -355,6 +356,7 @@ export class MaffucciModal {
          ${
            v.isCapo
              ? `<div class="maffucci-line">👷 Da oggi sei il <strong>Capo Operaio</strong> del Maffucci. Al mattino scegli tra 🏢 ufficio e 📵 “riunione” a casa. Chiudi un Mandato per diventare Capo della Serra, poi Il Maffucci in persona.</div>
+                ${gs.dejaLine?.('capo') ? `<div class="maffucci-line">💭 ${esc(gs.dejaLine('capo'))}</div>` : ''}
                 <div class="morning-subcard">🧑‍🌾 Dudu Uno è il tuo primo operaio. Apri l’app 🌿 Serra dal telefono per dargli un lavoro, e scopri l’👑 Ala Reale in Cucina (il portone d’oro).</div>`
              : next
                ? `<div class="maffucci-line">Prossimo: <strong>${next.icon} ${esc(next.name)}</strong> — ${esc(next.story)}</div>`

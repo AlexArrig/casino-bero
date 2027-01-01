@@ -1,6 +1,6 @@
 // 🌅 Il Risveglio (v6.9.0): stato e metodi, mescolati in GameState come moonMethods.
 // `gameState.dream` = { count, memories, spent, perks, hall [giri], runDays, runPlay0 } (salvato, dentro ogni `kept`).
-import { DREAM_MIN_ASCENSION, DREAM_BACKUP_KEY, DREAM_MEMORIES, DREAM_TITLE, DREAM_KEEPS, DREAM_LOSES, DREAM_WAKE_LINES, DEJA_VU, DEJA_EARLY_DAYS, dejaVuById, dreamMutatorById, dreamMutatorMult } from './DreamCatalog.js';
+import { DREAM_MIN_ASCENSION, DREAM_BACKUP_KEY, DREAM_MEMORIES, DREAM_TITLE, DREAM_KEEPS, DREAM_LOSES, DREAM_WAKE_LINES, DEJA_VU, DEJA_EARLY_DAYS, dejaVuById, dreamMutatorById, dreamMutatorMult, DEJA_LINES } from './DreamCatalog.js';
 import { FRIENDS, FRIEND_LEVELS } from './FriendsCatalog.js';
 
 const HALL_MAX = 30;
@@ -86,6 +86,14 @@ export const dreamMethods = {
   getDreamMutators() {
     const ids = this._dream().mutators;
     return { ids, list: ids.map((id) => dreamMutatorById(id)), mult: dreamMutatorMult(ids) };
+  },
+
+/** 🧠 Riga déjà‑vu per una scena (v6.12.0): vuota prima del primo Risveglio. */
+  dejaLine(key) {
+    const n = this.dream?.count || 0;
+    const lines = DEJA_LINES[key];
+    if (!n || !lines) return '';
+    return lines[Math.min(n, lines.length) - 1].replace('{n}', String(n + 1));
   },
 
   getDejaLevel(id) {

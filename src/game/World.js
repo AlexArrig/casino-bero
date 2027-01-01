@@ -1335,6 +1335,55 @@ export class World {
     g.visible = false;
     this.root.add(g);
     this._dreamHall = g;
+    // 🧠 Cartolina della Luna sopra la Sala dei Sogni (v6.12.0): appare dopo il primo Risveglio, ridisegnata solo quando cambia il numero
+    const pc = document.createElement('canvas');
+    pc.width = 384;
+    pc.height = 256;
+    const pTex = new THREE.CanvasTexture(pc);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4), new THREE.MeshStandardMaterial({ map: pTex, emissive: 0xffffff, emissiveMap: pTex, emissiveIntensity: 0.35, roughness: 0.8 }));
+    card.position.set(3.25, 2.42, 14.35);
+    card.rotation.y = Math.PI;
+    card.rotation.z = 0.05;
+    card.visible = false;
+    this.root.add(card);
+    this._dreamCard = { mesh: card, canvas: pc, tex: pTex, n: -1 };
+  }
+
+  _drawDreamCard(n) {
+    const { canvas, tex } = this._dreamCard;
+    const x = canvas.getContext('2d');
+    x.fillStyle = '#0b1026';
+    x.fillRect(0, 0, 384, 256);
+    for (let i = 0; i < 60; i++) {
+      x.fillStyle = 'rgba(255,255,255,' + (0.3 + ((i * 37) % 7) / 10) + ')';
+      x.fillRect((i * 97) % 384, (i * 53) % 150, 2, 2);
+    }
+    x.fillStyle = '#9ca3af';
+    x.beginPath();
+    x.ellipse(192, 300, 300, 120, 0, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#3b82f6';
+    x.beginPath();
+    x.arc(300, 70, 34, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#22c55e';
+    x.beginPath();
+    x.arc(292, 62, 14, 0, Math.PI * 2);
+    x.fill();
+    x.strokeStyle = '#fde68a';
+    x.lineWidth = 8;
+    x.strokeRect(4, 4, 376, 248);
+    x.fillStyle = '#fde68a';
+    x.font = 'bold 30px sans-serif';
+    x.fillText('Saluti dalla Luna!', 22, 52);
+    x.font = '22px sans-serif';
+    x.fillStyle = '#f8fafc';
+    x.fillText('— il Berò', 22, 84);
+    x.font = 'bold 22px sans-serif';
+    x.fillStyle = '#111827';
+    x.fillText(`sogno n°${n + 1}`, 22, 236);
+    tex.needsUpdate = true;
   }
 
   _syncDreamHall(gameState) {
@@ -1349,6 +1398,13 @@ export class World {
     const idx = list.indexOf(this._dreamHallHit);
     if (on && idx < 0) list.push(this._dreamHallHit);
     if (!on && idx >= 0) list.splice(idx, 1);
+    if (this._dreamCard) {
+      this._dreamCard.mesh.visible = on;
+      if (on && this._dreamCard.n !== n) {
+        this._dreamCard.n = n;
+        this._drawDreamCard(n);
+      }
+    }
   }
 
   // === 🌕 LANCIO E LUNA (v6.8.0) ===

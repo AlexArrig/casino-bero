@@ -198,6 +198,7 @@ export class ProgressionModal {
           <div class="story-act-kicker">📖 Atto ${toRomanAct(story.act.act)}${story.patron ? ` · 🔱 Versione Patron (obiettivi ×${story.scale.toFixed(2)})` : ''}</div>
           <div class="story-act-title">${story.act.icon} ${story.act.name}</div>
           <div class="story-act-intro">${story.act.intro}</div>
+          ${this.gameState.dejaLine?.('act') ? `<div class="story-act-intro" style="opacity:.8;font-style:italic">💭 ${this.gameState.dejaLine('act')}</div>` : ''}
         </div>
       `;
       const curAct = story.act.act;

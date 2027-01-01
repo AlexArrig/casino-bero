@@ -81,3 +81,66 @@ export const DREAM_MUTATORS = [
 ];
 export const dreamMutatorById = (id) => DREAM_MUTATORS.find((m) => m.id === id) || null;
 export const dreamMutatorMult = (ids = []) => 1 + ids.reduce((s, id) => s + (dreamMutatorById(id)?.weight || 0), 0);
+
+/**
+ * 🧠 Il mondo si ricorda (v6.12.0): righe in più nelle scene chiave dal secondo giro (dopo il primo Risveglio).
+ * Per ogni chiave: [dopo 1 risveglio, dopo 2, dal 3 in poi]. `{n}` = numero del sogno in corso.
+ * Le chiavi dei popup sono i `kind` di `_lifeEvent`; le altre sono lette dalle schermate.
+ */
+export const DEJA_LINES = {
+  act: [
+    'Il Berò ha la strana sensazione di aver già vissuto questo Atto.',
+    'Questo Atto il Berò lo sa a memoria: sa già dove sono le bollette.',
+    'Sogno n°{n}: il Berò recita le battute prima degli altri.',
+  ],
+  maffucciCall: [
+    'Il Berò risponde al primo squillo: «Lo so, lo so. Arrivo.» Dall’altra parte, silenzio.',
+    '«Capo, prima che me lo chiedi: sì, vengo, e sì, lo so dov’è la serra.»',
+    'Il Berò ha già la giacca addosso prima che il telefono suoni.',
+  ],
+  capo: [
+    'Dudu Uno lo guarda strano: «Capo, ma noi ci conosciamo? Mi sembra di averti già visto su un razzo.»',
+    'Dudu Uno gli dà il cinque senza dire niente: anche lui se lo ricorda.',
+    'Dudu Uno sussurra: «Stavolta fino alla Luna, vero Capo?»',
+  ],
+  duduStrike: [
+    'Il Berò ha già in tasca le pizze: questo sciopero se lo ricordava.',
+    'Dudu Uno, al megafono, fa l’occhiolino al Berò. Ormai è un rito.',
+    'Anche i cartelli sono gli stessi dell’altro sogno.',
+  ],
+  spaBell: [
+    'Il Berò suona la campanella con la mano giusta al primo colpo: l’aveva già sognato.',
+    'Il broker accanto al Berò dice: «Lei sembra uno che l’ha già fatto.»',
+    'Wall Street, sogno n°{n}: il Berò saluta le telecamere per nome.',
+  ],
+  richFirst: [
+    'Primo al mondo. Di nuovo. Il Berò si chiede se la classifica si ricordi di lui.',
+    'Il fotografo: «Stessa posa dell’altra volta?» Il Berò annuisce.',
+    'Il Berò tiene già pronta la cornice per la copertina.',
+  ],
+  moonFinale: [
+    'La Luna sembra la stessa del sogno. Anche le orme… sono le sue?',
+    'Sulla polvere grigia ci sono già delle orme. Il Berò ci mette i piedi: combaciano.',
+    'Dudu Uno pianta la bandiera accanto a un’altra, un po’ sbiadita. Sogno n°{n}.',
+  ],
+  empireFinale: [
+    'Il Berò firma senza leggere: il foglio se lo ricordava parola per parola.',
+    'La penna d’oro è la stessa del sogno. Ha ancora i segni dei denti.',
+    'Il notaio sospira: «Lei firma come se lo facesse da sempre.»',
+  ],
+  rebellionFinale: [
+    'Alla festa della Cooperativa i Dudu cantano una canzone che il Berò conosce già.',
+    'Dudu Uno brinda «ai sogni che tornano».',
+    'Stessa festa, stessa torta, stesse lacrime del Berò.',
+  ],
+  spaFinale: [
+    'Times Square sembra più piccola dell’altra volta. O è il Berò che è cresciuto?',
+    'Il Berò conosce già il cartellone a memoria: stavolta ci fa l’occhiolino.',
+    'Sogno n°{n}: anche i tassisti di New York lo salutano.',
+  ],
+  friggitora: [
+    '«Questa me l’hai già chiesta, Berò. O me lo sono sognato io?»',
+    '«Ieri notte ho sognato che andavi sulla Luna. Mangia, va’.»',
+    '«Lo so che lo sai. Ma indovina lo stesso.»',
+  ],
+};

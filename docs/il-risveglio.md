@@ -82,6 +82,10 @@ Modificatori scelti al Risveglio, per tutto il giro, che moltiplicano i Ricordi 
 
 ### 🧠 Il mondo si ricorda (v6.12.0)
 
+Fatto così: una riga «💭» in più (diversa dopo 1, 2 e 3+ risvegli) nelle scene: intro degli Atti, chiamata del Maffucci, promozione a Capo Operaio (Dudu Uno), primo sciopero, campanella di Wall Street, primo posto in classifica, arrivo sulla Luna, finali di Impero, Cooperativa e S.p.A., e al tavolo dei piatti con la Friggitora. Cartolina «Saluti dalla Luna!» col numero del sogno sopra la Sala dei Sogni.
+
+Idea di partenza:
+
 Dal secondo giro cambiano testi e scene chiave (campo `deja` accanto al testo di sempre): apertura del giorno 1, Cap.1 degli Atti, la Friggitora, Dudu Uno, la promozione a Capo, il primo sciopero, la campanella di Wall Street, il primo lancio, i finali degli archi. In Camera compare una cartolina della Luna.
 
 ### ✨ Il Sogno Lucido (v6.13.0)
@@ -96,5 +100,5 @@ Al terzo risveglio il Berò capisce di sognare: capitolo segreto con tre scelte 
 | 1 | v6.9.0 | Il Risveglio: lettino, riepilogo e conferma, copia, reset, scena, titolo, Ricordi, Sala dei Sogni, app 💭 Sogni | ✔️ v6.9.0 |
 | 2 | v6.10.0 | Ricordi e déjà‑vu | ✔️ v6.10.0 |
 | 3 | v6.11.0 | Sogni strani | ✔️ v6.11.0 |
-| 4 | v6.12.0 | Il mondo si ricorda | |
+| 4 | v6.12.0 | Il mondo si ricorda | ✔️ v6.12.0 |
 | 5 | v6.13.0 | Il Sogno Lucido, classifica, obiettivi | |

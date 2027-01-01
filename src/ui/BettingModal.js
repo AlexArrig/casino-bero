@@ -587,6 +587,7 @@ export class BettingModal {
       } else {
         bodyContentHtml = `
           ${guideDishBannerHtml}
+          ${!progress.resolved && !momAway && this.gameState.dejaLine?.('friggitora') ? `<div class="morning-subcard">👩‍🍳💭 ${this.gameState.dejaLine('friggitora')}</div>` : ''}
           ${momAwayBannerHtml}
           ${soniaBannerHtml}
           ${discordHintHtml}

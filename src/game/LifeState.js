@@ -119,6 +119,8 @@ export const lifeMethods = {
   },
 
   _lifeEvent(payload) {
+    const deja = payload?.kind ? this.dejaLine?.(payload.kind) : ''; // 🧠 il mondo si ricorda (v6.12.0)
+    if (deja && payload.text) payload = { ...payload, text: `${payload.text} 💭 ${deja}` };
     this._emit('lifeEvent', payload);
   },
 
