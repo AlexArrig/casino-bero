@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { buildDudu, setDuduTag, faceDuduTag, animateDudu } from './DuduBuilder.js';
+import { duduName } from '../CapoCatalog.js';
 
 /**
  * 🚀 Base di lancio di Maffucci Lunare (v6.5.0, gradi XXVII–XXX): sul prato a Est del parcheggio del Maffucci.
@@ -7,6 +9,8 @@ import * as THREE from 'three';
  * nuova, tele disegnate una volta, collider attivi solo quando la base si vede. Coordinate locali della zona.
  */
 export const LUNAR_BASE = { minX: 18, maxX: 34, minZ: 22, maxZ: 38, padX: 27, padZ: 31 };
+/** 🧑‍🚀 Centro di addestramento (v6.7.0, dal XXIX): sul prato a Sud della base. */
+export const ASTRO_CENTER = { minX: 18, maxX: 34, minZ: 40, maxZ: 52, cfX: 23.5, cfZ: 46 };
 
 function mat(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...extra });
@@ -251,6 +255,127 @@ export function buildLunarBase(zone, root, originX = 500) {
   trophy.visible = false;
   zone._col(D.maxX - 0.5, D.maxX - 0.3, D.minZ + 1.3, D.minZ + 5.1, { isActive: () => visible() && trophy.visible });
 
+  // 🧑‍🚀 Centro di addestramento (v6.7.0): piazzola, centrifuga che gira, hangar con l'insegna, banco dell'istruttore, 3 astronauti
+  const C = ASTRO_CENTER;
+  const astro = new THREE.Group();
+  group.add(astro);
+  const astroVisible = () => visible() && astro.visible;
+  const cPad = new THREE.Mesh(new THREE.PlaneGeometry(C.maxX - C.minX, C.maxZ - C.minZ), concreteM);
+  cPad.rotation.x = -Math.PI / 2;
+  cPad.position.set((C.minX + C.maxX) / 2, 0.024, (C.minZ + C.maxZ) / 2);
+  astro.add(cPad);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 0.2, 32), mat(0x1e3a8a, { roughness: 0.5 }));
+  ring.position.set(C.cfX, 0.1, C.cfZ);
+  astro.add(ring);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 2.4, 16), steelM);
+  hub.position.set(C.cfX, 1.3, C.cfZ);
+  astro.add(hub);
+  const arm = new THREE.Group();
+  arm.position.set(C.cfX, 2.3, C.cfZ);
+  box(arm, 6.6, 0.28, 0.4, 0, -0.14, 0, whiteM);
+  const gondola = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), mat(0xf8fafc, { metalness: 0.3, roughness: 0.3 }));
+  gondola.position.set(3.2, -0.2, 0);
+  arm.add(gondola);
+  const gWin = new THREE.Mesh(new THREE.CircleGeometry(0.32, 14), new THREE.MeshStandardMaterial({ color: 0x93c5fd, emissive: 0x3b82f6, emissiveIntensity: 0.9 }));
+  gWin.position.set(3.2, -0.2, 0.76);
+  arm.add(gWin);
+  box(arm, 0.9, 0.9, 0.9, -3.2, -0.6, 0, redM); // contrappeso
+  astro.add(arm);
+  zone._col(C.cfX - 0.8, C.cfX + 0.8, C.cfZ - 0.8, C.cfZ + 0.8, { isActive: astroVisible });
+  // hangar sul lato Est, aperto verso Ovest
+  const hangarM = mat(0xe2e8f0, { roughness: 0.7 });
+  box(astro, 5, 4.2, 0.25, 31.5, 0, C.minZ + 1.2, hangarM);
+  box(astro, 5, 4.2, 0.25, 31.5, 0, C.maxZ - 1.2, hangarM);
+  box(astro, 0.25, 4.2, C.maxZ - C.minZ - 2.4, C.maxX - 0.5, 0, (C.minZ + C.maxZ) / 2, hangarM);
+  box(astro, 5.4, 0.25, C.maxZ - C.minZ - 2, 31.5, 4.2, (C.minZ + C.maxZ) / 2, darkM);
+  zone._col(29, 34, C.minZ + 1, C.minZ + 1.4, { isActive: astroVisible });
+  zone._col(29, 34, C.maxZ - 1.4, C.maxZ - 1, { isActive: astroVisible });
+  zone._col(C.maxX - 0.7, C.maxX - 0.3, C.minZ + 1, C.maxZ - 1, { isActive: astroVisible });
+  const cSignTex = flatTex(512, 128, (g) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, 512, 128);
+    g.strokeStyle = '#60a5fa';
+    g.lineWidth = 6;
+    g.strokeRect(6, 6, 500, 116);
+    g.fillStyle = '#f8fafc';
+    g.textAlign = 'center';
+    g.font = 'bold 31px sans-serif';
+    g.fillText('🧑‍🚀 CENTRO DI ADDESTRAMENTO', 256, 58);
+    g.fillStyle = '#93c5fd';
+    g.font = 'bold 26px sans-serif';
+    g.fillText('MAFFUCCI LUNARE', 256, 102);
+  });
+  const cSign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshStandardMaterial({ map: cSignTex, emissive: 0xffffff, emissiveMap: cSignTex, emissiveIntensity: 0.6 }));
+  cSign.rotation.y = -Math.PI / 2;
+  cSign.position.set(28.95, 4.9, (C.minZ + C.maxZ) / 2);
+  astro.add(cSign);
+  // banco dell'istruttore (interagibile): addestra l'astronauta più indietro
+  const desk = new THREE.Group();
+  box(desk, 1.6, 0.95, 0.8, 0, 0, 0, darkM);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x22d3ee, emissiveIntensity: 0.6 }));
+  scr.position.set(0, 1.35, -0.2);
+  scr.rotation.x = -0.25;
+  desk.add(scr);
+  desk.position.set(27.2, 0, C.maxZ - 3);
+  desk.rotation.y = Math.PI;
+  astro.add(desk);
+  const deskHit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+  deskHit.position.set(27.2, 0.8, C.maxZ - 3);
+  astro.add(deskHit);
+  zone._interact([deskHit, scr], {
+    stationType: 'astro_train',
+    name: 'Banco dell’istruttore',
+    getPrompt: (gs, isTouch = false) => (isTouch ? '🧑‍🚀 Addestramento' : '[E] o [Click] 🧑‍🚀 Addestra un Dudu astronauta'),
+    interact: () => zone.callbacks.onAstroTrain?.(),
+  });
+  zone._col(26.3, 28.1, C.maxZ - 3.45, C.maxZ - 2.55, { isActive: astroVisible });
+  // i 3 astronauti in fila davanti all'hangar, col casco a bolla (rifatti solo quando cambia l'equipaggio)
+  const crewGroup = new THREE.Group();
+  astro.add(crewGroup);
+  const helmetM = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1, depthWrite: false });
+  const collarM = mat(0xf8fafc, { roughness: 0.4 });
+  let crewKey = '';
+  let crewModels = [];
+  const disposeCrew = () => {
+    for (const d of crewModels) {
+      crewGroup.remove(d);
+      d.traverse((o) => {
+        if (o.isMesh) {
+          o.geometry?.dispose?.();
+          if (o.material !== helmetM && o.material !== collarM) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mm) => { mm.map?.dispose?.(); mm.dispose?.(); });
+        }
+      });
+    }
+    crewModels = [];
+  };
+  const syncCrew = (a) => {
+    const key = a ? a.crew.map((x) => x.n + ':' + x.level).join(',') : '';
+    if (key === crewKey) return;
+    crewKey = key;
+    disposeCrew();
+    if (!a) return;
+    a.crew.forEach((x, i) => {
+      const d = buildDudu(x.n, { look: 0 });
+      const head = d.userData.head;
+      if (head) {
+        const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), helmetM);
+        head.add(bubble);
+      }
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 16), collarM);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 1.5;
+      d.add(collar);
+      d.position.set(27.4, 0, C.minZ + 3 + i * 1.5);
+      d.rotation.y = -Math.PI / 2;
+      setDuduTag(d, duduName(x.n).toUpperCase(), '🧑‍🚀 Astronauta · Lv.' + x.level);
+      crewGroup.add(d);
+      crewModels.push(d);
+    });
+  };
+  astro.visible = false;
+  let inCenter = false;
+  let astroT = 0;
+
   let inside = false;
   let open = false;
   let blinkT = 0;
@@ -258,6 +383,7 @@ export function buildLunarBase(zone, root, originX = 500) {
     group,
     pieces,
     trophy,
+    astro,
     /** Stato dalla partita (da MaffucciZone.syncCapo). */
     sync(gs) {
       const st = gs?.getMoonStatus?.() || null;
@@ -268,6 +394,8 @@ export function buildLunarBase(zone, root, originX = 500) {
         p.visible = i < built;
       });
       trophy.visible = Boolean(gs?.empire?.acq?.primo?.done);
+      astro.visible = open && Boolean(st?.astro);
+      syncCrew(astro.visible ? st.astro : null);
       return st;
     },
     update(dt, playerPos) {
@@ -278,6 +406,17 @@ export function buildLunarBase(zone, root, originX = 500) {
       }
       const x = playerPos.x - originX;
       const z = playerPos.z;
+      if (astro.visible) {
+        astroT += dt;
+        arm.rotation.y += dt * 1.6;
+        for (const d of crewModels) {
+          animateDudu(d, astroT, 'cards');
+          faceDuduTag(d, playerPos);
+        }
+        const inC = x > C.minX && x < C.maxX && z > C.minZ && z < C.maxZ;
+        if (inC && !inCenter) zone.callbacks.onAstroCenter?.();
+        inCenter = inC;
+      }
       const now = x > D.minX && x < D.maxX && z > D.minZ && z < D.maxZ;
       if (now && !inside) zone.callbacks.onLunarBase?.();
       inside = now;

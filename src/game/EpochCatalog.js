@@ -183,6 +183,14 @@ export const EPOCH_RULES = {
     passInfluenceExtra: 1,
     rivalGrowthMult: 2,
   },
+  addestramento: {
+    id: 'addestramento',
+    icon: '🧑‍🚀',
+    name: 'L’Addestramento',
+    text: 'Ogni sessione di addestramento vale due livelli, ma dura il doppio.',
+    trainLevels: 2,
+    trainMinutesMult: 2,
+  },
   gruppo: {
     id: 'gruppo',
     icon: '🏙️',
@@ -443,6 +451,16 @@ export const EPOCHS = [
     rules: ['copertina'],
     color: 0xeab308,
     rewards: ['🥇 Il 1° posto e il titolo L’uomo più ricco del mondo', '📰 Le interviste in copertina', '🏷️ Titolo Volto della Copertina', '🪧 Il cartellone d’oro alla base di lancio'],
+  },
+  {
+    level: 29,
+    id: 'addestramento',
+    icon: '🧑‍🚀',
+    name: 'L’Epoca dell’Addestramento',
+    title: 'Istruttore di Volo',
+    rules: ['addestramento'],
+    color: 0x60a5fa,
+    rewards: ['🧑‍🚀 I Dudu astronauti e l’addestramento', '🏷️ Titolo Istruttore di Volo', '🌀 Il centro di addestramento con la centrifuga alla base di lancio'],
   },
 ];
 

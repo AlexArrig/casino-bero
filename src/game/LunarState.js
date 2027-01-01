@@ -1,8 +1,9 @@
 // 🌕 Maffucci Lunare (v6.4.0): la classifica dei più ricchi del mondo (XXVI). Dalle Fasi dopo: missile, astronauti, Luna.
 // Mescolato in GameState con Object.assign. Dati in LunarCatalog.js, progetto in docs/maffucci-lunare.md.
-// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen, brand, interviewWeek, first } (salvato, tenuto tra Prestigio e Ascensione).
+// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen, brand, interviewWeek, first, crew, astro, trainDay, lvWeek, centerSeen } (salvato, tenuto tra Prestigio e Ascensione).
 import { formatNum } from './utils/MoneyFormat.js';
-import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS, RICH_INTERVIEW, RICH_FIRST, RICH_INTERVIEW_LINES } from './LunarCatalog.js';
+import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS, RICH_INTERVIEW, RICH_FIRST, RICH_INTERVIEW_LINES, ASTRO, ASTRO_DRILLS } from './LunarCatalog.js';
+import { duduName } from './CapoCatalog.js';
 import { ALL_EMPIRE_TRIALS } from './EmpireCatalog.js';
 import { MAFF_STOCK } from './SpaCatalog.js';
 
@@ -29,6 +30,12 @@ export function sanitizeMoon(raw) {
     brand: int(src.brand), // 📰 interviste fatte: ognuna alza il valore del marchio (v6.6.0)
     interviewWeek: Number.isFinite(Number(src.interviewWeek)) ? Math.floor(Number(src.interviewWeek)) : -1,
     first: Boolean(src.first), // 🥇 il 1° posto raggiunto almeno una volta (titolo per sempre)
+    // 🧑‍🚀 astronauti (v6.7.0): crew = i 2 Dudu scelti (Dudu Uno c'è sempre), astro = { numero: livello }
+    crew: Array.isArray(src.crew) ? [...new Set(src.crew.map((n) => Math.floor(Number(n) || 0)).filter((n) => n > 1))].slice(0, 2) : [],
+    astro: src.astro && typeof src.astro === 'object' ? Object.fromEntries(Object.entries(src.astro).map(([k, v]) => [String(Math.floor(Number(k) || 0)), Math.min(ASTRO.maxLevel, int(v))]).filter(([k]) => Number(k) > 0)) : {},
+    trainDay: Number.isFinite(Number(src.trainDay)) ? Math.floor(Number(src.trainDay)) : -1,
+    lvWeek: { w: Number.isFinite(Number(src.lvWeek?.w)) ? Math.floor(Number(src.lvWeek.w)) : -1, n: int(src.lvWeek?.n) },
+    centerSeen: Boolean(src.centerSeen),
   };
 }
 
@@ -154,8 +161,125 @@ export const moonMethods = {
     const line = RICH_INTERVIEW_LINES[(m.brand - 1) % RICH_INTERVIEW_LINES.length];
     m.news = `📰 Intervista in copertina: ${line}`;
     this._emit('sound', 'win');
-    this.notify(`📰 Intervista in copertina: ${line} Il marchio Maffucci vale di più.`, 'win');
-    this._moonRankSync();
+    this._moonRankSync({ quiet: true });
+    let cover = 0;
+    if (m.bestRank === 1 && (this.ascensionLevel || 0) >= ASTRO.minAscension && this.capo) {
+      cover = ASTRO.coverInfluence; // 🥇 da primo in classifica la copertina vale anche Influenza (v6.7.0)
+      this.capo.influence = (this.capo.influence || 0) + cover;
+    }
+    this.notify(`📰 Intervista in copertina: ${line} Il marchio Maffucci vale di più.${cover ? ` Da primo in classifica: +${cover} 👔.` : ''}`, 'win');
+    this._checkEmpireChapter?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** 🧑‍🚀 Equipaggio e addestramento (dal XXIX). */
+  _astroStatus() {
+    if (!this.isMoonOpen() || (this.ascensionLevel || 0) < ASTRO.minAscension) return null;
+    const m = this._moon();
+    const dudus = this.capo?.dudus || [];
+    const has = (n) => dudus.some((d) => d.n === n);
+    m.crew = m.crew.filter((n) => has(n));
+    const nums = [1, ...m.crew].filter((n) => n === 1 || has(n));
+    const lv = (n) => m.astro[String(n)] || 0;
+    const crew = nums.map((n) => ({ n, name: duduName(n), level: lv(n) }));
+    const full = crew.length >= ASTRO.crewSize;
+    const minLevel = full ? Math.min(...crew.map((x) => x.level)) : 0;
+    const next = full ? crew.filter((x) => x.level < ASTRO.maxLevel).sort((a, b) => a.level - b.level)[0] || null : null;
+    const rule = this._epochRule?.('addestramento');
+    const step = rule?.trainLevels || 1;
+    const mult = rule?.trainMinutesMult || 1;
+    const done = m.trainDay === (this.dayNumber || 0);
+    const here = Boolean(this.atMaffucci);
+    const remote = !here && Boolean(this.isHouseboundByCrash?.() || this.isOnMedicalLeave?.() || !this.getMaffucciVehicles?.().length);
+    let why = '';
+    if (!full) why = 'prima scegli l’equipaggio';
+    else if (!next) why = 'gli astronauti sono tutti al livello massimo';
+    else if (done) why = 'l’addestramento di oggi è fatto: il prossimo domani';
+    else if (this.dayPhase === 'MORNING') why = 'prima finisci la routine del mattino';
+    else if (!here && !remote) why = 'vai al centro di addestramento alla base di lancio al Maffucci';
+    const candidates = dudus.filter((d) => d.n !== 1).map((d) => ({ n: d.n, name: duduName(d.n), level: lv(d.n), picked: m.crew.includes(d.n) }));
+    return {
+      crew, full, minLevel, next, step, done, here, remote, can: !why, why,
+      minutes: (here ? ASTRO.minutes : ASTRO.remoteMinutes) * mult,
+      maxLevel: ASTRO.maxLevel,
+      candidates,
+      bonusPct: this.getAstroProdPct(),
+    };
+  },
+
+  /** +1% di piante a livello degli astronauti in equipaggio (solo con `levels`, fuori dalla quota). */
+  getAstroProdPct() {
+    if (!this.isMoonOpen?.() || (this.ascensionLevel || 0) < ASTRO.minAscension) return 0;
+    const m = this._moon();
+    return [1, ...m.crew].reduce((t, n) => t + (m.astro[String(n)] || 0), 0) * ASTRO.prodPerLevel;
+  },
+
+  /** Sceglie o toglie un Dudu dall'equipaggio (Dudu Uno c'è sempre). I livelli restano al Dudu. */
+  setAstroCrew(n) {
+    const st = this._astroStatus();
+    if (!st) return { ok: false, message: 'Gli astronauti arrivano dal grado XXIX.' };
+    const m = this._moon();
+    const k = Math.floor(Number(n) || 0);
+    if (k <= 1 || !(this.capo?.dudus || []).some((d) => d.n === k)) return { ok: false };
+    if (m.crew.includes(k)) m.crew = m.crew.filter((x) => x !== k);
+    else if (m.crew.length >= ASTRO.crewSize - 1) return { ok: false, message: 'L’equipaggio è già al completo: togli prima qualcuno.' };
+    else {
+      m.crew.push(k);
+      if (m.crew.length === ASTRO.crewSize - 1) {
+        this.trackEmpire?.('crew');
+        this.notify(`🧑‍🚀 Equipaggio del Missile Maffucci: ${[1, ...m.crew].map((x) => duduName(x)).join(', ')}.`, 'win');
+      }
+    }
+    this._checkEmpireChapter?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  trainAstronaut({ remote = false } = {}) {
+    const st = this._astroStatus();
+    if (!st) return { ok: false, message: 'Gli astronauti arrivano dal grado XXIX.' };
+    if (!st.can || (remote && !st.remote) || (!remote && !st.here)) return { ok: false, message: `Per ora no: ${st.why || 'non si può'}.` };
+    const m = this._moon();
+    const who = st.next;
+    const before = m.astro[String(who.n)] || 0;
+    const after = Math.min(ASTRO.maxLevel, before + st.step);
+    m.astro[String(who.n)] = after;
+    m.trainDay = this.dayNumber || 0;
+    this.advanceClock?.(st.minutes);
+    this.trackEmpire?.('train');
+    const w = this.capo?.weekIndex || 0;
+    if (m.lvWeek.w !== w) m.lvWeek = { w, n: 0 };
+    const inf = Math.max(0, Math.min((after - before) * ASTRO.levelInfluence, ASTRO.levelWeekMax - m.lvWeek.n));
+    if (inf && this.capo) {
+      this.capo.influence = (this.capo.influence || 0) + inf;
+      m.lvWeek.n += inf;
+    }
+    const drill = ASTRO_DRILLS[Math.floor(Math.random() * ASTRO_DRILLS.length)].replace('{n}', who.name);
+    this._emit('sound', 'win');
+    this.notify(`${drill}${remote ? ' (in videochiamata)' : ''} ${who.name} sale al livello ${after}.${inf ? ` +${inf} 👔` : ''}`, 'win');
+    this._checkEmpireChapter?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** 3D: entrando nel centro di addestramento. */
+  enterAstroCenter() {
+    if (!this._astroStatus()) return;
+    this._moon().centerSeen = true;
+    this.trackEmpire?.('astroSite');
+    this._saveLocal?.();
+  },
+
+  /** 🧪 Dev: una sessione subito (ignora il giorno e il posto). */
+  devAstroTrain() {
+    const st = this._astroStatus();
+    if (!st?.next) return { ok: false, message: st ? st.why : 'Gli astronauti arrivano dal grado XXIX.' };
+    const m = this._moon();
+    m.astro[String(st.next.n)] = Math.min(ASTRO.maxLevel, (m.astro[String(st.next.n)] || 0) + st.step);
     this._checkEmpireChapter?.();
     this._saveLocal?.();
     this._emit('stateChange');
@@ -222,6 +346,7 @@ export const moonMethods = {
       passLeft: Math.max(0, RICH_LIST.passWeekMax * per - (m.passWeek.w === wk ? m.passWeek.n : 0)),
       missile: this._missileStatus(),
       interview: this._interviewStatus(),
+      astro: this._astroStatus(),
       first: m.first,
     };
   },

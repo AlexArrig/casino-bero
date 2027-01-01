@@ -20,6 +20,25 @@ function missileHtml(m) {
   return `<div class="morning-subcard">🚀 <strong>Il Missile Maffucci</strong> · ${formatNum(m.built)}/${formatNum(m.total)} pezzi<br><small>Ogni pezzo fa valere di più Maffucci S.p.A., e quindi il patrimonio del Berò.</small><div style="margin-top:4px;font-size:.85em">${list}</div>${body}</div>`;
 }
 
+function astroHtml(a, dev) {
+  if (!a) return '';
+  const crew = a.crew
+    .map((x) => `<span style="display:inline-block;margin:2px 8px 2px 0">🧑‍🚀 <strong>${esc(x.name)}</strong> · Lv.${x.level}/${a.maxLevel}</span>`)
+    .join('');
+  const pick = a.candidates
+    .map((d) => `<button type="button" class="stake-btn${d.picked ? ' active' : ''}" data-action="moon-crew" data-id="${d.n}" style="margin:2px;padding:4px 8px;font-size:.85em">${d.picked ? '✅' : '➕'} ${esc(d.name)}${d.level ? ` · Lv.${d.level}` : ''}</button>`)
+    .join('');
+  let train = '';
+  if (a.can) train = `<button type="button" class="stake-btn active" data-action="moon-train" data-id="${a.here ? 'here' : 'remote'}" style="width:100%;margin-top:6px">${a.here ? '🌀 Addestra' : '📱 Addestra in videochiamata'} ${esc(a.next.name)} (+${a.step} · ${a.minutes} min)</button>`;
+  else train = `<br><small>Per ora ${esc(a.why)}.</small>`;
+  return `<div class="morning-subcard">🧑‍🚀 <strong>Gli astronauti</strong> · +${a.bonusPct}% di piante<br>
+    <small>Dudu Uno più 2 Dudu della Serra. Una sessione al giorno al centro di addestramento della base di lancio: sale l’astronauta più indietro. Ogni livello dà +1% di piante.</small>
+    <div style="margin-top:4px">${crew}</div>
+    <details${a.full ? '' : ' open'} style="margin-top:4px"><summary><small>Scegli l’equipaggio (${a.crew.length}/3)</small></summary><div>${pick}</div></details>
+    ${train}
+    ${dev && a.next ? '<button type="button" class="btn-secondary" data-action="dev-moon-train" style="margin-top:4px">🧪 Una sessione subito</button>' : ''}</div>`;
+}
+
 function interviewHtml(iv) {
   if (!iv) return '';
   return `<div class="morning-subcard">📰 <strong>Intervista in copertina</strong> · ${formatNum(iv.brand)} fatte<br>
@@ -43,7 +62,7 @@ export function lunarViewHtml(gs) {
           </div>`,
     )
     .join('');
-  const paperoni = gs.hasEpochRule?.('paperoni') ? ' 💰 Epoca dei Paperoni: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio.' : gs.hasEpochRule?.('copertina') ? ' 📰 Epoca della Copertina: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio.' : '';
+  const paperoni = gs.hasEpochRule?.('paperoni') ? ' 💰 Epoca dei Paperoni: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio.' : gs.hasEpochRule?.('addestramento') ? ' 🧑‍🚀 Epoca dell’Addestramento: ogni sessione vale due livelli, ma dura il doppio.' : gs.hasEpochRule?.('copertina') ? ' 📰 Epoca della Copertina: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio.' : '';
   return `<div class="morning-subcard">💰 <strong>La posizione del Berò</strong>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px">
         <span style="font-size:1.6em;font-weight:800">${formatNum(s.rank)}° posto</span>
@@ -56,6 +75,7 @@ export function lunarViewHtml(gs) {
       <small>💶 Saldo ${formatNum(Math.round(w.liquid))} € · 📈 Quote di MAFF ${formatNum(Math.round(w.stake))} € · 🏛️ Acquisti e firme ${formatNum(Math.round(w.assets))} €.${paperoni}</small><br>
       <small>Sale con MAFF, con le quote comprate e con ogni firma. Spendere abbassa il patrimonio, ma il tuo meglio in classifica resta.</small>
     </div>
+    ${astroHtml(s.astro, gs.devMode)}
     ${interviewHtml(s.interview)}
     ${missileHtml(s.missile)}
     <div class="morning-subcard">${rows}</div>

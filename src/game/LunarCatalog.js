@@ -108,6 +108,33 @@ export const RICH_INTERVIEW_LINES = [
   '«Cosa pensa dei suoi rivali?» «Il Sultano dei Parcheggi mi deve ancora cinque euro di sosta.»',
 ];
 
+/**
+ * 🧑‍🚀 Dudu astronauti (dal XXIX, v6.7.0): equipaggio di 3 = Dudu Uno + 2 Dudu della Serra scelti dal Berò.
+ * Una sessione di addestramento al giorno al centro della base di lancio (+30 min), in videochiamata solo con un incidente,
+ * in malattia o senza mezzi (+15 min): +1 livello all'astronauta più indietro, fino al 5.
+ * Ogni livello = +1% di piante (solo con `levels`, fuori dalla quota). +1 👔 a livello salito, fino a 2 a settimana.
+ */
+export const ASTRO = {
+  minAscension: 29,
+  crewSize: 3,
+  maxLevel: 5,
+  minutes: 30,
+  remoteMinutes: 15,
+  prodPerLevel: 1,
+  levelInfluence: 1,
+  levelWeekMax: 2,
+  coverInfluence: 1, // 📰 da primo in classifica, ogni intervista vale anche +1 👔
+};
+
+/** Esercizi dell'addestramento (solo testo). {n} = nome del Dudu. */
+export const ASTRO_DRILLS = [
+  '🌀 Centrifuga: {n} fa dieci giri e scende chiedendo se c’è ancora da annaffiare.',
+  '🧑‍🚀 Prova della tuta: {n} entra nel casco con il cappellino della serra. Non si toglie.',
+  '🪶 Gravità zero sull’aereo: {n} prova a piantare un geranio a mezz’aria.',
+  '🛸 Simulatore della capsula: {n} trova il portabicchieri al primo colpo.',
+  '🌊 Passeggiata lunare in piscina: {n} cammina sul fondo e saluta i bagnanti della Versilia.',
+];
+
 /** Prove della Luna (stessa forma degli acquisti dell'Impero, girano nel suo motore). */
 export const MOON_TRIALS = [
   {
@@ -279,6 +306,63 @@ export const MOON_TRIALS = [
         story: 'Prima pagina, foto grande: il Berò in polo della serra davanti al missile. Sotto, piccolo, Dudu Uno che saluta.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma la prima pagina dell’uomo più ricco del mondo (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 29,
+    arc: 'moon',
+    id: 'astronauti',
+    icon: '🧑‍🚀',
+    name: 'Gli astronauti',
+    title: 'Comandante della Missione',
+    owned: 'I Dudu astronauti sono pronti per la Luna',
+    buyVerb: 'Firma',
+    perk: 'il centro di addestramento con la centrifuga alla base di lancio',
+    story: 'Il missile ha quasi tutti i pezzi, ma dentro non c’è nessuno. Dudu Uno alza la mano per primo. «Se va il Berò, vado anch’io. Qualcuno deve annaffiare il primo geranio.»',
+    price: 40000000,
+    influence: 10,
+    chapters: [
+      {
+        num: 1,
+        icon: '🧑‍🚀',
+        name: 'L’equipaggio',
+        story: 'Tre posti nella capsula. Uno è di Dudu Uno da sempre. Gli altri due, il Berò li sceglie tra i Dudu della Serra.',
+        rewardEuro: 160000,
+        reqs: [
+          { key: 'moon_crew', stat: 'crew', n: 1, label: 'Scegli l’equipaggio: Dudu Uno e altri 2 Dudu (📱 🚀 Luna)' },
+          { key: 'moon_center', stat: 'astroSite', n: 1, label: 'Vai al centro di addestramento alla base di lancio al Maffucci' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🌀',
+        name: 'La centrifuga',
+        story: 'Dieci giri al minuto, poi venti. La Friggitora guarda da dietro il vetro con un panino pronto per quando scendono.',
+        rewardEuro: 170000,
+        reqs: [
+          { key: 'moon_astro', kind: 'crew', n: 3, label: 'Porta tutti gli astronauti al livello {n}' },
+          { key: 'spa_dividend', stat: 'dividend', n: 2, label: 'Incassa {n} dividendi di MAFF la Domenica' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '💻',
+        name: 'Il computer e la capsula',
+        story: 'Alex monta il computer di bordo e giura che il bug è uno solo. In capsula, i tre astronauti provano i sedili: comodi, dice Dudu Uno, più del Letto del Berò.',
+        rewardEuro: 180000,
+        reqs: [
+          { key: 'moon_missile', kind: 'missile', n: 8, label: 'Costruisci {n} pezzi del Missile Maffucci (📱 🚀 Luna)' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'I contratti',
+        story: 'Tre contratti da astronauta, firmati sul cofano della Jeep. Sotto, in piccolo: «Rientro garantito per cena».',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma i contratti degli astronauti (app 🏛️ Impero)' }],
       },
     ],
   },

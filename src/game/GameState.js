@@ -285,7 +285,7 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 /** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
-export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket', 'reb_unitedPicket', 'spa_hq', 'spa_assembly', 'spa_campaign', 'spa_pact', 'moon_site'];
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket', 'reb_unitedPicket', 'spa_hq', 'spa_assembly', 'spa_campaign', 'spa_pact', 'moon_site', 'moon_center'];
 /**
  * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
  * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS
@@ -4288,6 +4288,7 @@ export class GameState {
     if (levels && duduEpoch) total *= duduEpoch.duduProdMult;
     if (levels) total *= Math.max(0.5, 1 + this.getLegendBonus('dudu') / 100);
     if (levels) total *= this._rebProdMult?.() || 1; // ✊ Dudu contenti (v5.123.0): fuori dalla quota
+    if (levels) total *= 1 + (this.getAstroProdPct?.() || 0) / 100; // 🧑‍🚀 Dudu astronauti (v6.7.0): fuori dalla quota
     if (levels) total *= 1 + (this.getEmpireBranchPct?.('dudu') || 0) / 100; // Plancia dell'Impero (v5.118.0): fuori dalla quota // Reliquia Mitica e Costellazione (v5.98.0): fuori dalla quota
     return Math.round(total);
   }

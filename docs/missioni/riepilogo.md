@@ -96,3 +96,7 @@ Un pezzo a settimana al cantiere della base di lancio al Maffucci, come l’asse
 ## 15. Il 1° posto (v6.6.0)
 
 Il 1° posto della classifica dipende da MAFF e dalle quote, e la Domenica i rivali crescono (il doppio con l’Epoca della Copertina). Forzature: con la missione gli scandali fanno scendere i rivali ogni giorno fino al calore 0,4, e l’intervista della settimana alza il marchio per sempre. Vale la posizione migliore (`moon.bestRank`). Misura: dal 9° al 1° posto in 25 giorni.
+
+## 16. Dudu astronauti (v6.7.0)
+
+Una sessione di addestramento al giorno al centro della base di lancio, come il missile: in videochiamata con un incidente, in malattia o senza mezzi, e con la missione del centro l’incidente dura 7 giorni (`moon_center` in `SCOOTER_CRASH_QUEST_KEYS`). Niente a fortuna. Il livello 3 per tutti chiede 9 livelli (5 sessioni con l’Epoca dell’Addestramento). L’Influenza viene dai livelli (fino a 2 a settimana), dai dividendi e dalle interviste da primo in classifica.

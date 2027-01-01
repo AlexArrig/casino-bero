@@ -1,9 +1,22 @@
-export const APP_VERSION = '6.6.0';
+export const APP_VERSION = '6.7.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.6.0',
+    version: '6.7.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🧑‍🚀 Maffucci Lunare: i Dudu astronauti (Ascensione XXIX)',
+    changes: [
+      '🧑‍🚀 L’equipaggio del Missile Maffucci: Dudu Uno più 2 Dudu della Serra scelti dal Berò nell’app Luna.',
+      '🌀 Al Maffucci, a sud della base di lancio, c’è il centro di addestramento: centrifuga che gira, hangar e i tre astronauti col casco a bolla.',
+      '🏋️ Una sessione di addestramento al giorno al banco dell’istruttore (in videochiamata solo con un incidente, in malattia o senza mezzi): sale l’astronauta più indietro, fino al livello 5. Ogni livello dà +1% di piante.',
+      '👔 Ogni livello salito vale +1 Influenza (fino a 2 a settimana), e da primo in classifica anche l’intervista in copertina vale +1 Influenza.',
+      '🌕 Prova della Luna al grado XXIX: Gli astronauti, in 4 capitoli (l’equipaggio e il centro, tutti al livello 3, computer di bordo e capsula, la firma dei contratti).',
+      '🧑‍🚀 L’Epoca dell’Addestramento al grado XXIX: ogni sessione vale due livelli, ma dura il doppio. Titolo Istruttore di Volo.',
+    ],
+  },
+  {
+    version: '6.6.0',
     date: '1 Gennaio 2027',
     title: '🥇 Maffucci Lunare: l’uomo più ricco del mondo (Ascensione XXVIII)',
     changes: [

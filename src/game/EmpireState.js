@@ -114,6 +114,12 @@ export const empireMethods = {
       const have = this.isMoonOpen?.() ? this._moon().parts || 0 : 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
     }
+    if (req.kind === 'crew') {
+      // 🧑‍🚀 livello dell'astronauta più indietro, a equipaggio completo (v6.7.0)
+      const st = this._astroStatus?.();
+      const have = st?.full ? st.minLevel : 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
+    }
     if (req.kind === 'richRank') {
       // 💰 posizione migliore nella classifica dei più ricchi (v6.4.0): non peggiora mai
       const best = this.isMoonOpen?.() ? this._moon().bestRank || 0 : 0;

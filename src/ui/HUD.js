@@ -954,6 +954,7 @@ export class HUD {
       const moonSt = gameState.getMoonStatus?.();
       const moonMissile = moonSt?.missile;
       const moonInterview = moonSt?.interview;
+      if (moonSt?.astro?.can) items.push({ action: 'moon', label: `🧑‍🚀 Addestramento di oggi: ${moonSt.astro.next.name}${moonSt.astro.remote ? ' (in videochiamata)' : ''}`, tone: 'gold', key: '' });
       if (moonInterview?.can) items.push({ action: 'moon', label: '📰 Intervista in copertina della settimana', tone: 'gold', key: '' });
       if (moonMissile?.can) items.push({ action: 'moon', label: `🚀 Pezzo del missile: ${moonMissile.next.icon} ${moonMissile.next.name}${moonMissile.remote ? ' (in videochiamata)' : ''}`, tone: 'gold', key: '' });
       // 🏛️ Impero del Maffucci (v5.118.0): capitolo in corso dell'acquisto del grado

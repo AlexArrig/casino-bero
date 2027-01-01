@@ -914,6 +914,11 @@ async function bootstrap() {
     },
     // 🚀 Maffucci Lunare (v6.5.0): base di lancio al Maffucci
     onLunarBase: () => gameState.enterLunarBase(),
+    onAstroCenter: () => gameState.enterAstroCenter(), // 🧑‍🚀 (v6.7.0)
+    onAstroTrain: () => {
+      const r = gameState.trainAstronaut();
+      if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
+    },
     onLunarSite: () => {
       const r = gameState.buildMissilePart();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');

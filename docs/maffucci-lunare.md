@@ -37,11 +37,13 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 - **1° posto:** la prima volta che il Berò arriva in cima, titolo per sempre 🥇 L’uomo più ricco del mondo (`rich_first`) e una scena. La Prova del XXVIII lo chiede, ma il titolo arriva anche prima se ci si arriva prima.
 - **Ritmo misurato:** dal 9° al 1° posto in 25 giorni (con 6 pezzi e 4 interviste), capitoli chiusi il 25° giorno, 13 👔 dall’arco con la regola della Copertina.
 
-### 🧑‍🚀 Dudu astronauti (dal XXIX, Fase 4)
+### 🧑‍🚀 Dudu astronauti (dal XXIX, v6.7.0)
 
-- Equipaggio: Dudu Uno più 2 Dudu della Serra.
-- Una sessione di addestramento al giorno, +1 livello, fino al livello 5.
-- +1% di produzione a livello, solo con `levels`.
+- **Equipaggio:** Dudu Uno più 2 Dudu della Serra, scelti nell’app 🚀 Luna. Si può cambiare quando si vuole: i livelli restano al Dudu.
+- **Addestramento:** una sessione al giorno al banco dell’istruttore del centro di addestramento (+30 min), in videochiamata solo con un incidente, in malattia o senza mezzi (+15 min). Sale l’astronauta più indietro, fino al livello 5.
+- **Bonus:** +1% di piante a livello dell’equipaggio (fino a +15%), solo con `levels`, fuori dalla quota.
+- **Influenza:** +1 👔 a livello salito, fino a 2 a settimana. Da primo in classifica, anche l’intervista in copertina vale +1 👔: i sorpassi sono finiti e l’arco ha ancora la sua fonte.
+- **Ritmo misurato:** capitoli in 14 giorni, 10 👔 in 3 settimane, anche addestrando un giorno sì e uno no.
 
 ## Filo della storia
 
@@ -50,7 +52,7 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 | XXVI | 💰 La classifica dei più ricchi | 💰 «I Paperoni»: gli scandali dei rivali pesano il doppio, ma la Domenica i rivali crescono il doppio | copertina incorniciata nella Sede (muro Est) |
 | XXVII | 🌕 Nasce Maffucci Lunare | 🏗️ «Il Cantiere»: i pezzi costano metà delle Medaglie, ma un’ora di lavoro in più | base di lancio a Est del parcheggio: piazzale, cantiere, rampa, torre e missile a pezzi |
 | XXVIII | 🥇 L’uomo più ricco del mondo (titolo per sempre) | 📰 «La Copertina»: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio | serbatoi, primo e secondo stadio; cartellone d’oro alla base di lancio |
-| XXIX | 🧑‍🚀 Gli astronauti | 🧑‍🚀 «L’Addestramento» | centro di addestramento con la centrifuga |
+| XXIX | 🧑‍🚀 Gli astronauti | 🧑‍🚀 «L’Addestramento»: ogni sessione vale due livelli, ma dura il doppio | centro di addestramento a Sud della base: centrifuga, hangar, astronauti col casco |
 | XXX | 🚀 Il Missile Maffucci (finale: lancio e Luna camminabile) | 🌕 «La Luna» | la Luna |
 
 **Dal XXXI:** giro delle Epoche con `k = grado − 31`, con una lista della Luna in `LATE_RULE_LISTS` che contiene solo le regole ancora vive dopo il finale. Torna la Prova della Serra.
@@ -73,5 +75,5 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 | 1 | v6.4.0 | XXVI: classifica, patrimonio, rivali, 👔 dei sorpassi, app 🚀 Luna, copertina, Epoca «I Paperoni», Prova | ✔️ v6.4.0 |
 | 2 | v6.5.0 | XXVII: Maffucci Lunare, missile a pezzi, rampa e torre, «Il Cantiere» | ✔️ v6.5.0 |
 | 3 | v6.6.0 | XXVIII: 1° posto e titolo, interviste, stadi in 3D, cartellone d’oro, «La Copertina» | ✔️ v6.6.0 |
-| 4 | v6.7.0 | XXIX: Dudu astronauti, addestramento, centrifuga, «L’Addestramento» | |
+| 4 | v6.7.0 | XXIX: Dudu astronauti, addestramento, centrifuga, «L’Addestramento» | ✔️ v6.7.0 |
 | 5 | v6.8.0 | XXX: conto alla rovescia, lancio, Luna camminabile, finale, giro dal XXXI | |
