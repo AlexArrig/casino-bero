@@ -1,0 +1,252 @@
+import * as THREE from 'three';
+
+/**
+ * 📈 Sede di Maffucci S.p.A. (v5.128.0, gradi XXI–XXV): palazzo di vetro dove c'era l'ufficio vendite di
+ * Serre Globali, davanti al parcheggio verso gli uffici. Dentro il tabellone di MAFF su canvas (ridisegnato solo
+ * quando cambia il prezzo: nessun ciclo, niente shadowBlur) e un pezzo per grado. Solo emissivi, nessuna luce nuova,
+ * collider attivi solo quando la Sede si vede. Coordinate locali della zona del Maffucci.
+ */
+export const SPA_HQ = { minX: 37, maxX: 51, minZ: 19, maxZ: 31, h: 7, doorZ: 25, doorW: 2.6 };
+
+const BW = 512;
+const BH = 256;
+
+function mat(color, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...extra });
+}
+
+function box(parent, w, h, d, x, y, z, m) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y + h / 2, z);
+  parent.add(b);
+  return b;
+}
+
+function flatTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function buildSpaHQ(zone, root, originX = 500) {
+  const D = SPA_HQ;
+  const group = new THREE.Group();
+  root.add(group);
+  const cx = (D.minX + D.maxX) / 2;
+  const cz = (D.minZ + D.maxZ) / 2;
+  const W = D.maxX - D.minX;
+  const L = D.maxZ - D.minZ;
+  const visible = () => group.visible;
+  const col = (a, b, c, d) => zone._col(a, b, c, d, { isActive: visible });
+
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, roughness: 0.08, metalness: 0.3, clearcoat: 1, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, emissive: 0x0c4a6e, emissiveIntensity: 0.25 });
+  const frameM = mat(0x1e293b, { metalness: 0.7, roughness: 0.3 });
+  const slabM = mat(0xe2e8f0, { roughness: 0.5 });
+
+  // Pavimento (moquette blu) e piazzale davanti
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L), mat(0x1e3a8a, { roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(cx, 0.03, cz);
+  group.add(floor);
+  const plaza = new THREE.Mesh(new THREE.PlaneGeometry(3, 6), mat(0xcbd5e1, { roughness: 0.9 }));
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(D.minX - 1.5, 0.028, D.doorZ);
+  group.add(plaza);
+
+  // Vetrate: una lastra per lato (porta sul lato Ovest, verso il parcheggio)
+  const pane = (w, x, z, rotY, y = D.h / 2, h = D.h) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassM);
+    p.position.set(x, y, z);
+    p.rotation.y = rotY;
+    group.add(p);
+  };
+  pane(W, cx, D.minZ, 0);
+  pane(W, cx, D.maxZ, 0);
+  pane(L, D.maxX, cz, Math.PI / 2);
+  const sideL = (L - D.doorW) / 2;
+  pane(sideL, D.minX, D.minZ + sideL / 2, Math.PI / 2);
+  pane(sideL, D.minX, D.maxZ - sideL / 2, Math.PI / 2);
+  pane(D.doorW, D.minX, D.doorZ, Math.PI / 2, 2.8 + (D.h - 2.8) / 2, D.h - 2.8);
+  // Montanti, solaio del primo piano (solo da vedere) e tetto
+  for (let x = D.minX; x <= D.maxX + 0.01; x += W / 4) {
+    box(group, 0.14, D.h, 0.14, x, 0, D.minZ, frameM);
+    box(group, 0.14, D.h, 0.14, x, 0, D.maxZ, frameM);
+  }
+  for (let z = D.minZ + L / 4; z < D.maxZ - 0.01; z += L / 4) {
+    box(group, 0.14, D.h, 0.14, D.maxX, 0, z, frameM);
+    if (Math.abs(z - D.doorZ) > D.doorW / 2 + 0.1) box(group, 0.14, D.h, 0.14, D.minX, 0, z, frameM);
+  }
+  box(group, W + 0.2, 0.18, L + 0.2, cx, 3.5, cz, slabM).material = mat(0xcbd5e1, { transparent: true, opacity: 0.85 });
+  box(group, W + 0.4, 0.3, L + 0.4, cx, D.h, cz, frameM);
+  box(group, 0.2, 0.2, D.doorW + 0.4, D.minX, 2.8, D.doorZ, frameM);
+
+  // Insegna sopra la porta
+  const signTex = flatTex(1024, 192, (g) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, 1024, 192);
+    g.fillStyle = '#facc15';
+    g.fillRect(0, 160, 1024, 8);
+    g.fillStyle = '#f8fafc';
+    g.textAlign = 'center';
+    g.font = 'bold 92px sans-serif';
+    g.fillText('MAFFUCCI S.p.A.', 512, 108);
+    g.font = '30px sans-serif';
+    g.fillStyle = '#7dd3fc';
+    g.fillText('MAFF · Wall Street, New York · Versilia', 512, 150);
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.35), new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.6 }));
+  sign.position.set(D.minX - 0.12, 5.6, D.doorZ);
+  sign.rotation.y = -Math.PI / 2;
+  group.add(sign);
+
+  // Arredo: reception, scrivanie, piante dei Dudu
+  box(group, 0.8, 1.05, 3.2, D.minX + 3.2, 0, D.doorZ, mat(0xf8fafc));
+  box(group, 0.82, 0.06, 3.3, D.minX + 3.2, 1.05, D.doorZ, mat(0xfacc15, { metalness: 0.6, roughness: 0.3 }));
+  col(D.minX + 2.8, D.minX + 3.6, D.doorZ - 1.6, D.doorZ + 1.6);
+  const deskM = mat(0x334155);
+  const screenM = mat(0x0f172a, { emissive: 0x22c55e, emissiveIntensity: 0.6 });
+  for (const [x, z] of [[43.5, 21.6], [46.5, 21.6], [43.5, 28.4], [46.5, 28.4]]) {
+    box(group, 1.8, 0.76, 0.9, x, 0, z, deskM);
+    box(group, 0.9, 0.5, 0.05, x, 0.76, z + (z < cz ? -0.3 : 0.3), screenM);
+    col(x - 0.9, x + 0.9, z - 0.45, z + 0.45);
+  }
+  const potM = mat(0x92400e);
+  const leafM = mat(0x16a34a, { emissive: 0x052e16, emissiveIntensity: 0.3 });
+  for (const [x, z] of [[D.minX + 0.6, D.minZ + 0.6], [D.minX + 0.6, D.maxZ - 0.6], [D.maxX - 0.6, D.minZ + 0.6], [D.maxX - 0.6, D.maxZ - 0.6]]) {
+    box(group, 0.5, 0.45, 0.5, x, 0, z, potM);
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), leafM);
+    leaf.position.set(x, 0.95, z);
+    group.add(leaf);
+  }
+
+  // Tabellone di MAFF sul muro Est, dentro (guarda −X)
+  const boardCanvas = document.createElement('canvas');
+  boardCanvas.width = BW;
+  boardCanvas.height = BH;
+  const boardTex = new THREE.CanvasTexture(boardCanvas);
+  boardTex.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshStandardMaterial({ map: boardTex, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: 0.85 }));
+  board.position.set(D.maxX - 0.15, 2.9, cz);
+  board.rotation.y = -Math.PI / 2;
+  group.add(board);
+  box(group, 0.1, 3.3, 6.3, D.maxX - 0.1, 1.25, cz, frameM);
+  zone._interact([board], {
+    stationType: 'spa_board',
+    name: 'Tabellone di MAFF',
+    getPrompt: (gs, isTouch = false) => (isTouch ? '📈 Borsa di MAFF' : '[E] o [Click] 📈 Apri la Borsa di MAFF'),
+    interact: () => zone.callbacks.onSpaBoard?.(),
+  });
+  let lastKey = '';
+  const drawBoard = (s) => {
+    const key = s ? `${s.listed}|${s.price}|${s.history.length}|${s.shares}` : 'off';
+    if (key === lastKey) return;
+    lastKey = key;
+    const g = boardCanvas.getContext('2d');
+    g.fillStyle = '#020617';
+    g.fillRect(0, 0, BW, BH);
+    g.fillStyle = '#f8fafc';
+    g.textAlign = 'left';
+    g.font = 'bold 34px monospace';
+    g.fillText('MAFF', 22, 48);
+    g.font = '18px monospace';
+    g.fillStyle = '#94a3b8';
+    g.fillText('MAFFUCCI S.p.A. · WALL STREET', 118, 46);
+    if (!s?.listed) {
+      g.fillStyle = '#facc15';
+      g.textAlign = 'center';
+      g.font = 'bold 30px sans-serif';
+      g.fillText('IN ATTESA DELLA QUOTAZIONE', BW / 2, 140);
+      g.font = '20px sans-serif';
+      g.fillStyle = '#cbd5e1';
+      g.fillText('🔔 Suona la campanella di Wall Street', BW / 2, 180);
+    } else {
+      const h = s.history.length > 1 ? s.history : [s.price, s.price];
+      const up = s.change >= 0;
+      const colr = up ? '#22c55e' : '#ef4444';
+      g.textAlign = 'right';
+      g.font = 'bold 52px monospace';
+      g.fillStyle = colr;
+      g.fillText(s.price.toFixed(1).replace('.', ','), BW - 22, 58);
+      g.font = 'bold 20px monospace';
+      g.fillText(`${up ? '▲' : '▼'} ${Math.abs(s.change).toFixed(1).replace('.', ',')}%`, BW - 22, 84);
+      const min = Math.min(...h);
+      const max = Math.max(...h);
+      const span = Math.max(4, max - min);
+      const x0 = 24;
+      const x1 = BW - 24;
+      const y0 = 110;
+      const y1 = 216;
+      const px = (i) => x0 + (i * (x1 - x0)) / (h.length - 1);
+      const py = (v) => y1 - ((v - (min - span * 0.1)) / (span * 1.2)) * (y1 - y0);
+      g.strokeStyle = '#1e293b';
+      g.lineWidth = 1;
+      for (let i = 0; i <= 3; i += 1) {
+        g.beginPath();
+        g.moveTo(x0, y0 + (i * (y1 - y0)) / 3);
+        g.lineTo(x1, y0 + (i * (y1 - y0)) / 3);
+        g.stroke();
+      }
+      g.strokeStyle = colr;
+      g.lineWidth = 4;
+      g.beginPath();
+      h.forEach((v, i) => (i ? g.lineTo(px(i), py(v)) : g.moveTo(px(i), py(v))));
+      g.stroke();
+      g.textAlign = 'left';
+      g.font = '17px sans-serif';
+      g.fillStyle = '#e2e8f0';
+      g.fillText(`Il Berò ${s.shares}% · Cooperativa dei Dudu ${s.coop}%`, 24, 244);
+    }
+    boardTex.needsUpdate = true;
+  };
+
+  // Pezzi per grado (visibili a Prova finita)
+  const pieces = {};
+  // 🔔 XXI: la campanella d'oro, copia di quella di Wall Street, su un piedistallo accanto alla reception
+  const bell = new THREE.Group();
+  box(bell, 0.6, 1.0, 0.6, 0, 0, 0, mat(0x0f172a, { metalness: 0.5 }));
+  const cup = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xfacc15, { metalness: 0.9, roughness: 0.2, emissive: 0x854d0e, emissiveIntensity: 0.5, side: THREE.DoubleSide }));
+  cup.position.y = 1.35;
+  bell.add(cup);
+  box(bell, 0.06, 0.3, 0.06, 0, 1.6, 0, mat(0xfacc15, { metalness: 0.9, roughness: 0.2 }));
+  bell.position.set(D.minX + 3.2, 0, D.doorZ - 3.2);
+  group.add(bell);
+  col(D.minX + 2.9, D.minX + 3.5, D.doorZ - 3.5, D.doorZ - 2.9);
+  pieces.quotazione = bell;
+
+  // Collider dei muri (porta a Ovest)
+  col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
+  col(D.minX - 0.15, D.minX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);
+  col(D.maxX - 0.15, D.maxX + 0.15, D.minZ, D.maxZ);
+  col(D.minX, D.maxX, D.minZ - 0.15, D.minZ + 0.15);
+  col(D.minX, D.maxX, D.maxZ - 0.15, D.maxZ + 0.15);
+
+  let inside = false;
+  let open = false;
+  const handle = {
+    group,
+    /** Stato dalla partita (da MaffucciZone.syncCapo). */
+    sync(gs) {
+      const s = gs?.getSpaStatus?.() || null;
+      open = Boolean(s);
+      group.visible = open;
+      if (open) drawBoard(s);
+      const done = gs?.empire?.acq || {};
+      for (const [id, p] of Object.entries(pieces)) p.visible = Boolean(done[id]?.done);
+      return s;
+    },
+    update(dt, playerPos) {
+      if (!open || !playerPos) return;
+      const x = playerPos.x - originX;
+      const z = playerPos.z;
+      const now = x > D.minX && x < D.maxX && z > D.minZ && z < D.maxZ && (playerPos.y || 0) < 4;
+      if (now && !inside) zone.callbacks.onSpaHq?.();
+      inside = now;
+    },
+  };
+  group.visible = false;
+  return handle;
+}

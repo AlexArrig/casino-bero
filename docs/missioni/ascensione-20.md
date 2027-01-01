@@ -34,5 +34,4 @@ Nessun requisito 🔴.
 
 ## Dal grado XXI
 
-- Nessun acquisto: torna la Prova della Serra.
-- Epoche a giro da `grado − 21`: una regola di `RULE_ORDER` (mare, Dudu, Friggitora, Polpo, Re) più una dell’Impero ai gradi dispari dal XXI (XXI, XXIII, …) o della Ribellione ai pari. Le regole della Ribellione legate a scioperi e volantini, dopo la Cooperativa, non hanno effetto; “La Concorrenza” vale ancora (fatica +2, piante +15%).
+Dalla v5.128.0 comincia Maffucci S.p.A. (`docs/maffucci-spa.md`): vedi `ascensione-21.md`.

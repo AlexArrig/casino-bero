@@ -29,7 +29,7 @@ export function empireViewHtml(gs) {
         </div>`
       : '';
     const chapter = cur.done
-      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! ${cur.acq.arc === 'rebellion' ? 'Pezzo nuovo nella Casa dei Dudu' : 'Trofeo nell’Attico'} e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>${nextHtml}`
+      ? `<div class="maffucci-chapter done">${cur.acq.icon} <strong>${esc(cur.acq.owned || `${cur.acq.name} è tuo`)}</strong>! ${cur.acq.arc === 'spa' ? 'Pezzo nuovo nella Sede della S.p.A.' : cur.acq.arc === 'rebellion' ? 'Pezzo nuovo nella Casa dei Dudu' : 'Trofeo nell’Attico'} e +${EMPIRE_TRIAL_POINTS} 🪙 presi.</div>${nextHtml}`
       : `<div class="maffucci-chapter">
           <div class="maffucci-ch-title">${arc.icon} Cap.${cur.chapter.num}/${cur.total} · ${cur.chapter.icon} ${esc(cur.chapter.name)}</div>
           <div class="maffucci-line">${esc(cur.chapter.story)}</div>
@@ -58,7 +58,8 @@ export function empireViewHtml(gs) {
   const dreamHtml = gs.isEmpireDreamDone?.() ? `<div class="morning-subcard">🌅 <strong>Il Sogno di Vita del Berò</strong> è compiuto: titolo Il Berò dei Sogni e +${gs.getEmpireFinalePassivePct()}% di bonus passivo per sempre.</div>` : '';
   const owned = st.owned.length ? `<div class="morning-subcard">🏛️ Acquisti fatti: ${st.places.filter((p) => p.lit).map((p) => `${p.icon} ${esc(p.name)}`).join(' · ')}</div>` : '';
   const dev = gs.devMode && cur && !cur.done ? '<button type="button" class="btn-secondary" data-action="empire-dev-skip">🧪 Dev: completa il capitolo dell’Impero</button>' : '';
-  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('franchising') ? ' e, in quest’Epoca, i piatti indovinati (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('juve') ? ' e, in quest’Epoca, le vittorie della Juve (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('versilia') ? ' e, in quest’Epoca, gite e vacanze (fino a 2 a settimana)' : ''}.</div>
+  const spaBtn = gs.isSpaOpen?.() ? '<button type="button" class="btn-secondary" data-action="open-spa">📈 Apri la Borsa di MAFF</button>' : ''; // 📈 Maffucci S.p.A. (v5.128.0)
+  return `${spaBtn}<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('franchising') ? ' e, in quest’Epoca, i piatti indovinati (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('juve') ? ' e, in quest’Epoca, le vittorie della Juve (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('versilia') ? ' e, in quest’Epoca, gite e vacanze (fino a 2 a settimana)' : ''}.</div>
     ${curHtml}
     <div class="morning-subcard"><strong>🗺️ Rami della Plancia</strong><br><small>L’Influenza investita resta per sempre.</small></div>
     ${branches}

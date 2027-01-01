@@ -952,7 +952,7 @@ export class HUD {
         const req = emp.reqs.find((r) => !r.done);
         const arc = empireArcText(emp.acq); // ✊ Ribellione: «Firma» (v5.126.0)
         if (emp.canBuy) items.unshift({ action: 'empire', label: `${arc.tag} · ${arc.verb} ${emp.acq.name}!`, tone: 'win', key: '' });
-        else if (req) items.push({ action: 'empire', label: `${arc.tag} · ${req.label} (${req.progress})`, tone: 'gold', key: '' });
+        else if (req) items.push({ action: /^spa_(bell|buy|price)$/.test(req.key) ? 'spa' : 'empire', label: `${arc.tag} · ${req.label} (${req.progress})`, tone: 'gold', key: '' }); // 📈 la Borsa apre la sua app (v5.128.0)
       }
       const maff = gameState.getMaffucciStatus?.();
       if (maff && !maff.done) {

@@ -4,6 +4,7 @@ import { empireViewHtml } from './EmpireView.js';
 import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
 import { rebellionBoxHtml, picketViewHtml } from './RebellionView.js';
+import { spaViewHtml } from './SpaView.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
@@ -123,6 +124,11 @@ export class MaffucciModal {
          ${last ? `<div class="morning-subcard">🌱 <strong>Nuovo: il Maffucci.</strong> Vai in <strong>Garage</strong> e prendi il Liberty o la Jeep per andare alla serra.</div>` : ''}
          <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo subito (più o meno)!' : '…'}</button>`
       );
+      return;
+    }
+    if (v.type === 'spa') {
+      // 📈 Borsa di Maffucci S.p.A. (v5.128.0)
+      this._sheet('📈 Borsa · Maffucci S.p.A.', '🔔 Wall Street, New York', spaViewHtml(gs));
       return;
     }
     if (v.type === 'picket') {
@@ -450,6 +456,7 @@ export class MaffucciModal {
       '🌿 Serra del Maffucci',
       `${chapterBox}
        ${rebellionBoxHtml(gs)}
+       ${(() => { const sp = gs.getSpaStatus?.(); return sp ? `<button type="button" class="btn-secondary" data-action="open-spa">📈 Borsa · ${sp.listed ? `MAFF ${formatNum(Math.round(sp.price))} · il Berò ${sp.shares}%` : '🔔 MAFF da quotare'}</button>` : ''; })()}
        ${st.influence || st.rank?.rank >= 3 ? `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(st.influence || 0)}</strong> · ogni Stagione chiusa da Il Maffucci ne dà ancora. Si spende nell’app 🏛️ Impero.</div>` : ''}
        ${planBox}
        ${st.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
@@ -645,6 +652,21 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'spa-bell' || action === 'spa-buy' || action === 'spa-sell' || action === 'dev-spa-day' || action === 'open-spa') {
+      // 📈 Maffucci S.p.A. (v5.128.0)
+      const gs = this.gameState;
+      if (action === 'open-spa') {
+        this.view = { type: 'spa' };
+        this.render();
+        return;
+      }
+      const r = action === 'spa-bell' ? gs.ringSpaBell() : action === 'spa-buy' ? gs.buySpaShare() : action === 'spa-sell' ? gs.sellSpaShare() : gs.devSpaDay();
+      if (r?.message && !r.ok) gs.notify(r.message, 'error');
+      this.callbacks.onCapoChanged?.();
+      if (action === 'spa-bell' && r?.ok) this.close();
+      else this.render();
       return;
     }
     if (action === 'reb-action' || action === 'reb-strike' || action === 'reb-demand' || action === 'reb-leaflet' || action === 'reb-refuse' || action === 'reb-united' || action === 'dev-dudu-strike') {

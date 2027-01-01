@@ -65,6 +65,12 @@ const HINTS = {
   reb_steadyWeek: { hint: '📱 🌿 Serra: tieni il Morale a 60 o più fino al bilancio della Domenica', targets: ['app:serra'] },
   reb_refuse: { hint: '📱 🌿 Serra › 💼 Offerta di Serre Globali › Il Maffucci non è in vendita', targets: ['app:serra'] },
   reb_unitedPicket: { hint: '🚗 Garage › Vai al Maffucci › dal parcheggio vai verso gli uffici: l’ufficio vendite grigio di Serre Globali, mettiti in fila con i Dudu (uno al giorno; da infortunato, dall’app 🌿 Serra)', targets: ['app:serra'] },
+  // 📈 Maffucci S.p.A. (v5.128.0)
+  spa_hq: { hint: '🚗 Garage › Vai al Maffucci › dal parcheggio vai verso gli uffici: il palazzo di vetro di Maffucci S.p.A., dove c’era Serre Globali', targets: ['app:spa'] },
+  spa_bell: { hint: '📱 📈 Borsa › ✈️ Vola a New York (non al mattino, entro le 15:00)', targets: ['app:spa', 'act:spa-bell'] },
+  spa_buy: { hint: '📱 📈 Borsa › 📈 Compra 1% (un’operazione al giorno)', targets: ['app:spa', 'act:spa-buy'] },
+  spa_dividend: { hint: '📱 🌿 Serra: chiudi la settimana in quota, la Domenica arriva il dividendo di MAFF', targets: ['app:serra'] },
+  spa_price: { hint: '📱 📈 Borsa: MAFF sale con le settimane in quota di fila e i Dudu contenti', targets: ['app:spa'] },
   reb_picket: { hint: '🚗 Garage › Vai al Maffucci › davanti all’ingresso della serra parla con Dudu Uno al megafono (lo sciopero arriva presto)', targets: ['app:serra'] },
   emp_trip: { hint: '📱 Vacanze: una gita in giornata o una vacanza', targets: ['app:vacations'] },
   emp_buy: { hint: '📱 🏛️ Impero: compra (o firma) con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },

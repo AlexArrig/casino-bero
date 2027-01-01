@@ -905,6 +905,9 @@ async function bootstrap() {
     // ✊ Ribellione dei Dudu (v5.123.0): Casa dei Dudu e picchetto davanti alla serra
     onDuduHouse: () => gameState.enterDuduHouse(),
     onPicket: () => openMaffucci({ type: 'picket' }),
+    // 📈 Maffucci S.p.A. (v5.128.0): Sede e tabellone di MAFF
+    onSpaHq: () => gameState.enterSpaHq(),
+    onSpaBoard: () => openMaffucci({ type: 'spa' }),
     onGiantOffice: () => {
       const r = gameState.joinUnitedPicket();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
@@ -1790,6 +1793,7 @@ async function bootstrap() {
       else if (app === 'dev' && gameState.devMode) openMaffucci({ type: 'dev' });
       else if (app === 'serra' && gameState.isCapoActive()) openMaffucci({ type: 'serra' });
       else if (app === 'empire') openMaffucci({ type: 'empire' }); // 🏛️ Impero del Maffucci (v5.118.0)
+      else if (app === 'spa') openMaffucci({ type: 'spa' }); // 📈 Maffucci S.p.A. (v5.128.0)
     },
   });
   phoneModal.init();
@@ -1875,6 +1879,7 @@ async function bootstrap() {
         } else if (action === 'birthday') openBirthdayModal();
         else if (action === 'capo') openMaffucci({ type: 'serra' });
         else if (action === 'empire') openMaffucci({ type: 'empire' });
+        else if (action === 'spa') openMaffucci({ type: 'spa' }); // 📈 Maffucci S.p.A. (v5.128.0)
         else if (action === 'friend') {
           const visit = gameState.getFriendVisit?.();
           const where = gameState._friendWhere || 'Cucina';

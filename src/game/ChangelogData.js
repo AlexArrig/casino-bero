@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.127.0';
+export const APP_VERSION = '5.128.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.127.0',
+    version: '5.128.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '📈 Maffucci S.p.A.: grado XXI, La quotazione a Wall Street',
+    changes: [
+      '📈 Comincia Maffucci S.p.A. (gradi XXI–XXV): il Maffucci va in Borsa per battere Serre Globali con le sue stesse armi.',
+      '🔔 Grado 🔱 XXI, L’Epoca della Borsa: il Berò vola a New York e suona la campanella di Wall Street. Il titolo MAFF si muove di più, ma i dividendi valgono una volta e mezza.',
+      '📱 Nuova app 📈 Borsa: prezzo e grafico di MAFF, quote del Berò e della Cooperativa dei Dudu, compra o vendi l’1% al giorno e il dividendo della Domenica con la settimana in quota.',
+      '📊 MAFF sale con le settimane della Serra in quota di fila e con i Dudu contenti, e scende quando la Serra va male. È un gioco: prezzi e dividendi sono inventati.',
+      '🏢 Al Maffucci, dove c’era Serre Globali, c’è la Sede di Maffucci S.p.A.: palazzo di vetro, tabellone di MAFF e, a Prova finita, la campanella d’oro.',
+      '✍️ La Prova della S.p.A.: la Sede, la campanella, le prime quote, il primo bilancio e la firma della quotazione (+4 🪙).',
+    ],
+  },
+  {
+    version: '5.127.0',
     date: '1 Gennaio 2027',
     title: '🌿 La Ribellione dei Dudu: grado XX, La Cooperativa dei Dudu (finale)',
     changes: [

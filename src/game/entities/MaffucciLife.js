@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildEmpireAttic } from './EmpireAttic.js';
 import { buildDuduHouse } from './DuduHouse.js';
+import { buildSpaHQ } from './SpaHQ.js';
 import { SLEEVE_TALK } from '../LifeCatalog.js';
 
 /** Piano di sopra degli uffici (v5.59.0): quota del pavimento e posto dell'ascensore. */
@@ -752,6 +753,7 @@ export function buildMaffucciLife(zone, { buildPerson, friggitoraTemplate = null
   buildElevatorAndUpstairs(zone, root, friggitoraTemplate);
   zone._attic = buildEmpireAttic(zone, root); // 🏙️ Attico del Padrone (v5.118.0)
   zone._duduHouse = buildDuduHouse(zone, root); // ✊ Casa dei Dudu (v5.123.0)
+  zone._spaHq = buildSpaHQ(zone, root); // 📈 Sede di Maffucci S.p.A. (v5.128.0)
   // v5.101.0: invasatrice nel corridoio Est, pollaio in campagna, lampeggiante del muletto
   buildPottingMachine(root, anim, col);
   buildHenYard(root, anim, col);

@@ -480,6 +480,7 @@ export class MaffucciZone {
   syncCapo(gameState) {
     this._attic?.sync(gameState); // 🏙️ Attico del Padrone (v5.118.0)
     const reb = this._duduHouse?.sync(gameState); // ✊ Casa dei Dudu e picchetto (v5.123.0)
+    this._spaHq?.sync(gameState); // 📈 Sede della S.p.A. (v5.128.0)
     const picket = Boolean(reb?.strike);
     if (!this._dudus) return;
     const active = gameState?.isCapoActive?.();
@@ -796,6 +797,7 @@ export class MaffucciZone {
     updateMaffucciLife(this._life, dt, this._time, gameState?.currentMinutes);
     this._attic?.update(dt, playerPos);
     this._duduHouse?.update(dt, playerPos);
+    this._spaHq?.update(dt, playerPos);
     // Le persone si girano verso di te quando sei vicino.
     const ox = MAFFUCCI_ORIGIN.x;
     for (const npc of this._people) {

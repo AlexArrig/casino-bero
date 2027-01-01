@@ -1016,6 +1016,8 @@ export class World {
       onDuduHouse: () => this.callbacks.onDuduHouse?.(),
       onPicket: () => this.callbacks.onPicket?.(),
       onGiantOffice: () => this.callbacks.onGiantOffice?.(),
+      onSpaHq: () => this.callbacks.onSpaHq?.(),
+      onSpaBoard: () => this.callbacks.onSpaBoard?.(),
     });
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup, friggitoraTemplate: this._extras?._momGroup });
     this.root.add(this._maffucci.group);

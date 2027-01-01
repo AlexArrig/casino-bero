@@ -99,6 +99,11 @@ export const empireMethods = {
       const have = this.rebellion?.raise || 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `Lv.${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
     }
+    if (req.kind === 'spaPrice') {
+      // 📈 prezzo di MAFF adesso (v5.128.0)
+      const have = this.isSpaListed?.() ? this._spa().price : 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${formatNum(Math.floor(Math.min(have, req.n)))}/${formatNum(req.n)}`, done: have >= req.n };
+    }
     if (req.kind === 'dudus') {
       const have = this.capo?.dudus?.length || 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
@@ -341,10 +346,10 @@ export const empireMethods = {
       kind: 'empire',
       icon: cur.icon,
       title: `${cur.owned || `${cur.name} è tuo`}!`,
-      text: `${cur.chapters[cur.chapters.length - 1].story} ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || arc.trophy}.${cur.arc === 'rebellion' ? '' : ' Sulla Plancia dell’Attico si accende un punto nuovo.'}${this._empireNextText()}`,
+      text: `${cur.chapters[cur.chapters.length - 1].story} ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || arc.trophy}.${arc.plancia ? ' Sulla Plancia dell’Attico si accende un punto nuovo.' : ''}${this._empireNextText()}`,
     });
     this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! ${arc.prova} completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
-    if (cur.finale) (cur.arc === 'rebellion' ? this._rebellionFinale?.() : this._empireFinale());
+    if (cur.finale) (cur.arc === 'rebellion' ? this._rebellionFinale?.() : cur.arc === 'spa' ? this._spaFinale?.() : this._empireFinale());
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };
@@ -428,7 +433,7 @@ export const empireMethods = {
       name: `La ${arc.prova} · ${cur.name}`,
       icon: arc.icon,
       story: cur.story,
-      perk: cur.arc === 'rebellion' ? `+${EMPIRE_TRIAL_POINTS} 🪙 e ${cur.perk || arc.trophy}` : `+${EMPIRE_TRIAL_POINTS} 🪙, ${cur.perk || 'il trofeo nell’Attico'} e un punto acceso sulla Plancia`,
+      perk: !arc.plancia ? `+${EMPIRE_TRIAL_POINTS} 🪙 e ${cur.perk || arc.trophy}` : `+${EMPIRE_TRIAL_POINTS} 🪙, ${cur.perk || 'il trofeo nell’Attico'} e un punto acceso sulla Plancia`,
       reqs,
       done: s.done,
       allMet: s.done,

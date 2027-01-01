@@ -223,6 +223,7 @@ import {
 import { formatNum } from './utils/MoneyFormat.js';
 import { empireMethods, sanitizeEmpire } from './EmpireState.js';
 import { rebellionMethods, sanitizeRebellion } from './RebellionState.js';
+import { spaMethods, sanitizeSpa } from './SpaState.js';
 import { lifeMethods } from './LifeState.js';
 import { kitchenFaultMethods } from './KitchenFaultState.js';
 import { tvQuizMethods } from './TvQuizState.js';
@@ -283,7 +284,7 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 /** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
-export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket', 'reb_unitedPicket'];
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket', 'reb_unitedPicket', 'spa_hq'];
 /**
  * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
  * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS
@@ -1096,6 +1097,7 @@ export class GameState {
     this.constellation = this._sanitizeConstellation(saved?.constellation);
     this.empire = sanitizeEmpire(saved?.empire); // 🏛️ Impero del Maffucci (v5.118.0)
     this.rebellion = sanitizeRebellion(saved?.rebellion); // ✊ Ribellione dei Dudu (v5.123.0)
+    this.spa = sanitizeSpa(saved?.spa); // 📈 Maffucci S.p.A. (v5.128.0)
     this.grandMaster = {};
     for (const [k, v] of Object.entries(saved?.grandMaster || {})) {
       const n = Math.max(0, Math.min(GRAND_MASTER.ranks.length, Math.floor(Number(v) || 0)));
@@ -1444,6 +1446,7 @@ export class GameState {
       grandMaster: this.grandMaster,
       empire: this.empire,
       rebellion: this.rebellion,
+      spa: this.spa,
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -3271,6 +3274,7 @@ export class GameState {
       grandMaster: this.grandMaster,
       empire: this.empire,
       rebellion: this.rebellion,
+      spa: this.spa,
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -4777,6 +4781,7 @@ export class GameState {
     c.weekProd = 0;
     this._fixCapoWeekQuota();
     this._rebWeekReset?.();
+    this._spaCloseWeek?.(ok); // 📈 dividendo di MAFF (v5.128.0)
     // Estate in poi (v5.47.0): dopo il bilancio c'è il Consiglio della settimana col Mazzo delle Scuse.
     if (c.council && !c.council.done) {
       c.suspicion = Math.min(100, c.suspicion + COUNCIL_RESULT.skippedSuspicion);
@@ -5959,6 +5964,7 @@ export class GameState {
       grandMaster: this.grandMaster,
       empire: this.empire,
       rebellion: this.rebellion,
+      spa: this.spa,
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
@@ -9885,6 +9891,7 @@ export class GameState {
     this._lifeNewDay(); // v5.59.0: amici che passano, dividendi della Juve
     this._empireNewDay?.(); // ⛽ rendita dell'IP il Lunedì (v5.119.0)
     this._rebellionNewDay?.(); // ✊ rischio di sciopero dei Dudu (v5.123.0)
+    this._spaNewDay?.(); // 📈 prezzo di MAFF (v5.128.0)
 
     // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
@@ -10691,6 +10698,7 @@ Object.assign(GameState.prototype, guideMethods);
 Object.assign(GameState.prototype, cardMethods);
 Object.assign(GameState.prototype, empireMethods); // 🏛️ Impero del Maffucci (v5.118.0)
 Object.assign(GameState.prototype, rebellionMethods); // ✊ Ribellione dei Dudu (v5.123.0)
+Object.assign(GameState.prototype, spaMethods); // 📈 Maffucci S.p.A. (v5.128.0)
 
 // ✉️ Posta del PC (v5.66.0)
 Object.assign(GameState.prototype, {

@@ -1,0 +1,71 @@
+// 📈 Maffucci S.p.A. (v5.128.0): vista 'spa' del MaffucciModal (app 📈 Borsa del telefono e tabellone della Sede).
+// Solo il prezzo inventato di MAFF: niente valori veri di Borsa, niente probabilità.
+import { formatNum } from '../game/utils/MoneyFormat.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pts = (v) => formatNum(Math.round(Number(v) * 10) / 10);
+
+/** Grafico dei prezzi (SVG, senza librerie). */
+function chartHtml(history) {
+  const W = 300;
+  const H = 90;
+  const h = history.length > 1 ? history : [history[0] || 100, history[0] || 100];
+  const min = Math.min(...h);
+  const max = Math.max(...h);
+  const span = Math.max(4, max - min);
+  const lo = min - span * 0.15;
+  const hi = max + span * 0.15;
+  const x = (i) => 6 + (i * (W - 12)) / (h.length - 1);
+  const y = (v) => H - 8 - ((v - lo) / (hi - lo)) * (H - 16);
+  const line = h.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const up = h[h.length - 1] >= h[0];
+  const col = up ? '#22c55e' : '#ef4444';
+  const area = `6,${H - 4} ${line} ${x(h.length - 1).toFixed(1)},${H - 4}`;
+  return `<svg class="spa-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:90px;display:block;background:#0b1220;border-radius:8px" role="img" aria-label="Andamento di MAFF negli ultimi giorni">
+      <polygon points="${area}" fill="${col}" opacity="0.15"></polygon>
+      <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"></polyline>
+      <circle cx="${x(h.length - 1).toFixed(1)}" cy="${y(h[h.length - 1]).toFixed(1)}" r="3.4" fill="${col}"></circle>
+    </svg>`;
+}
+
+export function spaViewHtml(gs) {
+  const s = gs.getSpaStatus?.();
+  if (!s) return '<div class="maffucci-line">📈 Maffucci S.p.A. nasce dal grado 🔱 XXI, da Il Maffucci.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>';
+  const foot = '<small class="capo-legend">ℹ️ È un gioco: MAFF, i prezzi e i dividendi sono inventati. Wall Street e l’S&amp;P 500 sono solo lo sfondo.</small>';
+  if (!s.listed) {
+    const b = s.bell;
+    return `<div class="maffucci-line">🏢 Maffucci S.p.A. è pronta: manca solo la quotazione. A Wall Street, a New York, si entra in Borsa suonando la campanella.</div>
+      <div class="morning-subcard">🔔 <strong>La campanella di Wall Street</strong><br><small>Volo per New York, la cerimonia e il ritorno: mezza giornata. Si suona una volta sola.</small>
+        <button type="button" class="stake-btn active" data-action="spa-bell" style="width:100%;margin-top:6px" ${b?.can ? '' : 'disabled'}>✈️ Vola a New York · ${formatNum(b?.price || 0)} €</button>
+        ${b && !b.can ? `<small>Per ora ${esc(b.why)}.</small>` : ''}</div>
+      ${foot}
+      <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
+  }
+  const t = s.trade;
+  const arrow = s.change > 0 ? '▲' : s.change < 0 ? '▼' : '■';
+  const tone = s.change > 0 ? '#22c55e' : s.change < 0 ? '#ef4444' : '#94a3b8';
+  return `<div class="morning-subcard spa-quote">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+        <strong style="font-size:1.15em">📈 ${esc(s.ticker)} · Maffucci S.p.A.</strong>
+        <span style="font-size:1.35em;font-weight:800">${pts(s.price)} <small style="color:${tone}">${arrow} ${s.change > 0 ? '+' : ''}${pts(s.change)}%</small></span>
+      </div>
+      ${chartHtml(s.history)}
+      <small>📰 ${esc(s.news || 'Wall Street apre tranquilla.')}</small>
+    </div>
+    <div class="morning-subcard">
+      <strong>🤝 Chi ha Maffucci S.p.A.</strong>
+      <div class="maffucci-bar" style="display:flex;overflow:hidden"><div style="width:${s.shares}%;background:#facc15"></div><div style="width:${s.coop}%;background:#22c55e"></div></div>
+      <small>🟨 Il Berò ${s.shares}% · 🟩 Cooperativa dei Dudu ${s.coop}% · ⬜ mercato ${t.market}%</small>
+      <div class="sort-row" style="grid-template-columns:1fr 1fr;margin-top:6px">
+        <button type="button" class="stake-btn active" data-action="spa-buy" ${t.canBuy ? '' : 'disabled'}>📈 Compra 1%<br><small>${formatNum(t.buyCost)} €</small></button>
+        <button type="button" class="stake-btn" data-action="spa-sell" ${t.canSell ? '' : 'disabled'}>📉 Vendi 1%<br><small>${formatNum(t.sellGain)} €</small></button>
+      </div>
+      <small>${t.traded ? '✔️ Operazione di oggi fatta: la prossima domani.' : 'Un’operazione al giorno, commissione compresa. Il prezzo cambia a ogni nuovo giorno.'}${!t.canBuy && !t.traded && t.whyBuy ? ` Comprare: ${esc(t.whyBuy)}.` : ''}</small>
+    </div>
+    <div class="morning-subcard">💶 <strong>Dividendo della Domenica</strong>: ${formatNum(s.dividend)} € se la settimana della Serra chiude in quota.<br>
+      <small>Più quote hai e più sale MAFF, più è alto. Settimane in quota di fila: ${s.okStreak} · dividendi incassati: ${s.dividends}.${gs.hasEpochRule?.('borsa') ? ' 🔔 Epoca della Borsa: dividendi ×1,5.' : ''}</small></div>
+    <small class="capo-legend">📊 MAFF sale con le settimane in quota di fila e con i Dudu contenti, e scende quando la Serra va male.</small>
+    ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-spa-day">🧪 Simula un giorno di Borsa</button>' : ''}
+    ${foot}
+    <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
+}

@@ -125,6 +125,16 @@ export const EPOCH_RULES = {
     demandGainMult: 1.5,
     partyMedalsExtra: 2,
   },
+  // 📈 Maffucci S.p.A. (v5.128.0)
+  borsa: {
+    id: 'borsa',
+    icon: '🔔',
+    name: 'La Borsa',
+    text: 'Il titolo MAFF si muove di più ogni giorno, ma i dividendi della Domenica valgono una volta e mezza.',
+    noiseMult: 1.5,
+    dayCapMult: 1.5,
+    dividendMult: 1.5,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -294,6 +304,16 @@ export const EPOCHS = [
     rules: ['cooperativa'],
     color: 0x16a34a,
     rewards: ['🌿 La Cooperativa dei Dudu: niente più scioperi e +10% di piante per sempre', '🏷️ Titoli Socio fondatore e Socio della Cooperativa', '🪧 La targa della Cooperativa sulla Casa dei Dudu'],
+  },
+  {
+    level: 21,
+    id: 'borsa',
+    icon: '🔔',
+    name: 'L’Epoca della Borsa',
+    title: 'Quotato a Wall Street',
+    rules: ['borsa'],
+    color: 0x0ea5e9,
+    rewards: ['📈 Il titolo MAFF e le quote di Maffucci S.p.A.', '🏷️ Titolo Quotato a Wall Street', '🏢 La Sede della S.p.A. col tabellone di MAFF'],
   },
 ];
 
