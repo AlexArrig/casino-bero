@@ -1,5 +1,7 @@
 # Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0 e v5.108.2)
 
+> **v5.120.0:** grado XIII in `ascensione-13.md` (🍳 Le Friggitorie del Berò), nessun 🔴; piatti e Triplete hanno la stessa spinta della storia.
+>
 > **v5.119.0:** grado XII in `ascensione-12.md` (⛽ L’IP di Marika), nessun 🔴; il Gratta d’Oro accorcia l’incidente e la colazione può farla Marika in Camera.
 >
 > **v5.118.0:** grado XI in `ascensione-11.md`: la Prova dell’Impero (🏭 Il Maffucci) sostituisce la Prova della Serra, nessun 🔴; Attico e Plancia accorciano l’incidente col Liberty come Gratta d’Oro e lavaggio.

@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.119.0';
+export const APP_VERSION = '5.120.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.119.0',
+    version: '5.120.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🍳 L’Impero del Maffucci: grado XIII, le Friggitorie del Berò',
+    changes: [
+      '🍳 Grado 🔱 XIII: comincia L’Epoca delle Friggitorie. Ogni piatto indovinato dà 👔 Influenza (fino a 2 a settimana), ma i Power-Up costano la metà in più.',
+      '🏛️ Prova dell’Impero del XIII: 4 capitoli per aprire le Friggitorie del Berò in franchising. Piatti indovinati, la Friggitora al Lv.4, un Triplete, settimane della Serra e Consiglio, poi il taglio del nastro.',
+      '💶 Incasso delle Friggitorie: con i locali tuoi, ogni piatto indovinato porta un incasso in più (fino a 3 al giorno). Dura per sempre e cresce col grado.',
+      '🗺️ Nuovo ramo della Plancia: Locali in Versilia, +10% sull’incasso a livello.',
+      '🏆 Nell’Attico del Padrone arriva la padella d’oro.',
+    ],
+  },
+  {
+    version: '5.119.0',
     date: '1 Gennaio 2027',
     title: '⛽ L’Impero del Maffucci: grado XII, l’IP di Marika',
     changes: [

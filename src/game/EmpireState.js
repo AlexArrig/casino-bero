@@ -12,12 +12,13 @@ import {
   EMPIRE_ACQUISITIONS,
   PLANCIA_PLACES,
   IP_RENT,
+  FRANCHISE_INCOME,
   empireAcquisitionFor,
   getEmpireAcquisition,
 } from './EmpireCatalog.js';
 
 /** Contatori che arrivano da trackStory (gli altri li conta trackEmpire dove serve). */
-const STORY_STATS = new Set(['ipVisit']);
+const STORY_STATS = new Set(['ipVisit', 'mealWin', 'triplete']);
 
 export function createDefaultEmpire() {
   return { acq: {}, invest: {} };
@@ -42,6 +43,7 @@ export function sanitizeEmpire(raw) {
   }
   // Epoca dell'IP (v5.119.0): 👔 dalle colazioni, al massimo `weekInfluenceMax` a settimana
   if (src.ipWeek && typeof src.ipWeek === 'object') out.ipWeek = { w: int(src.ipWeek.w), n: int(src.ipWeek.n) };
+  if (src.frWeek && typeof src.frWeek === 'object') out.frWeek = { w: int(src.frWeek.w), n: int(src.frWeek.n) }; // Epoca del Franchising (v5.120.0)
   const inv = src.invest && typeof src.invest === 'object' ? src.invest : {};
   for (const b of Object.values(EMPIRE_BRANCHES)) if (int(inv[b.id])) out.invest[b.id] = Math.min(b.max, int(inv[b.id]));
   return out;
@@ -156,6 +158,35 @@ export const empireMethods = {
         this.notify(`⛽ Epoca dell’IP: Marika ti racconta gli affari della pompa, +${rule.coffeeInfluence} 👔 Influenza (${this.empire.ipWeek.n}/${rule.weekInfluenceMax} questa settimana).`, 'win');
       }
     }
+  },
+
+  /** 🍳 Piatto indovinato (da placeMealBet): incasso dei locali e 👔 dell'Epoca del Franchising. */
+  _empireOnMealWin() {
+    if (this.isEmpireAcquired('friggitoria')) {
+      const done = this.todayFlags.franchiseToday || 0;
+      if (done < FRANCHISE_INCOME.perDay) {
+        const cash = this.getFranchiseIncome();
+        this.todayFlags.franchiseToday = done + 1;
+        this.money += cash;
+        this.totalWon += cash;
+        this._emit('chipsChange', { chips: this.money, delta: cash });
+        this.notify(`🍳 Le Friggitorie del Berò servono lo stesso piatto in tutta la Versilia: +${formatNum(cash)} € di incasso (${done + 1}/${FRANCHISE_INCOME.perDay} oggi).`, 'win');
+      }
+    }
+    const rule = this._epochRule?.('franchising');
+    if (rule) {
+      const w = this.getWeekNumber?.() || 0;
+      if (!this.empire.frWeek || this.empire.frWeek.w !== w) this.empire.frWeek = { w, n: 0 };
+      if (this.empire.frWeek.n < rule.weekInfluenceMax) {
+        this.empire.frWeek.n += 1;
+        this.capo.influence = (this.capo.influence || 0) + rule.dishInfluence;
+        this.notify(`🍳 Epoca del Franchising: il piatto giusto è la prova per i soci, +${rule.dishInfluence} 👔 Influenza (${this.empire.frWeek.n}/${rule.weekInfluenceMax} questa settimana).`, 'win');
+      }
+    }
+  },
+  getFranchiseIncome() {
+    if (!this.isEmpireAcquired('friggitoria')) return 0;
+    return Math.round(this.getScaledReward(FRANCHISE_INCOME.base) * (1 + this.getEmpireBranchPct('franchise') / 100));
   },
 
   /** ⛽ Rendita dell'IP: dal nuovo giorno, ogni Lunedì, se l'IP è tuo. */

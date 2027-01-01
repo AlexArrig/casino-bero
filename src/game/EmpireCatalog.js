@@ -1,5 +1,5 @@
 // 🏛️ L'Impero del Maffucci (v5.118.0, Fase 1 di docs/impero-del-maffucci.md): solo dati.
-// Fase 2 (v5.119.0): XII l'IP di Marika, con la rendita del Lunedì.
+// Fase 2 (v5.119.0): XII l'IP di Marika, con la rendita del Lunedì. Fase 3 (v5.120.0): XIII le Friggitorie, con l'incasso dei piatti.
 // Dal grado XI il Berò, diventato Il Maffucci, allarga l'impero: un acquisto per grado (XI il Maffucci,
 // XII l'IP, XIII le Friggitorie, XIV la Juve, XV la Versilia). Ogni acquisto è una fila di capitoli:
 // chiuderli tutti è la Prova dell'Impero del grado. Gli id non si riusano mai.
@@ -21,7 +21,11 @@ export const EMPIRE_WEEK_INFLUENCE = 1;
 export const EMPIRE_BRANCHES = {
   maffucci: { id: 'maffucci', icon: '🌿', name: 'Serre del Padrone', perLevel: 2, max: 10, effect: 'dudu', text: 'piante dei Dudu (fuori dalla quota)' },
   ip: { id: 'ip', icon: '⛽', name: 'Pompe dell’IP', perLevel: 10, max: 10, effect: 'ipRent', text: 'sulla rendita dell’IP del Lunedì' },
+  friggitoria: { id: 'friggitoria', icon: '🍳', name: 'Locali in Versilia', perLevel: 10, max: 10, effect: 'franchise', text: 'sull’incasso dei locali' },
 };
+
+/** 🍳 Incasso delle Friggitorie (v5.120.0): per ogni piatto indovinato, fino a `perDay` al giorno, getScaledReward(base) × (1 + Locali in Versilia). */
+export const FRANCHISE_INCOME = { base: 2500, perDay: 3 };
 
 /** ⛽ Rendita dell'IP (v5.119.0): dal Lunedì dopo l'acquisto, ogni Lunedì getScaledReward(base) × (1 + Pompe dell'IP). */
 export const IP_RENT = { base: 40000, weekday: 'Lunedì' };
@@ -146,6 +150,61 @@ export const EMPIRE_ACQUISITIONS = [
         story: 'Firma al bancone, con la penna della cassa. Sull’insegna adesso c’è scritto “IP · Marika & il Berò”, e il primo caffè da soci lo offre la casa.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Compra l’IP dalla Plancia (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 13,
+    id: 'friggitoria',
+    icon: '🍳',
+    name: 'Le Friggitorie del Berò',
+    title: 'Re del Fritto',
+    owned: 'Le Friggitorie sono tue',
+    perk: 'l’incasso dei locali per ogni piatto indovinato, per sempre',
+    story: 'Tutta la Versilia parla dei piatti della Friggitora. Il Berò ha un’idea da padrone: aprire le Friggitorie del Berò in franchising, un locale per paese, con le ricette di casa. La Friggitora dice sì, ma a una condizione: che il Berò sappia ancora cosa cucina.',
+    price: 5000000,
+    influence: 7,
+    chapters: [
+      {
+        num: 1,
+        icon: '🍟',
+        name: 'Il primo locale a Viareggio',
+        story: 'Prima di mettere il nome sull’insegna, la Friggitora vuole vederti indovinare i suoi piatti come ai vecchi tempi.',
+        rewardEuro: 20000,
+        reqs: [
+          { key: 'emp_mealWin', stat: 'mealWin', n: 8, label: 'Indovina {n} piatti della Friggitora (le serie contano di più)' },
+          { key: 'emp_friggitora', kind: 'npc', npc: 'friggitora', n: 4, label: 'Porta la Friggitora al Lv.{n}' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📜',
+        name: 'La ricetta della casa',
+        story: 'Un franchising vive di una ricetta che non sbaglia mai: pranzo, merenda e cena tutti giusti nello stesso giorno. Poi si decide dove mettere i soldi.',
+        rewardEuro: 30000,
+        reqs: [
+          { key: 'emp_triplete', stat: 'triplete', n: 1, label: 'Fai {n} Triplete (tre piatti giusti in un giorno)' },
+          { key: 'emp_invest', stat: 'invest', n: 2, label: 'Investi {n} 👔 Influenza nella Plancia' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '💼',
+        name: 'Il franchising',
+        story: 'Camaiore, Pietrasanta, Forte dei Marmi: i contratti sono pronti. Servono i conti della Serra e il sì del Consiglio.',
+        rewardEuro: 40000,
+        reqs: [
+          { key: 'emp_weekOk', stat: 'weekOk', n: 2, label: 'Chiudi {n} settimane della Serra in quota' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🍳',
+        name: 'Le insegne si accendono',
+        story: 'Taglio del nastro sul lungomare, la Friggitora con il grembiule d’oro e la fila fuori dalla porta. Le Friggitorie del Berò aprono in tutta la Versilia.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Compra le Friggitorie dalla Plancia (app 🏛️ Impero)' }],
       },
     ],
   },

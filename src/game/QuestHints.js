@@ -44,6 +44,9 @@ const HINTS = {
   emp_ipVisit: { hint: '📱 Luoghi › IP da Marika › Caffè da Marika (bloccato in casa: viene lei in Camera)', targets: ['app:ip', 'act:q8-coffee'] },
   emp_marika: { hint: '⛽ Marika: caffè all’IP, Gratta e Vinci d’Oro, merenda e carte del set IP', targets: ['app:ip'] },
   emp_ipScratch: { hint: '📱 Luoghi › IP da Marika › Gratta e Vinci d’Oro (1 al giorno)', targets: ['app:ip', 'act:q8-scratch'] },
+  emp_mealWin: { hint: '📱 Menù › indovina il piatto della Friggitora (le serie valgono di più)', targets: ['app:menu'] },
+  emp_friggitora: { hint: '📱 Menù › ogni piatto indovinato dà esperienza alla Friggitora, anche le carte del set Cucina', targets: ['app:menu'] },
+  emp_triplete: { hint: '📱 Menù › indovina Pranzo, Merenda e Cena nello stesso giorno', targets: ['app:menu'] },
   emp_buy: { hint: '📱 🏛️ Impero: compra l’acquisto con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
   // Prove a rotazione (v5.97.0)
   asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },

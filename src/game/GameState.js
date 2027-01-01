@@ -1781,7 +1781,7 @@ export class GameState {
   }
 
   getPowerUpPrice(basePrice) {
-    const raw = this.getScaledPrice(basePrice || 0);
+    const raw = Math.round(this.getScaledPrice(basePrice || 0) * (this._epochRule('franchising')?.powerUpMult || 1)); // Epoca del Franchising (v5.120.0)
     const disc = Boolean(this.todayFlags?.friendFx?.walterDiscount || this.isFriendInHouse?.('walter'));
     return disc ? Math.round(raw * 0.8) : raw;
   }
@@ -3644,8 +3644,8 @@ export class GameState {
 
   /** Probabilità che la Friggitora "cambi idea" e cucini il piatto scelto (solo con la missione). */
   getMealQuestLuck() {
-    if (this.questNeeds('story_triplete', 'asc_triplete')) return 0.6;
-    if (this.questNeeds('meal_wins', 'asc_mealWin')) return 0.35;
+    if (this.questNeeds('story_triplete', 'asc_triplete', 'emp_triplete')) return 0.6;
+    if (this.questNeeds('meal_wins', 'asc_mealWin', 'emp_mealWin')) return 0.35;
     return 0;
   }
 
@@ -6995,7 +6995,7 @@ export class GameState {
   /** Missione di indovinare i piatti in corso, senza una di scoprirne di nuovi (v5.45.7). */
   _mealGuessQuestActive() {
     try {
-      return this.questNeeds('meal_wins', 'asc_mealWin', 'story_triplete', 'asc_triplete') && !this.questNeeds('new_dishes');
+      return this.questNeeds('meal_wins', 'asc_mealWin', 'story_triplete', 'asc_triplete', 'emp_mealWin', 'emp_triplete') && !this.questNeeds('new_dishes');
     } catch {
       return false;
     }
@@ -10524,6 +10524,7 @@ export class GameState {
       this.bestMealStreak = Math.max(this.bestMealStreak || 0, this.mealStreak);
       progress.questCredit = mealQuestCredit(this.mealStreak);
       this.trackStory('mealWin', progress.questCredit);
+      this._empireOnMealWin?.(); // 🍳 Friggitorie del Berò (v5.120.0)
       this.addNpcXp('friggitora', 18);
       if (picked.id === 'merenda-q8-marika') this.addNpcXp('marika', 28);
       if (this.weekly) this.weekly.mealsWon += 1;

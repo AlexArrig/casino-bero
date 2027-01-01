@@ -258,6 +258,27 @@ export function buildEmpireAttic(zone, root) {
   ipTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 3.3);
   up.add(ipTrophy);
   trophies.ip = ipTrophy;
+  // Padella d'oro delle Friggitorie (v5.120.0) sul secondo piedistallo
+  const frTrophy = new THREE.Group();
+  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.06, 20), goldM);
+  pan.position.y = 0.2;
+  frTrophy.add(pan);
+  const panHandle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.05), darkM);
+  panHandle.position.set(0.32, 0.22, 0);
+  frTrophy.add(panHandle);
+  const egg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.015, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+  egg.position.y = 0.235;
+  frTrophy.add(egg);
+  const yolk = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.5 }));
+  yolk.position.y = 0.25;
+  yolk.scale.y = 0.5;
+  frTrophy.add(yolk);
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.17, 10), goldM);
+  stand.position.y = 0.085;
+  frTrophy.add(stand);
+  frTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 5.1);
+  up.add(frTrophy);
+  trophies.friggitoria = frTrophy;
 
   // Porta d'oro per scendere
   goldDoor(

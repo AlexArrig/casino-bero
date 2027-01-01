@@ -65,6 +65,15 @@ export const EPOCH_RULES = {
     weekInfluenceMax: 2,
     fuelBase: 2000,
   },
+  franchising: {
+    id: 'franchising',
+    icon: '🍳',
+    name: 'Il Franchising',
+    text: 'Ogni piatto indovinato dà 👔 Influenza (fino a 2 a settimana), ma i Power-Up costano la metà in più.',
+    dishInfluence: 1,
+    weekInfluenceMax: 2,
+    powerUpMult: 1.5,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
@@ -141,6 +150,16 @@ export const EPOCHS = [
     rules: ['ip'],
     color: 0xe11d48,
     rewards: ['⛽ La rendita dell’IP ogni Lunedì', '🏆 La pompa d’oro nell’Attico', '🏷️ Titolo Socio dell’IP'],
+  },
+  {
+    level: 13,
+    id: 'franchising',
+    icon: '🍳',
+    name: 'L’Epoca delle Friggitorie',
+    title: 'Re del Fritto',
+    rules: ['franchising'],
+    color: 0xf97316,
+    rewards: ['🍳 L’incasso delle Friggitorie per ogni piatto indovinato', '🏆 La padella d’oro nell’Attico', '🏷️ Titolo Re del Fritto'],
   },
 ];
 
