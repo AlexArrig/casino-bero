@@ -88,6 +88,23 @@ export const SG_ATTACKS = [
   'Serre Globali apre un punto vendita accanto all’IP. Marika dice che il caffè lì fa schifo.',
 ];
 
+/**
+ * ⚔️ La scalata (dal XXIV, v6.2.0). Per comprare le serre della Versilia Maffucci S.p.A. fa un aumento di capitale:
+ * azioni nuove sul mercato, le quote del Berò e della Cooperativa pesano il 60% di prima (il dividendo resta uguale).
+ * Serre Globali ne compra di nascosto ogni giorno, fino a un tetto: la maggioranza (Berò + Cooperativa ≥ 51%) si
+ * riprende sempre comprando quote (niente vicoli ciechi).
+ */
+export const SPA_TAKEOVER = {
+  minAscension: 24,
+  dilution: 0.6,
+  sgDaily: [1, 2], // quote comprate da Serre Globali a ogni nuovo giorno
+  sgMax: 40, // tetto: restano sempre quote libere per riprendersi la maggioranza
+  majority: 51,
+  coopSellMorale: 70, // senza patto, con il Morale sotto, un Dudu stanco vende una quota la Domenica
+  pactInfluence: 5,
+  pactMorale: 5,
+};
+
 /** Righe del TG della Borsa (niente cifre vere). */
 export const SPA_NEWS = {
   up: ['A New York l’S&P 500 oggi sale e MAFF va dietro.', 'I Dudu festeggiano davanti al tabellone: MAFF verde.', 'Al bar di Times Square si parla di una serra italiana.'],
@@ -262,6 +279,63 @@ export const SPA_TRIALS = [
         story: 'Il Berò firma il bilancio: più mercato, più piante, nessuna di plastica.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il bilancio della guerra dei prezzi (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 24,
+    arc: 'spa',
+    id: 'scalata',
+    icon: '⚔️',
+    name: 'La scalata',
+    owned: 'Maffucci S.p.A. ha respinto la scalata',
+    buyVerb: 'Firma',
+    perk: 'la cassaforte delle azioni nella Sede',
+    story: 'L’aumento di capitale porta i soldi per le serre nuove, e azioni nuove sul mercato. Serre Globali le compra una a una, di nascosto, con società dai nomi strani.',
+    price: 18000000,
+    influence: 15,
+    chapters: [
+      {
+        num: 1,
+        icon: '🕵️',
+        name: 'Qualcuno compra',
+        story: 'Sul tabellone compare un compratore nuovo: «Serre Globali Holding Cayman Due». Dudu Uno alza un sopracciglio.',
+        rewardEuro: 55000,
+        reqs: [
+          { key: 'spa_shares', kind: 'spaShares', n: 28, label: 'Porta le tue quote di MAFF al {n}% (📱 📈 Borsa)' },
+          { key: 'spa_campaign', stat: 'campaign', n: 2, label: 'Fai {n} campagne contro Serre Globali' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🤝',
+        name: 'Il patto dei soci',
+        story: 'Nella sala dei soci il Berò e i Dudu firmano su un foglio a quadretti: nessuno vende a Serre Globali. Mai.',
+        rewardEuro: 65000,
+        reqs: [
+          { key: 'spa_pact', stat: 'pact', n: 1, label: 'Firma il patto dei soci con la Cooperativa (📱 📈 Borsa)' },
+          { key: 'spa_assembly', stat: 'assembly', n: 1, label: 'Tieni {n} assemblea dei soci nella Sede' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🛡️',
+        name: 'La maggioranza',
+        story: 'Serre Globali prova fino all’ultimo giorno. Il Berò e la Cooperativa tengono duro, quota dopo quota.',
+        rewardEuro: 75000,
+        reqs: [
+          { key: 'spa_majority', stat: 'majority', n: 2, label: 'Chiudi {n} settimane con la maggioranza (Berò + Cooperativa almeno 51%)' },
+          { key: 'spa_price', kind: 'spaPrice', n: 120, label: 'Porta MAFF a {n} punti' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Scalata respinta',
+        story: 'Il Berò firma: la maggioranza resta in Versilia. Serre Globali rivende le sue quote sul mercato, con un biglietto: «Non finisce qui».',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma e respingi la scalata (app 🏛️ Impero)' }],
       },
     ],
   },

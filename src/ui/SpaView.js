@@ -28,6 +28,23 @@ function chartHtml(history) {
     </svg>`;
 }
 
+/** ⚔️ Scalata di Serre Globali e patto dei soci (XXIV, v6.2.0). */
+function takeoverHtml(k) {
+  if (!k || (!k.active && !k.pact)) return '';
+  const head = k.active
+    ? k.safe
+      ? `🛡️ <strong>Maggioranza tenuta</strong>: Berò + Cooperativa ${k.ours}% (ne serve almeno ${k.majority}).`
+      : `⚔️ <strong style="color:#f87171">La maggioranza è a rischio</strong>: Berò + Cooperativa ${k.ours}%, ne serve almeno ${k.majority}. Compra quote.`
+    : '🛡️ <strong>Scalata respinta</strong>: Serre Globali ha rivenduto le sue quote.';
+  const pact = k.pact
+    ? '<br><small>🤝 Patto dei soci firmato: la Cooperativa non vende a Serre Globali.</small>'
+    : k.active
+      ? `<br><small>🤝 Patto dei soci: la Cooperativa non vende a Serre Globali, nemmeno quando i Dudu sono stanchi.</small>
+        <button type="button" class="stake-btn${k.canPact ? ' active' : ''}" data-action="spa-pact" style="width:100%;margin-top:6px" ${k.canPact ? '' : 'disabled'}>🤝 Firma il patto · ${k.pactCost} 👔</button>${k.canPact ? '' : `<small>Per ora ${esc(k.pactWhy)}.</small>`}`
+      : '';
+  return `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:${k.active && !k.safe ? 'rgba(220,38,38,.15)' : 'rgba(34,197,94,.12)'}">${head}${k.active ? '<br><small>Ogni giorno Serre Globali compra qualche quota libera, di nascosto.</small>' : ''}${pact}</div>`;
+}
+
 /** 📊 Quota di mercato contro Serre Globali e campagne (dal XXIII, v6.1.0). */
 function marketHtml(gs, s) {
   if (s.market == null) return '';
@@ -77,8 +94,9 @@ export function spaViewHtml(gs) {
     </div>
     <div class="morning-subcard">
       <strong>🤝 Chi ha Maffucci S.p.A.</strong>
-      <div class="maffucci-bar" style="display:flex;overflow:hidden"><div style="width:${s.shares}%;background:#facc15"></div><div style="width:${s.coop}%;background:#22c55e"></div></div>
-      <small>🟨 Il Berò ${s.shares}% · 🟩 Cooperativa dei Dudu ${s.coop}% · ⬜ mercato ${t.market}%</small>
+      <div class="maffucci-bar" style="display:flex;overflow:hidden"><div style="width:${s.shares}%;background:#facc15"></div><div style="width:${s.coop}%;background:#22c55e"></div><div style="flex:1;background:#475569"></div>${s.takeover?.sg ? `<div style="width:${s.takeover.sg}%;background:#dc2626"></div>` : ''}</div>
+      <small>🟨 Il Berò ${s.shares}% · 🟩 Cooperativa dei Dudu ${s.coop}% · ⬜ mercato ${t.market}%${s.takeover?.sg ? ` · 🟥 Serre Globali ${s.takeover.sg}%` : ''}</small>
+      ${takeoverHtml(s.takeover)}
       <div class="sort-row" style="grid-template-columns:1fr 1fr;margin-top:6px">
         <button type="button" class="stake-btn active" data-action="spa-buy" ${t.canBuy ? '' : 'disabled'}>📈 Compra 1%<br><small>${formatNum(t.buyCost)} €</small></button>
         <button type="button" class="stake-btn" data-action="spa-sell" ${t.canSell ? '' : 'disabled'}>📉 Vendi 1%<br><small>${formatNum(t.sellGain)} €</small></button>

@@ -35,4 +35,4 @@ Nessun requisito 🔴.
 
 ## Dal grado XXIV
 
-Finché non c’è la Fase 4: nessuna Prova nuova, torna la Prova della Serra, Epoche a giro da `grado − 21`. La quota di mercato, le campagne e gli attacchi restano.
+Vedi `ascensione-24.md` (v6.2.0).

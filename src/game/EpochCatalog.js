@@ -151,6 +151,14 @@ export const EPOCH_RULES = {
     campaignCostMult: 0.5,
     attackMult: 1.5,
   },
+  scalata: {
+    id: 'scalata',
+    icon: '⚔️',
+    name: 'La Scalata',
+    text: 'Le quote di MAFF costano una volta e mezza, ma il titolo vale di più: tutti lo vogliono.',
+    sharePriceMult: 1.5,
+    fairMult: 1.1,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -350,6 +358,16 @@ export const EPOCHS = [
     rules: ['mercato'],
     color: 0x16a34a,
     rewards: ['📊 La quota di mercato contro Serre Globali', '🏷️ Titolo Padrone del Mercato', '🗺️ La mappa del mercato della Versilia nella Sede'],
+  },
+  {
+    level: 24,
+    id: 'scalata',
+    icon: '⚔️',
+    name: 'L’Epoca della Scalata',
+    title: 'Difensore della Maggioranza',
+    rules: ['scalata'],
+    color: 0xdc2626,
+    rewards: ['⚔️ La scalata di Serre Globali e il patto dei soci', '🏷️ Titolo Difensore della Maggioranza', '🔐 La cassaforte delle azioni nella Sede della S.p.A.'],
   },
 ];
 

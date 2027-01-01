@@ -3,7 +3,7 @@
 // `gameState.spa` = { bellRung, bellDay, price, history[], shares, okStreak, hqSeen, news } (salvato, tenuto tra
 // Prestigio e Ascensione). Un'operazione al giorno in todayFlags.spaTrade. Il prezzo cambia solo a nuovo giorno.
 import { formatNum } from './utils/MoneyFormat.js';
-import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY, MARKET_SHARE, SPA_CAMPAIGNS, SG_ATTACKS } from './SpaCatalog.js';
+import { MAFF_STOCK, SPA_BELL, SPA_NEWS, SPA_MIN_ASCENSION, SPA_COOP_DIV, SPA_ASSEMBLY, MARKET_SHARE, SPA_CAMPAIGNS, SG_ATTACKS, SPA_TAKEOVER } from './SpaCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -13,13 +13,22 @@ export function sanitizeSpa(raw) {
   const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
   const price = Number(src.price);
   const bellRung = Boolean(src.bellRung);
+  // ⚔️ v6.2.0: dopo l'aumento di capitale del XXIV la Cooperativa e la base del Berò pesano meno; Serre Globali ha le sue quote
+  const coop = src.coop == null ? MAFF_STOCK.coopShares : Math.max(1, Math.min(MAFF_STOCK.coopShares, int(src.coop)));
+  const base = src.base == null ? MAFF_STOCK.minShares : Math.max(1, Math.min(MAFF_STOCK.minShares, int(src.base)));
+  const sg = Math.min(SPA_TAKEOVER.sgMax, int(src.sg));
   const history = Array.isArray(src.history) ? src.history.map(Number).filter((v) => Number.isFinite(v) && v > 0).slice(-MAFF_STOCK.historyDays) : [];
   return {
     bellRung,
     bellDay: int(src.bellDay),
     price: Number.isFinite(price) && price > 0 ? round1(Math.max(MAFF_STOCK.floor, price)) : MAFF_STOCK.start,
     history: history.length ? history : [MAFF_STOCK.start],
-    shares: bellRung ? Math.max(MAFF_STOCK.minShares, Math.min(100 - MAFF_STOCK.coopShares, int(src.shares))) : MAFF_STOCK.beroStart,
+    shares: bellRung ? Math.max(base, Math.min(100 - coop - sg, int(src.shares))) : MAFF_STOCK.beroStart,
+    coop,
+    base,
+    sg,
+    diluted: Boolean(src.diluted),
+    pact: Boolean(src.pact),
     okStreak: Math.min(MAFF_STOCK.weekMax, int(src.okStreak)),
     hqSeen: Boolean(src.hqSeen),
     news: typeof src.news === 'string' ? src.news.slice(0, 120) : '',
@@ -69,6 +78,7 @@ export const spaMethods = {
     else if (morale < S.moraleLow) fair *= S.moraleLowMult;
     const market = this.getSpaMarket();
     if (market != null) fair *= 1 + MARKET_SHARE.priceWeight * (market - MARKET_SHARE.start);
+    fair *= this._epochRule?.('scalata')?.fairMult || 1;
     return fair;
   },
 
@@ -85,6 +95,7 @@ export const spaMethods = {
   /** Nuovo giorno: il prezzo si avvicina al valore giusto, con un po' di rumore e un tetto. */
   _spaNewDay() {
     if (!this.isSpaListed()) return;
+    this._spaTakeoverDay();
     const S = MAFF_STOCK;
     const s = this._spa();
     const prev = s.price;
@@ -109,6 +120,7 @@ export const spaMethods = {
     const s = this._spa();
     s.okStreak = ok ? Math.min(MAFF_STOCK.weekMax, s.okStreak + 1) : 0;
     this._spaMarketWeek(ok);
+    this._spaTakeoverWeek();
     if (!ok || !s.bellRung) return;
     const div = this._spaDividend();
     if (div <= 0) return;
@@ -130,11 +142,11 @@ export const spaMethods = {
   _spaDividend() {
     const S = MAFF_STOCK;
     const s = this._spa();
-    return Math.round(this.getScaledReward(S.dividendBase) * (s.shares / S.beroStart) * (s.price / S.start) * this._spaRule('dividendMult'));
+    return Math.round(this.getScaledReward(S.dividendBase) * (s.shares / (s.base || S.beroStart)) * (s.price / S.start) * this._spaRule('dividendMult'));
   },
 
   _spaSharePrice() {
-    return Math.max(1, Math.round(this.getScaledPrice(MAFF_STOCK.shareBase) * (this._spa().price / MAFF_STOCK.start)));
+    return Math.max(1, Math.round(this.getScaledPrice(MAFF_STOCK.shareBase) * (this._spa().price / MAFF_STOCK.start) * (this._epochRule?.('scalata')?.sharePriceMult || 1)));
   },
 
   _spaBellStatus() {
@@ -163,6 +175,8 @@ export const spaMethods = {
     s.price = MAFF_STOCK.start;
     s.history = [MAFF_STOCK.start];
     s.shares = MAFF_STOCK.beroStart;
+    s.base = MAFF_STOCK.minShares;
+    s.coop = MAFF_STOCK.coopShares;
     s.news = 'MAFF debutta a Wall Street.';
     this.trackEmpire?.('bell');
     this.advanceClock?.(SPA_BELL.minutes);
@@ -186,7 +200,7 @@ export const spaMethods = {
     const unit = this._spaSharePrice();
     const buyCost = Math.round(unit * (1 + this._spaFee()));
     const sellGain = Math.round(unit * (1 - this._spaFee()));
-    const market = Math.max(0, 100 - S.coopShares - s.shares);
+    const market = Math.max(0, 100 - s.coop - s.shares - s.sg);
     let whyBuy = '';
     if (!s.bellRung) whyBuy = 'prima suona la campanella di Wall Street';
     else if (traded) whyBuy = 'un’operazione al giorno: domani';
@@ -195,7 +209,7 @@ export const spaMethods = {
     let whySell = '';
     if (!s.bellRung) whySell = 'prima suona la campanella di Wall Street';
     else if (traded) whySell = 'un’operazione al giorno: domani';
-    else if (s.shares <= S.minShares) whySell = `il ${S.minShares}% della quotazione resta del Berò: si vendono solo le quote comprate`;
+    else if (s.shares <= s.base) whySell = `il ${s.base}% della quotazione resta del Berò: si vendono solo le quote comprate`;
     return { traded, unit, buyCost, sellGain, market, canBuy: !whyBuy, whyBuy, canSell: !whySell, whySell };
   },
 
@@ -235,6 +249,7 @@ export const spaMethods = {
 
   getSpaStatus() {
     if (!this.isSpaOpen()) return null;
+    this._spaTakeoverSync();
     const s = this._spa();
     const h = s.history;
     const prev = h.length > 1 ? h[h.length - 2] : s.price;
@@ -247,7 +262,8 @@ export const spaMethods = {
       change,
       history: h.slice(),
       shares: s.shares,
-      coop: MAFF_STOCK.coopShares,
+      coop: s.coop,
+      takeover: this._spaTakeoverStatus(),
       news: s.news,
       okStreak: s.okStreak,
       dividend: s.bellRung ? this._spaDividend() : 0,
@@ -380,6 +396,89 @@ export const spaMethods = {
     this.trackEmpire?.('campaign');
     this._emit('sound', 'win');
     this.notify(`${c.icon} ${c.name} · ${c.text} Quota di mercato +${add}: ora ${s.market} su 100.`, 'win');
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** ⚔️ La scalata di Serre Globali è in corso (XXIV, dopo la quotazione, finché non è respinta). */
+  _spaTakeoverActive() {
+    return (this.ascensionLevel || 0) >= SPA_TAKEOVER.minAscension && this.isSpaListed() && !this.isEmpireAcquired?.('scalata');
+  },
+
+  /** Aumento di capitale (una volta, al primo sguardo dal XXIV) e quote di Serre Globali tornate al mercato a scalata respinta. */
+  _spaTakeoverSync() {
+    if (!this.isSpaListed() || (this.ascensionLevel || 0) < SPA_TAKEOVER.minAscension) return;
+    const s = this._spa();
+    if (!s.diluted) {
+      const d = SPA_TAKEOVER.dilution;
+      s.diluted = true;
+      s.base = Math.round(s.base * d);
+      s.coop = Math.round(s.coop * d);
+      s.shares = Math.max(s.base, Math.round(s.shares * d));
+      this.notify(`⚔️ Aumento di capitale: Maffucci S.p.A. mette azioni nuove sul mercato per comprare le serre della Versilia. Ora il Berò ha il ${s.shares}%, la Cooperativa il ${s.coop}% (il dividendo resta uguale). Attenti: qualcuno sta comprando.`, 'warn');
+    }
+    if (s.sg > 0 && this.isEmpireAcquired?.('scalata')) s.sg = 0;
+  },
+
+  /** Nuovo giorno: Serre Globali compra qualche quota libera, fino al tetto. */
+  _spaTakeoverDay() {
+    this._spaTakeoverSync();
+    if (!this._spaTakeoverActive()) return;
+    const T = SPA_TAKEOVER;
+    const s = this._spa();
+    const free = Math.max(0, 100 - s.shares - s.coop - s.sg);
+    const want = T.sgDaily[0] + Math.floor(Math.random() * (T.sgDaily[1] - T.sgDaily[0] + 1));
+    s.sg += Math.max(0, Math.min(want, free, T.sgMax - s.sg));
+  },
+
+  /** Bilancio della Domenica: senza patto un Dudu stanco vende a Serre Globali; conta le settimane con la maggioranza. */
+  _spaTakeoverWeek() {
+    this._spaTakeoverSync();
+    if (!this._spaTakeoverActive()) return;
+    const T = SPA_TAKEOVER;
+    const s = this._spa();
+    let sold = '';
+    if (!s.pact && this.isRebellionOpen?.() && this.getDuduMorale() < T.coopSellMorale && s.sg < T.sgMax && s.coop > 1) {
+      s.coop -= 1;
+      s.sg += 1;
+      sold = ' Un Dudu stanco ha venduto una quota a Serre Globali: il patto dei soci lo eviterebbe.';
+    }
+    const ours = s.shares + s.coop;
+    if (ours >= T.majority) {
+      this.trackEmpire?.('majority');
+      this.notify(`🛡️ Maggioranza tenuta: il Berò e la Cooperativa hanno il ${ours}% di Maffucci S.p.A., Serre Globali il ${s.sg}%.${sold}`, 'win');
+    } else {
+      this.notify(`⚔️ La maggioranza è a rischio: il Berò e la Cooperativa hanno solo il ${ours}%, Serre Globali il ${s.sg}%. Compra quote dall’app 📈 Borsa.${sold}`, 'warn');
+    }
+  },
+
+  _spaTakeoverStatus() {
+    if (!this.isSpaListed() || (this.ascensionLevel || 0) < SPA_TAKEOVER.minAscension) return null;
+    const T = SPA_TAKEOVER;
+    const s = this._spa();
+    const active = this._spaTakeoverActive();
+    const ours = s.shares + s.coop;
+    let pactWhy = '';
+    if (s.pact) pactWhy = 'il patto è firmato';
+    else if (!active) pactWhy = 'la scalata è respinta';
+    else if (this.dayPhase === 'MORNING') pactWhy = 'prima finisci la routine del mattino';
+    else if ((this.capo?.influence || 0) < T.pactInfluence) pactWhy = `servono ${T.pactInfluence} 👔 Influenza`;
+    return { active, sg: s.sg, ours, majority: T.majority, safe: ours >= T.majority, pact: s.pact, pactCost: T.pactInfluence, canPact: !pactWhy, pactWhy };
+  },
+
+  /** 🤝 Patto dei soci: la Cooperativa non vende a Serre Globali (una volta, 👔). */
+  signSpaPact() {
+    const t = this._spaTakeoverStatus();
+    if (!t) return { ok: false, message: 'Il patto dei soci serve dal grado XXIV, con la scalata di Serre Globali.' };
+    if (!t.canPact) return { ok: false, message: `Per ora no: ${t.pactWhy}.` };
+    const s = this._spa();
+    s.pact = true;
+    this.capo.influence -= SPA_TAKEOVER.pactInfluence;
+    if (this.isRebellionOpen?.()) this.rebellion.morale = Math.min(100, (this.rebellion.morale || 0) + SPA_TAKEOVER.pactMorale);
+    this.trackEmpire?.('pact');
+    this._emit('sound', 'win');
+    this.notify(`🤝 Patto dei soci firmato su un foglio a quadretti: la Cooperativa non venderà mai a Serre Globali. ${duduName(1)} lo appende in serra. Morale dei Dudu +${SPA_TAKEOVER.pactMorale}.`, 'win');
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };

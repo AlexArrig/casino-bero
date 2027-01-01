@@ -1,9 +1,21 @@
-export const APP_VERSION = '6.1.0';
+export const APP_VERSION = '6.2.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.1.0',
+    version: '6.2.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '⚔️ Maffucci S.p.A.: grado XXIV, La scalata',
+    changes: [
+      '⚔️ Grado 🔱 XXIV, L’Epoca della Scalata: le quote di MAFF costano di più, ma il titolo vale di più. Tutti lo vogliono, soprattutto Serre Globali.',
+      '💼 Aumento di capitale: Maffucci S.p.A. mette azioni nuove sul mercato per comprare le serre della Versilia. Le quote del Berò e della Cooperativa pesano meno, ma il dividendo resta uguale.',
+      '🕵️ Ogni giorno Serre Globali compra di nascosto qualche quota libera: se il Berò e la Cooperativa scendono sotto il 51%, la maggioranza è a rischio. Si riprende comprando quote dall’app 📈 Borsa.',
+      '🤝 Nuovo patto dei soci: la Cooperativa promette di non vendere mai a Serre Globali, nemmeno quando i Dudu sono stanchi.',
+      '✍️ La Prova della S.p.A. del XXIV: le quote al 28%, il patto, due settimane con la maggioranza, MAFF a 120 e la firma che respinge la scalata (+4 🪙). Nella Sede arriva la cassaforte delle azioni.',
+    ],
+  },
+  {
+    version: '6.1.0',
     date: '1 Gennaio 2027',
     title: '📊 Maffucci S.p.A.: grado XXIII, La guerra dei prezzi',
     changes: [

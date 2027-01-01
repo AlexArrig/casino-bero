@@ -356,6 +356,39 @@ export function buildSpaHQ(zone, root, originX = 500) {
   group.add(mapFrame);
   pieces.prezzi = mapFrame;
 
+  // 🔐 Pezzo del XXIV: la cassaforte delle azioni, accanto alla reception (dall’altra parte della campanella)
+  const safe = new THREE.Group();
+  const steelM = mat(0x475569, { metalness: 0.75, roughness: 0.35 });
+  const safeGold = mat(0xd4a017, { metalness: 0.8, roughness: 0.25, emissive: 0x3b2a00 });
+  box(safe, 1.1, 1.3, 1.0, 0, 0, 0, steelM);
+  const door = box(safe, 0.9, 1.05, 0.05, 0, 0.12, 0.51, mat(0x334155, { metalness: 0.8, roughness: 0.3 }));
+  door.castShadow = false;
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 20), safeGold);
+  wheel.position.set(0, 0.68, 0.56);
+  safe.add(wheel);
+  for (let i = 0; i < 3; i += 1) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.03), safeGold);
+    spoke.position.copy(wheel.position);
+    spoke.rotation.z = (i * Math.PI) / 3;
+    safe.add(spoke);
+  }
+  const plateTex = flatTex(256, 64, (g) => {
+    g.fillStyle = '#d4a017';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#1c1917';
+    g.font = 'bold 26px serif';
+    g.textAlign = 'center';
+    g.fillText('51% · VERSILIA', 128, 42);
+  });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({ map: plateTex, emissive: 0xffffff, emissiveMap: plateTex, emissiveIntensity: 0.35 }));
+  plate.position.set(0, 1.08, 0.54);
+  safe.add(plate);
+  safe.position.set(D.minX + 3.2, 0, D.doorZ + 3.5);
+  safe.rotation.y = Math.PI / 2; // porta verso l’interno (+X)
+  group.add(safe);
+  pieces.scalata = safe;
+  zone._col(D.minX + 2.65, D.minX + 3.75, D.doorZ + 2.95, D.doorZ + 4.05, { isActive: () => group.visible && safe.visible });
+
   // Collider dei muri (porta a Ovest)
   col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
   col(D.minX - 0.15, D.minX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);
