@@ -661,14 +661,14 @@ export class MaffucciModal {
       if (r.ok) this.close();
       return;
     }
-    if (action === 'open-moon' || action === 'dev-moon-week' || action === 'moon-part' || action === 'dev-moon-part') {
+    if (action === 'open-moon' || action === 'dev-moon-week' || action === 'moon-part' || action === 'dev-moon-part' || action === 'moon-interview') {
       // 🌕 Maffucci Lunare (v6.4.0)
       if (action === 'open-moon') {
         this.open({ type: 'moon' });
         return;
       }
       const gs = this.gameState;
-      const r = action === 'moon-part' ? gs.buildMissilePart({ remote: data.id === 'remote' }) : action === 'dev-moon-part' ? gs.devMissilePart() : gs.devMoonWeek();
+      const r = action === 'moon-interview' ? gs.giveRichInterview() : action === 'moon-part' ? gs.buildMissilePart({ remote: data.id === 'remote' }) : action === 'dev-moon-part' ? gs.devMissilePart() : gs.devMoonWeek();
       if (r?.message && !r.ok) this.gameState.notify(r.message, 'error');
       this.render();
       return;

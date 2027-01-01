@@ -951,7 +951,10 @@ export class HUD {
       if (spaSt?.takeover?.active && !spaSt.takeover.safe) items.unshift({ action: 'spa', label: `⚔️ Serre Globali scala Maffucci S.p.A.: maggioranza al ${spaSt.takeover.ours}% · compra quote`, tone: 'win', key: '' });
       if (spaSt?.market != null && spaSt.market < spaSt.marketLow) items.push({ action: 'spa', label: `📊 Serre Globali si prende il mercato: ${spaSt.market} su 100 · fai una campagna`, tone: 'gold', key: '' });
       // 🚀 Maffucci Lunare (v6.5.0): il pezzo del missile della settimana
-      const moonMissile = gameState.getMoonStatus?.()?.missile;
+      const moonSt = gameState.getMoonStatus?.();
+      const moonMissile = moonSt?.missile;
+      const moonInterview = moonSt?.interview;
+      if (moonInterview?.can) items.push({ action: 'moon', label: '📰 Intervista in copertina della settimana', tone: 'gold', key: '' });
       if (moonMissile?.can) items.push({ action: 'moon', label: `🚀 Pezzo del missile: ${moonMissile.next.icon} ${moonMissile.next.name}${moonMissile.remote ? ' (in videochiamata)' : ''}`, tone: 'gold', key: '' });
       // 🏛️ Impero del Maffucci (v5.118.0): capitolo in corso dell'acquisto del grado
       const emp = gameState.getEmpireStatus?.()?.current;

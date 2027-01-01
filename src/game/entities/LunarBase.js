@@ -218,12 +218,46 @@ export function buildLunarBase(zone, root, originX = 500) {
   group.add(paracadute);
   pieces.push(paracadute);
 
+  // 🥇 Cartellone d'oro (v6.6.0, Prova 'primo' firmata): sul lato Est del piazzale, guarda il parcheggio (−X)
+  const trophy = new THREE.Group();
+  const goldM = mat(0xfacc15, { metalness: 0.8, roughness: 0.3, emissive: 0x854d0e, emissiveIntensity: 0.5 });
+  const boardTex = flatTex(512, 256, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#1c1917');
+    gr.addColorStop(1, '#0c0a09');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = '#facc15';
+    g.lineWidth = 8;
+    g.strokeRect(8, 8, 496, 240);
+    g.textAlign = 'center';
+    g.fillStyle = '#facc15';
+    g.font = 'bold 64px sans-serif';
+    g.fillText('🥇 IL BERÒ', 256, 100);
+    g.fillStyle = '#f8fafc';
+    g.font = 'bold 34px sans-serif';
+    g.fillText('L’UOMO PIÙ RICCO', 256, 158);
+    g.fillText('DEL MONDO', 256, 202);
+  });
+  const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), new THREE.MeshStandardMaterial({ map: boardTex, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: 0.7 }));
+  boardFace.rotation.y = -Math.PI / 2;
+  boardFace.position.set(-0.08, 0, 0);
+  trophy.add(boardFace);
+  box(trophy, 0.12, 2.45, 4.65, 0, -1.22, 0, goldM);
+  box(trophy, 0.16, 3.2, 0.16, 0, -4.4, -1.8, goldM);
+  box(trophy, 0.16, 3.2, 0.16, 0, -4.4, 1.8, goldM);
+  trophy.position.set(D.maxX - 0.4, 4.4, D.minZ + 3.2);
+  group.add(trophy);
+  trophy.visible = false;
+  zone._col(D.maxX - 0.5, D.maxX - 0.3, D.minZ + 1.3, D.minZ + 5.1, { isActive: () => visible() && trophy.visible });
+
   let inside = false;
   let open = false;
   let blinkT = 0;
   const handle = {
     group,
     pieces,
+    trophy,
     /** Stato dalla partita (da MaffucciZone.syncCapo). */
     sync(gs) {
       const st = gs?.getMoonStatus?.() || null;
@@ -233,6 +267,7 @@ export function buildLunarBase(zone, root, originX = 500) {
       pieces.forEach((p, i) => {
         p.visible = i < built;
       });
+      trophy.visible = Boolean(gs?.empire?.acq?.primo?.done);
       return st;
     },
     update(dt, playerPos) {

@@ -82,6 +82,32 @@ export const MISSILE_PARTS = [
   { id: 'paracadute', icon: '🪂', name: 'I paracadute', line: 'Arancioni, come le boe della Versilia.', minAscension: 30, euro: 15000000, medals: 2 },
 ];
 
+/**
+ * 📰 Intervista in copertina (dal XXVIII, v6.6.0): una a settimana dall'app 🚀 Luna, mai al mattino.
+ * Ogni intervista fa valere di più il marchio Maffucci: +`brandValue` unità al valore di Maffucci S.p.A. nel patrimonio.
+ */
+export const RICH_INTERVIEW = {
+  minAscension: 28,
+  euro: 1500000,
+  minutes: 45,
+  brandValue: 500,
+};
+
+/** 🥇 Il 1° posto (v6.6.0): titolo per sempre, la prima volta che il Berò arriva in cima alla classifica. */
+export const RICH_FIRST = {
+  titleId: 'rich_first',
+  label: '🥇 L’uomo più ricco del mondo',
+};
+
+/** Domande dei giornalisti (solo testo). */
+export const RICH_INTERVIEW_LINES = [
+  '«Qual è il segreto della sua ricchezza?» «Alzarsi tardi e lasciar lavorare i gerani.»',
+  '«Cosa farà sulla Luna?» «Un vivaio. E forse una friggitoria.»',
+  '«È vero che non ha mai lavorato un giorno?» Il Berò guarda l’orologio: «Sono le undici, è presto per queste domande.»',
+  '«Chi la consiglia negli affari?» «Dudu Uno. E la Friggitora, ma lei non lo sa.»',
+  '«Cosa pensa dei suoi rivali?» «Il Sultano dei Parcheggi mi deve ancora cinque euro di sosta.»',
+];
+
 /** Prove della Luna (stessa forma degli acquisti dell'Impero, girano nel suo motore). */
 export const MOON_TRIALS = [
   {
@@ -195,6 +221,64 @@ export const MOON_TRIALS = [
         story: 'Lo statuto della società nuova. Sotto la firma del Berò, quella di Dudu Uno e un’impronta di geranio.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma lo statuto di Maffucci Lunare (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 28,
+    arc: 'moon',
+    id: 'primo',
+    icon: '🥇',
+    name: 'L’uomo più ricco del mondo',
+    title: 'Primo della classifica',
+    owned: 'Il Berò è l’uomo più ricco del mondo',
+    buyVerb: 'Firma',
+    perk: 'il cartellone d’oro alla base di lancio',
+    story: 'Nella classifica dei più ricchi, sopra il Berò, restano pochi nomi. In cima, da vent’anni, il Sultano dei Parcheggi. «Si può superare?», chiede la Friggitora. Dudu Uno apre il quaderno dei conti: «Si può.»',
+    price: 36000000,
+    influence: 10,
+    chapters: [
+      {
+        num: 1,
+        icon: '🛢️',
+        name: 'I serbatoi',
+        story: 'Sulla rampa arrivano i serbatoi, e davanti al cancello i primi giornalisti. Vogliono sapere chi è il signore del missile in Versilia.',
+        rewardEuro: 140000,
+        reqs: [
+          { key: 'moon_missile', kind: 'missile', n: 4, label: 'Costruisci {n} pezzi del Missile Maffucci (📱 🚀 Luna)' },
+          { key: 'moon_interview', stat: 'interview', n: 1, label: 'Fai {n} intervista in copertina (📱 🚀 Luna)' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📰',
+        name: 'I primi cinque',
+        story: 'Ogni intervista fa valere di più il marchio Maffucci. I rivali, invece, parlano male uno dell’altro.',
+        rewardEuro: 150000,
+        reqs: [
+          { key: 'moon_rank', kind: 'richRank', n: 5, label: 'Entra nei primi {n} della classifica dei più ricchi' },
+          { key: 'spa_dividend', stat: 'dividend', n: 2, label: 'Incassa {n} dividendi di MAFF la Domenica' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🥇',
+        name: 'Il Sultano dei Parcheggi',
+        story: 'L’ultimo nome sopra il Berò. Il Sultano manda un biglietto: «In vent’anni nessuno mi ha superato.» La Friggitora lo usa per accendere il fornello.',
+        rewardEuro: 160000,
+        reqs: [
+          { key: 'moon_rank', kind: 'richRank', n: 1, label: 'Diventa il {n}° della classifica dei più ricchi' },
+          { key: 'moon_missile', kind: 'missile', n: 6, label: 'Costruisci {n} pezzi del Missile Maffucci (📱 🚀 Luna)' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'La prima pagina',
+        story: 'Prima pagina, foto grande: il Berò in polo della serra davanti al missile. Sotto, piccolo, Dudu Uno che saluta.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma la prima pagina dell’uomo più ricco del mondo (app 🏛️ Impero)' }],
       },
     ],
   },

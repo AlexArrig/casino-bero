@@ -1,9 +1,22 @@
-export const APP_VERSION = '6.5.0';
+export const APP_VERSION = '6.6.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.5.0',
+    version: '6.6.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🥇 Maffucci Lunare: l’uomo più ricco del mondo (Ascensione XXVIII)',
+    changes: [
+      '🥇 Si può arrivare al 1° posto della classifica dei più ricchi, davanti al Sultano dei Parcheggi. La prima volta: titolo L’uomo più ricco del mondo, per sempre.',
+      '📰 Intervista in copertina: una a settimana dall’app Luna. Ogni intervista fa valere di più il marchio Maffucci, e quindi il patrimonio del Berò.',
+      '🚀 Al grado XXVIII si costruiscono serbatoi, primo e secondo stadio del Missile Maffucci, che si vedono crescere sulla rampa.',
+      '🌕 Prova della Luna al grado XXVIII: L’uomo più ricco del mondo, in 4 capitoli (i serbatoi e la prima intervista, i primi 5, il 1° posto con sei pezzi, la firma della prima pagina).',
+      '🪧 Firmata la Prova, alla base di lancio compare un cartellone d’oro: IL BERÒ · L’UOMO PIÙ RICCO DEL MONDO.',
+      '📰 L’Epoca della Copertina al grado XXVIII: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio. Titolo Volto della Copertina.',
+    ],
+  },
+  {
+    version: '6.5.0',
     date: '1 Gennaio 2027',
     title: '🚀 Maffucci Lunare: nasce il Missile Maffucci (Ascensione XXVII)',
     changes: [

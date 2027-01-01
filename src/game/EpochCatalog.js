@@ -175,6 +175,14 @@ export const EPOCH_RULES = {
     partMedalsMult: 0.5,
     partExtraMinutes: 60,
   },
+  copertina: {
+    id: 'copertina',
+    icon: '📰',
+    name: 'La Copertina',
+    text: 'Tutti i giornali parlano del Berò: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio.',
+    passInfluenceExtra: 1,
+    rivalGrowthMult: 2,
+  },
   gruppo: {
     id: 'gruppo',
     icon: '🏙️',
@@ -425,6 +433,16 @@ export const EPOCHS = [
     rules: ['cantiere'],
     color: 0xfb923c,
     rewards: ['🚀 Il Missile Maffucci, un pezzo a settimana', '🏷️ Titolo Capocantiere della Luna', '🏗️ La rampa e la torre della base di lancio al Maffucci'],
+  },
+  {
+    level: 28,
+    id: 'copertina',
+    icon: '📰',
+    name: 'L’Epoca della Copertina',
+    title: 'Volto della Copertina',
+    rules: ['copertina'],
+    color: 0xeab308,
+    rewards: ['🥇 Il 1° posto e il titolo L’uomo più ricco del mondo', '📰 Le interviste in copertina', '🏷️ Titolo Volto della Copertina', '🪧 Il cartellone d’oro alla base di lancio'],
   },
 ];
 

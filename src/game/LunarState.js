@@ -1,8 +1,8 @@
 // 🌕 Maffucci Lunare (v6.4.0): la classifica dei più ricchi del mondo (XXVI). Dalle Fasi dopo: missile, astronauti, Luna.
 // Mescolato in GameState con Object.assign. Dati in LunarCatalog.js, progetto in docs/maffucci-lunare.md.
-// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen } (salvato, tenuto tra Prestigio e Ascensione).
+// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen, brand, interviewWeek, first } (salvato, tenuto tra Prestigio e Ascensione).
 import { formatNum } from './utils/MoneyFormat.js';
-import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS } from './LunarCatalog.js';
+import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS, RICH_INTERVIEW, RICH_FIRST, RICH_INTERVIEW_LINES } from './LunarCatalog.js';
 import { ALL_EMPIRE_TRIALS } from './EmpireCatalog.js';
 import { MAFF_STOCK } from './SpaCatalog.js';
 
@@ -26,6 +26,9 @@ export function sanitizeMoon(raw) {
     parts: Math.min(MISSILE_PARTS.length, int(src.parts)), // 🚀 pezzi del missile costruiti, in fila (v6.5.0)
     partWeek: Number.isFinite(Number(src.partWeek)) ? Math.floor(Number(src.partWeek)) : -1,
     siteSeen: Boolean(src.siteSeen),
+    brand: int(src.brand), // 📰 interviste fatte: ognuna alza il valore del marchio (v6.6.0)
+    interviewWeek: Number.isFinite(Number(src.interviewWeek)) ? Math.floor(Number(src.interviewWeek)) : -1,
+    first: Boolean(src.first), // 🥇 il 1° posto raggiunto almeno una volta (titolo per sempre)
   };
 }
 
@@ -51,7 +54,8 @@ export const moonMethods = {
     const s = this._spa?.();
     const liquid = Math.max(0, this.money || 0) / U;
     const price = s?.bellRung ? s.price : 0;
-    const company = RICH_LIST.companyValue + (this._moon().parts || 0) * MISSILE.companyValuePerPart; // 🚀 ogni pezzo del missile alza il valore (v6.5.0)
+    const m = this._moon();
+    const company = RICH_LIST.companyValue + (m.parts || 0) * MISSILE.companyValuePerPart + (m.brand || 0) * RICH_INTERVIEW.brandValue; // 🚀 pezzi del missile (v6.5.0) e 📰 marchio (v6.6.0)
     const stake = ((s?.shares || 0) / 100) * company * (price / MAFF_STOCK.start);
     const acq = this.empire?.acq || {};
     const assets = ALL_EMPIRE_TRIALS.reduce((t, a) => t + (acq[a.id]?.done ? a.price / RICH_LIST.unitBase : 0), 0);
@@ -101,8 +105,61 @@ export const moonMethods = {
       const who = rank <= RICH_RIVALS.length ? RICH_RIVALS[rank - 1] : null;
       this.notify(`💰 Classifica dei più ricchi: il Berò sale al ${formatNum(rank)}° posto${who ? `, davanti a ${who.icon} ${who.name}` : ''}${inf ? ` · +${inf} 👔` : ''}.`, 'win');
     }
+    if (rank === 1 && !m.first) this._moonFirst();
     this._checkEmpireChapter?.();
     return rank;
+  },
+
+  /** 🥇 La prima volta al 1° posto (v6.6.0): titolo per sempre e la scena. */
+  _moonFirst() {
+    const m = this._moon();
+    m.first = true;
+    if (!Array.isArray(this.vipTitles)) this.vipTitles = [];
+    if (!this.vipTitles.includes(RICH_FIRST.titleId)) this.vipTitles.push(RICH_FIRST.titleId);
+    this.activeVipTitle = RICH_FIRST.titleId;
+    this._logProgress?.('richFirst');
+    this._emit('sound', 'champions');
+    this._emit('confetti');
+    this._lifeEvent?.({
+      kind: 'richFirst',
+      icon: '🥇',
+      title: 'L’uomo più ricco del mondo',
+      text: 'Alle sette di mattina squilla il telefono, e il Berò non risponde: dorme. Alle undici lo sveglia la Friggitora con il giornale in mano. In prima pagina c’è lui, primo nella classifica dei più ricchi del mondo, davanti al Sultano dei Parcheggi. «Adesso almeno ti fai la barba», dice lei, e gli prepara la colazione come tutte le mattine. Titolo 🥇 L’uomo più ricco del mondo, per sempre.',
+    });
+  },
+
+  /** 📰 Intervista in copertina (dal XXVIII): una a settimana dall'app, mai al mattino. */
+  _interviewStatus() {
+    if (!this.isMoonOpen() || (this.ascensionLevel || 0) < RICH_INTERVIEW.minAscension) return null;
+    const m = this._moon();
+    const done = m.interviewWeek === (this.capo?.weekIndex || 0);
+    const euro = this.getScaledPrice(RICH_INTERVIEW.euro);
+    let why = '';
+    if (done) why = 'l’intervista di questa settimana l’hai già fatta';
+    else if (this.dayPhase === 'MORNING') why = 'prima finisci la routine del mattino';
+    else if ((this.money || 0) < euro) why = `servono ${formatNum(euro)} €`;
+    return { done, euro, minutes: RICH_INTERVIEW.minutes, brand: m.brand || 0, value: RICH_INTERVIEW.brandValue, can: !why, why };
+  },
+
+  giveRichInterview() {
+    const st = this._interviewStatus();
+    if (!st) return { ok: false, message: 'Le interviste arrivano dal grado XXVIII.' };
+    if (!st.can) return { ok: false, message: `Per ora no: ${st.why}.` };
+    const m = this._moon();
+    this.money -= st.euro;
+    m.brand = (m.brand || 0) + 1;
+    m.interviewWeek = this.capo?.weekIndex || 0;
+    this.advanceClock?.(st.minutes);
+    this.trackEmpire?.('interview');
+    const line = RICH_INTERVIEW_LINES[(m.brand - 1) % RICH_INTERVIEW_LINES.length];
+    m.news = `📰 Intervista in copertina: ${line}`;
+    this._emit('sound', 'win');
+    this.notify(`📰 Intervista in copertina: ${line} Il marchio Maffucci vale di più.`, 'win');
+    this._moonRankSync();
+    this._checkEmpireChapter?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
   },
 
   /** Nuovo giorno: con una missione sulla classifica, uno scandalo fa scendere i rivali; poi la posizione. */
@@ -164,6 +221,8 @@ export const moonMethods = {
       news: m.news,
       passLeft: Math.max(0, RICH_LIST.passWeekMax * per - (m.passWeek.w === wk ? m.passWeek.n : 0)),
       missile: this._missileStatus(),
+      interview: this._interviewStatus(),
+      first: m.first,
     };
   },
 

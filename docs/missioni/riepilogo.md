@@ -92,3 +92,7 @@ La posizione in classifica dipende da MAFF e dalle quote, quindi può scendere. 
 ## 14. Missile Maffucci (v6.5.0)
 
 Un pezzo a settimana al cantiere della base di lancio al Maffucci, come l’assemblea dei soci: in videochiamata con un incidente, in malattia o senza mezzi, e con la missione della base l’incidente dura 7 giorni. I pezzi costano 2 🎖️ (1 con l’Epoca del Cantiere), e le Medaglie arrivano a 2 a settimana: nessuna attesa. Ogni pezzo spinge anche la classifica.
+
+## 15. Il 1° posto (v6.6.0)
+
+Il 1° posto della classifica dipende da MAFF e dalle quote, e la Domenica i rivali crescono (il doppio con l’Epoca della Copertina). Forzature: con la missione gli scandali fanno scendere i rivali ogni giorno fino al calore 0,4, e l’intervista della settimana alza il marchio per sempre. Vale la posizione migliore (`moon.bestRank`). Misura: dal 9° al 1° posto in 25 giorni.

@@ -20,6 +20,13 @@ function missileHtml(m) {
   return `<div class="morning-subcard">🚀 <strong>Il Missile Maffucci</strong> · ${formatNum(m.built)}/${formatNum(m.total)} pezzi<br><small>Ogni pezzo fa valere di più Maffucci S.p.A., e quindi il patrimonio del Berò.</small><div style="margin-top:4px;font-size:.85em">${list}</div>${body}</div>`;
 }
 
+function interviewHtml(iv) {
+  if (!iv) return '';
+  return `<div class="morning-subcard">📰 <strong>Intervista in copertina</strong> · ${formatNum(iv.brand)} fatte<br>
+    <small>Una a settimana, dal telefono: ${formatNum(iv.euro)} € e ${iv.minutes} minuti. Ogni intervista fa valere di più il marchio Maffucci, e quindi il patrimonio del Berò.</small>
+    ${iv.can ? '<button type="button" class="stake-btn active" data-action="moon-interview" style="width:100%;margin-top:6px">🎤 Rilascia l’intervista</button>' : `<br><small>Per ora ${esc(iv.why)}.</small>`}</div>`;
+}
+
 export function lunarViewHtml(gs) {
   const s = gs.getMoonStatus?.();
   if (!s) return '<div class="maffucci-line">🌕 Maffucci Lunare comincia dal grado 🔱 XXVI, da Presidente di Maffucci S.p.A.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>';
@@ -36,22 +43,23 @@ export function lunarViewHtml(gs) {
           </div>`,
     )
     .join('');
-  const paperoni = gs.hasEpochRule?.('paperoni') ? ' 💰 Epoca dei Paperoni: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio.' : '';
+  const paperoni = gs.hasEpochRule?.('paperoni') ? ' 💰 Epoca dei Paperoni: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio.' : gs.hasEpochRule?.('copertina') ? ' 📰 Epoca della Copertina: ogni rivale superato vale +1 👔 in più, ma la Domenica i rivali crescono il doppio.' : '';
   return `<div class="morning-subcard">💰 <strong>La posizione del Berò</strong>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px">
         <span style="font-size:1.6em;font-weight:800">${formatNum(s.rank)}° posto</span>
         <small>Il tuo meglio: ${formatNum(s.best)}°</small>
       </div>
-      <small>${s.rank > 1 ? `Per salire di un posto mancano ${formatNum(Math.round(s.toNext))} € di patrimonio.` : '🥇 Il Berò è l’uomo più ricco del mondo.'}</small>
+      <small>${s.rank > 1 ? `Per salire di un posto mancano ${formatNum(Math.round(s.toNext))} € di patrimonio.` : '🥇 Il Berò è l’uomo più ricco del mondo: in cima alla classifica, davanti al Sultano dei Parcheggi.'}</small>
       ${s.news ? `<br><small>${esc(s.news)}</small>` : ''}
     </div>
     <div class="morning-subcard">🧾 <strong>Il patrimonio del Berò</strong>: ${formatNum(Math.round(w.total))} €<br>
       <small>💶 Saldo ${formatNum(Math.round(w.liquid))} € · 📈 Quote di MAFF ${formatNum(Math.round(w.stake))} € · 🏛️ Acquisti e firme ${formatNum(Math.round(w.assets))} €.${paperoni}</small><br>
       <small>Sale con MAFF, con le quote comprate e con ogni firma. Spendere abbassa il patrimonio, ma il tuo meglio in classifica resta.</small>
     </div>
+    ${interviewHtml(s.interview)}
     ${missileHtml(s.missile)}
     <div class="morning-subcard">${rows}</div>
-    <small class="capo-legend">👔 A ogni rivale superato +1 Influenza, fino a 2 a settimana (ancora ${formatNum(s.passLeft)} questa settimana). La Domenica i rivali crescono un poco.</small>
+    <small class="capo-legend">👔 A ogni rivale superato +${gs.hasEpochRule?.('copertina') ? 2 : 1} Influenza, fino a ${gs.hasEpochRule?.('copertina') ? 4 : 2} a settimana (ancora ${formatNum(s.passLeft)} questa settimana). La Domenica i rivali crescono un poco.</small>
     ${gs.isSpaOpen?.() ? '<button type="button" class="btn-secondary" data-action="open-spa">📈 Apri la Borsa di MAFF</button>' : ''}
     ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-moon-week">🧪 Simula una settimana della classifica</button>' : ''}
     ${gs.devMode && s.missile ? '<button type="button" class="btn-secondary" data-action="dev-moon-part">🧪 Un pezzo del missile subito</button>' : ''}
