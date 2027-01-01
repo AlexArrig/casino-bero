@@ -1,0 +1,66 @@
+# 🌅 Il Risveglio — dopo l’Ascensione XXX
+
+Maffucci Lunare finisce col Berò sulla Luna. Il gioco si chiama *Il Sogno di Vita del Berò*: sulla Luna il Berò si addormenta sotto la Terra e si sveglia nel suo letto, al giorno 1, con la Friggitora che urla. Era tutto un sogno.
+
+È un **reset totale e facoltativo**, e il reset è il finale della storia. Chi non vuole svegliarsi continua coi gradi a giro come prima.
+
+## Tono e regole fisse
+
+- Il sogno è del Berò: niente spiegazioni «tecniche», niente colpi di scena tristi. Si ride, e ci si ricorda.
+- I minigiochi e i loro RTP non si toccano: né i Ricordi né i Sogni strani cambiano le quote.
+- Niente probabilità in UI. Cifre con `formatNum`, prezzi con `getScaledPrice`, premi con `getScaledReward`.
+- Ogni cosa che cambia le missioni (Sogni strani, déjà‑vu) va controllata contro i vicoli ciechi, come in `docs/missioni/riepilogo.md`.
+
+## Cosa si azzera e cosa resta
+
+**Resta:**
+- la memoria del Berò: `dream` (risvegli, Ricordi, déjà‑vu, Sala dei Sogni);
+- obiettivi e titoli (col titolo nuovo 🌅 Il Berò che si è svegliato);
+- l’Armadio: tutto quello che hai e che indossi, e l’armadio stesso;
+- record personali, tempo di gioco, miglior serie di vincite, registro dei progressi;
+- Calendario e sfide del giorno (seguono i giorni veri), Posta letta, preferenze della Radio, impostazioni.
+
+**Si azzera tutto il resto:** saldo (150 €) e giorno 1, gradi e Prestigio, Talenti e Punti Patron, Leggenda, Costellazione, Gran Maestro, il Maffucci e il Capo, Impero, Ribellione, S.p.A. e Luna, NPC e amici, Ricettario, Carte, rank dei giochi, mezzi, Perk, Temi della Casa. La guida del primo giorno resta chiusa.
+
+**Rete di sicurezza:**
+- il Risveglio si fa solo dalla Luna, dal lettino accanto al modulo;
+- riepilogo e conferma in due passi;
+- prima del reset, copia del salvataggio in `localStorage` (`casino_bero_dream_backup_v1`), recuperabile a mano;
+- il cloud riceve subito il salvataggio nuovo, come dopo un’Ascensione.
+
+## Sistemi
+
+### 🌅 Il Risveglio (v6.9.0)
+
+- `gameState.dream` = { count, memories, spent, perks, hall, runDays, runPlay0 }, dentro ogni `kept`.
+- `canAwaken()`: grado ≥ 30, Missile partito, sulla Luna.
+- Ricordi del giro: 10 + 2 per ogni grado oltre il XXX (al massimo +20).
+- Sala dei Sogni: mensola sul muro Sud della Camera, accanto allo specchio, con una palla di neve lunare per ogni sogno finito; toccandola si apre l’elenco (giorni, tempo di gioco, grado raggiunto, Ricordi).
+- Sequenza: dissolvenza sulla Luna, reset, Camera al giorno 1, mattino, poi la scena «Era tutto un sogno».
+
+### 💭 Ricordi e déjà‑vu (v6.10.0)
+
+Circa 8 vantaggi permanenti a livelli, pagati in Ricordi, che accorciano il giro senza toccare le quote: indizio in più sul primo pasto, soldi di partenza, giorni dei capitoli più corti, rank dei giochi che ripartono in parte, Liberty in garage dal giorno 1, amici già conosciuti, arco del Maffucci che apre prima, una carta a set. Obiettivo: un giro coi déjà‑vu al massimo dura tra metà e due terzi del primo.
+
+### 🌀 Sogni strani (v6.11.0)
+
+Modificatori scelti al Risveglio, per tutto il giro, che moltiplicano i Ricordi del giro dopo: la Friggitora in ferie, il Babbo sempre in casa, solo Liberty, bollette pazze, sonno pesante, Sospetto a mille, Polpo nervoso, Dudu permalosi. Mai sulle quote dei minigiochi; ognuno controllato sulle missioni.
+
+### 🧠 Il mondo si ricorda (v6.12.0)
+
+Dal secondo giro cambiano testi e scene chiave (campo `deja` accanto al testo di sempre): apertura del giorno 1, Cap.1 degli Atti, la Friggitora, Dudu Uno, la promozione a Capo, il primo sciopero, la campanella di Wall Street, il primo lancio, i finali degli archi. In Camera compare una cartolina della Luna.
+
+### ✨ Il Sogno Lucido (v6.13.0)
+
+Al terzo risveglio il Berò capisce di sognare: capitolo segreto con tre scelte e titolo ✨ Il Berò Lucido. Classifica dei sogni (colonne D1 `dream_count` e `dream_best`), obiettivi, Sala dei Sogni completa.
+
+## Fasi
+
+| Fase | Versione | Contenuto | Stato |
+|---|---|---|---|
+| 0 | con la 1 | questo documento | ✔️ v6.9.0 |
+| 1 | v6.9.0 | Il Risveglio: lettino, riepilogo e conferma, copia, reset, scena, titolo, Ricordi, Sala dei Sogni, app 💭 Sogni | ✔️ v6.9.0 |
+| 2 | v6.10.0 | Ricordi e déjà‑vu | |
+| 3 | v6.11.0 | Sogni strani | |
+| 4 | v6.12.0 | Il mondo si ricorda | |
+| 5 | v6.13.0 | Il Sogno Lucido, classifica, obiettivi | |

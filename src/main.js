@@ -816,6 +816,37 @@ async function bootstrap() {
     player.teleportTo(500 + 20, 25, -Math.PI / 2, 0);
     world.syncCapo(gameState);
   };
+  // 🌅 Il Risveglio (v6.9.0): dissolvenza sulla Luna, reset, sveglia in Camera al giorno 1
+  const runAwakening = () => {
+    if (!gameState.canAwaken?.().ok) return;
+    input.exitPointerLock();
+    input.resetInputs();
+    gameState.setMode(GameMode.MODAL);
+    const fade = document.createElement('div');
+    fade.className = 'dream-fade';
+    fade.innerHTML = '<div class="dream-fade-text">💤 Il Berò si addormenta sotto la Terra…</div>';
+    document.body.appendChild(fade);
+    requestAnimationFrame(() => fade.classList.add('on'));
+    setTimeout(() => {
+      const r = gameState.triggerAwakening();
+      if (!r.ok) {
+        fade.remove();
+        if (r.message) gameState.notify(r.message, 'error');
+        resumeExploration();
+        return;
+      }
+      if (cloudSync.isLoggedIn()) cloudSync.pushSaveNow(gameState.exportSaveData());
+      world.syncUnlocks(gameState);
+      world.syncCapo(gameState);
+      player.teleportToBedroom();
+      fade.querySelector('.dream-fade-text').textContent = '☀️ …';
+      setTimeout(() => {
+        fade.classList.remove('on');
+        setTimeout(() => fade.remove(), 1200);
+        openMorningRoutine();
+      }, 1400);
+    }, 1800);
+  };
   gameState.on('moonLaunch', ({ finale } = {}) => setTimeout(() => runMoonLaunch(finale), 60));
 
   const commitSleepToNextDay = () => {
@@ -997,6 +1028,8 @@ async function bootstrap() {
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
     },
     onMoonCapsule: () => leaveMoonToVersilia(),
+    onMoonSleep: () => openMaffucci({ type: 'dream', dreamStep: 'awaken' }), // 🌅 (v6.9.0)
+    onDreamHall: () => openMaffucci({ type: 'dream' }),
     onLunarSite: () => {
       const r = gameState.buildMissilePart();
       if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
@@ -1341,6 +1374,7 @@ async function bootstrap() {
     () => import('./ui/MaffucciModal.js').then((mod) => mod.MaffucciModal),
     (MaffucciModal) => {
       const m = new MaffucciModal(modalContainer, gameState, {
+      onAwaken: () => runAwakening(), // 🌅 Il Risveglio (v6.9.0)
       onClose: () => {
         if (maffucciQueue.length) {
           setTimeout(() => openMaffucci(maffucciQueue.shift()), 60);
@@ -1888,6 +1922,7 @@ async function bootstrap() {
       else if (app === 'empire') openMaffucci({ type: 'empire' }); // 🏛️ Impero del Maffucci (v5.118.0)
       else if (app === 'spa') openMaffucci({ type: 'spa' }); // 📈 Maffucci S.p.A. (v5.128.0)
       else if (app === 'moon') openMaffucci({ type: 'moon' }); // 🌕 Maffucci Lunare (v6.4.0)
+      else if (app === 'dream') openMaffucci({ type: 'dream' }); // 🌅 Sogni (v6.9.0)
     },
   });
   phoneModal.init();

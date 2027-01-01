@@ -6,6 +6,7 @@ import { toRoman } from '../game/AscensionCatalog.js';
 import { rebellionBoxHtml, picketViewHtml } from './RebellionView.js';
 import { spaViewHtml } from './SpaView.js';
 import { lunarViewHtml } from './LunarView.js';
+import { dreamViewHtml } from './DreamView.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
@@ -126,6 +127,12 @@ export class MaffucciModal {
          ${last ? `<div class="morning-subcard">🌱 <strong>Nuovo: il Maffucci.</strong> Vai in <strong>Garage</strong> e prendi il Liberty o la Jeep per andare alla serra.</div>` : ''}
          <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo subito (più o meno)!' : '…'}</button>`
       );
+      return;
+    }
+    if (v.type === 'dream') {
+      // 🌅 Il Risveglio (v6.9.0): Sala dei Sogni, riepilogo e conferma
+      const sub = v.dreamStep === 'hall' || !v.dreamStep ? '🔮 Sala dei Sogni' : '🌅 Il Risveglio';
+      this._sheet('💭 Sogni del Berò', sub, dreamViewHtml(gs, v.dreamStep || 'hall'));
       return;
     }
     if (v.type === 'moon') {
@@ -659,6 +666,16 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'dream-step') {
+      this.view.dreamStep = data.id;
+      this.render();
+      return;
+    }
+    if (action === 'dream-awaken') {
+      this.close();
+      this.callbacks.onAwaken?.();
       return;
     }
     if (action === 'open-moon' || action === 'dev-moon-week' || action === 'moon-part' || action === 'dev-moon-part' || action === 'moon-interview' || action === 'moon-crew' || action === 'moon-train' || action === 'dev-moon-train' || action === 'moon-trip' || action === 'dev-moon-launch') {

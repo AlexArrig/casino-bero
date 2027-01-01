@@ -8954,3 +8954,25 @@ svg.gta-arrow {
   bottom: calc(var(--safe-bottom, 0px) + 18px);
   z-index: 1;
 }
+
+/* 🌅 Il Risveglio (v6.9.0) */
+.dream-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #000;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+}
+.dream-fade.on { opacity: 1; }
+.dream-fade-text {
+  color: #fde68a;
+  font-size: calc(24px * var(--ui-scale, 1));
+  font-weight: 700;
+  text-align: center;
+  padding: 0 24px;
+}

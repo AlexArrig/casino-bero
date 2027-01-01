@@ -196,6 +196,7 @@ export class World {
     this._buildGarage();
     this._buildPillarsAndDecor();
     this._buildKaraokeTv();
+    this._buildDreamHall(); // 🌅 Sala dei Sogni in Camera (v6.9.0)
     this._buildChandeliers();
     this._buildGoldStatue();
     this._buildDadNpc();
@@ -1271,11 +1272,90 @@ export class World {
     return true;
   }
 
+  // === 🌅 SALA DEI SOGNI (v6.9.0) ===
+  /** Mensola sul muro Sud della Camera, tra lo specchio e l'Angolo Console: una palla di neve lunare per ogni giro finito. */
+  _buildDreamHall() {
+    const g = new THREE.Group();
+    g.position.set(3.25, 0, 14.36);
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x3b2f5c, roughness: 0.6, emissive: 0x1e1b4b, emissiveIntensity: 0.25 });
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.26), woodM);
+    shelf.position.set(0, 1.5, -0.13);
+    g.add(shelf);
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 96;
+    const x = c.getContext('2d');
+    x.fillStyle = '#1e1b4b';
+    x.fillRect(0, 0, 512, 96);
+    x.fillStyle = '#fde68a';
+    x.font = 'bold 44px sans-serif';
+    x.textAlign = 'center';
+    x.fillText('🔮 SALA DEI SOGNI', 256, 62);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.24), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5 }));
+    plate.position.set(0, 1.9, -0.005);
+    plate.rotation.y = Math.PI;
+    g.add(plate);
+    const glassM = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.28, roughness: 0.05, depthWrite: false });
+    const baseM = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5 });
+    const moonM = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, emissive: 0x94a3b8, emissiveIntensity: 0.4, roughness: 0.9 });
+    const colors = [0xfbbf24, 0x60a5fa, 0xf472b6, 0x34d399, 0xa78bfa, 0xf97316, 0x22d3ee, 0xef4444];
+    this._dreamGlobes = [];
+    for (let i = 0; i < 8; i++) {
+      const globe = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.05, 14), baseM);
+      base.position.y = 0.025;
+      globe.add(base);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.008, 6, 18), new THREE.MeshStandardMaterial({ color: colors[i], emissive: colors[i], emissiveIntensity: 0.8 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.05;
+      globe.add(ring);
+      const moon = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), moonM);
+      moon.position.y = 0.11;
+      globe.add(moon);
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), glassM);
+      glass.position.y = 0.11;
+      globe.add(glass);
+      globe.position.set(0.6 - i * 0.17, 1.53, -0.13);
+      globe.visible = false;
+      g.add(globe);
+      this._dreamGlobes.push(globe);
+    }
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.4), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(0, 1.7, -0.2);
+    g.add(hit);
+    hit.userData.interactable = {
+      stationType: 'dream_hall',
+      name: 'Sala dei Sogni',
+      getPrompt: (gs, isTouch = false) => (isTouch ? '🔮 Sala dei Sogni' : '[E] o [Click] 🔮 Guarda la Sala dei Sogni'),
+      interact: () => this.callbacks.onDreamHall?.(),
+    };
+    this._dreamHallHit = hit;
+    g.visible = false;
+    this.root.add(g);
+    this._dreamHall = g;
+  }
+
+  _syncDreamHall(gameState) {
+    const n = Math.max(0, Math.floor(gameState?.dream?.count || 0));
+    if (!this._dreamHall) return;
+    const on = n > 0;
+    this._dreamHall.visible = on;
+    this._dreamGlobes.forEach((gl, i) => {
+      gl.visible = i < Math.min(8, n);
+    });
+    const list = this.interactableMeshes;
+    const idx = list.indexOf(this._dreamHallHit);
+    if (on && idx < 0) list.push(this._dreamHallHit);
+    if (!on && idx >= 0) list.splice(idx, 1);
+  }
+
   // === 🌕 LANCIO E LUNA (v6.8.0) ===
   /** La Luna si costruisce al primo lancio, come il Maffucci. Niente luci nuove. */
   _ensureMoon() {
     if (this._moonZone) return;
-    this._moonZone = new MoonZone({ onMoonCapsule: () => this.callbacks.onMoonCapsule?.() });
+    this._moonZone = new MoonZone({ onMoonCapsule: () => this.callbacks.onMoonCapsule?.(), onMoonSleep: () => this.callbacks.onMoonSleep?.() });
     this.root.add(this._moonZone.group);
     this.interactableMeshes.push(...this._moonZone.interactableMeshes);
     this._moonZone.group.visible = false;
@@ -2167,6 +2247,7 @@ export class World {
       );
     }
     this._syncLife(gameState);
+    this._syncDreamHall(gameState); // 🌅 (v6.9.0)
     this._syncGameLocks(gameState);
   }
 
@@ -2371,6 +2452,7 @@ export class World {
     this._bedroom?.setKingBed?.(Boolean(gameState.hasKingBed?.()));
     this._bedroom?.setCalendarDecor?.({ poster: Boolean(gameState.hasCalendarDecor?.('poster')), leds: Boolean(gameState.hasCalendarDecor?.('leds')) });
     this._syncLife(gameState);
+    this._syncDreamHall(gameState); // 🌅 (v6.9.0)
     this._syncGameLocks(gameState);
     const ownsJeep = Boolean(gameState.jeep?.owned);
     const atMechanic = gameState.isJeepAtMechanic();

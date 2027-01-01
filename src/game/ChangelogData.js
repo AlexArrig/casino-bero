@@ -1,9 +1,22 @@
-export const APP_VERSION = '6.8.0';
+export const APP_VERSION = '6.9.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.8.0',
+    version: '6.9.0',
     tag: 'ATTUALE',
+    date: '2 Gennaio 2027',
+    title: '🌅 Il Risveglio: era tutto un sogno (dopo l’Ascensione XXX)',
+    changes: [
+      '🛏️ Sulla Luna, accanto al modulo del Missile Maffucci, c’è un lettino: «Addormentati sotto la Terra».',
+      '🌅 Il Risveglio: il Berò si sveglia nel suo letto al giorno 1, con la Friggitora che urla. Era tutto un sogno. Si riparte da zero con 150 €. È facoltativo: chi non si sveglia continua coi gradi come prima.',
+      '✅ Restano obiettivi, titoli, Armadio, record, tempo di gioco, Calendario e preferenze della Radio. Prima di svegliarti vedi cosa resta e cosa si azzera, e confermi due volte.',
+      '💭 A ogni Risveglio guadagni Ricordi (di più se eri andato oltre il XXX). Presto serviranno per i déjà‑vu.',
+      '🔮 La Sala dei Sogni in Camera, sul muro Sud accanto allo specchio: una palla di neve lunare per ogni sogno finito, con giorni, tempo di gioco e grado raggiunto.',
+      '🏷️ Titolo 🌅 Il Berò che si è svegliato e app 💭 Sogni nel telefono.',
+    ],
+  },
+  {
+    version: '6.8.0',
     date: '1 Gennaio 2027',
     title: '🌕 Maffucci Lunare: il Berò va sulla Luna (Ascensione XXX, finale)',
     changes: [

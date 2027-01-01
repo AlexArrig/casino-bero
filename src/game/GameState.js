@@ -225,6 +225,7 @@ import { empireMethods, sanitizeEmpire } from './EmpireState.js';
 import { rebellionMethods, sanitizeRebellion } from './RebellionState.js';
 import { spaMethods, sanitizeSpa } from './SpaState.js';
 import { moonMethods, sanitizeMoon } from './LunarState.js';
+import { dreamMethods, sanitizeDream } from './DreamState.js';
 import { lifeMethods } from './LifeState.js';
 import { kitchenFaultMethods } from './KitchenFaultState.js';
 import { tvQuizMethods } from './TvQuizState.js';
@@ -1101,6 +1102,7 @@ export class GameState {
     this.rebellion = sanitizeRebellion(saved?.rebellion); // ✊ Ribellione dei Dudu (v5.123.0)
     this.spa = sanitizeSpa(saved?.spa); // 📈 Maffucci S.p.A. (v5.128.0)
     this.moon = sanitizeMoon(saved?.moon); // 🌕 Maffucci Lunare (v6.4.0)
+    this.dream = sanitizeDream(saved?.dream); // 🌅 Il Risveglio (v6.9.0)
     this.grandMaster = {};
     for (const [k, v] of Object.entries(saved?.grandMaster || {})) {
       const n = Math.max(0, Math.min(GRAND_MASTER.ranks.length, Math.floor(Number(v) || 0)));
@@ -1353,6 +1355,19 @@ export class GameState {
     }
   }
 
+  // Versioni correnti, per il kept del Risveglio (v6.9.0)
+  _storyVersionNow() {
+    return STORY_VERSION;
+  }
+
+  _progressionVersionNow() {
+    return PROGRESSION_VERSION;
+  }
+
+  _economyVersionNow() {
+    return ECONOMY_VERSION;
+  }
+
   resetProgress() {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -1451,6 +1466,7 @@ export class GameState {
       rebellion: this.rebellion,
       spa: this.spa,
       moon: this.moon,
+      dream: this.dream, // 🌅 Il Risveglio (v6.9.0)
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -3282,6 +3298,7 @@ export class GameState {
       rebellion: this.rebellion,
       spa: this.spa,
       moon: this.moon,
+      dream: this.dream, // 🌅 Il Risveglio (v6.9.0)
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -5976,6 +5993,7 @@ export class GameState {
       rebellion: this.rebellion,
       spa: this.spa,
       moon: this.moon,
+      dream: this.dream, // 🌅 Il Risveglio (v6.9.0)
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
@@ -9904,6 +9922,7 @@ export class GameState {
     this._rebellionNewDay?.(); // ✊ rischio di sciopero dei Dudu (v5.123.0)
     this._spaNewDay?.(); // 📈 prezzo di MAFF (v5.128.0)
     this._moonNewDay?.(); // 💰 classifica dei più ricchi (v6.4.0)
+    this._dreamNewDay?.(); // 🌅 giorni del giro (v6.9.0)
 
     // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
@@ -10713,6 +10732,7 @@ Object.assign(GameState.prototype, empireMethods); // 🏛️ Impero del Maffucc
 Object.assign(GameState.prototype, rebellionMethods); // ✊ Ribellione dei Dudu (v5.123.0)
 Object.assign(GameState.prototype, spaMethods); // 📈 Maffucci S.p.A. (v5.128.0)
 Object.assign(GameState.prototype, moonMethods); // 🌕 Maffucci Lunare (v6.4.0)
+Object.assign(GameState.prototype, dreamMethods); // 🌅 Il Risveglio (v6.9.0)
 
 // ✉️ Posta del PC (v5.66.0)
 Object.assign(GameState.prototype, {

@@ -303,6 +303,38 @@ export class MoonZone {
     post.position.set(-3.2, 0.55, 7.55);
     g.add(post);
 
+    // 🌅 Il lettino del Risveglio (v6.9.0): materassino e coperta accanto al modulo, guarda la Terra
+    const bed = new THREE.Group();
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 2.1), mat(0x1e3a8a, { roughness: 0.8 }));
+    mattress.position.y = 0.09;
+    bed.add(mattress);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.08, 1.3), mat(0xf97316, { roughness: 0.9, emissive: 0x431407, emissiveIntensity: 0.3 }));
+    blanket.position.set(0, 0.22, 0.38);
+    bed.add(blanket);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 0.38), mat(0xf8fafc));
+    pillow.position.set(0, 0.25, -0.78);
+    bed.add(pillow);
+    const moonLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 1.2 }));
+    moonLamp.position.set(0.75, 0.2, -0.85);
+    bed.add(moonLamp);
+    bed.position.set(-3.4, 0, 1.6);
+    bed.rotation.y = 0.35;
+    g.add(bed);
+    const bedHit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 2.4), new THREE.MeshBasicMaterial({ visible: false }));
+    bedHit.position.copy(bed.position).setY(0.45);
+    bedHit.rotation.y = bed.rotation.y;
+    g.add(bedHit);
+    const sleepInteract = {
+      stationType: 'moon_sleep',
+      name: 'Lettino sotto la Terra',
+      getPrompt: (gs, isTouch = false) => (isTouch ? '🌅 Addormentati' : '[E] o [Click] 🌅 Addormentati sotto la Terra'),
+      interact: () => this.callbacks.onMoonSleep?.(),
+    };
+    for (const m of [bedHit, mattress, blanket]) {
+      m.userData.interactable = sleepInteract;
+      this.interactableMeshes.push(m);
+    }
+
     // I tre Dudu astronauti (rifatti da sync quando cambiano equipaggio o livelli)
     this._crewGroup = new THREE.Group();
     g.add(this._crewGroup);
