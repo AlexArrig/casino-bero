@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.121.1';
+export const APP_VERSION = '5.122.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.121.1',
+    version: '5.122.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🌅 L’Impero del Maffucci: grado XV, Il Sogno di Vita del Berò',
+    changes: [
+      '🌅 Grado 🔱 XV: comincia L’Epoca del Sogno. Ogni gita o vacanza dà 👔 Influenza (fino a 2 a settimana), ma le vacanze costano la metà in più.',
+      '🏛️ Ultima Prova dell’Impero: una serra di soli Dudu, il lungomare della Versilia e l’ultimo Consiglio, poi il finale.',
+      '🎬 Il finale: la scena del Sogno di Vita del Berò, il titolo per sempre 🌅 Il Berò dei Sogni e +5% di bonus passivo per sempre.',
+      '🗺️ Nuovo ramo della Plancia: Stabilimenti della Versilia, +10% su rendita dell’IP, incasso delle Friggitorie e dividendi della Juve.',
+      '🏆 Nell’Attico del Padrone arriva l’ombrellone d’oro.',
+      '♾️ Dal grado XVI le Epoche tornano a giro con una regola dell’Impero, così l’Influenza continua a far crescere la Plancia. Nuove storie in arrivo.',
+    ],
+  },
+  {
+    version: '5.121.1',
     date: '1 Gennaio 2027',
     title: '🧭 Impero più chiaro: cosa fare dopo l’acquisto',
     changes: [

@@ -301,6 +301,23 @@ export function buildEmpireAttic(zone, root) {
   juTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 6.9);
   up.add(juTrophy);
   trophies.juve = juTrophy;
+  // Ombrellone d'oro della Versilia (v5.122.0) sul quarto piedistallo
+  const vsTrophy = new THREE.Group();
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 20), new THREE.MeshStandardMaterial({ color: 0xe8c98a, roughness: 0.9 }));
+  sand.position.y = 0.025;
+  vsTrophy.add(sand);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 8), goldM);
+  pole.position.y = 0.3;
+  vsTrophy.add(pole);
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.12, 12, 1, true), goldM);
+  canopy.position.y = 0.58;
+  vsTrophy.add(canopy);
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xf97316, emissiveIntensity: 0.9 }));
+  sun.position.set(0.12, 0.1, 0.08);
+  vsTrophy.add(sun);
+  vsTrophy.position.set(maxX - 1.4, Y + 0.9, maxZ - 8.7);
+  up.add(vsTrophy);
+  trophies.versilia = vsTrophy;
 
   // Porta d'oro per scendere
   goldDoor(

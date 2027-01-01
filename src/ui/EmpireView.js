@@ -14,7 +14,9 @@ export function empireViewHtml(gs) {
       <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
   }
   const cur = st.current;
-  let curHtml = '<div class="morning-subcard">Nessun acquisto a questo grado: l’Impero cresce col grado dopo.</div>';
+  let curHtml = gs.isEmpireDreamDone?.()
+    ? '<div class="morning-subcard">🌅 Il sogno è compiuto: a questo grado non c’è un acquisto nuovo. L’Influenza fa crescere i rami della Plancia, e nuove storie sono in arrivo.</div>'
+    : '<div class="morning-subcard">Nessun acquisto a questo grado: l’Impero cresce col grado dopo.</div>';
   if (cur) {
     const plan = `<details class="capo-plan"><summary>${cur.acq.icon} Tutto l’acquisto · ${cur.plan.filter((c) => c.state === 'done').length}/${cur.plan.length} capitoli</summary>${cur.plan.map((c) => `<div class="capo-plan-row ${c.state}"><span>${c.state === 'done' ? '✅' : c.state === 'now' ? '▶️' : '🔒'} Cap.${c.num} · ${c.icon} ${esc(c.name)}</span></div>`).join('')}</details>`;
     const nx = cur.done ? gs.getEmpireNextStep?.() : null;
@@ -22,7 +24,7 @@ export function empireViewHtml(gs) {
       ? `<div class="maffucci-chapter"><div class="maffucci-ch-title">🧭 E adesso?</div>
           <div class="maffucci-req ${nx.stars >= ASCENSION_MIN_PRESTIGE ? 'done' : ''}">${nx.stars >= ASCENSION_MIN_PRESTIGE ? '✅' : '⬜'} Porta il Prestigio fino al ${ASCENSION_MIN_PRESTIGE} <span>(${nx.stars}/${ASCENSION_MIN_PRESTIGE})</span><br><small>📱 Capitoli: chiudi gli Atti e prendi le stelle</small></div>
           <div class="maffucci-req ${nx.trials ? '' : 'done'}">${nx.trials ? '⬜' : '✅'} Chiudi le Prove del Patron <span>(${nx.trials ? `ne mancano ${nx.trials}` : 'fatte'})</span><br><small>📱 Capitoli › Ascensione › Prove</small></div>
-          <div class="maffucci-req ${nx.canAscend ? 'done' : ''}">${nx.canAscend ? '✅' : '⬜'} Sali al grado 🔱 ${toRoman(nx.level)}${nx.next ? `: lì comincia ${nx.next.icon} ${esc(nx.next.name)}` : ''}</div>
+          <div class="maffucci-req ${nx.canAscend ? 'done' : ''}">${nx.canAscend ? '✅' : '⬜'} Sali al grado 🔱 ${toRoman(nx.level)}${nx.next ? `: lì comincia ${nx.next.icon} ${esc(nx.next.name)}` : ': le Epoche tornano a giro e l’Influenza fa crescere i rami della Plancia'}</div>
         </div>`
       : '';
     const chapter = cur.done
@@ -52,15 +54,17 @@ export function empireViewHtml(gs) {
   const frHtml = fr ? `<div class="morning-subcard">🍳 Incasso delle Friggitorie: <strong>+${formatNum(fr)} €</strong> per piatto indovinato, fino a 3 al giorno (Locali in Versilia compresi).</div>` : '';
   const juMult = gs.getEmpireJuveDividendMult?.() || 1;
   const juHtml = juMult > 1 ? `<div class="morning-subcard">⭐ Dividendi della Juve: <strong>×${formatNum(Math.round(juMult * 100) / 100)}</strong> (Champions e Curva Sud).</div>` : '';
+  const dreamHtml = gs.isEmpireDreamDone?.() ? `<div class="morning-subcard">🌅 <strong>Il Sogno di Vita del Berò</strong> è compiuto: titolo Il Berò dei Sogni e +${gs.getEmpireFinalePassivePct()}% di bonus passivo per sempre.</div>` : '';
   const owned = st.owned.length ? `<div class="morning-subcard">🏛️ Acquisti fatti: ${st.places.filter((p) => p.lit).map((p) => `${p.icon} ${esc(p.name)}`).join(' · ')}</div>` : '';
   const dev = gs.devMode && cur && !cur.done ? '<button type="button" class="btn-secondary" data-action="empire-dev-skip">🧪 Dev: completa il capitolo dell’Impero</button>' : '';
-  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('franchising') ? ' e, in quest’Epoca, i piatti indovinati (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('juve') ? ' e, in quest’Epoca, le vittorie della Juve (fino a 2 a settimana)' : ''}.</div>
+  return `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(influence)}</strong> · la danno le Stagioni chiuse da Il Maffucci${gs.hasEpochRule?.('padrone') ? ' e, in quest’Epoca, ogni settimana in quota' : ''}${gs.hasEpochRule?.('ip') ? ' e, in quest’Epoca, le colazioni da Marika (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('franchising') ? ' e, in quest’Epoca, i piatti indovinati (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('juve') ? ' e, in quest’Epoca, le vittorie della Juve (fino a 2 a settimana)' : ''}${gs.hasEpochRule?.('versilia') ? ' e, in quest’Epoca, gite e vacanze (fino a 2 a settimana)' : ''}.</div>
     ${curHtml}
     <div class="morning-subcard"><strong>🗺️ Rami della Plancia</strong><br><small>L’Influenza investita resta per sempre.</small></div>
     ${branches}
     ${rentHtml}
     ${frHtml}
     ${juHtml}
+    ${dreamHtml}
     ${owned}
     ${dev}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;

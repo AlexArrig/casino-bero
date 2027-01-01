@@ -14,6 +14,7 @@ import {
   IP_RENT,
   FRANCHISE_INCOME,
   JUVE_CHAMPIONS,
+  EMPIRE_FINALE,
   empireAcquisitionFor,
   getEmpireAcquisition,
 } from './EmpireCatalog.js';
@@ -45,6 +46,7 @@ export function sanitizeEmpire(raw) {
   }
   // Epoca dell'IP (v5.119.0): 👔 dalle colazioni, al massimo `weekInfluenceMax` a settimana
   if (src.ipWeek && typeof src.ipWeek === 'object') out.ipWeek = { w: int(src.ipWeek.w), n: int(src.ipWeek.n) };
+  if (src.vsWeek && typeof src.vsWeek === 'object') out.vsWeek = { w: int(src.vsWeek.w), n: int(src.vsWeek.n) }; // Epoca del Sogno (v5.122.0)
   if (src.juWeek && typeof src.juWeek === 'object') out.juWeek = { w: int(src.juWeek.w), n: int(src.juWeek.n) }; // Epoca della Juve (v5.121.0)
   if (src.frWeek && typeof src.frWeek === 'object') out.frWeek = { w: int(src.frWeek.w), n: int(src.frWeek.n) }; // Epoca del Franchising (v5.120.0)
   const inv = src.invest && typeof src.invest === 'object' ? src.invest : {};
@@ -85,6 +87,10 @@ export const empireMethods = {
     if (req.kind === 'npc') {
       const lv = this.getNpcLevel?.(req.npc) || 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `Lv.${Math.min(lv, req.n)}/${req.n}`, done: lv >= req.n };
+    }
+    if (req.kind === 'dudus') {
+      const have = this.capo?.dudus?.length || 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
     }
     if (req.kind === 'juveStake' || req.kind === 'juveStadium') {
       const j = this.life?.juve;
@@ -156,6 +162,20 @@ export const empireMethods = {
   _empireOnStory(key, amount = 1) {
     const cur = this.getEmpireCurrentAcquisition();
     if (cur && !this.isEmpireAcquired(cur.id) && STORY_STATS.has(key) && cur.chapters.some((c) => c.reqs.some((r) => r.stat === key))) this.trackEmpire(key, amount);
+    // Gite e vacanze (v5.122.0): contano come `trip` e nell'Epoca del Sogno danno 👔
+    if (key === 'vacTrip' || key === 'dayTrip') {
+      if (cur && !this.isEmpireAcquired(cur.id) && cur.chapters.some((c) => c.reqs.some((r) => r.stat === 'trip'))) this.trackEmpire('trip', 1);
+      const dream = this._epochRule?.('versilia');
+      if (dream) {
+        const w = this.getWeekNumber?.() || 0;
+        if (!this.empire.vsWeek || this.empire.vsWeek.w !== w) this.empire.vsWeek = { w, n: 0 };
+        if (this.empire.vsWeek.n < dream.weekInfluenceMax) {
+          this.empire.vsWeek.n += 1;
+          this.capo.influence = (this.capo.influence || 0) + dream.tripInfluence;
+          this.notify(`🌅 Epoca del Sogno: la Versilia ti riconosce, +${dream.tripInfluence} 👔 Influenza (${this.empire.vsWeek.n}/${dream.weekInfluenceMax} questa settimana).`, 'win');
+        }
+      }
+    }
     // Epoca della Juve: ogni vittoria guardata dà 👔 Influenza
     const curva = key === 'juveWin' ? this._epochRule?.('juve') : null;
     if (curva) {
@@ -207,22 +227,34 @@ export const empireMethods = {
   /** ⭐ Dividendi della Juve: × Champions dopo l'acquisto e × Curva Sud (chiamato da _juveDividendFor). */
   getEmpireJuveDividendMult() {
     const champ = this.isEmpireAcquired('juve') ? JUVE_CHAMPIONS.dividendMult : 1;
-    return champ * (1 + this.getEmpireBranchPct('juveDividend') / 100);
+    return champ * (1 + this.getEmpireBranchPct('juveDividend') / 100) * this._empireIncomeMult();
   },
   /** Epoca della Juve: mercato e stadio costano di più. */
   getEmpireJuveCostMult() {
     return this._epochRule?.('juve')?.clubCostMult || 1;
   },
 
+  /** 🏖️ Stabilimenti della Versilia: su tutte le entrate dell'Impero. */
+  _empireIncomeMult() {
+    return 1 + this.getEmpireBranchPct('empireIncome') / 100;
+  },
+  /** 🌅 Bonus passivo del finale, fuori dal tetto (in getPassiveBonusPct). */
+  getEmpireFinalePassivePct() {
+    return this.isEmpireAcquired('versilia') ? EMPIRE_FINALE.passivePct : 0;
+  },
+  isEmpireDreamDone() {
+    return this.isEmpireAcquired('versilia');
+  },
+
   getFranchiseIncome() {
     if (!this.isEmpireAcquired('friggitoria')) return 0;
-    return Math.round(this.getScaledReward(FRANCHISE_INCOME.base) * (1 + this.getEmpireBranchPct('franchise') / 100));
+    return Math.round(this.getScaledReward(FRANCHISE_INCOME.base) * (1 + this.getEmpireBranchPct('franchise') / 100) * this._empireIncomeMult());
   },
 
   /** ⛽ Rendita dell'IP: dal nuovo giorno, ogni Lunedì, se l'IP è tuo. */
   getIpRent() {
     if (!this.isEmpireAcquired('ip')) return 0;
-    return Math.round(this.getScaledReward(IP_RENT.base) * (1 + this.getEmpireBranchPct('ipRent') / 100));
+    return Math.round(this.getScaledReward(IP_RENT.base) * (1 + this.getEmpireBranchPct('ipRent') / 100) * this._empireIncomeMult());
   },
   _empireNewDay() {
     if (!this.isEmpireAcquired('ip') || this.weekdayName !== IP_RENT.weekday) return;
@@ -300,9 +332,26 @@ export const empireMethods = {
       text: `${cur.chapters[cur.chapters.length - 1].story} Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙 Punti Patron e ${cur.perk || 'il trofeo nell’Attico'}. Sulla Plancia dell’Attico si accende un punto nuovo.${this._empireNextText()}`,
     });
     this.notify(`${cur.icon} ${cur.owned || `${cur.name} è tuo`}! Prova dell’Impero completata: +${EMPIRE_TRIAL_POINTS} 🪙`, 'win');
+    if (cur.finale) this._empireFinale();
     this._saveLocal?.();
     this._emit('stateChange');
     return { ok: true };
+  },
+
+  /** 🌅 Finale dell'Impero (v5.122.0): titolo per sempre, bonus passivo e la scena del sogno. */
+  _empireFinale() {
+    if (!Array.isArray(this.vipTitles)) this.vipTitles = [];
+    if (!this.vipTitles.includes(EMPIRE_FINALE.titleId)) this.vipTitles.push(EMPIRE_FINALE.titleId);
+    this.activeVipTitle = EMPIRE_FINALE.titleId;
+    this._logProgress?.('empireFinale');
+    this._emit('sound', 'champions');
+    this._emit('confetti');
+    this._lifeEvent?.({
+      kind: 'empireFinale',
+      icon: '🌅',
+      title: 'Il Sogno di Vita del Berò',
+      text: 'Ti svegli alle undici, senza sveglia. Nessuna chiamata dal Capo, nessun Sospetto, nessun cartellino: la serra la mandano avanti i Dudu, e dal Maffucci arriva solo il rapporto della settimana, già in quota. Colazione all’IP da socio, pranzo in una delle tue Friggitorie, la sera la Juve in Champions dalla Sky Box. La Friggitora ti guarda dal bancone e dice solo: “Te l’avevo detto, che ce la facevi.” Il sogno è compiuto. Titolo 🌅 Il Berò dei Sogni e +5% di bonus passivo per sempre. Dal grado XVI l’Impero continua: le Epoche tornano a giro e l’Influenza fa crescere i rami della Plancia.',
+    });
   },
 
   /** Investe un 👔 in un ramo della Plancia. */
@@ -343,7 +392,8 @@ export const empireMethods = {
   /** 🧭 Cosa fare dopo l'acquisto del grado (v5.121.1): Prestigio fino al 5, Prove del Patron, poi il grado dopo. */
   _empireNextText() {
     const n = this.getEmpireNextStep();
-    const what = n.next ? `${n.next.icon} ${n.next.name}` : 'il prossimo capitolo dell’Impero';
+    if (!n.next) return ` Adesso: porta il Prestigio fino al ${n.maxStars} e chiudi le Prove del Patron quando vuoi. Dal grado 🔱 ${toRoman(n.level)} le Epoche tornano a giro e l’Influenza fa crescere i rami della Plancia: nuove storie in arrivo.`;
+    const what = `${n.next.icon} ${n.next.name}`;
     return n.canAscend ? ` Adesso puoi salire al grado 🔱 ${toRoman(n.level)}: lì ti aspetta ${what}.` : ` Adesso: porta il Prestigio fino al ${n.maxStars} (sei al ${n.stars}) e chiudi le Prove del Patron, poi sali al grado 🔱 ${toRoman(n.level)}, dove ti aspetta ${what}.`;
   },
   getEmpireNextStep() {

@@ -83,9 +83,20 @@ export const EPOCH_RULES = {
     weekInfluenceMax: 2,
     clubCostMult: 1.5,
   },
+  versilia: {
+    id: 'versilia',
+    icon: '🌅',
+    name: 'Il Sogno',
+    text: 'Ogni gita o vacanza dà 👔 Influenza (fino a 2 a settimana), ma le vacanze costano la metà in più.',
+    tripInfluence: 1,
+    weekInfluenceMax: 2,
+    vacationPriceMult: 1.5,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
+/** Dal XVI (v5.122.0): una regola di prima + una dell'Impero, così l'Influenza continua a servire. */
+const EMPIRE_RULE_ORDER = ['padrone', 'ip', 'franchising', 'juve', 'versilia'];
 
 /** Epoche fisse VI–X. color = colore del Sigillo del Patron e dei temi. */
 export const EPOCHS = [
@@ -180,6 +191,16 @@ export const EPOCHS = [
     color: 0xe5e7eb,
     rewards: ['⭐ I dividendi della Juve doppi per sempre', '🏆 La coppa d’oro nell’Attico', '🏷️ Titolo Padrone della Juve'],
   },
+  {
+    level: 15,
+    id: 'versilia',
+    icon: '🌅',
+    name: 'L’Epoca del Sogno',
+    title: 'Signore della Versilia',
+    rules: ['versilia'],
+    color: 0xfb7185,
+    rewards: ['🌅 Il finale: Il Sogno di Vita del Berò', '🏷️ Titolo per sempre Il Berò dei Sogni e +5% di bonus passivo', '🏆 L’ombrellone d’oro nell’Attico'],
+  },
 ];
 
 /** Primo grado con un'Epoca. */
@@ -191,8 +212,8 @@ export function getEpochFor(level = 0) {
   if (lv < EPOCH_MIN_LEVEL) return null;
   const fixed = EPOCHS.find((e) => e.level === lv);
   if (fixed) return fixed;
-  const a = RULE_ORDER[(lv - 11) % RULE_ORDER.length];
-  const b = RULE_ORDER[(lv - 8) % RULE_ORDER.length];
+  const a = RULE_ORDER[(lv - 16) % RULE_ORDER.length];
+  const b = EMPIRE_RULE_ORDER[(lv - 16) % EMPIRE_RULE_ORDER.length];
   const colors = [0x22d3ee, 0x4ade80, 0xfb923c, 0xa855f7, 0xfacc15];
   return {
     level: lv,
@@ -201,7 +222,7 @@ export function getEpochFor(level = 0) {
     name: `L’Epoca ${toRomanSmall(lv)}`,
     title: `Patron dell’Epoca ${toRomanSmall(lv)}`,
     rules: [a, b],
-    color: colors[(lv - 11) % colors.length],
+    color: colors[(lv - 16) % colors.length],
     rewards: [`🏷️ Titolo Patron dell’Epoca ${toRomanSmall(lv)}`],
   };
 }

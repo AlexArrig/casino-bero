@@ -2379,7 +2379,8 @@ export class GameState {
       (this.getFriendsPassiveBonus?.() || 0) +
       this.getCardBonus('passive') +
       this.getPatronBlessingBonus().passivePct +
-      this.getGrandMasterPassivePct()
+      this.getGrandMasterPassivePct() +
+      (this.getEmpireFinalePassivePct?.() || 0) // 🌅 finale dell'Impero (v5.122.0)
     ); // Carte complete (v5.70.0) · Letto King +5% (v5.59.0) · Benedizione del Patron (v5.81.0) fuori dal tetto
   }
 
@@ -2645,7 +2646,7 @@ export class GameState {
   /** Vacanze e gite: prezzo scalato, la metà in più nell'Epoca del Mare. */
   getVacationPrice(base) {
     const fleet = this.hasPatronPurchase('viareggio_fleet') ? 0.5 : 1; // Flotta di Viareggio (v5.97.0)
-    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1) * fleet);
+    return Math.round(this.getScaledPrice(base) * (this._epochRule('sea')?.vacationPriceMult || 1) * (this._epochRule('versilia')?.vacationPriceMult || 1) * fleet);
   }
 
   getAscensionLabel() {

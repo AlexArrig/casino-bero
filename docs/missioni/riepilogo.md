@@ -1,5 +1,7 @@
 # Missioni · Riepilogo dei blocchi (analisi su v5.105.1, corretti in v5.106.0 e v5.108.2)
 
+> **v5.122.0:** grado XV in `ascensione-15.md` (🌅 Il Sogno di Vita del Berò, finale) e il giro dal XVI, nessun 🔴.
+>
 > **v5.121.0:** grado XIV in `ascensione-14.md` (⚫ La Juve in Champions), nessun 🔴; partite e vittoria della Juve con l’amichevole e la spinta della Prova della Juve.
 >
 > **v5.120.0:** grado XIII in `ascensione-13.md` (🍳 Le Friggitorie del Berò), nessun 🔴; piatti e Triplete hanno la stessa spinta della storia.

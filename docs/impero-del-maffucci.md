@@ -61,7 +61,7 @@ Il padrone allarga l'impero, un acquisto per grado. Ogni grado ha un'Epoca fissa
 | 2 | XII · L’IP di Marika: 4 capitoli (colazioni, Marika Lv.4, Gratta d’Oro, settimane, Consiglio), Epoca “Il Pieno dell’IP”, ramo ⛽ Pompe dell’IP, rendita ogni Lunedì, pompa d’oro nell’Attico. Missioni in `docs/missioni/ascensione-12.md` | ✔️ v5.119.0 |
 | 3 | XIII · Le Friggitorie del Berò: 4 capitoli (piatti, Friggitora Lv.4, Triplete, settimane, Consiglio), Epoca “Il Franchising”, ramo 🍳 Locali in Versilia, incasso a ogni piatto indovinato (3 al giorno), padella d’oro nell’Attico. Missioni in `docs/missioni/ascensione-13.md` | ✔️ v5.120.0 |
 | 4 | XIV · La Juve in Champions: 4 capitoli (51% delle quote, partite, stadio al livello 2, una vittoria, Juve al 100%, Plancia), Epoca “La Curva”, ramo 📣 Curva Sud, dividendi della Juve doppi per sempre, coppa d’oro nell’Attico. Missioni in `docs/missioni/ascensione-14.md` | ✔️ v5.121.0 |
-| 5 | XV · Versilia, finale, giro dal XVI | da fare |
+| 5 | XV · Il Sogno di Vita del Berò: 4 capitoli (20 Dudu, Stagione, gite, Plancia, settimane, Consiglio), Epoca “Il Sogno”, ramo 🏖️ Stabilimenti della Versilia, finale con titolo per sempre e +5% di bonus passivo, ombrellone d’oro nell’Attico; dal XVI Epoche a giro con una regola dell’Impero. Missioni in `docs/missioni/ascensione-15.md` | ✔️ v5.122.0 |
 | 6 | Archi dopo il XV, da progettare: 🔥 La Ribellione dei Dudu, 📈 Maffucci S.p.A. (il Maffucci in borsa contro i giganti), 🌙 Berò sulla Luna | idee |
 
 Ogni fase è una versione a sé. Prima di ogni rilascio: analisi delle missioni del grado in `docs/missioni/ascensione-1x.md` (✅/🟡/🔴/⚠️ come gli altri file).

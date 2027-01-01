@@ -52,6 +52,8 @@ const HINTS = {
   emp_juveStadium: { hint: '📱 Juve Club › Stadio (da Presidente, 51%)', targets: ['app:juveClub'] },
   emp_juve: { hint: '📺 Camera del Berò · TV quando gioca la Juve (se non c’è una partita arriva un’amichevole)' },
   emp_juveWin: { hint: '📺 Camera del Berò · TV quando gioca la Juve (conta quando vince)' },
+  emp_dudus: { hint: '📱 🌿 Serra › Assumi un Dudu (costa 🎖️ Medaglie)', targets: ['app:serra'] },
+  emp_trip: { hint: '📱 Vacanze: una gita in giornata o una vacanza', targets: ['app:vacations'] },
   emp_buy: { hint: '📱 🏛️ Impero: compra l’acquisto con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },
   // Prove a rotazione (v5.97.0)
   asc_friendXp: { hint: '🤝 Gli amici passano in Cucina e Sala Giochi: parlaci, bevi con loro, chiamali dalla 📞 Rubrica', targets: ['app:calls'] },

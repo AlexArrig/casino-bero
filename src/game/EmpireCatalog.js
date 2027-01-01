@@ -1,6 +1,7 @@
 // 🏛️ L'Impero del Maffucci (v5.118.0, Fase 1 di docs/impero-del-maffucci.md): solo dati.
 // Fase 2 (v5.119.0): XII l'IP di Marika, con la rendita del Lunedì. Fase 3 (v5.120.0): XIII le Friggitorie, con l'incasso dei piatti.
 // Fase 4 (v5.121.0): XIV la Juve in Champions, con i dividendi doppi.
+// Fase 5 (v5.122.0): XV la Versilia e il finale; dal XVI nessun acquisto (Prova della Serra ed Epoche a giro).
 // Dal grado XI il Berò, diventato Il Maffucci, allarga l'impero: un acquisto per grado (XI il Maffucci,
 // XII l'IP, XIII le Friggitorie, XIV la Juve, XV la Versilia). Ogni acquisto è una fila di capitoli:
 // chiuderli tutti è la Prova dell'Impero del grado. Gli id non si riusano mai.
@@ -24,7 +25,11 @@ export const EMPIRE_BRANCHES = {
   ip: { id: 'ip', icon: '⛽', name: 'Pompe dell’IP', perLevel: 10, max: 10, effect: 'ipRent', text: 'sulla rendita dell’IP del Lunedì' },
   friggitoria: { id: 'friggitoria', icon: '🍳', name: 'Locali in Versilia', perLevel: 10, max: 10, effect: 'franchise', text: 'sull’incasso dei locali' },
   juve: { id: 'juve', icon: '📣', name: 'Curva Sud', perLevel: 10, max: 10, effect: 'juveDividend', text: 'sui dividendi della Juve' },
+  versilia: { id: 'versilia', icon: '🏖️', name: 'Stabilimenti della Versilia', perLevel: 10, max: 10, effect: 'empireIncome', text: 'su rendita dell’IP, incasso delle Friggitorie e dividendi della Juve' },
 };
+
+/** 🌅 Finale (v5.122.0): titolo per sempre e bonus passivo fuori dal tetto dopo la Versilia. */
+export const EMPIRE_FINALE = { titleId: 'empire_dream', titleLabel: '🌅 Il Berò dei Sogni', passivePct: 5 };
 
 /** ⭐ Juve in Champions (v5.121.0): dividendi della Juve × `dividendMult` dopo l'acquisto. */
 export const JUVE_CHAMPIONS = { dividendMult: 2 };
@@ -38,6 +43,7 @@ export const IP_RENT = { base: 40000, weekday: 'Lunedì' };
 /**
  * Requisiti dei capitoli: `stat` = contatore dell'acquisto (trackEmpire), `n` quantità;
  * `kind: 'king'` = essere Il Maffucci; `kind: 'npc'` = livello di un NPC (`npc`, `n`);
+ * `kind: 'dudus'` = Dudu nella serra (`n`);
  * `kind: 'juveStake'` = quote della Juve (`n` %), `kind: 'juveStadium'` = livello dello stadio;
  * `kind: 'buy'` = l'acquisto vero (soldi + 👔 dal pulsante).
  */
@@ -266,6 +272,62 @@ export const EMPIRE_ACQUISITIONS = [
         story: 'L’iscrizione alla Champions la firma il Berò in persona, con la sciarpa della Curva al collo. La musica parte, lo stadio canta.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Porta la Juve in Champions dalla Plancia (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 15,
+    id: 'versilia',
+    icon: '🌅',
+    name: 'Il Sogno di Vita del Berò',
+    title: 'Il Berò dei Sogni',
+    owned: 'Il Sogno di Vita del Berò',
+    finale: true,
+    perk: 'il titolo 🌅 Il Berò dei Sogni e +5% di bonus passivo per sempre, fuori dal tetto',
+    story: 'Il Maffucci, l’IP, le Friggitorie, la Juve in Champions. Manca l’ultimo pezzo, quello che il Berò sogna da quando ha preso il primo turno in serra: una serra dove lavorano solo i Dudu, e la Versilia intera che lo sa.',
+    price: 5000000,
+    influence: 10,
+    chapters: [
+      {
+        num: 1,
+        icon: '🌿',
+        name: 'La serra dei soli Dudu',
+        story: 'Niente più Capi, niente più cartellini: venti Dudu, venti caratteri, e il Berò sulla poltrona a guardarli annaffiare.',
+        rewardEuro: 25000,
+        reqs: [
+          { key: 'emp_dudus', kind: 'dudus', n: 20, label: 'Porta la serra a {n} Dudu (📱 🌿 Serra › Assumi)' },
+          { key: 'emp_season', stat: 'season', n: 1, label: 'Chiudi {n} Stagione da Il Maffucci' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '🏖️',
+        name: 'Il lungomare',
+        story: 'Prima di comprarla, la Versilia va girata: una gita, una vacanza, un tramonto dal pontile. E la Plancia deve essere pronta.',
+        rewardEuro: 35000,
+        reqs: [
+          { key: 'emp_trip', stat: 'trip', n: 3, label: 'Fai {n} gite o vacanze (📱 Vacanze)' },
+          { key: 'emp_invest', stat: 'invest', n: 3, label: 'Investi {n} 👔 Influenza nella Plancia' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '👑',
+        name: 'L’ultimo Consiglio',
+        story: 'Il Consiglio si riunisce un’ultima volta per votare il sogno del Berò. Servono i conti della serra in ordine e le risposte giuste.',
+        rewardEuro: 50000,
+        reqs: [
+          { key: 'emp_weekOk', stat: 'weekOk', n: 2, label: 'Chiudi {n} settimane della Serra in quota' },
+          { key: 'emp_council', stat: 'council', n: 3, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '🌅',
+        name: 'Il Sogno di Vita del Berò',
+        story: 'Sul pontile di Forte dei Marmi, al tramonto, il Berò firma l’ultimo foglio. La Versilia è sua, la serra va da sola, e per la prima volta nessuno lo chiama al lavoro.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Compra la Versilia dalla Plancia (app 🏛️ Impero)' }],
       },
     ],
   },

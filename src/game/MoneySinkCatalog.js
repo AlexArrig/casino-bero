@@ -345,6 +345,8 @@ export function getVipTitleById(id) {
     const g = RANKED_GAMES.find((x) => x.key === id.slice(3));
     return g ? { id, label: `🎖️ Gran Maestro ${g.icon} ${g.name}`, price: 0 } : null;
   }
+  // v5.122.0: titolo del finale dell'Impero del Maffucci
+  if (id === 'empire_dream') return { id, label: '🌅 Il Berò dei Sogni', price: 0 };
   return VIP_TITLES.find((t) => t.id === id) || CALENDAR_TITLES.find((t) => t.id === id) || null;
 }
 
