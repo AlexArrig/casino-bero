@@ -1,9 +1,22 @@
-export const APP_VERSION = '5.125.0';
+export const APP_VERSION = '5.126.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.125.0',
+    version: '5.126.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '✊ La Ribellione dei Dudu: grado XIX, La serra unita',
+    changes: [
+      '✊ Grado 🔱 XIX: comincia L’Epoca Tutti Insieme. Negli scioperi metà dei Dudu resta in serra con il Berò, ma i volantini di Serre Globali pesano di più.',
+      '🏢 Davanti al parcheggio del Maffucci apre l’ufficio vendite di Serre Globali S.p.A.',
+      '🪧 Nuovo: il picchetto del Berò. Una volta al giorno prendi un cartello e mettiti in fila con i Dudu davanti all’ufficio. Se oggi non puoi andare al Maffucci, manda un vocale ai Dudu dall’app 🌿 Serra.',
+      '✍️ La Prova della Ribellione della serra unita: dalla stessa parte, il secondo picchetto, la serra unita e lo striscione (+4 🪙). Firmato lo striscione, Serre Globali chiude l’ufficio.',
+      '🚩 Nella Casa dei Dudu arriva lo striscione della serra unita.',
+      '🛠️ Tolto il lampione piantato in mezzo alla Casa dei Dudu, e nel Da Fare le Prove della Ribellione dicono «Firma».',
+    ],
+  },
+  {
+    version: '5.125.0',
     date: '1 Gennaio 2027',
     title: '🏢 La Ribellione dei Dudu: grado XVIII, Arriva il gigante',
     changes: [

@@ -24,6 +24,8 @@ export const PICKET_SPOTS = (() => {
   return out;
 })();
 export const PICKET_LEADER = { x: 0, z: 13.4 };
+/** Ufficio vendite di Serre Globali (XIX), coordinate locali del Maffucci. */
+export const GIANT_OFFICE = { minX: 40, maxX: 48, minZ: 24, maxZ: 30 };
 
 const BW = 512;
 const BH = 256;
@@ -41,6 +43,16 @@ function box(parent, w, h, d, x, y, z, m) {
 
 /** Cartello del picchetto (una geometria e un materiale per tutti). */
 let picketSign = null;
+function flatTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function buildPicketSign() {
   if (!picketSign) {
     const c = document.createElement('canvas');
@@ -313,6 +325,63 @@ export function buildDuduHouse(zone, root, originX = 500) {
   group.add(frame2);
   pieces.gigante = frame2;
 
+  // 🚩 Lo striscione della serra unita (XIX): muro Sud, dentro, guarda +Z. Tela disegnata una volta sola.
+  const unitedTex = flatTex(512, 128, (g) => {
+    g.fillStyle = '#b91c1c';
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = '#fef3c7';
+    g.font = 'bold 46px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('LA SERRA UNITA ✊', 256, 62);
+    g.font = 'bold 22px sans-serif';
+    g.fillText('20 DUDU + 1 BERÒ', 256, 102);
+  });
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshStandardMaterial({ map: unitedTex, emissive: 0xffffff, emissiveMap: unitedTex, emissiveIntensity: 0.45, side: THREE.DoubleSide }));
+  banner.position.set(-25.8, 2.2, D.minZ + 0.14);
+  group.add(banner);
+  pieces.unita = banner;
+
+  // 🏢 Ufficio vendite di Serre Globali (XIX): davanti al parcheggio, verso gli uffici. Porta verso −X.
+  const G = GIANT_OFFICE;
+  const office = new THREE.Group();
+  const officeWallM = mat(0x9ca3af, { roughness: 0.6, metalness: 0.2 });
+  box(office, G.maxX - G.minX, 3.2, G.maxZ - G.minZ, (G.minX + G.maxX) / 2, 0, (G.minZ + G.maxZ) / 2, officeWallM);
+  box(office, G.maxX - G.minX + 0.3, 0.2, G.maxZ - G.minZ + 0.3, (G.minX + G.maxX) / 2, 3.2, (G.minZ + G.maxZ) / 2, mat(0x374151));
+  box(office, 0.06, 2.2, 3.6, G.minX - 0.04, 0.2, (G.minZ + G.maxZ) / 2, mat(0x1e293b, { metalness: 0.6, roughness: 0.15, emissive: 0x0ea5e9, emissiveIntensity: 0.15 }));
+  const officeTex = flatTex(512, 96, (g) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, 512, 96);
+    g.fillStyle = '#e2e8f0';
+    g.font = 'bold 40px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('SERRE GLOBALI S.p.A.', 256, 48);
+    g.font = '20px sans-serif';
+    g.fillText('Ufficio vendite · Pensate in grande', 256, 80);
+  });
+  const officeSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.8), new THREE.MeshStandardMaterial({ map: officeTex, emissive: 0xffffff, emissiveMap: officeTex, emissiveIntensity: 0.55 }));
+  officeSign.position.set(G.minX - 0.08, 2.75, (G.minZ + G.maxZ) / 2);
+  officeSign.rotation.y = -Math.PI / 2;
+  office.add(officeSign);
+  // cartelli piantati davanti (i Dudu del picchetto)
+  for (let i = 0; i < 6; i += 1) {
+    const s = buildPicketSign();
+    s.position.set(G.minX - 2.2 - (i % 2) * 0.9, 0, G.minZ + 0.4 + i * 0.85);
+    s.rotation.y = -Math.PI / 2;
+    office.add(s);
+  }
+  root.add(office);
+  const officeHit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 3.6), new THREE.MeshBasicMaterial({ visible: false }));
+  officeHit.position.set(G.minX - 0.7, 1.1, (G.minZ + G.maxZ) / 2);
+  office.add(officeHit);
+  zone._interact([officeHit, officeSign], {
+    stationType: 'giant_office',
+    name: 'Serre Globali',
+    getPrompt: (gs, isTouch = false) => (isTouch ? '🪧 Picchetto con i Dudu' : '[E] o [Click] 🪧 Mettiti in fila con i Dudu davanti a Serre Globali'),
+    interact: () => zone.callbacks.onGiantOffice?.(),
+  });
+  zone._col(G.minX, G.maxX, G.minZ, G.maxZ, { isActive: () => office.visible });
+  office.visible = false;
+
   // Dudu Uno al megafono (solo durante lo sciopero)
   const leader = buildDudu(1, { look: 0 });
   leader.position.set(PICKET_LEADER.x, 0, PICKET_LEADER.z);
@@ -346,6 +415,7 @@ export function buildDuduHouse(zone, root, originX = 500) {
       open = Boolean(s);
       group.visible = open;
       leader.visible = Boolean(s?.strike);
+      office.visible = Boolean(s?.united);
       drawBoard(s);
       const doneTrials = gs?.empire?.acq || {};
       for (const [id, p] of Object.entries(pieces)) p.visible = Boolean(doneTrials[id]?.done);

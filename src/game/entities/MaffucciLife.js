@@ -332,7 +332,7 @@ export function buildMaffucciLife(zone, { buildPerson, friggitoraTemplate = null
   col(-24.6, -23.4, -6.0, -2.4);
   // Lampioni (testa luminosa, nessuna luce vera)
   const poleM = mat(0x374151, { metalness: 0.5 });
-  for (const [x, z] of [[-10, 21], [14.5, 21], [24, 9], [13.5, 10.2], [-26, 12]]) {
+  for (const [x, z] of [[-10, 21], [14.5, 21], [24, 9], [13.5, 10.2], [-20.6, 10.4]]) {
     block(root, 0.12, 4.2, 0.12, x, 0, z, poleM);
     block(root, 0.9, 0.08, 0.1, x + 0.4, 4.2, z, poleM);
     block(root, 0.5, 0.12, 0.3, x + 0.8, 4.08, z, glow(0xfff7d6, 0.9));

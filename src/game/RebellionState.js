@@ -4,7 +4,7 @@
 // (salvato, tenuto tra Prestigio e Ascensione). I limiti di un giorno stanno in todayFlags (rebPizza, rebPause),
 // quelli di una settimana usano capo.weekIndex, che continua anche dopo un Prestigio.
 import { formatNum } from './utils/MoneyFormat.js';
-import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, GIANT, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
+import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, GIANT, UNITED_PICKET, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -68,7 +68,7 @@ export const rebellionMethods = {
   /** Produzione dei Dudu di oggi (in _capoDayDelta): 0 in sciopero, metà con la pausa. */
   _rebDayProdMult() {
     if (!this.isRebellionOpen()) return 1;
-    if (this._reb().strike) return 0;
+    if (this._reb().strike) return this._epochRule?.('tutti')?.strikeProdMult || 0; // ✊ Tutti Insieme (v5.126.0)
     return this.todayFlags?.rebPause ? DUDU_MORALE.actions.pause.prodMult : 1;
   },
 
@@ -212,7 +212,7 @@ export const rebellionMethods = {
     if (!r.leaflet && r.leafletDay !== day && (this.questNeeds?.('reb_leaflet') || Math.random() < GIANT.leafletChance)) {
       r.leaflet = { i: Math.floor(Math.random() * GIANT.leaflets.length), day };
       r.leafletDay = day;
-      r.morale = clamp(r.morale - GIANT.leafletLoss);
+      r.morale = clamp(r.morale - Math.round(GIANT.leafletLoss * (this._epochRule?.('tutti')?.leafletLossMult || 1)));
       this.notify(`📄 Un volantino di ${GIANT.name} gira tra i Dudu: il Morale scende. Rispondi dall’app 🌿 Serra.`, 'info');
     }
     if (!r.offer && this.questNeeds?.('reb_refuse')) {
@@ -330,6 +330,7 @@ export const rebellionMethods = {
       strike: strike ? { ...r.strike, picket: opt(false), phone: opt(true) } : null,
       demand: this._demandStatus(),
       giant: this._giantStatus(),
+      united: this._unitedStatus(),
       leader: duduName(1),
     };
   },
@@ -414,6 +415,50 @@ export const rebellionMethods = {
   },
 
   /** Entrare nella Casa dei Dudu (3D). */
+/** ✊ Picchetto del Berò davanti a Serre Globali (dal XIX, v5.126.0). */
+  isUnitedPicketOpen() {
+    return this.isGiantHere() && (this.ascensionLevel || 0) >= UNITED_PICKET.minAscension && !this.empire?.acq?.unita?.done; // con lo striscione Serre Globali se ne va
+  },
+
+  _unitedStatus() {
+    if (!this.isUnitedPicketOpen()) return null;
+    const done = Boolean(this.todayFlags?.rebUnited);
+    const here = Boolean(this.atMaffucci);
+    // da casa solo se oggi non si può proprio viaggiare (incidente, malattia, niente mezzi)
+    const remote = !here && Boolean(this.isHouseboundByCrash?.() || this.isOnMedicalLeave?.() || !this.getMaffucciVehicles?.().length);
+    const strike = Boolean(this._reb().strike);
+    let why = '';
+    if (done) why = 'oggi il picchetto l’hai già fatto';
+    else if (strike) why = 'prima chiudi lo sciopero dei Dudu';
+    else if (!here && !remote) why = 'vai al Maffucci: l’ufficio di Serre Globali è davanti al parcheggio';
+    return { done, here, remote, can: !why, why, total: this.empire?.acq?.unita?.stats?.unitedPicket || 0 };
+  },
+
+  /** In persona al Maffucci, o da casa con un messaggio se oggi non ci si può andare. */
+  joinUnitedPicket({ remote = false } = {}) {
+    const u = this._unitedStatus();
+    if (!u) return { ok: false, message: 'Serre Globali non è ancora alle porte.' };
+    if (!u.can || (remote && !u.remote) || (!remote && !u.here)) return { ok: false, message: `Per ora ${u.why || 'non si può'}.` };
+    const r = this._reb();
+    this.todayFlags.rebUnited = true;
+    const gain = remote ? UNITED_PICKET.remoteGain : UNITED_PICKET.gain;
+    r.morale = clamp(r.morale + gain);
+    this.trackEmpire?.('unitedPicket');
+    this.advanceClock?.(remote ? UNITED_PICKET.remoteMinutes : UNITED_PICKET.minutes);
+    const chant = UNITED_PICKET.chants[(this.dayNumber || 0) % UNITED_PICKET.chants.length];
+    this._emit('sound', 'win');
+    this._emit('confetti');
+    this.notify(
+      remote
+        ? `📱 Il Berò manda un vocale al gruppo dei Dudu: “${chant}” Dudu Uno lo fa sentire col megafono davanti a Serre Globali.`
+        : `🪧 Il Berò prende un cartello e si mette in fila con i Dudu: “${chant}” Dall’ufficio di Serre Globali nessuno esce.`,
+      'win'
+    );
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
   enterDuduHouse() {
     if (!this.isRebellionOpen()) return;
     const r = this._reb();

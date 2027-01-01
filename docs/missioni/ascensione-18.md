@@ -31,7 +31,6 @@ Si chiude firmando il patto della serra: +4 🪙 e il volantino strappato nella 
 
 Nessun requisito 🔴.
 
-## Dal grado XIX (fino alle Fasi 4–5)
+## Dal grado XIX
 
-- Morale, scioperi, richieste e volantini restano, senza Prova nuova: torna la Prova della Serra.
-- Epoche a giro come prima (indice `(grado − 16) % 5`).
+Vedi `ascensione-19.md`: il Berò fa il picchetto con i Dudu.

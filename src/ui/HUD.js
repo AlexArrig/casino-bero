@@ -1,3 +1,4 @@
+import { empireArcText } from '../game/EmpireCatalog.js';
 import { GameMode } from '../game/GameState.js';
 import { MEAL_SLOTS } from '../game/data/menuCatalog.js';
 import { version as APP_VERSION } from '../../package.json'; // v5.91.0: non tira dentro tutto il Changelog
@@ -941,6 +942,7 @@ export class HUD {
       const reb = gameState.getRebellionStatus?.();
       if (reb?.strike) items.unshift({ action: 'capo', label: `✊ Sciopero dei Dudu: ${gameState.atMaffucci ? `parla con ${reb.leader} al picchetto` : `vai al picchetto o chiama ${reb.leader}`}`, tone: 'win', key: 'X' });
       if (reb?.giant?.offer) items.unshift({ action: 'capo', label: `💼 Offerta di ${reb.giant.name}: rispondi ai Dudu`, tone: 'win', key: 'X' });
+      if (reb?.united?.can && gameState.questNeeds?.('reb_unitedPicket')) items.push({ action: 'capo', label: `🪧 Picchetto con i Dudu davanti a Serre Globali${reb.united.remote ? ' (da casa)' : ''}`, tone: 'gold', key: 'X' });
       if (reb?.giant?.leaflet) items.push({ action: 'capo', label: '📄 Volantino di Serre Globali tra i Dudu', tone: 'gold', key: 'X' });
       if (!reb?.strike && reb?.demand) items.push({ action: 'capo', label: `📝 Richiesta dei Dudu: ${reb.demand.name}`, tone: 'gold', key: 'X' });
       if (!reb?.strike && reb && reb.morale < 30) items.push({ action: 'capo', label: `${reb.mood.icon} I Dudu: ${reb.mood.label.toLowerCase()} · alza il Morale`, tone: 'gold', key: 'X' });
@@ -948,8 +950,9 @@ export class HUD {
       const emp = gameState.getEmpireStatus?.()?.current;
       if (emp && !emp.done) {
         const req = emp.reqs.find((r) => !r.done);
-        if (emp.canBuy) items.unshift({ action: 'empire', label: `🏛️ Impero · Compra ${emp.acq.name}!`, tone: 'win', key: '' });
-        else if (req) items.push({ action: 'empire', label: `🏛️ Impero · ${req.label} (${req.progress})`, tone: 'gold', key: '' });
+        const arc = empireArcText(emp.acq); // ✊ Ribellione: «Firma» (v5.126.0)
+        if (emp.canBuy) items.unshift({ action: 'empire', label: `${arc.tag} · ${arc.verb} ${emp.acq.name}!`, tone: 'win', key: '' });
+        else if (req) items.push({ action: 'empire', label: `${arc.tag} · ${req.label} (${req.progress})`, tone: 'gold', key: '' });
       }
       const maff = gameState.getMaffucciStatus?.();
       if (maff && !maff.done) {

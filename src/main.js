@@ -905,6 +905,10 @@ async function bootstrap() {
     // ✊ Ribellione dei Dudu (v5.123.0): Casa dei Dudu e picchetto davanti alla serra
     onDuduHouse: () => gameState.enterDuduHouse(),
     onPicket: () => openMaffucci({ type: 'picket' }),
+    onGiantOffice: () => {
+      const r = gameState.joinUnitedPicket();
+      if (r && !r.ok && r.message) gameState.notify(r.message, 'info');
+    },
     onFriggitoraStatue: () => {
       const r = gameState.visitFriggitoraStatue();
       if (r?.message) gameState.notify(r.message, 'win');

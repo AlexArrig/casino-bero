@@ -42,6 +42,8 @@ export function rebellionBoxHtml(gs) {
     ${strike}
     ${r.giant?.offer ? `<div class="morning-subcard capo-recall">💼 <strong>L’offerta di ${esc(r.giant.name)}:</strong> ${formatNum(r.giant.offer.amount)} € per il Maffucci, i Dudu compresi.<br><small>Dudu Uno guarda il Berò. Nessuno dice niente.</small>
         <button type="button" class="stake-btn active" data-action="reb-refuse" style="width:100%;margin-top:6px">✋ Il Maffucci non è in vendita</button></div>` : ''}
+    ${r.united ? `<div class="morning-subcard reb-united">🪧 <strong>Picchetto davanti a ${esc(r.giant?.name || 'Serre Globali')}</strong><br><small>${r.united.done ? 'Fatto oggi: domani i Dudu ti aspettano di nuovo.' : r.united.here ? 'Sei al Maffucci: l’ufficio vendite è davanti al parcheggio, verso gli uffici.' : r.united.remote ? 'Oggi non puoi andare al Maffucci: manda un vocale di sostegno ai Dudu.' : 'Uno al giorno, al Maffucci: vai al parcheggio e poi all’ufficio vendite di Serre Globali.'}</small>
+        ${r.united.can ? `<button type="button" class="stake-btn active" data-action="reb-united" data-id="${r.united.here ? 'here' : 'remote'}" style="width:100%;margin-top:6px">${r.united.here ? '🪧 Mettiti in fila con i Dudu' : '📱 Manda un vocale ai Dudu'}</button>` : r.united.done ? '' : `<small>Per ora ${esc(r.united.why)}.</small>`}</div>` : ''}
     ${r.giant?.leaflet ? `<div class="morning-subcard reb-leaflet">📄 <strong>Volantino di ${esc(r.giant.name)}:</strong> “${esc(r.giant.leaflet.text)}”
         <button type="button" class="stake-btn active" data-action="reb-leaflet" style="width:100%;margin-top:6px">🗣️ Spiega ai Dudu cosa c’è dietro</button></div>` : ''}
     ${

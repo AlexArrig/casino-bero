@@ -64,6 +64,7 @@ const HINTS = {
   reb_leaflet: { hint: '📱 🌿 Serra › 📄 Volantino › Spiega ai Dudu (ne arriva uno al giorno)', targets: ['app:serra'] },
   reb_steadyWeek: { hint: '📱 🌿 Serra: tieni il Morale a 60 o più fino al bilancio della Domenica', targets: ['app:serra'] },
   reb_refuse: { hint: '📱 🌿 Serra › 💼 Offerta di Serre Globali › Il Maffucci non è in vendita', targets: ['app:serra'] },
+  reb_unitedPicket: { hint: '🚗 Garage › Vai al Maffucci › dal parcheggio vai verso gli uffici: l’ufficio vendite grigio di Serre Globali, mettiti in fila con i Dudu (uno al giorno; da infortunato, dall’app 🌿 Serra)', targets: ['app:serra'] },
   reb_picket: { hint: '🚗 Garage › Vai al Maffucci › davanti all’ingresso della serra parla con Dudu Uno al megafono (lo sciopero arriva presto)', targets: ['app:serra'] },
   emp_trip: { hint: '📱 Vacanze: una gita in giornata o una vacanza', targets: ['app:vacations'] },
   emp_buy: { hint: '📱 🏛️ Impero: compra (o firma) con soldi e 👔', targets: ['app:empire', 'act:empire-buy'] },

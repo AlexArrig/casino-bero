@@ -283,7 +283,7 @@ export const MAFFUCCI_FAMILY_SUSPICION = 5;
 /** Incidente col Liberty (v5.106.0): una settimana sola se una missione chiede di uscire di casa. */
 export const SCOOTER_CRASH_DAYS = 30;
 export const SCOOTER_CRASH_QUEST_DAYS = 7;
-export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket'];
+export const SCOOTER_CRASH_QUEST_KEYS = ['plays_scratch', 'story_wash', 'asc_wash', 'plays_vipWheel', 'plays_vipHighRoller', 'emp_attic', 'emp_plancia', 'emp_ipScratch', 'reb_house', 'reb_picket', 'reb_unitedPicket'];
 /**
  * v5.108.2: in malattia, infortunio o incidente il mattino offre solo "Resta a casa": niente Mossa del Giaguaro,
  * ferie né scelte del Capo. Con una missione che le chiede, il riposo dura al massimo LEAVE_QUEST_DAYS

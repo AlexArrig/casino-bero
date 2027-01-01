@@ -109,6 +109,14 @@ export const EPOCH_RULES = {
     raiseCutMult: 0.7,
     pizzaPriceMult: 2,
   },
+  tutti: {
+    id: 'tutti',
+    icon: '✊',
+    name: 'Tutti Insieme',
+    text: 'In sciopero metà dei Dudu resta in serra con il Berò: la produzione non va a zero, ma a metà. I volantini però fanno più male (Morale −9 invece di −6).',
+    strikeProdMult: 0.5,
+    leafletLossMult: 1.5,
+  },
   concorrenza: {
     id: 'concorrenza',
     icon: '🏢',
@@ -256,6 +264,16 @@ export const EPOCHS = [
     rules: ['concorrenza'],
     color: 0x64748b,
     rewards: ['📄 I volantini di Serre Globali', '🏷️ Titolo Scudo della Serra', '🖼️ Il volantino strappato nella Casa dei Dudu'],
+  },
+  {
+    level: 19,
+    id: 'tutti',
+    icon: '✊',
+    name: 'L’Epoca Tutti Insieme',
+    title: 'Berò dei Dudu',
+    rules: ['tutti'],
+    color: 0xdc2626,
+    rewards: ['🪧 Il picchetto del Berò davanti a Serre Globali', '🏷️ Titolo Berò dei Dudu', '🚩 Lo striscione della serra unita nella Casa dei Dudu'],
   },
 ];
 

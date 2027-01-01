@@ -74,7 +74,7 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 | XVI | 1 entra nella Casa dei Dudu · Morale 60 · 2 risolvi uno sciopero al picchetto · 1 Pizza · 3 1 settimana in quota · 2 domande del Consiglio · 4 firma l'accordo | 📣 L'Epoca del Sindacato: +1 👔 a sciopero risolto in persona, Morale −1 al giorno in più | bacheca sindacale nella Casa |
 | XVII | 1 Aumento Lv.2 · 1 richiesta accolta · 2 settimana chiusa col Morale ≥ 70 · Festa · 3 3 richieste in tutto · 2 settimane in quota · Consiglio · 4 firma il contratto | 🤝 L'Epoca del Contratto: Aumenti −30% sugli utili, Pizza ×2 | il contratto incorniciato |
 | XVIII | 1 rispondi a 2 volantini · 20 Dudu · 2 2 settimane col Morale ≥ 60 · Stagione · 3 rifiuta l'offerta del gigante · Consiglio · 4 firma il patto | 🏢 L'Epoca della Concorrenza: Morale −2 al giorno in più, piante +15% (solo con `levels`) | volantino strappato incorniciato |
-| XIX | 1 picchetto davanti agli uffici del gigante (×2) · 2 Morale 80 · investi 👔 · 3 settimane in quota · Consiglio · 4 firma | ✊ L'Epoca Tutti Insieme: con Morale ≥ 70 gli scioperi non fermano la produzione | striscione della serra unita |
+| XIX | 1 picchetto davanti all'ufficio vendite di Serre Globali · Morale 70 · 2 3 picchetti in tutto · 2 richieste accolte · 3 Morale 80 · 2 settimane in quota · Consiglio · 4 firma lo striscione | ✊ L'Epoca Tutti Insieme: in sciopero la produzione va a metà invece che a zero, ma i volantini pesano di più | striscione della serra unita |
 | XX | 1 Morale 90 · Aumento Lv.5 · 2 ultimo Consiglio · 20 Dudu · 3 firma la Cooperativa | 🌿 L'Epoca della Cooperativa | **finale** |
 
 **Finale (XX):** scena "La Cooperativa dei Dudu" (Dudu Uno presidente, il Berò socio alla pari, la Friggitora con la torta), titolo per sempre 🌿 **Socio della Cooperativa**, +10% di piante per sempre (con `levels`), niente più scioperi. Ultima riga: Serre Globali S.p.A. tornerà.
@@ -87,7 +87,7 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 - `src/game/entities/DuduHouse.js`, costruito da `buildMaffucciLife` come l'Attico (`zone._duduHouse`, `sync(gs)` da `syncCapo`, `update` dal suo `update`), visibile dal XVI da Il Maffucci.
 - Dentro: panche dell'assemblea, bacheca del Morale su canvas (ridisegnata solo quando cambia, `screenReady`, niente `shadowBlur`), un pezzo per grado sui muri. Solo emissivi, niente luci nuove, collider con `isActive`.
 - Entrare conta `house` (requisito `reb_house`).
-- Picchetto: cartelli (una mesh riusata) in mano ai Dudu davanti alla serra durante lo sciopero; al XIX anche davanti agli uffici del gigante (un cartello sul cancello del parcheggio).
+- Picchetto: cartelli (una mesh riusata) in mano ai Dudu davanti alla serra durante lo sciopero; al XIX anche davanti all'ufficio vendite di Serre Globali (`GIANT_OFFICE`, x 40–48, z 24–30, davanti al parcheggio), che chiude quando si firma lo striscione.
 
 ## 8. Fasi
 
@@ -97,7 +97,7 @@ Le Prove stanno in `RebellionCatalog.js` nella forma di `EMPIRE_ACQUISITIONS` e 
 | 1 | Morale, azioni, sciopero, picchetto, telefonata a Dudu Uno, Casa dei Dudu base, Prova ed Epoca del XVI | ✔️ v5.123.0 |
 | 2 | XVII · il contratto (richieste, Aumento a livelli) | ✔️ v5.124.0 |
 | 3 | XVIII · il gigante (volantini, offerta da rifiutare) | ✔️ v5.125.0 |
-| 4 | XIX · la serra unita (picchetto davanti agli uffici del gigante) | da fare |
+| 4 | XIX · la serra unita (picchetto davanti agli uffici del gigante) | ✔️ v5.126.0 |
 | 5 | XX · finale della Cooperativa e giro dal XXI | da fare |
 
 Ogni fase è una versione a sé con il suo `docs/missioni/ascensione-NN.md` (✅/🟡/🔴 e la forzatura di ogni requisito a fortuna). I minigiochi non si toccano: `node tools/balance-sim.mjs` deve uscire con 0.

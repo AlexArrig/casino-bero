@@ -101,6 +101,23 @@ export const GIANT = {
   offer: { base: 90000000, refuseGain: 15, refuseInfluence: 2 },
 };
 
+/** ✊ Picchetto del Berò davanti all'ufficio di Serre Globali (v5.126.0, dal XIX). Uno al giorno. */
+export const UNITED_PICKET = {
+  minAscension: 19,
+  /** In persona, al Maffucci: minuti e Morale. */
+  minutes: 60,
+  gain: 5,
+  /** Da casa, solo se oggi non si può andare al Maffucci (infortunio, niente mezzi): un messaggio di sostegno. */
+  remoteMinutes: 20,
+  remoteGain: 3,
+  chants: [
+    'La serra non si vende!',
+    'Dudu e Berò, stessa serra!',
+    'Serre Globali, tornate a casa!',
+    'Venti Dudu, un Berò: nessuno passa!',
+  ],
+};
+
 /** Prove della Ribellione: una per grado, stesso motore della Prova dell'Impero. */
 export const REBELLION_TRIALS = [
   {
@@ -272,6 +289,64 @@ export const REBELLION_TRIALS = [
         story: 'Nella Casa dei Dudu il Berò strappa l’assegno davanti a tutti. Dudu Uno attacca al muro il primo volantino, strappato anche lui. Sotto, venti firme e una in più: quella del Berò.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il patto della serra (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 19,
+    arc: 'rebellion',
+    id: 'unita',
+    icon: '✊',
+    name: 'La serra unita',
+    title: 'Berò dei Dudu',
+    owned: 'La serra è unita',
+    buyVerb: 'Firma',
+    perk: 'lo striscione della serra unita nella Casa dei Dudu',
+    story: 'Serre Globali non molla: ha aperto un ufficio vendite proprio davanti al Maffucci e chiama i Dudu uno per uno. Stavolta non sono i Dudu a scioperare da soli: il Berò prende un cartello e si mette in fila con loro.',
+    price: 8000000,
+    influence: 12,
+    chapters: [
+      {
+        num: 1,
+        icon: '🪧',
+        name: 'Dalla stessa parte',
+        story: 'Davanti all’ufficio di Serre Globali ci sono venti Dudu con i cartelli. Manca uno. Il Berò.',
+        rewardEuro: 35000,
+        reqs: [
+          { key: 'reb_unitedPicket', stat: 'unitedPicket', n: 1, label: 'Fai {n} picchetto con i Dudu davanti a Serre Globali' },
+          { key: 'reb_morale', kind: 'morale', n: 70, label: 'Porta il Morale dei Dudu a {n}' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '📣',
+        name: 'Il secondo picchetto',
+        story: 'Il direttore di Serre Globali guarda dalla finestra. I cartelli sono sempre lì, il Berò pure.',
+        rewardEuro: 45000,
+        reqs: [
+          { key: 'reb_unitedPicket', stat: 'unitedPicket', n: 3, label: 'Fai {n} picchetti in tutto davanti a Serre Globali' },
+          { key: 'reb_demand', stat: 'demand', n: 2, label: 'Accogli {n} richieste dei Dudu (📱 🌿 Serra)' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🤝',
+        name: 'La serra unita',
+        story: 'I Dudu non rispondono più alle telefonate di Serre Globali. Rispondono al Berò.',
+        rewardEuro: 55000,
+        reqs: [
+          { key: 'reb_morale', kind: 'morale', n: 80, label: 'Porta il Morale dei Dudu a {n}' },
+          { key: 'emp_weekOk', stat: 'weekOk', n: 2, label: 'Chiudi {n} settimane della Serra in quota' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Lo striscione',
+        story: 'Serre Globali chiude l’ufficio vendite e se ne va. Sul muro della Casa dei Dudu i Dudu appendono lo striscione, con la firma del Berò in mezzo alle loro.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma lo striscione della serra unita (app 🏛️ Impero)' }],
       },
     ],
   },
