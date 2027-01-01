@@ -40,6 +40,15 @@ export function rebellionBoxHtml(gs) {
       <small>${r.happy ? `😊 Contenti: +${r.happyPct}% di piante. ` : ''}${r.fatigue > 0 ? 'Ogni giorno si stancano un po’.' : 'Con l’Aumento non si stancano più.'}${r.raise ? ` 💶 Aumento Lv.${r.raise}: utili della settimana un po’ più bassi.` : ''}</small>
     </div>
     ${strike}
+    ${
+      r.demand
+        ? `<div class="morning-subcard reb-demand">📝 <strong>Richiesta di ${esc(r.leader)}:</strong> ${r.demand.icon} ${esc(r.demand.name)}<br><small>${esc(r.demand.text)}</small>
+            <div class="sort-row" style="grid-template-columns:1fr 1fr;margin-top:6px">
+              <button type="button" class="stake-btn active" data-action="reb-demand" data-id="yes" ${r.demand.can ? '' : 'disabled'}>✅ Accogli · ${esc(r.demand.costLabel)}</button>
+              <button type="button" class="stake-btn" data-action="reb-demand" data-id="no">❌ Rifiuta</button>
+            </div>${r.demand.can ? '' : `<small>Per ora ${esc(r.demand.why)}.</small>`}</div>`
+        : '<small class="capo-legend">📝 Nessuna richiesta dei Dudu: la prossima arriva domani.</small>'
+    }
     <div class="reb-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${acts}</div>`;
 }
 

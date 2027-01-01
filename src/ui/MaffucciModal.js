@@ -450,7 +450,7 @@ export class MaffucciModal {
       '🌿 Serra del Maffucci',
       `${chapterBox}
        ${rebellionBoxHtml(gs)}
-       ${st.influence || st.rank?.rank >= 3 ? `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(st.influence || 0)}</strong> · ogni Stagione chiusa da Il Maffucci ne dà ancora. Si spenderà nell’Impero del Maffucci, in arrivo.</div>` : ''}
+       ${st.influence || st.rank?.rank >= 3 ? `<div class="morning-subcard">👔 Influenza: <strong>${formatNum(st.influence || 0)}</strong> · ogni Stagione chiusa da Il Maffucci ne dà ancora. Si spende nell’app 🏛️ Impero.</div>` : ''}
        ${planBox}
        ${st.recallRisk ? `<div class="morning-subcard capo-recall">${capoRecallText(st.recallRisk)}</div>` : ''}
        ${st.canTravel ? `<button type="button" class="${st.windowNow || st.recallRisk?.fixable ? 'btn-primary' : 'btn-secondary'}" data-action="capo-travel">🚙 Vai al Maffucci</button>` : ''}
@@ -647,10 +647,10 @@ export class MaffucciModal {
       if (r.ok) this.close();
       return;
     }
-    if (action === 'reb-action' || action === 'reb-strike' || action === 'dev-dudu-strike') {
+    if (action === 'reb-action' || action === 'reb-strike' || action === 'reb-demand' || action === 'dev-dudu-strike') {
       // ✊ Ribellione dei Dudu (v5.123.0)
       const gs = this.gameState;
-      const r = action === 'reb-action' ? gs.doDuduMoraleAction(data.id) : action === 'reb-strike' ? gs.resolveDuduStrike(data.id, { byPhone: data.phone === '1' }) : gs.devDuduStrike();
+      const r = action === 'reb-action' ? gs.doDuduMoraleAction(data.id) : action === 'reb-strike' ? gs.resolveDuduStrike(data.id, { byPhone: data.phone === '1' }) : action === 'reb-demand' ? gs.answerDuduDemand(data.id === 'yes') : gs.devDuduStrike();
       if (r?.message && !r.ok) gs.notify(r.message, 'error');
       this.callbacks.onCapoChanged?.();
       if (action === 'reb-strike' && r?.ok && this.view.type === 'picket') this.close();

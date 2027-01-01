@@ -1,9 +1,21 @@
-export const APP_VERSION = '5.123.0';
+export const APP_VERSION = '5.124.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '5.123.0',
+    version: '5.124.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🤝 La Ribellione dei Dudu: grado XVII, Il contratto',
+    changes: [
+      '🤝 Grado 🔱 XVII: comincia L’Epoca del Contratto. Gli Aumenti dei Dudu pesano meno sugli utili, ma la Pizza per tutti costa il doppio.',
+      '📝 Nuove: le richieste dei Dudu, nell’app 🌿 Serra. Dudu Uno ne porta una alla volta (al massimo una nuova al giorno): caffè, tende sul tetto, armadietti, una pausa vera. Accolta, il Morale sale; rifiutata, i Dudu ci restano male.',
+      '✍️ La Prova della Ribellione del contratto: il quaderno delle richieste, la settimana serena, il tavolo delle trattative e la firma (+4 🪙).',
+      '🖼️ Nella Casa dei Dudu arriva il contratto incorniciato, con le venti firme.',
+      '🛠️ Nell’app Serra il pulsante per accogliere una richiesta è come gli altri, e la riga dell’👔 Influenza dice dove si spende.',
+    ],
+  },
+  {
+    version: '5.123.0',
     date: '1 Gennaio 2027',
     title: '✊ La Ribellione dei Dudu: grado XVI, Il primo sciopero',
     changes: [

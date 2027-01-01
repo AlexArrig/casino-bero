@@ -230,6 +230,42 @@ export function buildDuduHouse(zone, root, originX = 500) {
   pin.position.set(D.maxX - 0.1, 0, 12.4);
   group.add(pin);
   pieces.sciopero = pin;
+  // 🖼️ Il contratto incorniciato (XVII): muro Nord, dentro, guarda −Z. Tela disegnata una volta sola.
+  const kc = document.createElement('canvas');
+  kc.width = 256;
+  kc.height = 320;
+  const kg = kc.getContext('2d');
+  kg.fillStyle = '#fdf6e3';
+  kg.fillRect(0, 0, 256, 320);
+  kg.fillStyle = '#7c2d12';
+  kg.font = 'bold 22px serif';
+  kg.textAlign = 'center';
+  kg.fillText('CONTRATTO', 128, 38);
+  kg.font = 'bold 16px serif';
+  kg.fillText('DEI DUDU DEL MAFFUCCI', 128, 62);
+  kg.fillStyle = '#a8a29e';
+  for (let i = 0; i < 7; i += 1) kg.fillRect(28, 84 + i * 16, 200, 3);
+  kg.strokeStyle = '#1e3a8a';
+  kg.lineWidth = 1.5;
+  for (let i = 0; i < 20; i += 1) {
+    const x = 26 + (i % 5) * 44;
+    const y = 212 + Math.floor(i / 5) * 24;
+    kg.beginPath();
+    kg.moveTo(x, y);
+    kg.bezierCurveTo(x + 10, y - 10, x + 20, y + 8, x + 34, y - 4);
+    kg.stroke();
+  }
+  const kt = new THREE.CanvasTexture(kc);
+  kt.colorSpace = THREE.SRGBColorSpace;
+  const frame = new THREE.Group();
+  box(frame, 1.16, 1.44, 0.06, 0, 1.08, 0, mat(0x78350f, { metalness: 0.2, emissive: 0x2a1205, emissiveIntensity: 0.3 }));
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshStandardMaterial({ map: kt, emissive: 0xffffff, emissiveMap: kt, emissiveIntensity: 0.5 }));
+  paper.position.set(0, 1.8, -0.035);
+  paper.rotation.y = Math.PI;
+  frame.add(paper);
+  frame.position.set(-25.8, 0, D.maxZ - 0.12);
+  group.add(frame);
+  pieces.contratto = frame;
 
   // Dudu Uno al megafono (solo durante lo sciopero)
   const leader = buildDudu(1, { look: 0 });

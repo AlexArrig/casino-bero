@@ -4,7 +4,7 @@
 // (salvato, tenuto tra Prestigio e Ascensione). I limiti di un giorno stanno in todayFlags (rebPizza, rebPause),
 // quelli di una settimana usano capo.weekIndex, che continua anche dopo un Prestigio.
 import { formatNum } from './utils/MoneyFormat.js';
-import { DUDU_MORALE, DUDU_STRIKE, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
+import { DUDU_MORALE, DUDU_STRIKE, DUDU_DEMAND, REBELLION_MIN_ASCENSION, moraleLabel } from './RebellionCatalog.js';
 import { duduName } from './CapoCatalog.js';
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -23,6 +23,10 @@ export function sanitizeRebellion(raw) {
     strikeWeek: Number.isFinite(Number(src.strikeWeek)) ? Math.floor(Number(src.strikeWeek)) : -1,
     strikeDays: int(src.strikeDays),
     houseSeen: Boolean(src.houseSeen),
+    // 📝 Richiesta in attesa (v5.124.0)
+    demand: src.demand && typeof src.demand === 'object' && DUDU_DEMAND.list.some((d) => d.id === src.demand.id) ? { id: src.demand.id, day: int(src.demand.day) } : null,
+    demandDay: int(src.demandDay),
+    lastDemand: typeof src.lastDemand === 'string' ? src.lastDemand.slice(0, 16) : '',
   };
 }
 
@@ -72,12 +76,14 @@ export const rebellionMethods = {
   /** Utili della settimana meno l'Aumento dei Dudu. */
   _rebProfitMult() {
     if (!this.isRebellionOpen()) return 1;
-    return Math.max(0.5, 1 - DUDU_MORALE.actions.raise.profitCut * this._reb().raise);
+    const cut = DUDU_MORALE.actions.raise.profitCut * (this._epochRule?.('contratto')?.raiseCutMult || 1);
+    return Math.max(0.5, 1 - cut * this._reb().raise);
   },
 
   /** Dopo il bilancio della settimana (weekIndex è già quello nuovo). */
   _rebWeekReset() {
     const r = this._reb();
+    if (this.isRebellionOpen() && r.morale >= DUDU_MORALE.happyAt) this.trackEmpire?.('happyWeek'); // 😊 settimana serena (v5.124.0)
     r.strikeWeek = this._weekIdx();
     r.strikeDays = 0;
   },
@@ -112,10 +118,77 @@ export const rebellionMethods = {
     if (!this.isRebellionOpen()) return;
     const r = this._reb();
     if (r.strike) return;
+    this._rollDuduDemand();
     const m = r.morale;
     let chance = m <= 0 ? 1 : m < DUDU_MORALE.strikeBelow ? (1 - m / DUDU_MORALE.strikeBelow) * DUDU_MORALE.strikeChanceMax : 0;
     if (this.questNeeds?.('reb_picket', 'reb_strike')) chance = Math.max(chance, DUDU_STRIKE.questChance);
     if (chance > 0 && Math.random() < chance) this._startDuduStrike();
+  },
+
+/** 📝 Nuova richiesta dei Dudu: una alla volta, al massimo una al giorno, mai la stessa di fila. */
+  _rollDuduDemand() {
+    const r = this._reb();
+    const day = this.dayNumber || 1;
+    if (r.demand || r.demandDay === day) return;
+    const pool = DUDU_DEMAND.list.filter((d) => d.id !== r.lastDemand);
+    const d = pool[Math.floor(Math.random() * pool.length)];
+    r.demand = { id: d.id, day };
+    r.demandDay = day;
+  },
+
+  _demandCost(d) {
+    if (d.base) return { money: this.getScaledPrice(d.base), label: `${formatNum(this.getScaledPrice(d.base))} €` };
+    if (d.medals) return { medals: d.medals, label: `${d.medals} 🎖️` };
+    if (d.influence) return { influence: d.influence, label: `${d.influence} 👔` };
+    if (d.kind === 'pause') return { label: 'metà piante oggi' };
+    return { label: 'gratis' };
+  },
+
+  _demandStatus() {
+    const r = this._reb();
+    if (!r.demand) return null;
+    const d = DUDU_DEMAND.list.find((x) => x.id === r.demand.id);
+    if (!d) return null;
+    const cost = this._demandCost(d);
+    let can = true;
+    let why = '';
+    if (cost.money && !this.canAfford(cost.money)) (can = false), (why = 'non hai abbastanza soldi');
+    if (cost.medals && (this.capo?.medals || 0) < cost.medals) (can = false), (why = 'non hai abbastanza Medaglie');
+    if (cost.influence && this.getEmpireInfluence() < cost.influence) (can = false), (why = 'non hai abbastanza 👔');
+    if (d.kind === 'pause' && (this.todayFlags.rebPause || r.strike)) (can = false), (why = r.strike ? 'sono in sciopero' : 'la pausa di oggi c’è già: domani');
+    return { ...d, costLabel: cost.label, can, why };
+  },
+
+  /** Accogli (true) o rifiuta (false) la richiesta in attesa. */
+  answerDuduDemand(accept) {
+    if (!this.isRebellionOpen()) return { ok: false };
+    const r = this._reb();
+    const d = this._demandStatus();
+    if (!d) return { ok: false, message: 'Nessuna richiesta in attesa.' };
+    if (accept) {
+      if (!d.can) return { ok: false, message: `Non puoi accoglierla adesso: ${d.why}.` };
+      const cost = this._demandCost(d);
+      if (cost.money) {
+        this.money -= cost.money;
+        this._emit('chipsChange', { chips: this.money, delta: -cost.money });
+      }
+      if (cost.medals) this.capo.medals -= cost.medals;
+      if (cost.influence) this.capo.influence -= cost.influence;
+      if (d.kind === 'pause') this.todayFlags.rebPause = true;
+      if (d.kind === 'best') this.assignCapoBestTasks?.();
+      r.morale = clamp(r.morale + DUDU_DEMAND.acceptGain);
+      this.trackEmpire?.('demand');
+      this._emit('sound', 'win');
+      this.notify(`📝 ${d.icon} ${d.name}: richiesta accolta. ${duduName(1)} la segna sul quaderno con un sorriso.`, 'win');
+    } else {
+      r.morale = clamp(r.morale - DUDU_DEMAND.refuseLoss);
+      this.notify(`📝 ${d.name}: richiesta rifiutata. I Dudu ci restano male.`, 'info');
+    }
+    r.lastDemand = d.id;
+    r.demand = null;
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
   },
 
   _startDuduStrike() {
@@ -135,7 +208,7 @@ export const rebellionMethods = {
   },
 
   _rebPizzaPrice() {
-    return this.getScaledPrice(DUDU_MORALE.actions.pizza.base);
+    return Math.round(this.getScaledPrice(DUDU_MORALE.actions.pizza.base) * (this._epochRule?.('contratto')?.pizzaPriceMult || 1));
   },
 
   _rebStrikeOptionCost(opt, byPhone) {
@@ -148,6 +221,7 @@ export const rebellionMethods = {
   getRebellionStatus() {
     if (!this.isRebellionOpen()) return null;
     const r = this._reb();
+    if (!r.demandDay && !r.strike) this._rollDuduDemand(); // la prima richiesta arriva subito
     const A = DUDU_MORALE.actions;
     const w = this._weekIdx();
     const mood = moraleLabel(r.morale);
@@ -155,7 +229,7 @@ export const rebellionMethods = {
     const actions = [
       { ...A.pizza, cost: `${formatNum(this._rebPizzaPrice())} €`, can: !this.todayFlags.rebPizza && this.canAfford(this._rebPizzaPrice()), done: Boolean(this.todayFlags.rebPizza), why: this.todayFlags.rebPizza ? 'già offerta oggi' : '' },
       { ...A.pause, cost: 'metà piante oggi', can: !strike && !this.todayFlags.rebPause, done: Boolean(this.todayFlags.rebPause), why: this.todayFlags.rebPause ? 'già data oggi' : strike ? 'sono in sciopero' : '' },
-      { ...A.raise, cost: `utili −${Math.round(A.raise.profitCut * 100)}%`, can: r.raise < A.raise.max && r.raiseWeek !== w, done: r.raiseWeek === w, why: r.raise >= A.raise.max ? 'al massimo' : r.raiseWeek === w ? 'uno a settimana' : '', level: r.raise },
+      { ...A.raise, cost: `utili −${Math.round(A.raise.profitCut * (this._epochRule?.('contratto')?.raiseCutMult || 1) * 100)}%`, can: r.raise < A.raise.max && r.raiseWeek !== w, done: r.raiseWeek === w, why: r.raise >= A.raise.max ? 'al massimo' : r.raiseWeek === w ? 'uno a settimana' : '', level: r.raise },
       { ...A.party, cost: `${A.party.medals} 🎖️`, can: r.partyWeek !== w && (this.capo?.medals || 0) >= A.party.medals, done: r.partyWeek === w, why: r.partyWeek === w ? 'una a settimana' : '' },
     ];
     const opt = (byPhone) =>
@@ -175,6 +249,7 @@ export const rebellionMethods = {
       fatigue: this._rebFatigue(),
       actions,
       strike: strike ? { ...r.strike, picket: opt(false), phone: opt(true) } : null,
+      demand: this._demandStatus(),
       leader: duduName(1),
     };
   },

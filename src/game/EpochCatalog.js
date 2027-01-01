@@ -101,6 +101,14 @@ export const EPOCH_RULES = {
     picketInfluence: 1,
     fatigueExtra: 1,
   },
+  contratto: {
+    id: 'contratto',
+    icon: '🤝',
+    name: 'Il Contratto',
+    text: 'Gli Aumenti dei Dudu pesano meno sugli utili della settimana, ma la Pizza per tutti costa il doppio.',
+    raiseCutMult: 0.7,
+    pizzaPriceMult: 2,
+  },
 };
 
 const RULE_ORDER = ['sea', 'dudu', 'friggitora', 'polpo', 'king'];
@@ -220,6 +228,16 @@ export const EPOCHS = [
     rules: ['sindacato'],
     color: 0xef4444,
     rewards: ['📣 La Casa dei Dudu al Maffucci', '🏷️ Titolo Amico dei Dudu', '📌 La bacheca sindacale nella Casa dei Dudu'],
+  },
+  {
+    level: 17,
+    id: 'contratto',
+    icon: '🤝',
+    name: 'L’Epoca del Contratto',
+    title: 'Socio in trattativa',
+    rules: ['contratto'],
+    color: 0xf59e0b,
+    rewards: ['📝 Le richieste dei Dudu', '🏷️ Titolo Socio in trattativa', '🖼️ Il contratto incorniciato nella Casa dei Dudu'],
   },
 ];
 

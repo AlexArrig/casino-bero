@@ -61,6 +61,21 @@ export const DUDU_STRIKE = {
   ],
 };
 
+/** 📝 Richieste dei Dudu (v5.124.0): una alla volta, al massimo una nuova al giorno, finché non rispondi. */
+export const DUDU_DEMAND = {
+  acceptGain: 10,
+  refuseLoss: 8,
+  list: [
+    { id: 'coffee', icon: '☕', name: 'Macchinetta del caffè nuova', text: 'Quella vecchia fa il caffè che sa di ruggine. Venti Dudu chiedono un espresso decente.', base: 1500 },
+    { id: 'shade', icon: '⛱️', name: 'Tende sul tetto della serra', text: 'D’estate tra le file si cuoce. Bastano due teli chiari sul tetto.', base: 2500 },
+    { id: 'pause', icon: '☕', name: 'Una pausa vera, oggi', text: 'Oggi si lavora a metà: se lo chiedono tutti insieme, un motivo c’è.', kind: 'pause' },
+    { id: 'best', icon: '⭐', name: 'Ognuno al suo lavoro', text: 'Chi ama annaffiare annaffia, chi ama il muletto guida il muletto. Tutti al lavoro preferito.', kind: 'best' },
+    { id: 'bonus', icon: '🎖️', name: 'Premio di produzione', text: 'La quota la facciamo noi: due Medaglie per la cassa comune dei Dudu.', medals: 2 },
+    { id: 'seat', icon: '👔', name: 'Un Dudu al Consiglio', text: 'Una sedia per Dudu Uno quando il Consiglio decide della serra.', influence: 1 },
+    { id: 'lockers', icon: '🗄️', name: 'Armadietti con la chiave', text: 'Le giacche appese ai vasi si riempiono di terra. Servono armadietti veri.', base: 2000 },
+  ],
+};
+
 /** Prove della Ribellione: una per grado, stesso motore della Prova dell'Impero. */
 export const REBELLION_TRIALS = [
   {
@@ -117,6 +132,64 @@ export const REBELLION_TRIALS = [
         story: 'Nella Casa dei Dudu, sul tavolo delle panche, l’accordo è pronto: pause vere, un grazie a fine Stagione, la macchinetta del caffè nuova. Il Berò firma per primo.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma l’accordo con i Dudu (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 17,
+    arc: 'rebellion',
+    id: 'contratto',
+    icon: '🤝',
+    name: 'Il contratto',
+    title: 'Socio in trattativa',
+    owned: 'Il contratto è firmato',
+    buyVerb: 'Firma',
+    perk: 'il contratto incorniciato nella Casa dei Dudu',
+    story: 'Lo sciopero è finito, ma un accordo a voce non basta. Dudu Uno arriva nella Casa dei Dudu con un quaderno pieno di richieste: paghe, pause, caffè, armadietti. Il Berò impara la parola più difficile per un padrone: sì.',
+    price: 6000000,
+    influence: 8,
+    chapters: [
+      {
+        num: 1,
+        icon: '📝',
+        name: 'Il quaderno delle richieste',
+        story: 'La prima pagina del quaderno di Dudu Uno. Ogni richiesta ha una firma sotto: tutti e venti.',
+        rewardEuro: 25000,
+        reqs: [
+          { key: 'reb_raise', kind: 'raise', n: 2, label: 'Porta l’Aumento dei Dudu al Lv.{n} (📱 🌿 Serra)' },
+          { key: 'reb_demand', stat: 'demand', n: 1, label: 'Accogli {n} richiesta dei Dudu (📱 🌿 Serra)' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '😊',
+        name: 'La settimana serena',
+        story: 'Una settimana senza mugugni: è la prova che il contratto può funzionare.',
+        rewardEuro: 35000,
+        reqs: [
+          { key: 'reb_happyWeek', stat: 'happyWeek', n: 1, label: 'Chiudi {n} settimana della Serra con i Dudu “Contenti” (Morale 70 o più a fine settimana)' },
+          { key: 'reb_party', stat: 'party', n: 1, label: 'Fai {n} Festa in serra (📱 🌿 Serra)' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🪑',
+        name: 'Il tavolo delle trattative',
+        story: 'Il Consiglio non è contento: un contratto costa. Il Berò deve mostrare che la serra rende lo stesso.',
+        rewardEuro: 45000,
+        reqs: [
+          { key: 'reb_demand', stat: 'demand', n: 3, label: 'Accogli {n} richieste dei Dudu in tutto' },
+          { key: 'emp_weekOk', stat: 'weekOk', n: 2, label: 'Chiudi {n} settimane della Serra in quota' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Il contratto',
+        story: 'Nella Casa dei Dudu, sulle panche, venti Dudu in piedi. Dudu Uno legge il contratto ad alta voce, il Berò firma, e per la prima volta la serra applaude il padrone.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma il contratto dei Dudu (app 🏛️ Impero)' }],
       },
     ],
   },
