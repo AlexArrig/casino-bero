@@ -23,11 +23,13 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 - **Posizione migliore:** i requisiti usano `moon.bestRank`, che non peggiora mai, anche spendendo.
 - **Influenza:** +1 👔 per ogni rivale con un nome superato e per ogni tacca passata (95, 90, … 25), fino a 2 a settimana (`moon.passWeek`).
 
-### 🚀 Missile Maffucci (dal XXVII, Fase 2)
+### 🚀 Missile Maffucci (dal XXVII, v6.5.0)
 
 - Circa 10 pezzi in fila (`MISSILE_PARTS`), uno a settimana, mai al mattino, pagati in euro scalati più 🎖️ o 👔.
 - Si costruiscono al cantiere del Maffucci (+60 min), oppure dal telefono (+15 min) solo con un incidente, in malattia o senza mezzi.
-- **Da sistemare nella Fase 2:** dai primi 10 in su la classifica sale troppo piano con le sole quote di MAFF. Ogni pezzo del missile alzerà anche il valore dell’azienda.
+- 10 pezzi (`MISSILE_PARTS`): rampa, torre e motori dal XXVII; serbatoi, primo e secondo stadio dal XXVIII; computer di bordo e capsula dal XXIX; scudo termico e paracadute dal XXX. Costano da 3 a 15 milioni € base scalati più 2 🎖️ (le Medaglie arrivano a 2 a settimana).
+- Ogni pezzo alza il valore di Maffucci S.p.A. di 220 unità (`MISSILE.companyValuePerPart`), e quindi il patrimonio del Berò. In prova, con 3 pezzi: dal 36° al 9° posto in 3 settimane.
+- **Da sistemare nella Fase 3:** con 6 pezzi il 1° posto chiede un calore di ~0,44, e con i soli scandali ci vorrebbero circa tre mesi. Al XXVIII serve una spinta in più.
 
 ### 🧑‍🚀 Dudu astronauti (dal XXIX, Fase 4)
 
@@ -40,7 +42,7 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 | Grado | Prova | Epoca fissa (regola) | Pezzo in 3D |
 |---|---|---|---|
 | XXVI | 💰 La classifica dei più ricchi | 💰 «I Paperoni»: gli scandali dei rivali pesano il doppio, ma la Domenica i rivali crescono il doppio | copertina incorniciata nella Sede (muro Est) |
-| XXVII | 🌕 Nasce Maffucci Lunare | 🏗️ «Il Cantiere» | rampa e torre al Maffucci |
+| XXVII | 🌕 Nasce Maffucci Lunare | 🏗️ «Il Cantiere»: i pezzi costano metà delle Medaglie, ma un’ora di lavoro in più | base di lancio a Est del parcheggio: piazzale, cantiere, rampa, torre e missile a pezzi |
 | XXVIII | 🥇 L’uomo più ricco del mondo (titolo per sempre) | 📰 «La Copertina» | primo e secondo stadio |
 | XXIX | 🧑‍🚀 Gli astronauti | 🧑‍🚀 «L’Addestramento» | centro di addestramento con la centrifuga |
 | XXX | 🚀 Il Missile Maffucci (finale: lancio e Luna camminabile) | 🌕 «La Luna» | la Luna |
@@ -54,7 +56,8 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
   - `isMoonOpen` = grado ≥ 26 e Presidente.
   - `getRichWorth`, `getMoonStatus`, `_moonRankSync`, `_moonNewDay` (dal nuovo giorno dopo `_spaNewDay`), `_moonCloseWeek` (da `_capoCloseWeek` dopo `_spaCloseWeek`), `enterMoonApp`, `devMoonWeek`.
 - `src/ui/LunarView.js`: vista `moon` del `MaffucciModal`, aperta dall’app 🚀 Luna e dai pulsanti nella Borsa e nell’Impero.
-- Requisito `kind: 'richRank'` in `_empireReq`; indizi `moon_*` in `QuestHints.js`.
+- Requisiti `kind: 'richRank'` e `kind: 'missile'` in `_empireReq`; indizi `moon_*` in `QuestHints.js`.
+- `src/game/entities/LunarBase.js` (v6.5.0): `buildLunarBase(zone, root)` da `buildMaffucciLife` → `zone._lunarBase` { `sync`, `update`, `pieces` }; `LUNAR_BASE` = piazzale x 18–34, z 22–38 (locali), rampa a (27, 31), torre a x 32,2, baracca del cantiere a (21,5, 35) interagibile `lunar_site` → `onLunarSite` → `buildMissilePart()`; entrare nel piazzale → `onLunarBase` → `enterLunarBase()` (stat `moonSite`). 77 oggetti, ~0,2 ms di disegno guardandola dal parcheggio.
 
 ## Fasi
 
@@ -62,7 +65,7 @@ Lo schema è quello dei tre archi di prima: una Prova per grado, un’Epoca fiss
 |---|---|---|---|
 | 0 | con la 1 | questo documento | ✔️ v6.4.0 |
 | 1 | v6.4.0 | XXVI: classifica, patrimonio, rivali, 👔 dei sorpassi, app 🚀 Luna, copertina, Epoca «I Paperoni», Prova | ✔️ v6.4.0 |
-| 2 | v6.5.0 | XXVII: Maffucci Lunare, missile a pezzi, rampa e torre, «Il Cantiere» | |
+| 2 | v6.5.0 | XXVII: Maffucci Lunare, missile a pezzi, rampa e torre, «Il Cantiere» | ✔️ v6.5.0 |
 | 3 | v6.6.0 | XXVIII: 1° posto e titolo, stadi in 3D, «La Copertina» | |
 | 4 | v6.7.0 | XXIX: Dudu astronauti, addestramento, centrifuga, «L’Addestramento» | |
 | 5 | v6.8.0 | XXX: conto alla rovescia, lancio, Luna camminabile, finale, giro dal XXXI | |

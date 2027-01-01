@@ -481,6 +481,7 @@ export class MaffucciZone {
     this._attic?.sync(gameState); // 🏙️ Attico del Padrone (v5.118.0)
     const reb = this._duduHouse?.sync(gameState); // ✊ Casa dei Dudu e picchetto (v5.123.0)
     this._spaHq?.sync(gameState); // 📈 Sede della S.p.A. (v5.128.0)
+    this._lunarBase?.sync(gameState); // 🚀 base di lancio (v6.5.0)
     const picket = Boolean(reb?.strike);
     if (!this._dudus) return;
     const active = gameState?.isCapoActive?.();
@@ -798,6 +799,7 @@ export class MaffucciZone {
     this._attic?.update(dt, playerPos);
     this._duduHouse?.update(dt, playerPos);
     this._spaHq?.update(dt, playerPos);
+    this._lunarBase?.update(dt, playerPos);
     // Le persone si girano verso di te quando sei vicino.
     const ox = MAFFUCCI_ORIGIN.x;
     for (const npc of this._people) {

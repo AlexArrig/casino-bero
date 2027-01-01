@@ -1,9 +1,22 @@
-export const APP_VERSION = '6.4.0';
+export const APP_VERSION = '6.5.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.4.0',
+    version: '6.5.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '🚀 Maffucci Lunare: nasce il Missile Maffucci (Ascensione XXVII)',
+    changes: [
+      '🏗️ Al Maffucci, sul piazzale a destra del parcheggio, c’è la base di lancio di Maffucci Lunare: cartello, baracca del cantiere, rampa e torre bianca e rossa col lampeggiante.',
+      '🚀 Il Missile Maffucci si costruisce un pezzo a settimana, dieci in tutto: rampa, torre, motori, serbatoi, stadi, computer di bordo, capsula, scudo termico e paracadute. Ogni pezzo si vede sulla rampa.',
+      '📱 I pezzi si costruiscono al cantiere della base (o in videochiamata, solo con un incidente, in malattia o senza mezzi) e costano euro e Medaglie. Il prossimo è nell’app Luna e nel Da Fare.',
+      '💰 Ogni pezzo fa valere di più Maffucci S.p.A., e quindi il Berò sale nella classifica dei più ricchi.',
+      '🌕 Prova della Luna al grado XXVII: Nasce Maffucci Lunare, in 4 capitoli (la base di lancio, i primi 10, tre pezzi del missile, la firma dello statuto).',
+      '🏗️ L’Epoca del Cantiere al grado XXVII: i pezzi costano metà delle Medaglie, ma un’ora di lavoro in più. Titolo Capocantiere della Luna.',
+    ],
+  },
+  {
+    version: '6.4.0',
     date: '1 Gennaio 2027',
     title: '💰 Maffucci Lunare: la classifica dei più ricchi del mondo (Ascensione XXVI)',
     changes: [

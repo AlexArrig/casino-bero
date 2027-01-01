@@ -109,6 +109,11 @@ export const empireMethods = {
       const have = this.isSpaListed?.() ? this._spa().shares : 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}%/${req.n}%`, done: have >= req.n };
     }
+    if (req.kind === 'missile') {
+      // 🚀 pezzi del Missile Maffucci costruiti (v6.5.0)
+      const have = this.isMoonOpen?.() ? this._moon().parts || 0 : 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}/${req.n}`, done: have >= req.n };
+    }
     if (req.kind === 'richRank') {
       // 💰 posizione migliore nella classifica dei più ricchi (v6.4.0): non peggiora mai
       const best = this.isMoonOpen?.() ? this._moon().bestRank || 0 : 0;

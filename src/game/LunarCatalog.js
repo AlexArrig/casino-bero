@@ -57,6 +57,31 @@ export const RICH_SCANDALS = [
   '📰 Gli yacht di {n} erano gonfiabili. Crolla la fiducia.',
 ];
 
+/**
+ * 🚀 Missile Maffucci (dal XXVII, v6.5.0): un pezzo a settimana, in fila, al cantiere della base di lancio al Maffucci
+ * (+60 min) o in videochiamata (+15 min) solo con un incidente, in malattia o senza mezzi.
+ * Ogni pezzo alza il valore di Maffucci S.p.A. nella classifica (`companyValuePerPart` unità).
+ */
+export const MISSILE = {
+  minAscension: 27,
+  minutes: 60,
+  remoteMinutes: 15,
+  companyValuePerPart: 220,
+};
+
+export const MISSILE_PARTS = [
+  { id: 'rampa', icon: '🏗️', name: 'La rampa di lancio', line: 'Cemento armato e una targa: «Rampa del Berò».', minAscension: 27, euro: 3000000, medals: 2 },
+  { id: 'torre', icon: '🗼', name: 'La torre di servizio', line: 'Bianca e rossa, con l’ascensore che i Dudu chiamano «l’ascensore del Maffucci 2».', minAscension: 27, euro: 4000000, medals: 2 },
+  { id: 'motori', icon: '🔥', name: 'I motori del primo stadio', line: 'Quattro ugelli. La Friggitora chiede se friggono.', minAscension: 27, euro: 5000000, medals: 2 },
+  { id: 'serbatoi', icon: '🛢️', name: 'I serbatoi', line: 'Pieni di carburante speciale, non quello dell’IP.', minAscension: 28, euro: 6000000, medals: 2 },
+  { id: 'stadio1', icon: '🚀', name: 'Il primo stadio', line: 'Bianco, con MAFFUCCI scritto in verde serra.', minAscension: 28, euro: 7000000, medals: 2 },
+  { id: 'stadio2', icon: '🚀', name: 'Il secondo stadio', line: 'Più piccolo, più veloce, più lucido.', minAscension: 28, euro: 8000000, medals: 2 },
+  { id: 'computer', icon: '💻', name: 'Il computer di bordo', line: 'Lo ha montato Alex. Ha un solo bug, dice lui.', minAscension: 29, euro: 9000000, medals: 2 },
+  { id: 'capsula', icon: '🛸', name: 'La capsula', line: 'Tre posti e un portabicchieri per il caffè dell’IP.', minAscension: 29, euro: 10000000, medals: 2 },
+  { id: 'scudo', icon: '🛡️', name: 'Lo scudo termico', line: 'Per tornare a casa interi.', minAscension: 30, euro: 12000000, medals: 2 },
+  { id: 'paracadute', icon: '🪂', name: 'I paracadute', line: 'Arancioni, come le boe della Versilia.', minAscension: 30, euro: 15000000, medals: 2 },
+];
+
 /** Prove della Luna (stessa forma degli acquisti dell'Impero, girano nel suo motore). */
 export const MOON_TRIALS = [
   {
@@ -113,6 +138,63 @@ export const MOON_TRIALS = [
         story: 'Il fotografo chiede al Berò di sorridere. La Friggitora chiede al fotografo se ha mangiato.',
         rewardEuro: 0,
         reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma l’intervista per la copertina (app 🏛️ Impero)' }],
+      },
+    ],
+  },
+  {
+    level: 27,
+    arc: 'moon',
+    id: 'lunare',
+    icon: '🌕',
+    name: 'Nasce Maffucci Lunare',
+    title: 'Fondatore di Maffucci Lunare',
+    owned: 'Maffucci Lunare ha la sua base di lancio in Versilia',
+    buyVerb: 'Firma',
+    perk: 'la rampa e la torre della base di lancio al Maffucci',
+    story: 'Dalla copertina, il Berò guarda la Luna sopra la serra. «Lassù non c’è ancora un vivaio», dice Dudu Uno. Il giorno dopo, sul prato del Maffucci, arrivano le betoniere: nasce Maffucci Lunare.',
+    price: 32000000,
+    influence: 10,
+    chapters: [
+      {
+        num: 1,
+        icon: '🏗️',
+        name: 'La base di lancio',
+        story: 'Sul prato accanto al parcheggio, un cartello: MAFFUCCI LUNARE · BASE DI LANCIO. I Dudu hanno già piantato due gerani ai lati.',
+        rewardEuro: 120000,
+        reqs: [
+          { key: 'moon_site', stat: 'moonSite', n: 1, label: 'Vai alla base di lancio al Maffucci, accanto al parcheggio' },
+          { key: 'moon_missile', kind: 'missile', n: 1, label: 'Costruisci {n} pezzo del Missile Maffucci (📱 🚀 Luna)' },
+        ],
+      },
+      {
+        num: 2,
+        icon: '💰',
+        name: 'I primi dieci',
+        story: 'Un’azienda che va sulla Luna vale di più. I giornali se ne accorgono, i rivali pure.',
+        rewardEuro: 130000,
+        reqs: [
+          { key: 'moon_rank', kind: 'richRank', n: 10, label: 'Entra nei primi {n} della classifica dei più ricchi' },
+          { key: 'spa_dividend', stat: 'dividend', n: 2, label: 'Incassa {n} dividendi di MAFF la Domenica' },
+        ],
+      },
+      {
+        num: 3,
+        icon: '🔥',
+        name: 'Il cantiere',
+        story: 'Rampa, torre, motori. Il Missile Maffucci comincia ad avere una forma, e la Friggitora un’opinione.',
+        rewardEuro: 140000,
+        reqs: [
+          { key: 'moon_missile', kind: 'missile', n: 3, label: 'Costruisci {n} pezzi del Missile Maffucci (📱 🚀 Luna)' },
+          { key: 'emp_council', stat: 'council', n: 2, label: 'Rispondi bene a {n} domande del Consiglio' },
+        ],
+      },
+      {
+        num: 4,
+        icon: '✍️',
+        name: 'Maffucci Lunare',
+        story: 'Lo statuto della società nuova. Sotto la firma del Berò, quella di Dudu Uno e un’impronta di geranio.',
+        rewardEuro: 0,
+        reqs: [{ key: 'emp_buy', kind: 'buy', label: 'Firma lo statuto di Maffucci Lunare (app 🏛️ Impero)' }],
       },
     ],
   },

@@ -1,10 +1,15 @@
 // 🌕 Maffucci Lunare (v6.4.0): la classifica dei più ricchi del mondo (XXVI). Dalle Fasi dopo: missile, astronauti, Luna.
 // Mescolato in GameState con Object.assign. Dati in LunarCatalog.js, progetto in docs/maffucci-lunare.md.
-// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen } (salvato, tenuto tra Prestigio e Ascensione).
+// `gameState.moon` = { bestRank, lastRank, heat, passWeek { w, n }, news, seen, parts, partWeek, siteSeen } (salvato, tenuto tra Prestigio e Ascensione).
 import { formatNum } from './utils/MoneyFormat.js';
-import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS } from './LunarCatalog.js';
+import { MOON_MIN_ASCENSION, RICH_LIST, RICH_RIVALS, RICH_SCANDALS, MISSILE, MISSILE_PARTS } from './LunarCatalog.js';
 import { ALL_EMPIRE_TRIALS } from './EmpireCatalog.js';
 import { MAFF_STOCK } from './SpaCatalog.js';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+function toRomanLocal(n) {
+  return 'X'.repeat(Math.floor(n / 10)) + ROMAN[n % 10];
+}
 
 export function sanitizeMoon(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
@@ -18,6 +23,9 @@ export function sanitizeMoon(raw) {
     passWeek: { w: Number.isFinite(Number(pw.w)) ? Math.floor(Number(pw.w)) : -1, n: int(pw.n) },
     news: typeof src.news === 'string' ? src.news.slice(0, 160) : '',
     seen: Boolean(src.seen),
+    parts: Math.min(MISSILE_PARTS.length, int(src.parts)), // 🚀 pezzi del missile costruiti, in fila (v6.5.0)
+    partWeek: Number.isFinite(Number(src.partWeek)) ? Math.floor(Number(src.partWeek)) : -1,
+    siteSeen: Boolean(src.siteSeen),
   };
 }
 
@@ -43,7 +51,8 @@ export const moonMethods = {
     const s = this._spa?.();
     const liquid = Math.max(0, this.money || 0) / U;
     const price = s?.bellRung ? s.price : 0;
-    const stake = ((s?.shares || 0) / 100) * RICH_LIST.companyValue * (price / MAFF_STOCK.start);
+    const company = RICH_LIST.companyValue + (this._moon().parts || 0) * MISSILE.companyValuePerPart; // 🚀 ogni pezzo del missile alza il valore (v6.5.0)
+    const stake = ((s?.shares || 0) / 100) * company * (price / MAFF_STOCK.start);
     const acq = this.empire?.acq || {};
     const assets = ALL_EMPIRE_TRIALS.reduce((t, a) => t + (acq[a.id]?.done ? a.price / RICH_LIST.unitBase : 0), 0);
     const total = liquid + stake + assets;
@@ -154,7 +163,80 @@ export const moonMethods = {
       rows: this._richListRows(rank),
       news: m.news,
       passLeft: Math.max(0, RICH_LIST.passWeekMax * per - (m.passWeek.w === wk ? m.passWeek.n : 0)),
+      missile: this._missileStatus(),
     };
+  },
+
+  /** 🚀 Missile Maffucci (dal XXVII): stato del prossimo pezzo, «qui o in videochiamata» come l'assemblea. */
+  _missileStatus() {
+    if (!this.isMoonOpen() || (this.ascensionLevel || 0) < MISSILE.minAscension) return null;
+    const m = this._moon();
+    const built = m.parts || 0;
+    const next = MISSILE_PARTS[built] || null;
+    const done = m.partWeek === (this.capo?.weekIndex || 0);
+    const here = Boolean(this.atMaffucci);
+    const remote = !here && Boolean(this.isHouseboundByCrash?.() || this.isOnMedicalLeave?.() || !this.getMaffucciVehicles?.().length);
+    const cost = next ? this._missilePartCost(next) : null;
+    let why = '';
+    if (!next) why = 'il Missile Maffucci è completo';
+    else if ((this.ascensionLevel || 0) < next.minAscension) why = `il pezzo dopo si costruisce dal grado 🔱 ${toRomanLocal(next.minAscension)}`;
+    else if (done) why = 'il pezzo di questa settimana l’hai già costruito';
+    else if (this.dayPhase === 'MORNING') why = 'prima finisci la routine del mattino';
+    else if (!here && !remote) why = 'vai alla base di lancio al Maffucci, accanto al parcheggio';
+    else if ((this.money || 0) < cost.euro) why = `servono ${formatNum(cost.euro)} €`;
+    else if ((this.capo?.medals || 0) < cost.medals) why = `servono ${cost.medals} 🎖️ Medaglie`;
+    return { built, total: MISSILE_PARTS.length, next, cost, done, here, remote, can: !why, why, parts: MISSILE_PARTS.map((p, i) => ({ ...p, built: i < built })) };
+  },
+
+  _missilePartCost(part) {
+    const r = this._epochRule?.('cantiere');
+    return {
+      euro: this.getScaledPrice(part.euro),
+      medals: Math.max(1, Math.ceil(part.medals * (r?.partMedalsMult || 1))),
+      minutes: (r?.partExtraMinutes || 0),
+    };
+  },
+
+  buildMissilePart({ remote = false } = {}) {
+    const st = this._missileStatus();
+    if (!st) return { ok: false, message: 'Il Missile Maffucci si costruisce dal grado XXVII.' };
+    if (!st.can || (remote && !st.remote) || (!remote && !st.here)) return { ok: false, message: `Per ora no: ${st.why || 'non si può'}.` };
+    const m = this._moon();
+    const part = st.next;
+    this.money -= st.cost.euro;
+    this.capo.medals -= st.cost.medals;
+    m.parts = (m.parts || 0) + 1;
+    m.partWeek = this.capo?.weekIndex || 0;
+    this.advanceClock?.((remote ? MISSILE.remoteMinutes : MISSILE.minutes) + st.cost.minutes);
+    this._emit('sound', 'win');
+    this.notify(`🚀 ${part.icon} ${part.name}${remote ? ' (in videochiamata col cantiere)' : ''}: ${part.line} Missile Maffucci ${m.parts}/${MISSILE_PARTS.length}.`, 'win');
+    this._moonRankSync();
+    this._checkEmpireChapter?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
+  },
+
+  /** 3D: entrando nella base di lancio al Maffucci. */
+  enterLunarBase() {
+    if (!this._missileStatus()) return;
+    const m = this._moon();
+    m.siteSeen = true;
+    this.trackEmpire?.('moonSite');
+    this._saveLocal?.();
+  },
+
+  /** 🧪 Dev: un pezzo del missile subito (non costa, ignora la settimana). */
+  devMissilePart() {
+    if (!this._missileStatus()) return { ok: false, message: 'Il Missile Maffucci si costruisce dal grado XXVII.' };
+    const m = this._moon();
+    if (m.parts >= MISSILE_PARTS.length) return { ok: false, message: 'Il missile è completo.' };
+    m.parts += 1;
+    this._moonRankSync({ quiet: true });
+    this._checkEmpireChapter?.();
+    this._saveLocal?.();
+    this._emit('stateChange');
+    return { ok: true };
   },
 
   /** Apertura dell'app 🚀 Luna. */

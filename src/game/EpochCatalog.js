@@ -167,6 +167,14 @@ export const EPOCH_RULES = {
     scandalMult: 2,
     rivalGrowthMult: 2,
   },
+  cantiere: {
+    id: 'cantiere',
+    icon: '🏗️',
+    name: 'Il Cantiere',
+    text: 'I pezzi del Missile Maffucci costano metà delle Medaglie, ma ognuno chiede un’ora di lavoro in più.',
+    partMedalsMult: 0.5,
+    partExtraMinutes: 60,
+  },
   gruppo: {
     id: 'gruppo',
     icon: '🏙️',
@@ -407,6 +415,16 @@ export const EPOCHS = [
     rules: ['paperoni'],
     color: 0xf59e0b,
     rewards: ['💰 La classifica dei più ricchi del mondo', '🏷️ Titolo Miliardario del Mese', '📰 La copertina incorniciata nella Sede della S.p.A.'],
+  },
+  {
+    level: 27,
+    id: 'cantiere',
+    icon: '🏗️',
+    name: 'L’Epoca del Cantiere',
+    title: 'Capocantiere della Luna',
+    rules: ['cantiere'],
+    color: 0xfb923c,
+    rewards: ['🚀 Il Missile Maffucci, un pezzo a settimana', '🏷️ Titolo Capocantiere della Luna', '🏗️ La rampa e la torre della base di lancio al Maffucci'],
   },
 ];
 

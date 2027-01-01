@@ -78,6 +78,8 @@ const HINTS = {
   spa_pact: { hint: '📱 📈 Borsa › Chi ha Maffucci S.p.A. › Firma il patto dei soci (costa 👔)', targets: ['app:spa', 'act:spa-pact'] },
   // 🌕 Maffucci Lunare (v6.4.0)
   moon_list: { hint: '📱 🚀 Luna: apri la classifica dei più ricchi del mondo', targets: ['app:moon'] },
+  moon_site: { hint: '🚗 Vai al Maffucci: la base di lancio di Maffucci Lunare è sul piazzale di cemento a destra del parcheggio', targets: ['app:moon'] },
+  moon_missile: { hint: '📱 🚀 Luna: un pezzo del Missile Maffucci a settimana, al cantiere della base di lancio al Maffucci (in videochiamata solo se non puoi viaggiare)', targets: ['app:moon', 'act:moon-part'] },
   moon_rank: { hint: '📱 🚀 Luna: il patrimonio sale con MAFF (📈 Borsa), le quote comprate e le firme; con la missione in corso i rivali hanno qualche scandalo', targets: ['app:moon', 'app:spa'] },
   spa_majority: { hint: '📱 📈 Borsa: tieni Berò + Cooperativa almeno al 51% alla Domenica (compra quote, firma il patto)', targets: ['app:spa', 'act:spa-buy'] },
   reb_picket: { hint: '🚗 Garage › Vai al Maffucci › davanti all’ingresso della serra parla con Dudu Uno al megafono (lo sciopero arriva presto)', targets: ['app:serra'] },

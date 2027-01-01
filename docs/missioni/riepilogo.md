@@ -88,3 +88,7 @@ Dal XXI l’unica fonte di 👔 erano le Stagioni chiuse (circa 7 a Mandato, una
 ## 13. Classifica dei più ricchi (v6.4.0)
 
 La posizione in classifica dipende da MAFF e dalle quote, quindi può scendere. Per questo i requisiti usano la posizione migliore (`moon.bestRank`), che non peggiora mai. Con una missione sulla classifica, ogni giorno uno scandalo fa scendere i rivali (calore fino a 0,4): prima o poi si entra sempre. L’Influenza dell’arco viene dai sorpassi (fino a 2 a settimana) e dai dividendi di MAFF: la firma del XXVI si paga senza le Stagioni.
+
+## 14. Missile Maffucci (v6.5.0)
+
+Un pezzo a settimana al cantiere della base di lancio al Maffucci, come l’assemblea dei soci: in videochiamata con un incidente, in malattia o senza mezzi, e con la missione della base l’incidente dura 7 giorni. I pezzi costano 2 🎖️ (1 con l’Epoca del Cantiere), e le Medaglie arrivano a 2 a settimana: nessuna attesa. Ogni pezzo spinge anche la classifica.

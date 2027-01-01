@@ -4,6 +4,22 @@ import { formatNum } from '../game/utils/MoneyFormat.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+function missileHtml(m) {
+  if (!m) return '';
+  const list = m.parts
+    .map((p) => `<span title="${esc(p.line)}" style="display:inline-block;margin:2px 4px 2px 0;opacity:${p.built ? 1 : 0.45}">${p.built ? '✅' : '⬜'} ${p.icon} ${esc(p.name)}</span>`)
+    .join('');
+  let body = '';
+  if (!m.next) body = '<small>🚀 Il Missile Maffucci è completo, pronto sulla rampa.</small>';
+  else {
+    const c = m.cost;
+    const extra = c.minutes ? ` + ${c.minutes} min di lavoro` : '';
+    body = `<small>Prossimo pezzo: <strong>${m.next.icon} ${esc(m.next.name)}</strong> · ${formatNum(c.euro)} € e ${c.medals} 🎖️${extra}.<br>${m.done ? 'Il pezzo di questa settimana è fatto: il prossimo dalla settimana dopo.' : m.here ? 'Sei al Maffucci: il cantiere è nella baracca gialla della base di lancio.' : m.remote ? 'Oggi non puoi andare al Maffucci: segui il cantiere in videochiamata.' : 'Un pezzo a settimana, al cantiere della base di lancio al Maffucci, accanto al parcheggio.'}</small>
+      ${m.can ? `<button type="button" class="stake-btn active" data-action="moon-part" data-id="${m.here ? 'here' : 'remote'}" style="width:100%;margin-top:6px">${m.here ? '🔧 Costruisci il pezzo' : '📱 Costruisci in videochiamata'}</button>` : m.done ? '' : `<br><small>Per ora ${esc(m.why)}.</small>`}`;
+  }
+  return `<div class="morning-subcard">🚀 <strong>Il Missile Maffucci</strong> · ${formatNum(m.built)}/${formatNum(m.total)} pezzi<br><small>Ogni pezzo fa valere di più Maffucci S.p.A., e quindi il patrimonio del Berò.</small><div style="margin-top:4px;font-size:.85em">${list}</div>${body}</div>`;
+}
+
 export function lunarViewHtml(gs) {
   const s = gs.getMoonStatus?.();
   if (!s) return '<div class="maffucci-line">🌕 Maffucci Lunare comincia dal grado 🔱 XXVI, da Presidente di Maffucci S.p.A.</div><button type="button" class="btn-secondary" data-action="close">Chiudi</button>';
@@ -33,10 +49,12 @@ export function lunarViewHtml(gs) {
       <small>💶 Saldo ${formatNum(Math.round(w.liquid))} € · 📈 Quote di MAFF ${formatNum(Math.round(w.stake))} € · 🏛️ Acquisti e firme ${formatNum(Math.round(w.assets))} €.${paperoni}</small><br>
       <small>Sale con MAFF, con le quote comprate e con ogni firma. Spendere abbassa il patrimonio, ma il tuo meglio in classifica resta.</small>
     </div>
+    ${missileHtml(s.missile)}
     <div class="morning-subcard">${rows}</div>
     <small class="capo-legend">👔 A ogni rivale superato +1 Influenza, fino a 2 a settimana (ancora ${formatNum(s.passLeft)} questa settimana). La Domenica i rivali crescono un poco.</small>
     ${gs.isSpaOpen?.() ? '<button type="button" class="btn-secondary" data-action="open-spa">📈 Apri la Borsa di MAFF</button>' : ''}
     ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-moon-week">🧪 Simula una settimana della classifica</button>' : ''}
+    ${gs.devMode && s.missile ? '<button type="button" class="btn-secondary" data-action="dev-moon-part">🧪 Un pezzo del missile subito</button>' : ''}
     <small class="capo-legend">ℹ️ È un gioco: la classifica, i nomi e le cifre sono inventati.</small>
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;
 }

@@ -1019,6 +1019,8 @@ export class World {
       onSpaHq: () => this.callbacks.onSpaHq?.(),
       onSpaBoard: () => this.callbacks.onSpaBoard?.(),
       onSpaAssembly: () => this.callbacks.onSpaAssembly?.(),
+      onLunarSite: () => this.callbacks.onLunarSite?.(),
+      onLunarBase: () => this.callbacks.onLunarBase?.(),
     });
     this._maffucci.init({ scooterTemplate: this._scooterGroup, jeepTemplate: this._jeepGroup, friggitoraTemplate: this._extras?._momGroup });
     this.root.add(this._maffucci.group);
