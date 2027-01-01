@@ -1798,6 +1798,7 @@ async function bootstrap() {
       else if (app === 'serra' && gameState.isCapoActive()) openMaffucci({ type: 'serra' });
       else if (app === 'empire') openMaffucci({ type: 'empire' }); // 🏛️ Impero del Maffucci (v5.118.0)
       else if (app === 'spa') openMaffucci({ type: 'spa' }); // 📈 Maffucci S.p.A. (v5.128.0)
+      else if (app === 'moon') openMaffucci({ type: 'moon' }); // 🌕 Maffucci Lunare (v6.4.0)
     },
   });
   phoneModal.init();
@@ -1884,6 +1885,7 @@ async function bootstrap() {
         else if (action === 'capo') openMaffucci({ type: 'serra' });
         else if (action === 'empire') openMaffucci({ type: 'empire' });
         else if (action === 'spa') openMaffucci({ type: 'spa' }); // 📈 Maffucci S.p.A. (v5.128.0)
+        else if (action === 'moon') openMaffucci({ type: 'moon' }); // 🌕 Maffucci Lunare (v6.4.0)
         else if (action === 'friend') {
           const visit = gameState.getFriendVisit?.();
           const where = gameState._friendWhere || 'Cucina';

@@ -159,6 +159,14 @@ export const EPOCH_RULES = {
     sharePriceMult: 1.5,
     fairMult: 1.1,
   },
+  paperoni: {
+    id: 'paperoni',
+    icon: '💰',
+    name: 'I Paperoni',
+    text: 'I giornali parlano solo di soldi: gli scandali dei rivali pesano il doppio, ma la Domenica i rivali crescono il doppio.',
+    scandalMult: 2,
+    rivalGrowthMult: 2,
+  },
   gruppo: {
     id: 'gruppo',
     icon: '🏙️',
@@ -389,6 +397,16 @@ export const EPOCHS = [
     rules: ['gruppo'],
     color: 0xfacc15,
     rewards: ['🏙️ Maffucci S.p.A. nell’S&P 500 e Serre Globali del Maffucci', '🏷️ Titolo Signore di Wall Street', '📺 Il maxischermo di Times Square sul tetto della Sede'],
+  },
+  {
+    level: 26,
+    id: 'paperoni',
+    icon: '💰',
+    name: 'L’Epoca dei Paperoni',
+    title: 'Miliardario del Mese',
+    rules: ['paperoni'],
+    color: 0xf59e0b,
+    rewards: ['💰 La classifica dei più ricchi del mondo', '🏷️ Titolo Miliardario del Mese', '📰 La copertina incorniciata nella Sede della S.p.A.'],
   },
 ];
 

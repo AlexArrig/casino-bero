@@ -84,3 +84,7 @@ Una soluzione unica per 3, 4 e 5: **accorciare l’incidente quando una missione
 ## 12. Influenza della S.p.A. (v6.3.1)
 
 Dal XXI l’unica fonte di 👔 erano le Stagioni chiuse (circa 7 a Mandato, una ventina di settimane), ma le firme XXI–XXV e il patto ne chiedevano 85: chiusi i capitoli si restava fermi mesi. Ora 8/9/10/11/13 + patto 3 = 54, e ogni dividendo di MAFF dà +1 👔. Regola: un arco nuovo che spende 👔 deve avere la sua fonte di 👔.
+
+## 13. Classifica dei più ricchi (v6.4.0)
+
+La posizione in classifica dipende da MAFF e dalle quote, quindi può scendere. Per questo i requisiti usano la posizione migliore (`moon.bestRank`), che non peggiora mai. Con una missione sulla classifica, ogni giorno uno scandalo fa scendere i rivali (calore fino a 0,4): prima o poi si entra sempre. L’Influenza dell’arco viene dai sorpassi (fino a 2 a settimana) e dai dividendi di MAFF: la firma del XXVI si paga senza le Stagioni.

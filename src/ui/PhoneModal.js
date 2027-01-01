@@ -64,7 +64,7 @@ const DISH_EMOJIS = ['🍝', '🍗', '🥬', '🍕', '🥩', '🍳', '🥪', '�
 
 // Home dello Smartphone (v5.18.0): app principali in alto e poche cartelle sotto.
 // 'serra' (v5.46.0) compare solo da Capo della Serra.
-const PHONE_ROOT_APPS = ['serra', 'empire', 'spa', 'juveClub', 'menu', 'calls', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
+const PHONE_ROOT_APPS = ['serra', 'empire', 'spa', 'moon', 'juveClub', 'menu', 'calls', 'scratch', 'sleep', 'shop', 'wardrobe', 'polpo', 'bills', 'cards', 'vip'];
 const PHONE_FOLDERS = [
   { id: 'places', icon: '🗺️', label: 'Luoghi', hint: 'IP, Officina, Vacanze', apps: ['ip', 'mechanic', 'vacations'] },
   { id: 'career', icon: '🌟', label: 'Carriera', hint: 'Capitoli, Ricettario, NPC, Eventi', apps: ['chapters', 'recipes', 'npcs', 'events', 'social', 'ledger'] },
@@ -719,6 +719,11 @@ export class PhoneModal {
         const s = gs.getSpaStatus();
         const ch = s.change > 0 ? `▲${formatNum(s.change)}%` : s.change < 0 ? `▼${formatNum(-s.change)}%` : '';
         return { id: 'spa', icon: '📈', label: 'Borsa', sub: s.listed ? `MAFF ${formatNum(Math.round(s.price))} ${ch}` : '🔔 da quotare', badge: !s.listed && s.bell?.can ? '🔔' : '' };
+      })() : null,
+      // 🌕 Maffucci Lunare (v6.4.0): dal grado XXVI, da Presidente
+      moon: gs.isMoonOpen?.() ? (() => {
+        const m = gs.getMoonStatus();
+        return { id: 'moon', icon: '🚀', label: 'Luna', sub: m ? `💰 ${formatNum(m.rank)}° più ricco` : '', badge: '' };
       })() : null,
       serra: gs.isCapoActive?.() ? (() => {
         const st = gs.getCapoStatus();

@@ -76,6 +76,9 @@ const HINTS = {
   spa_market: { hint: '📱 📈 Borsa: campagne, settimane della Serra in quota e Dudu contenti alzano la quota di mercato; Serre Globali ne toglie un po’ ogni Domenica', targets: ['app:spa', 'act:spa-campaign'] },
   spa_shares: { hint: '📱 📈 Borsa › Compra 1% (un’operazione al giorno)', targets: ['app:spa', 'act:spa-buy'] },
   spa_pact: { hint: '📱 📈 Borsa › Chi ha Maffucci S.p.A. › Firma il patto dei soci (costa 👔)', targets: ['app:spa', 'act:spa-pact'] },
+  // 🌕 Maffucci Lunare (v6.4.0)
+  moon_list: { hint: '📱 🚀 Luna: apri la classifica dei più ricchi del mondo', targets: ['app:moon'] },
+  moon_rank: { hint: '📱 🚀 Luna: il patrimonio sale con MAFF (📈 Borsa), le quote comprate e le firme; con la missione in corso i rivali hanno qualche scandalo', targets: ['app:moon', 'app:spa'] },
   spa_majority: { hint: '📱 📈 Borsa: tieni Berò + Cooperativa almeno al 51% alla Domenica (compra quote, firma il patto)', targets: ['app:spa', 'act:spa-buy'] },
   reb_picket: { hint: '🚗 Garage › Vai al Maffucci › davanti all’ingresso della serra parla con Dudu Uno al megafono (lo sciopero arriva presto)', targets: ['app:serra'] },
   emp_trip: { hint: '📱 Vacanze: una gita in giornata o una vacanza', targets: ['app:vacations'] },

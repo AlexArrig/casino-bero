@@ -426,6 +426,44 @@ export function buildSpaHQ(zone, root, originX = 500) {
   group.add(screenGroup);
   pieces.gruppo = screenGroup;
 
+  // 📰 Pezzo del XXVI (Maffucci Lunare, v6.4.0): la copertina della classifica dei più ricchi, incorniciata sul muro Est accanto al tabellone
+  const coverTex = flatTex(256, 352, (g) => {
+    g.fillStyle = '#fef3c7';
+    g.fillRect(0, 0, 256, 352);
+    g.fillStyle = '#b45309';
+    g.fillRect(0, 0, 256, 58);
+    g.fillStyle = '#fff7ed';
+    g.textAlign = 'center';
+    g.font = 'bold 26px serif';
+    g.fillText('I PIÙ RICCHI', 128, 28);
+    g.font = '15px serif';
+    g.fillText('DEL MONDO', 128, 48);
+    // il Berò in giacca, stilizzato
+    g.fillStyle = '#1e293b';
+    g.fillRect(78, 190, 100, 120);
+    g.fillStyle = '#f1c27d';
+    g.beginPath();
+    g.arc(128, 150, 40, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#16a34a';
+    g.fillRect(120, 200, 16, 70);
+    g.fillStyle = '#7c2d12';
+    g.font = 'bold 30px serif';
+    g.fillText('IL BERÒ', 128, 92);
+    g.font = 'italic 15px serif';
+    g.fillText('«Tutto merito dei Dudu»', 128, 336);
+  });
+  const coverGroup = new THREE.Group();
+  const cover = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.06), new THREE.MeshStandardMaterial({ map: coverTex, emissive: 0xffffff, emissiveMap: coverTex, emissiveIntensity: 0.45 }));
+  coverGroup.add(cover);
+  const coverFrame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.26, 0.06), mat(0xd4a017, { metalness: 0.8, roughness: 0.3, emissive: 0x3f2a00, emissiveIntensity: 0.4 }));
+  coverFrame.position.z = -0.04;
+  coverGroup.add(coverFrame);
+  coverGroup.position.set(D.maxX - 0.14, 2.7, 29.6);
+  coverGroup.rotation.y = -Math.PI / 2;
+  group.add(coverGroup);
+  pieces.classifica = coverGroup;
+
   // Collider dei muri (porta a Ovest)
   col(D.minX - 0.15, D.minX + 0.15, D.minZ, D.doorZ - D.doorW / 2);
   col(D.minX - 0.15, D.minX + 0.15, D.doorZ + D.doorW / 2, D.maxZ);

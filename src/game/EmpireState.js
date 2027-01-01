@@ -109,6 +109,11 @@ export const empireMethods = {
       const have = this.isSpaListed?.() ? this._spa().shares : 0;
       return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: `${Math.min(have, req.n)}%/${req.n}%`, done: have >= req.n };
     }
+    if (req.kind === 'richRank') {
+      // 💰 posizione migliore nella classifica dei più ricchi (v6.4.0): non peggiora mai
+      const best = this.isMoonOpen?.() ? this._moon().bestRank || 0 : 0;
+      return { key: req.key, label: req.label.replace('{n}', formatNum(req.n)), progress: best ? `${formatNum(best)}°/${formatNum(req.n)}°` : '—', done: best > 0 && best <= req.n };
+    }
     if (req.kind === 'market') {
       // 📊 quota di mercato contro Serre Globali (v6.1.0)
       const have = this.getSpaMarket?.() || 0;

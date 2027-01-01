@@ -110,6 +110,7 @@ export function spaViewHtml(gs) {
         ${s.assembly.can ? `<button type="button" class="stake-btn active" data-action="spa-assembly" data-id="${s.assembly.here ? 'here' : 'remote'}" style="width:100%;margin-top:6px">${s.assembly.here ? '🪑 Apri l’assemblea' : '📱 Assemblea in videochiamata'}</button>` : s.assembly.done ? '' : `<small>Per ora ${esc(s.assembly.why)}.</small>`}</div>` : ''}
     ${marketHtml(gs, s)}
     <small class="capo-legend">📊 MAFF sale con le settimane in quota di fila e con i Dudu contenti${s.market != null ? ' e con la quota di mercato' : ''}, e scende quando la Serra va male.</small>
+    ${gs.isMoonOpen?.() ? '<button type="button" class="btn-secondary" data-action="open-moon">🚀 Apri la classifica dei più ricchi</button>' : ''}
     ${gs.devMode ? '<button type="button" class="btn-secondary" data-action="dev-spa-day">🧪 Simula un giorno di Borsa</button>' : ''}
     ${foot}
     <button type="button" class="btn-secondary" data-action="close">Chiudi</button>`;

@@ -5,6 +5,7 @@ import { formatNum } from '../game/utils/MoneyFormat.js';
 import { toRoman } from '../game/AscensionCatalog.js';
 import { rebellionBoxHtml, picketViewHtml } from './RebellionView.js';
 import { spaViewHtml } from './SpaView.js';
+import { lunarViewHtml } from './LunarView.js';
 import { CAPO_TASKS, CAPO_NEXT_SEASON_TEXT, CAPO_SEASONS, EXCUSE_CARDS, duduName, getCapoSeason, DUDU_LEVELS, duduLevelCost, capoRankFor } from '../game/CapoCatalog.js';
 
 // === MAFFUCCI (v5.35.0, DEV): chiamata, viaggio, dialoghi, lavori, reception e Consiglio ===
@@ -43,6 +44,7 @@ export class MaffucciModal {
     this.view = { step: 0, ...view };
     this.isOpen = true;
     this.root.classList.remove('hidden');
+    if (this.view.type === 'moon') this.gameState.enterMoonApp?.(); // 🌕 conta «guarda la classifica» (v6.4.0)
     this.render();
     if (this.view.type === 'task') this._runTask();
   }
@@ -124,6 +126,11 @@ export class MaffucciModal {
          ${last ? `<div class="morning-subcard">🌱 <strong>Nuovo: il Maffucci.</strong> Vai in <strong>Garage</strong> e prendi il Liberty o la Jeep per andare alla serra.</div>` : ''}
          <button type="button" class="btn-primary big-tap-btn" data-action="${last ? 'close' : 'next'}">${last ? '👍 Arrivo subito (più o meno)!' : '…'}</button>`
       );
+      return;
+    }
+    if (v.type === 'moon') {
+      // 🌕 Maffucci Lunare (v6.4.0): classifica dei più ricchi
+      this._sheet('🚀 Luna · Maffucci Lunare', '💰 La classifica dei più ricchi del mondo', lunarViewHtml(gs));
       return;
     }
     if (v.type === 'spa') {
@@ -652,6 +659,17 @@ export class MaffucciModal {
       const r = this.gameState.devCapoInspector();
       if (!r.ok && r.message) this.gameState.notify(r.message, 'error');
       if (r.ok) this.close();
+      return;
+    }
+    if (action === 'open-moon' || action === 'dev-moon-week') {
+      // 🌕 Maffucci Lunare (v6.4.0)
+      if (action === 'open-moon') {
+        this.open({ type: 'moon' });
+        return;
+      }
+      const r = this.gameState.devMoonWeek();
+      if (r?.message && !r.ok) this.gameState.notify(r.message, 'error');
+      this.render();
       return;
     }
     if (action === 'spa-bell' || action === 'spa-buy' || action === 'spa-sell' || action === 'dev-spa-day' || action === 'open-spa' || action === 'spa-assembly' || action === 'spa-campaign' || action === 'spa-pact') {

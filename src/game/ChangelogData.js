@@ -1,9 +1,22 @@
-export const APP_VERSION = '6.3.1';
+export const APP_VERSION = '6.4.0';
 
 export const CHANGELOG_ENTRIES = [
   {
-    version: '6.3.1',
+    version: '6.4.0',
     tag: 'ATTUALE',
+    date: '1 Gennaio 2027',
+    title: '💰 Maffucci Lunare: la classifica dei più ricchi del mondo (Ascensione XXVI)',
+    changes: [
+      '🌕 Comincia Maffucci Lunare, l’arco dei gradi XXVI–XXX: da Presidente di Maffucci S.p.A. il Berò punta a diventare l’uomo più ricco del mondo. E poi, chissà, la Luna.',
+      '🚀 Nuova app Luna nel telefono con la classifica dei più ricchi del mondo: la tua posizione, il patrimonio (saldo, quote di MAFF, acquisti e firme) e i rivali davanti. È un gioco: nomi e cifre sono inventati.',
+      '👔 Ogni rivale superato dà +1 Influenza, fino a 2 a settimana. Il tuo meglio in classifica resta anche se spendi. La Domenica i rivali crescono un poco.',
+      '💰 Prova della Luna al grado XXVI: La classifica dei più ricchi, in 4 capitoli (i primi 50, due dividendi, MAFF a 150, la firma della copertina).',
+      '💰 L’Epoca dei Paperoni al grado XXVI: gli scandali dei rivali pesano il doppio, ma la Domenica crescono il doppio. Titolo Miliardario del Mese.',
+      '📰 La copertina della classifica, incorniciata nella Sede della S.p.A. dopo la firma.',
+    ],
+  },
+  {
+    version: '6.3.1',
     date: '1 Gennaio 2027',
     title: '🛠️ Maffucci S.p.A.: Influenza e rifiniture',
     changes: [

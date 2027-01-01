@@ -224,6 +224,7 @@ import { formatNum } from './utils/MoneyFormat.js';
 import { empireMethods, sanitizeEmpire } from './EmpireState.js';
 import { rebellionMethods, sanitizeRebellion } from './RebellionState.js';
 import { spaMethods, sanitizeSpa } from './SpaState.js';
+import { moonMethods, sanitizeMoon } from './LunarState.js';
 import { lifeMethods } from './LifeState.js';
 import { kitchenFaultMethods } from './KitchenFaultState.js';
 import { tvQuizMethods } from './TvQuizState.js';
@@ -1098,6 +1099,7 @@ export class GameState {
     this.empire = sanitizeEmpire(saved?.empire); // 🏛️ Impero del Maffucci (v5.118.0)
     this.rebellion = sanitizeRebellion(saved?.rebellion); // ✊ Ribellione dei Dudu (v5.123.0)
     this.spa = sanitizeSpa(saved?.spa); // 📈 Maffucci S.p.A. (v5.128.0)
+    this.moon = sanitizeMoon(saved?.moon); // 🌕 Maffucci Lunare (v6.4.0)
     this.grandMaster = {};
     for (const [k, v] of Object.entries(saved?.grandMaster || {})) {
       const n = Math.max(0, Math.min(GRAND_MASTER.ranks.length, Math.floor(Number(v) || 0)));
@@ -1447,6 +1449,7 @@ export class GameState {
       empire: this.empire,
       rebellion: this.rebellion,
       spa: this.spa,
+      moon: this.moon,
       activePacts: this.activePacts,
       houseTheme: this.houseTheme,
       patronPurchases: this.patronPurchases,
@@ -3276,6 +3279,7 @@ export class GameState {
       empire: this.empire,
       rebellion: this.rebellion,
       spa: this.spa,
+      moon: this.moon,
       activePacts: validNewPacts,
       houseTheme: nextTheme,
       patronPurchases: [],
@@ -4783,6 +4787,7 @@ export class GameState {
     this._fixCapoWeekQuota();
     this._rebWeekReset?.();
     this._spaCloseWeek?.(ok); // 📈 dividendo di MAFF (v5.128.0)
+    this._moonCloseWeek?.(); // 💰 classifica dei più ricchi (v6.4.0)
     // Estate in poi (v5.47.0): dopo il bilancio c'è il Consiglio della settimana col Mazzo delle Scuse.
     if (c.council && !c.council.done) {
       c.suspicion = Math.min(100, c.suspicion + COUNCIL_RESULT.skippedSuspicion);
@@ -5966,6 +5971,7 @@ export class GameState {
       empire: this.empire,
       rebellion: this.rebellion,
       spa: this.spa,
+      moon: this.moon,
       activePacts: [...(this.activePacts || [])],
       houseTheme: this.houseTheme || 'classic',
       patronPurchases: [...(this.patronPurchases || [])],
@@ -9893,6 +9899,7 @@ export class GameState {
     this._empireNewDay?.(); // ⛽ rendita dell'IP il Lunedì (v5.119.0)
     this._rebellionNewDay?.(); // ✊ rischio di sciopero dei Dudu (v5.123.0)
     this._spaNewDay?.(); // 📈 prezzo di MAFF (v5.128.0)
+    this._moonNewDay?.(); // 💰 classifica dei più ricchi (v6.4.0)
 
     // Prestigio 2+: 1 indizio gratuito garantito ogni giorno!
     this._ensurePrestige4DailyHint();
@@ -10700,6 +10707,7 @@ Object.assign(GameState.prototype, cardMethods);
 Object.assign(GameState.prototype, empireMethods); // 🏛️ Impero del Maffucci (v5.118.0)
 Object.assign(GameState.prototype, rebellionMethods); // ✊ Ribellione dei Dudu (v5.123.0)
 Object.assign(GameState.prototype, spaMethods); // 📈 Maffucci S.p.A. (v5.128.0)
+Object.assign(GameState.prototype, moonMethods); // 🌕 Maffucci Lunare (v6.4.0)
 
 // ✉️ Posta del PC (v5.66.0)
 Object.assign(GameState.prototype, {
